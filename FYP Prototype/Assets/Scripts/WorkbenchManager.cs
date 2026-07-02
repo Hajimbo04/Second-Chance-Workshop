@@ -70,6 +70,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     if (mainBody == null)
                     {
                         InspectableItem rootAssembly = GetRootMainBody(clickedItem);
+
                         if (rootAssembly != null)
                         {
                             mainBody = rootAssembly;
@@ -127,7 +128,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 if (Vector2.Distance(mousePos, clickStartPosition) > detachPullThreshold)
                 {
                     pendingDetachPart.ResetState(); // Breaks bond cleanly
-                    if (audioManager != null) audioManager.PlayRandomInteraction();
                     isPanningMainBody = false;
                     isRotatingMainBody = false;
                     StartDraggingPart(pendingDetachPart, mousePos);
@@ -180,14 +180,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
                     // JUICE: The Tactile Snap Bounce
                     StartCoroutine(AnimateSnapBounce(draggingPart));
-                    if (audioManager != null) audioManager.PlayRandomInteraction();
+                    PlayAudio(true);
                 }
                 else
                 {
                     // JUICE: Smooth flight back to its specific table spot
                     draggingPart.ResetState();
                     StartCoroutine(AnimateFlight(draggingPart.transform, draggingPart.OriginalPosition, draggingPart.OriginalRotation, false));
-                    if (audioManager != null) audioManager.PlayRandomInteraction();
                 }
 
                 draggingPart = null;
