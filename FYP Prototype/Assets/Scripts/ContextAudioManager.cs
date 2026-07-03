@@ -1,3 +1,4 @@
+using Unity.VisualScripting;
 using UnityEngine;
 
 [RequireComponent(typeof(AudioSource))]
@@ -7,9 +8,20 @@ public class ContextAudioManager : MonoBehaviour
     [Tooltip("Drag your 4 box interaction audio clips here.")]
     public AudioClip[] interactionClips;
 
+    [Header("Attachment Sounds")]
+    [Tooltip("Drag any attachment sounds, including correct and incorrect, here.")]
+    public AudioClip attachmentClips;
+
     [Header("Pitch Randomization")]
     [Range(0.5f, 1.5f)] public float minPitch = 0.85f;
     [Range(0.5f, 1.5f)] public float maxPitch = 1.15f;
+
+    [Header("Workbench Reference")]
+    [Tooltip("Drag the GameObject with the PrecisionWorkbenchManager here.")]
+    public PrecisionWorkbenchManager workbench;
+
+    [Header("Header Mechanic References.")]
+    public SimpleSnapMechanic simpleSnap;
 
     private AudioSource audioSource;
 
@@ -20,27 +32,53 @@ public class ContextAudioManager : MonoBehaviour
         audioSource.playOnAwake = false;
     }
 
-    public void PlayRandomInteraction()
+    private void OnEnable()
+    {
+        // Subscribe to the Workbench events
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent += PlayRandomInteraction;
+            workbench.OnSnapEvent += PlaySuccessSnap;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent += PlaySuccessSnap;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent -= PlayRandomInteraction;
+            workbench.OnSnapEvent -= PlaySuccessSnap;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent -= PlaySuccessSnap;
+        }
+    }
+
+    private void PlayRandomInteraction()
     {
         if (interactionClips.Length == 0) return;
 
-        // 1. Pick a random clip from the array
         int randomIndex = Random.Range(0, interactionClips.Length);
         AudioClip clipToPlay = interactionClips[randomIndex];
 
-        // 2. Randomize the pitch for organic variation
         audioSource.pitch = Random.Range(minPitch, maxPitch);
-
-        // 3. PlayOneShot allows overlapping impacts without choking the audio channel
         audioSource.PlayOneShot(clipToPlay);
     }
 
-    // Retaining your original method structure in case you have dedicated Snap/Error sounds
-    public void HandleInteraction(bool isInteract, bool isSuccess)
+    private void PlaySuccessSnap()
     {
-        // Force the pitch back to true neutral (1.0) so success/fail UI chimes don't sound warped
         audioSource.pitch = 1.0f;
 
-        // You can drop your specific success/fail clip logic here later!
+        if (attachmentClips != null)
+        {
+            audioSource.PlayOneShot(attachmentClips);
+        }
     }
 }

@@ -276,7 +276,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SimpleSnapMechanic
   snapTargetLocation: {fileID: 1784553128}
   snapThresholdDistance: 1.5
-  audioManager: {fileID: 624713629}
 --- !u!114 &120183834
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -571,7 +570,6 @@ MonoBehaviour:
   dragSmoothSpeed: 15
   transitionDuration: 0.35
   bounceStrength: 0.15
-  audioManager: {fileID: 624713629}
 --- !u!4 &357999902
 Transform:
   m_ObjectHideFlags: 0
@@ -623,8 +621,12 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1808884ae1cc8ba4a8c55f0db31e4ad9, type: 3}
   - {fileID: 8300000, guid: 2bf6f101ee84d0f48a6b9f66c4225c3a, type: 3}
   - {fileID: 8300000, guid: 380cc45dd9816b2408e560dbc6069def, type: 3}
+  - {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  attachmentClips: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
   minPitch: 0.5
   maxPitch: 1.5
+  workbench: {fileID: 0}
+  simpleSnap: {fileID: 0}
 --- !u!82 &624713630
 AudioSource:
   m_ObjectHideFlags: 0
@@ -894,7 +896,7 @@ Camera:
     height: 1
   near clip plane: 0.3
   far clip plane: 1000
-  field of view: 60
+  field of view: 42
   orthographic: 0
   orthographic size: 5
   m_Depth: -1
@@ -920,13 +922,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 681008248}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.4855965, y: -0, z: -0, w: 0.8741831}
-  m_LocalPosition: {x: 0, y: 3.22, z: -5.64}
+  m_LocalRotation: {x: 0.627229, y: -0, z: -0, w: 0.778835}
+  m_LocalPosition: {x: 0, y: 5.67, z: -4.9}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 58.103, y: 0, z: 0}
+  m_LocalEulerAnglesHint: {x: 77.692, y: 0, z: 0}
 --- !u!114 &681008252
 MonoBehaviour:
   m_ObjectHideFlags: 0

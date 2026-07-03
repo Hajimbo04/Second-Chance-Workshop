@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
-using System.Collections; // Required for Coroutines
+using System.Collections;
+using System; // Required for Events
 
 public class PrecisionWorkbenchManager : MonoBehaviour
 {
@@ -14,12 +15,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     public float detachPullThreshold = 40f;
 
     [Header("Game Juice Tuning")]
-    public float dragSmoothSpeed = 15f;         // Lower = heavier feeling dragging
-    public float transitionDuration = 0.35f;    // How long flights to/from the table take
-    public float bounceStrength = 0.15f;        // How much it 'pops' when attaching (15% larger)
+    public float dragSmoothSpeed = 15f;
+    public float transitionDuration = 0.35f;
+    public float bounceStrength = 0.15f;
 
-    [Header("Audio Reference")]
-    public ContextAudioManager audioManager;
+    // --- EVENT BROADCASTERS ---
+    public event Action OnFoleyEvent;
+    public event Action OnSnapEvent;
 
     private Camera mainCamera;
 
@@ -31,7 +33,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     private bool isRotatingMainBody = false;
     private bool isPanningMainBody = false;
     private bool isMagneticPreviewActive = false;
-    private bool isAnimatingFlight = false; // Blocks input while objects are flying
+    private bool isAnimatingFlight = false;
 
     // Drag Math
     private Plane dragPlane;
@@ -42,12 +44,11 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     void Start()
     {
         mainCamera = Camera.main;
-        if (audioManager == null) audioManager = FindAnyObjectByType<ContextAudioManager>();
     }
 
     void Update()
     {
-        if (Mouse.current == null || isAnimatingFlight) return; // Freeze interactions during cinematic flights
+        if (Mouse.current == null || isAnimatingFlight) return;
         HandleMouseInput();
     }
 
@@ -75,7 +76,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         {
                             mainBody = rootAssembly;
                             mainBody.FreezePhysics();
-                            // JUICE: Smooth flight to the camera
                             StartCoroutine(AnimateFlight(mainBody.transform, inspectCenterPoint.position, inspectCenterPoint.rotation, true));
                         }
                         else if (!clickedItem.isMainBody)
@@ -94,6 +94,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                                 pendingDetachPart = clickedItem;
                                 clickStartPosition = mousePos;
                             }
+
+                            // FOLEY TRIGGER: New Grip / Rotation
+                            OnFoleyEvent?.Invoke();
 
                             Vector3 screenCenter = mainCamera.WorldToScreenPoint(mainBody.transform.position);
                             float distanceToCenter = Vector2.Distance(mousePos, new Vector2(screenCenter.x, screenCenter.y));
@@ -118,16 +121,17 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // ---------------------------------------------------------
-        // 2. LEFT CLICK HOLD
-        // ---------------------------------------------------------
         if (Mouse.current.leftButton.isPressed)
         {
             if (pendingDetachPart != null)
             {
                 if (Vector2.Distance(mousePos, clickStartPosition) > detachPullThreshold)
                 {
-                    pendingDetachPart.ResetState(); // Breaks bond cleanly
+                    pendingDetachPart.ResetState();
+
+                    // FOLEY TRIGGER: Yanking part off
+                    OnFoleyEvent?.Invoke();
+
                     isPanningMainBody = false;
                     isRotatingMainBody = false;
                     StartDraggingPart(pendingDetachPart, mousePos);
@@ -137,13 +141,11 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
             if (isPanningMainBody && mainBody != null && draggingPart == null)
             {
-                // JUICE: Smooth rubber-band panning
                 Vector3 targetPan = GetMouseWorldPos(mousePos, panZDepth) + dragOffset;
                 mainBody.transform.position = Vector3.Lerp(mainBody.transform.position, targetPan, Time.deltaTime * dragSmoothSpeed);
             }
             else if (isRotatingMainBody && mainBody != null && draggingPart == null)
             {
-                // Instant rotation feels better for precise 1:1 control
                 Vector2 mouseDelta = Mouse.current.delta.ReadValue();
                 mainBody.transform.Rotate(Vector3.up, -mouseDelta.x * rotationSpeed, Space.World);
                 mainBody.transform.Rotate(mainCamera.transform.right, mouseDelta.y * rotationSpeed, Space.World);
@@ -164,7 +166,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             if (isPanningMainBody && mainBody != null)
             {
                 isPanningMainBody = false;
-                // JUICE: Snap smoothly back to exact center
                 StartCoroutine(AnimateFlight(mainBody.transform, inspectCenterPoint.position, mainBody.transform.rotation, false));
             }
 
@@ -178,15 +179,18 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     AlignToAnchor(draggingPart, mainBody.snapTargetLocation);
                     draggingPart.transform.SetParent(mainBody.snapTargetLocation, true);
 
-                    // JUICE: The Tactile Snap Bounce
                     StartCoroutine(AnimateSnapBounce(draggingPart));
-                    PlayAudio(true);
+
+                    // SNAP TRIGGER: Successful Attachment
+                    OnSnapEvent?.Invoke();
                 }
                 else
                 {
-                    // JUICE: Smooth flight back to its specific table spot
                     draggingPart.ResetState();
                     StartCoroutine(AnimateFlight(draggingPart.transform, draggingPart.OriginalPosition, draggingPart.OriginalRotation, false));
+
+                    // FOLEY TRIGGER: Dropped item back onto table
+                    OnFoleyEvent?.Invoke();
                 }
 
                 draggingPart = null;
@@ -217,6 +221,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         {
             dragOffset = draggingPart.transform.position - ray.GetPoint(distance);
         }
+
+        // FOLEY TRIGGER: Pick up loose part
+        OnFoleyEvent?.Invoke();
     }
 
     private void HandlePartDragging(Vector2 mousePos)
@@ -237,9 +244,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 if (distToSnap <= snapThreshold)
                 {
                     isMagneticPreviewActive = true;
-
-                    // JUICE: Magnetic Vacuum! 
-                    // Temporarily calculate where it SHOULD be, then Lerp towards it smoothly.
                     Vector3 currentPos = draggingPart.transform.position;
                     Quaternion currentRot = draggingPart.transform.rotation;
 
@@ -256,11 +260,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 }
             }
 
-            // Normal Rubber-Band Dragging
             isMagneticPreviewActive = false;
             draggingPart.transform.position = Vector3.Lerp(draggingPart.transform.position, targetRootPosition, Time.deltaTime * dragSmoothSpeed);
-
-            // Optional: Gently rotate the part to face the camera while dragged
             draggingPart.transform.rotation = Quaternion.Lerp(draggingPart.transform.rotation, inspectCenterPoint.rotation, Time.deltaTime * dragSmoothSpeed * 0.5f);
         }
     }
@@ -295,7 +296,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
     private void ExitInspectMode()
     {
-        // Safely return all attached parts to the table alongside the main body
         InspectableItem[] attachedParts = mainBody.GetComponentsInChildren<InspectableItem>();
         foreach (var part in attachedParts)
         {
@@ -303,24 +303,17 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         }
 
         mainBody.ResetState();
-
-        // JUICE: Smooth flight back to the table
         StartCoroutine(AnimateFlight(mainBody.transform, mainBody.OriginalPosition, mainBody.OriginalRotation, false));
 
         mainBody = null;
         pendingDetachPart = null;
-        if (audioManager != null) audioManager.PlayRandomInteraction();
-    }
 
-    private void PlayAudio(bool success)
-    {
-        if (audioManager != null) audioManager.HandleInteraction(true, success);
+        // FOLEY TRIGGER: Put main body down
+        OnFoleyEvent?.Invoke();
     }
     #endregion
 
     #region Game Juice Animations (Coroutines)
-
-    // Smoothly flies an object from Point A to Point B
     private IEnumerator AnimateFlight(Transform targetObj, Vector3 targetPos, Quaternion targetRot, bool playPickupAudio)
     {
         isAnimatingFlight = true;
@@ -328,12 +321,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         Vector3 startPos = targetObj.position;
         Quaternion startRot = targetObj.rotation;
 
-        if (playPickupAudio) if (audioManager != null) audioManager.PlayRandomInteraction();
+        // FOLEY TRIGGER: Lifting main body
+        if (playPickupAudio) OnFoleyEvent?.Invoke();
 
         while (time < 1f)
         {
             time += Time.deltaTime / transitionDuration;
-            float curve = Mathf.SmoothStep(0f, 1f, time); // Adds an Ease-In / Ease-Out curve
+            float curve = Mathf.SmoothStep(0f, 1f, time);
 
             targetObj.position = Vector3.Lerp(startPos, targetPos, curve);
             targetObj.rotation = Quaternion.Lerp(startRot, targetRot, curve);
@@ -345,7 +339,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         isAnimatingFlight = false;
     }
 
-    // Creates a satisfying physical "Pop" by rapidly scaling the object up and down
     private IEnumerator AnimateSnapBounce(InspectableItem part)
     {
         float time = 0;
@@ -355,18 +348,14 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         while (time < 1f)
         {
             time += Time.deltaTime / duration;
-
-            // Creates a perfect mathematical arch (0 -> 1 -> 0)
             float sineArch = Mathf.Sin(time * Mathf.PI);
-
-            // Inflate scale based on the bounce strength
             float scaleMultiplier = 1.0f + (sineArch * bounceStrength);
 
             part.transform.localScale = baseScale * scaleMultiplier;
             yield return null;
         }
 
-        part.transform.localScale = baseScale; // Ensure it locks back perfectly
+        part.transform.localScale = baseScale;
     }
     #endregion
 

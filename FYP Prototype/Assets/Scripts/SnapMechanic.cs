@@ -1,14 +1,16 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
+using System; // Required for Events
 
 public class SimpleSnapMechanic : MonoBehaviour
 {
     [Header("Snapping Targets")]
-    public Transform snapTargetLocation; // Assign 'Snap_Target_Location' here
+    public Transform snapTargetLocation;
     public float snapThresholdDistance = 1.5f;
 
-    [Header("Audio Reference")]
-    public ContextAudioManager audioManager; // Assign your 'AudioManager' object here
+    // --- EVENT BROADCASTER ---
+    // Replaced the audioManager variable with an Event!
+    public event Action OnSnapEvent;
 
     private Camera mainCamera;
     private bool isDragging = false;
@@ -22,11 +24,6 @@ public class SimpleSnapMechanic : MonoBehaviour
     {
         mainCamera = Camera.main;
         rb = GetComponent<Rigidbody>();
-
-        if (audioManager == null)
-        {
-            audioManager = Object.FindAnyObjectByType<ContextAudioManager>();
-        }
     }
 
     void Update()
@@ -65,7 +62,7 @@ public class SimpleSnapMechanic : MonoBehaviour
     private Vector3 GetMouseWorldPos()
     {
         Vector3 mousePoint = Mouse.current.position.ReadValue();
-        mousePoint.z = screenPoint.z; // Distance of the object from camera
+        mousePoint.z = screenPoint.z;
         return mainCamera.ScreenPointToRay(mousePoint).GetPoint(screenPoint.z);
     }
 
@@ -75,33 +72,25 @@ public class SimpleSnapMechanic : MonoBehaviour
 
         float distance = Vector3.Distance(transform.position, snapTargetLocation.position);
 
-        // Scenario 1: Close enough to snap -> Success!
         if (distance <= snapThresholdDistance)
         {
             isSnapped = true;
 
             if (rb != null)
             {
-                // 1. CLEAR VELOCITY FIRST (While it's still a normal Rigidbody)
                 rb.linearVelocity = Vector3.zero;
                 rb.angularVelocity = Vector3.zero;
-
-                // 2. NOW TURN ON KINEMATIC (Locks it out of the physics engine)
                 rb.isKinematic = true;
             }
 
-            // 3. Lock it perfectly into place
             transform.position = snapTargetLocation.position;
             transform.rotation = snapTargetLocation.rotation;
-
-            // 4. Parent it to the base
             transform.SetParent(snapTargetLocation);
 
-            // Trigger context audio
-            if (audioManager != null)
-            {
-                audioManager.HandleInteraction(true, true);
-            }
+            // ----------------------------------------------------
+            // SHOUT INTO THE VOID: We snapped!
+            // ----------------------------------------------------
+            OnSnapEvent?.Invoke();
         }
     }
 }
