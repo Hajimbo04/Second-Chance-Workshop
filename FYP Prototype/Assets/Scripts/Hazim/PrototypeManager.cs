@@ -5,7 +5,7 @@ using TMPro;
 
 /// <summary>
 /// Manages global game states, player wallet, eco-currency, workbench buffers, 
-/// running gameplay timers, the Online Shop bypass, and educational pop-ups.
+/// running gameplay timers, online shopping, the educational panel, and running Eco-Ledger metrics.
 /// </summary>
 public class PrototypeManager : MonoBehaviour
 {
@@ -14,18 +14,28 @@ public class PrototypeManager : MonoBehaviour
     public TextMeshProUGUI walletText;
     public TextMeshProUGUI ecoScoreText; 
 
+    [Header("Eco-Ledger Sidebar Elements")]
+    public TextMeshProUGUI landfillSavedText;
+    public TextMeshProUGUI carbonFootprintText;
+
     [Header("UI Reference Panels")]
     public GameObject victoryPanel;
     public TextMeshProUGUI victoryTimeText;
     public GameObject shopPanel;
-    public GameObject educationalPanel;
+    public GameObject educationalPanel; 
+
+    [Header("Thesis Milestone Elements")]
+    public GameObject milestoneBanner;
+    public TextMeshProUGUI milestoneText;
 
     [Header("Thesis Core Metrics")]
     public int playerWallet = 10;
     public int ecoScore = 0;
+    private int componentsSavedFromLandfill = 0;
+    private float carbonFootprintSaved = 0.0f;
 
     [Header("Assets & Resources")]
-    [Tooltip("Drag the Asset_Standard_LED ScriptableObject from your project window into this slot.")]
+    [Tooltip("Drag the Asset_Standard_LED ScriptableObject from project window into this slot.")]
     public ComponentData standardLedAsset;
 
     [Header("Inventory & State Tracking")]
@@ -44,7 +54,7 @@ public class PrototypeManager : MonoBehaviour
 
     [Header("Systems & Evaluation")]
     public bool isGameCompleted = false;
-    public bool isEducationalPopupActive = false;
+    public bool isEducationalPopupActive = false; 
     private float gameplayTimer = 0f;
     private bool isTimerActive = true;
 
@@ -53,6 +63,7 @@ public class PrototypeManager : MonoBehaviour
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (shopPanel != null) shopPanel.SetActive(false);
         if (educationalPanel != null) educationalPanel.SetActive(false);
+        if (milestoneBanner != null) milestoneBanner.SetActive(false);
 
         UpdateHUD(); 
         UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin, or open the Shop to buy a part!");
@@ -66,17 +77,11 @@ public class PrototypeManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Helper method to verify if a click interaction should be registered.
-    /// </summary>
     public bool CanInteract()
     {
         return !isGameCompleted && !isEducationalPopupActive;
     }
 
-    /// <summary>
-    /// Updates the main UI status log text.
-    /// </summary>
     public void UpdateStatusLog(string message)
     {
         if (statusLogText != null)
@@ -86,7 +91,7 @@ public class PrototypeManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Updates the live player stats on the active HUD.
+    /// Updates the HUD displays, including the active Eco-Ledger Sidebar panel.
     /// </summary>
     public void UpdateHUD()
     {
@@ -98,11 +103,17 @@ public class PrototypeManager : MonoBehaviour
         {
             ecoScoreText.text = $"Eco-Score: {ecoScore} pts";
         }
+
+        if (landfillSavedText != null)
+        {
+            landfillSavedText.text = $"Landfill Diverted: {componentsSavedFromLandfill}/1";
+        }
+        if (carbonFootprintText != null)
+        {
+            carbonFootprintText.text = $"Carbon Saved: {carbonFootprintSaved:F1} kg";
+        }
     }
 
-    /// <summary>
-    /// Toggles the Online Shop UI overlay.
-    /// </summary>
     public void ToggleShop()
     {
         if (!CanInteract()) return;
@@ -113,9 +124,6 @@ public class PrototypeManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Deducts $5 and bypasses the extraction of Device A.
-    /// </summary>
     public void BuyNewLEDFromStore()
     {
         if (!CanInteract()) return;
@@ -170,9 +178,6 @@ public class PrototypeManager : MonoBehaviour
         UpdateStatusLog($"Harvest complete! 1x {component.componentID} added to your workbench buffer.");
     }
 
-    /// <summary>
-    /// Checks player inventory, validates compatibility, and handles popup triggers.
-    /// </summary>
     public bool TryInstallPartToDeviceB(string requiredCategory)
     {
         if (isDeviceB_Populated || !CanInteract()) return false;
@@ -196,8 +201,13 @@ public class PrototypeManager : MonoBehaviour
                 if (isDeviceA_Scrapped)
                 {
                     ecoScore += 100;
+                    
+                    // Increment environmental stats when choosing upcycling path
+                    componentsSavedFromLandfill += 1;
+                    carbonFootprintSaved += compatiblePart.carbonOffsetValue;
+
                     UpdateStatusLog("Success! Salvaged LED inserted. Review the Ecological Log.");
-                    TriggerEducationalPrompt(); // Intercepts loop here for sustainable path
+                    TriggerEducationalPrompt(); 
                 }
                 else
                 {
@@ -221,9 +231,6 @@ public class PrototypeManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Pauses background timers and pops up the educational prompt.
-    /// </summary>
     private void TriggerEducationalPrompt()
     {
         if (educationalPanel != null)
@@ -233,9 +240,6 @@ public class PrototypeManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Triggered by the button click on the educational panel overlay.
-    /// </summary>
     public void DismissEducationalPrompt()
     {
         isEducationalPopupActive = false;
@@ -246,9 +250,6 @@ public class PrototypeManager : MonoBehaviour
         UpdateStatusLog("Insight Logged! Now click on the main Clock Body to seal and complete the repair.");
     }
 
-    /// <summary>
-    /// Seals the device back up, completes the loop, freezes input, and triggers the Victory screen.
-    /// </summary>
     public void ReassembleDeviceB()
     {
         if (isGameCompleted || isEducationalPopupActive) return;
@@ -269,6 +270,20 @@ public class PrototypeManager : MonoBehaviour
         {
             victoryPanel.SetActive(true);
         }
+
+        if (ecoScore >= 100)
+        {
+            if (milestoneBanner != null) milestoneBanner.SetActive(true);
+            if (milestoneText != null)
+            {
+                milestoneText.text = "🏆 MILESTONE UNLOCKED!\n\"Circular Thinker Apprentice\"";
+            }
+        }
+        else
+        {
+            if (milestoneBanner != null) milestoneBanner.SetActive(false);
+        }
+
         if (victoryTimeText != null)
         {
             string ecoReportResult = isDeviceA_Scrapped 
