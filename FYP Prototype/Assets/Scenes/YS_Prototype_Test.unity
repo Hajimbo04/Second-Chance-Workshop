@@ -134,6 +134,8 @@ GameObject:
   - component: {fileID: 120183828}
   - component: {fileID: 120183833}
   - component: {fileID: 120183834}
+  - component: {fileID: 120183836}
+  - component: {fileID: 120183835}
   m_Layer: 0
   m_Name: AttachingObject
   m_TagString: Untagged
@@ -293,6 +295,119 @@ MonoBehaviour:
   attachmentAnchor: {fileID: 1398864979}
   rb: {fileID: 0}
   isSnapped: 0
+--- !u!82 &120183835
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 120183827}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 8300000, guid: a80d6ce3203b3ff4a96ad179554c3428, type: 3}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 1
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+--- !u!114 &120183836
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 120183827}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f85f7f6128d45d48a7c56137562e2f5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioHintSystem
+  proximityLoopSource: {fileID: 120183835}
+  mainCamera: {fileID: 681008250}
+  hintActivationRadius: 4
+  isTemporarilyMuted: 0
 --- !u!1 &120422479
 GameObject:
   m_ObjectHideFlags: 0
@@ -621,12 +736,16 @@ MonoBehaviour:
   - {fileID: 8300000, guid: 1808884ae1cc8ba4a8c55f0db31e4ad9, type: 3}
   - {fileID: 8300000, guid: 2bf6f101ee84d0f48a6b9f66c4225c3a, type: 3}
   - {fileID: 8300000, guid: 380cc45dd9816b2408e560dbc6069def, type: 3}
-  - {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
   attachmentClips: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  detachmentClips:
+  - {fileID: 8300000, guid: eecae33a3bb03314b8c3f2a860368adc, type: 3}
+  - {fileID: 8300000, guid: 7641d30e9822950418fb54247d218410, type: 3}
+  - {fileID: 8300000, guid: 5e25b85ee55b46342a553d8b904bd392, type: 3}
+  - {fileID: 8300000, guid: 167f1c1a82c99744792f619e2f0228c0, type: 3}
   minPitch: 0.5
   maxPitch: 1.5
-  workbench: {fileID: 0}
-  simpleSnap: {fileID: 0}
+  workbench: {fileID: 357999901}
+  simpleSnap: {fileID: 120183833}
 --- !u!82 &624713630
 AudioSource:
   m_ObjectHideFlags: 0
@@ -1129,7 +1248,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::InteractableItem
   isMainBody: 1
   snapTargetLocation: {fileID: 1784553128}
-  attachmentAnchor: {fileID: 0}
+  attachmentAnchor: {fileID: 1398864979}
   rb: {fileID: 0}
   isSnapped: 0
 --- !u!1 &1398864978

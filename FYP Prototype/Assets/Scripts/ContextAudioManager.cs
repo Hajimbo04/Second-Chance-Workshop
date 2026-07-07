@@ -12,6 +12,10 @@ public class ContextAudioManager : MonoBehaviour
     [Tooltip("Drag any attachment sounds, including correct and incorrect, here.")]
     public AudioClip attachmentClips;
 
+    [Header("Detachment Sounds")]
+    [Tooltip("Any detachment sounds of objects go here.")]
+    public AudioClip[] detachmentClips;
+
     [Header("Pitch Randomization")]
     [Range(0.5f, 1.5f)] public float minPitch = 0.85f;
     [Range(0.5f, 1.5f)] public float maxPitch = 1.15f;
@@ -39,6 +43,7 @@ public class ContextAudioManager : MonoBehaviour
         {
             workbench.OnFoleyEvent += PlayRandomInteraction;
             workbench.OnSnapEvent += PlaySuccessSnap;
+            workbench.OnDetachEvent += PlayDetachSound;
         }
 
         if (simpleSnap != null)
@@ -53,6 +58,7 @@ public class ContextAudioManager : MonoBehaviour
         {
             workbench.OnFoleyEvent -= PlayRandomInteraction;
             workbench.OnSnapEvent -= PlaySuccessSnap;
+            workbench.OnDetachEvent += PlayDetachSound;
         }
 
         if (simpleSnap != null)
@@ -80,5 +86,16 @@ public class ContextAudioManager : MonoBehaviour
         {
             audioSource.PlayOneShot(attachmentClips);
         }
+    }
+
+    private void PlayDetachSound()
+    {
+        if (detachmentClips == null || detachmentClips.Length == 0) return;
+
+        int randomIndex = Random.Range(0, detachmentClips.Length);
+        AudioClip clipToPlay = detachmentClips[randomIndex];
+
+        audioSource.pitch = Random.Range(0.8f, 0.95f);
+        audioSource.PlayOneShot(clipToPlay);
     }
 }

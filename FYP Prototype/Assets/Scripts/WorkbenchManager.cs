@@ -22,6 +22,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     // --- EVENT BROADCASTERS ---
     public event Action OnFoleyEvent;
     public event Action OnSnapEvent;
+    public event Action OnDetachEvent;
 
     private Camera mainCamera;
 
@@ -130,7 +131,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     pendingDetachPart.ResetState();
 
                     // FOLEY TRIGGER: Yanking part off
-                    OnFoleyEvent?.Invoke();
+                    OnDetachEvent?.Invoke();
 
                     isPanningMainBody = false;
                     isRotatingMainBody = false;
@@ -173,6 +174,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
             if (draggingPart != null)
             {
+                AudioHintSystem hint = draggingPart.GetComponent<AudioHintSystem>();
+
                 if (isMagneticPreviewActive)
                 {
                     draggingPart.isSnapped = true;
@@ -183,20 +186,21 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
                     // SNAP TRIGGER: Successful Attachment
                     OnSnapEvent?.Invoke();
+                    if (hint != null) Destroy(hint);
                 }
                 else
                 {
                     draggingPart.ResetState();
                     StartCoroutine(AnimateFlight(draggingPart.transform, draggingPart.OriginalPosition, draggingPart.OriginalRotation, false));
-
-                    // FOLEY TRIGGER: Dropped item back onto table
                     OnFoleyEvent?.Invoke();
+
+                    if (hint != null) hint.isTemporarilyMuted = false;
                 }
 
                 draggingPart = null;
                 isMagneticPreviewActive = false;
             }
-        }
+        }   
 
         // ---------------------------------------------------------
         // 4. RIGHT CLICK (Exit)
@@ -224,6 +228,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
         // FOLEY TRIGGER: Pick up loose part
         OnFoleyEvent?.Invoke();
+
+        AudioHintSystem hint = part.GetComponent<AudioHintSystem>();
+        if (hint != null) hint.isTemporarilyMuted = true;
     }
 
     private void HandlePartDragging(Vector2 mousePos)

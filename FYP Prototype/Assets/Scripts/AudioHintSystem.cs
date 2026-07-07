@@ -1,13 +1,19 @@
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class AudioHintSystem : MonoBehaviour
 {
     public AudioSource proximityLoopSource;
-    public Transform playerCamera;
-    public float hintActivationRadius = 4f;
+    public Camera mainCamera;
+    public float hintActivationRadius = 1.0f;
+
+    // NEW: The toggle switch
+    [HideInInspector] public bool isTemporarilyMuted = false;
 
     void Start()
     {
+        if (mainCamera == null) mainCamera = Camera.main;
+
         if (proximityLoopSource && !proximityLoopSource.isPlaying)
         {
             proximityLoopSource.loop = true;
@@ -17,13 +23,23 @@ public class AudioHintSystem : MonoBehaviour
 
     void Update()
     {
-        // Simple raycast or distance check between camera/cursor projection and the item
-        float distance = Vector3.Distance(transform.position, playerCamera.position);
+        if (Mouse.current == null || mainCamera == null) return;
 
-        if (distance <= hintActivationRadius)
+        // NEW: If muted (being dragged), kill the volume and skip the math
+        if (isTemporarilyMuted)
         {
-            // Dynamic modulation: hum intensifies/sharpens as you get intimately close
-            proximityLoopSource.volume = Mathf.Clamp01(1.0f - (distance / hintActivationRadius));
+            proximityLoopSource.volume = 0f;
+            return;
+        }
+
+        Vector2 mousePos = Mouse.current.position.ReadValue();
+        Ray cursorRay = mainCamera.ScreenPointToRay(mousePos);
+        Vector3 pointToRayOrigin = transform.position - cursorRay.origin;
+        float distanceToCursorRay = Vector3.Cross(cursorRay.direction, pointToRayOrigin).magnitude;
+
+        if (distanceToCursorRay <= hintActivationRadius)
+        {
+            proximityLoopSource.volume = Mathf.Clamp01(1.0f - (distanceToCursorRay / hintActivationRadius));
         }
         else
         {
