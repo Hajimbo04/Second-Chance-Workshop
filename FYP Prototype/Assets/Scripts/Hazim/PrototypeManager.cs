@@ -5,19 +5,20 @@ using TMPro;
 
 /// <summary>
 /// Manages global game states, player wallet, eco-currency, workbench buffers, 
-/// running gameplay timers, and the Online Shop bypass mechanisms.
+/// running gameplay timers, the Online Shop bypass, and educational pop-ups.
 /// </summary>
 public class PrototypeManager : MonoBehaviour
 {
     [Header("UI Reference Elements (HUD)")]
     public TextMeshProUGUI statusLogText;
     public TextMeshProUGUI walletText;
-    public TextMeshProUGUI ecoScoreText;
+    public TextMeshProUGUI ecoScoreText; 
 
     [Header("UI Reference Panels")]
     public GameObject victoryPanel;
     public TextMeshProUGUI victoryTimeText;
     public GameObject shopPanel;
+    public GameObject educationalPanel;
 
     [Header("Thesis Core Metrics")]
     public int playerWallet = 10;
@@ -43,6 +44,7 @@ public class PrototypeManager : MonoBehaviour
 
     [Header("Systems & Evaluation")]
     public bool isGameCompleted = false;
+    public bool isEducationalPopupActive = false;
     private float gameplayTimer = 0f;
     private bool isTimerActive = true;
 
@@ -50,16 +52,26 @@ public class PrototypeManager : MonoBehaviour
     {
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (shopPanel != null) shopPanel.SetActive(false);
-        UpdateHUD();
+        if (educationalPanel != null) educationalPanel.SetActive(false);
+
+        UpdateHUD(); 
         UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin, or open the Shop to buy a part!");
     }
 
     void Update()
     {
-        if (isTimerActive && !isGameCompleted)
+        if (isTimerActive && !isGameCompleted && !isEducationalPopupActive)
         {
             gameplayTimer += Time.deltaTime;
         }
+    }
+
+    /// <summary>
+    /// Helper method to verify if a click interaction should be registered.
+    /// </summary>
+    public bool CanInteract()
+    {
+        return !isGameCompleted && !isEducationalPopupActive;
     }
 
     /// <summary>
@@ -93,7 +105,7 @@ public class PrototypeManager : MonoBehaviour
     /// </summary>
     public void ToggleShop()
     {
-        if (isGameCompleted) return;
+        if (!CanInteract()) return;
 
         if (shopPanel != null)
         {
@@ -102,16 +114,16 @@ public class PrototypeManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Deducts $5 and bypasses the extraction of Device A by placing a new LED directly into the inventory.
+    /// Deducts $5 and bypasses the extraction of Device A.
     /// </summary>
     public void BuyNewLEDFromStore()
     {
-        if (isGameCompleted) return;
+        if (!CanInteract()) return;
 
         if (playerWallet >= 5)
         {
             playerWallet -= 5;
-            UpdateHUD();
+            UpdateHUD(); 
 
             if (standardLedAsset != null)
             {
@@ -159,13 +171,12 @@ public class PrototypeManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Checks player inventory and validates compatibility, marking the socket as populated.
+    /// Checks player inventory, validates compatibility, and handles popup triggers.
     /// </summary>
     public bool TryInstallPartToDeviceB(string requiredCategory)
     {
-        if (isDeviceB_Populated) return false;
+        if (isDeviceB_Populated || !CanInteract()) return false;
 
-        // PROGRESSION RULE: Socket is physically hidden inside the cover plate
         if (!isDeviceB_CoverRemoved)
         {
             UpdateStatusLog("Access Denied! The socket is still protected by the casing cover.");
@@ -181,13 +192,12 @@ public class PrototypeManager : MonoBehaviour
                 playerWorkbenchBuffer.Remove(compatiblePart);
                 isDeviceB_Populated = true;
 
-                // EVALUATION RULE:
-                // Only reward the +100 Eco Score if they successfully upcycled the part (scrapped Device A)
-                // If they bought a new part without scrapping, they receive 0 Eco Score!
+                // EVALUATION LOOP:
                 if (isDeviceA_Scrapped)
                 {
                     ecoScore += 100;
-                    UpdateStatusLog("Success! Salvaged LED inserted. Now reassemble the casing to finish!");
+                    UpdateStatusLog("Success! Salvaged LED inserted. Review the Ecological Log.");
+                    TriggerEducationalPrompt(); // Intercepts loop here for sustainable path
                 }
                 else
                 {
@@ -195,7 +205,7 @@ public class PrototypeManager : MonoBehaviour
                     UpdateStatusLog("Success! Brand new LED inserted. Now reassemble the casing to finish!");
                 }
 
-                UpdateHUD();
+                UpdateHUD(); 
                 return true;
             }
             else
@@ -212,11 +222,36 @@ public class PrototypeManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Pauses background timers and pops up the educational prompt.
+    /// </summary>
+    private void TriggerEducationalPrompt()
+    {
+        if (educationalPanel != null)
+        {
+            isEducationalPopupActive = true;
+            educationalPanel.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// Triggered by the button click on the educational panel overlay.
+    /// </summary>
+    public void DismissEducationalPrompt()
+    {
+        isEducationalPopupActive = false;
+        if (educationalPanel != null)
+        {
+            educationalPanel.SetActive(false);
+        }
+        UpdateStatusLog("Insight Logged! Now click on the main Clock Body to seal and complete the repair.");
+    }
+
+    /// <summary>
     /// Seals the device back up, completes the loop, freezes input, and triggers the Victory screen.
     /// </summary>
     public void ReassembleDeviceB()
     {
-        if (isGameCompleted) return;
+        if (isGameCompleted || isEducationalPopupActive) return;
 
         if (!isDeviceB_Populated)
         {
@@ -224,14 +259,12 @@ public class PrototypeManager : MonoBehaviour
             return;
         }
 
-        // Finalize repair state
         isDeviceB_Fixed = true;
         isGameCompleted = true;
         isTimerActive = false;
 
         UpdateStatusLog("Excellent work! Device B is fully reassembled, sealed, and functional!");
 
-        // Display results to the player
         if (victoryPanel != null)
         {
             victoryPanel.SetActive(true);
