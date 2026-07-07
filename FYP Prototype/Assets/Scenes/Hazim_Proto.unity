@@ -1275,6 +1275,8 @@ MonoBehaviour:
   playerWorkbenchBuffer: []
   isDeviceA_Unscrewed: 0
   isDeviceA_Scrapped: 0
+  isDeviceB_Unscrewed: 0
+  isDeviceB_Fixed: 0
 --- !u!4 &1449755761
 Transform:
   m_ObjectHideFlags: 0
@@ -1302,6 +1304,7 @@ GameObject:
   - component: {fileID: 1725922163}
   - component: {fileID: 1725922162}
   - component: {fileID: 1725922161}
+  - component: {fileID: 1725922164}
   m_Layer: 0
   m_Name: Recipient_Socket
   m_TagString: Untagged
@@ -1404,6 +1407,20 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1725922159}
   m_Mesh: {fileID: 10206, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1725922164
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1725922159}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 276e0f588536d3b4c9d0d778aee94c97, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecipientSocket
+  targetCategory: Light Emission
+  fixedVisualRepresentation: {fileID: 30288971}
 --- !u!1 &1807488923
 GameObject:
   m_ObjectHideFlags: 0
@@ -1416,6 +1433,7 @@ GameObject:
   - component: {fileID: 1807488927}
   - component: {fileID: 1807488926}
   - component: {fileID: 1807488925}
+  - component: {fileID: 1807488928}
   m_Layer: 0
   m_Name: Device_B_Screw
   m_TagString: Untagged
@@ -1516,6 +1534,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1807488923}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1807488928
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1807488923}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8daf3f0b4423dd34b8c3c2c2c9e07869, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeviceBScrew
 --- !u!1 &2062548530
 GameObject:
   m_ObjectHideFlags: 0
