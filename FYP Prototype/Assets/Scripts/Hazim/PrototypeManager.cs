@@ -9,9 +9,12 @@ using TMPro;
 /// </summary>
 public class PrototypeManager : MonoBehaviour
 {
-    [Header("UI Reference Elements")]
+    [Header("UI Reference Elements (HUD)")]
     public TextMeshProUGUI statusLogText;
     public TextMeshProUGUI walletText;
+    public TextMeshProUGUI ecoScoreText;
+
+    [Header("UI Reference Panels")]
     public GameObject victoryPanel;
     public TextMeshProUGUI victoryTimeText;
     public GameObject shopPanel;
@@ -21,7 +24,7 @@ public class PrototypeManager : MonoBehaviour
     public int ecoScore = 0;
 
     [Header("Assets & Resources")]
-    [Tooltip("Drag the Asset_Standard_LED ScriptableObject from project window into this slot.")]
+    [Tooltip("Drag the Asset_Standard_LED ScriptableObject from your project window into this slot.")]
     public ComponentData standardLedAsset;
 
     [Header("Inventory & State Tracking")]
@@ -47,7 +50,7 @@ public class PrototypeManager : MonoBehaviour
     {
         if (victoryPanel != null) victoryPanel.SetActive(false);
         if (shopPanel != null) shopPanel.SetActive(false);
-        UpdateWalletUI();
+        UpdateHUD();
         UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin, or open the Shop to buy a part!");
     }
 
@@ -71,13 +74,17 @@ public class PrototypeManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Updates the player's wallet HUD text.
+    /// Updates the live player stats on the active HUD.
     /// </summary>
-    public void UpdateWalletUI()
+    public void UpdateHUD()
     {
         if (walletText != null)
         {
             walletText.text = $"Wallet: ${playerWallet}";
+        }
+        if (ecoScoreText != null)
+        {
+            ecoScoreText.text = $"Eco-Score: {ecoScore} pts";
         }
     }
 
@@ -104,7 +111,7 @@ public class PrototypeManager : MonoBehaviour
         if (playerWallet >= 5)
         {
             playerWallet -= 5;
-            UpdateWalletUI();
+            UpdateHUD();
 
             if (standardLedAsset != null)
             {
@@ -115,6 +122,7 @@ public class PrototypeManager : MonoBehaviour
             {
                 Debug.LogError("PrototypeManager: Standard LED Asset reference is missing on the manager component!");
             }
+
             if (shopPanel != null) shopPanel.SetActive(false);
         }
         else
@@ -175,7 +183,7 @@ public class PrototypeManager : MonoBehaviour
 
                 // EVALUATION RULE:
                 // Only reward the +100 Eco Score if they successfully upcycled the part (scrapped Device A)
-                // If they bought a new part without scrapping, they receive 0 Eco Score
+                // If they bought a new part without scrapping, they receive 0 Eco Score!
                 if (isDeviceA_Scrapped)
                 {
                     ecoScore += 100;
@@ -187,6 +195,7 @@ public class PrototypeManager : MonoBehaviour
                     UpdateStatusLog("Success! Brand new LED inserted. Now reassemble the casing to finish!");
                 }
 
+                UpdateHUD();
                 return true;
             }
             else
@@ -222,6 +231,7 @@ public class PrototypeManager : MonoBehaviour
 
         UpdateStatusLog("Excellent work! Device B is fully reassembled, sealed, and functional!");
 
+        // Display results to the player
         if (victoryPanel != null)
         {
             victoryPanel.SetActive(true);
