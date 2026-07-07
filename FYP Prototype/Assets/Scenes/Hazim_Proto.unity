@@ -131,6 +131,7 @@ GameObject:
   - component: {fileID: 3229822}
   - component: {fileID: 3229821}
   - component: {fileID: 3229820}
+  - component: {fileID: 3229823}
   m_Layer: 0
   m_Name: Device_A_Screw
   m_TagString: Untagged
@@ -231,6 +232,18 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3229818}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &3229823
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3229818}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a883a1c94ead83242b8e279261302d2d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DeconstructionScrew
 --- !u!1 &30288971
 GameObject:
   m_ObjectHideFlags: 0
@@ -714,8 +727,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: 3.68, y: 1.43, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 951450533}
   - {fileID: 1415797913}
@@ -955,8 +968,8 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: 0}
   m_LocalPosition: {x: -5.86, y: 1.49, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
+  m_LocalScale: {x: 2, y: 2, z: 2}
+  m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 92800142}
   - {fileID: 1725922160}
@@ -976,6 +989,7 @@ GameObject:
   - component: {fileID: 1415797916}
   - component: {fileID: 1415797915}
   - component: {fileID: 1415797914}
+  - component: {fileID: 1415797917}
   m_Layer: 0
   m_Name: Donor_LED
   m_TagString: Untagged
@@ -1076,6 +1090,19 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1415797912}
   m_Mesh: {fileID: 10207, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &1415797917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1415797912}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10258fdf5cf1ed4499e0e925de340d4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HarvestablePart
+  componentData: {fileID: 11400000, guid: 61fff3f0d4fef9641a96a493b6119c6b, type: 2}
 --- !u!1 &1441468121
 GameObject:
   m_ObjectHideFlags: 0
@@ -1243,6 +1270,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PrototypeManager
   statusLogText: {fileID: 1441468123}
+  playerWallet: 10
+  ecoScore: 0
+  playerWorkbenchBuffer: []
+  isDeviceA_Unscrewed: 0
+  isDeviceA_Scrapped: 0
 --- !u!4 &1449755761
 Transform:
   m_ObjectHideFlags: 0
