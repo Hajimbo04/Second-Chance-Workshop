@@ -4,19 +4,25 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Manages global game states, the player's wallet, eco-currency, workbench buffers, 
-/// running gameplay timers, and level evaluation states.
+/// Manages global game states, player wallet, eco-currency, workbench buffers, 
+/// running gameplay timers, and the Online Shop bypass mechanisms.
 /// </summary>
 public class PrototypeManager : MonoBehaviour
 {
     [Header("UI Reference Elements")]
     public TextMeshProUGUI statusLogText;
+    public TextMeshProUGUI walletText;
     public GameObject victoryPanel;
     public TextMeshProUGUI victoryTimeText;
+    public GameObject shopPanel;
 
     [Header("Thesis Core Metrics")]
     public int playerWallet = 10;
     public int ecoScore = 0;
+
+    [Header("Assets & Resources")]
+    [Tooltip("Drag the Asset_Standard_LED ScriptableObject from project window into this slot.")]
+    public ComponentData standardLedAsset;
 
     [Header("Inventory & State Tracking")]
     [Tooltip("The runtime inventory buffer holding all salvaged component data assets.")]
@@ -40,7 +46,9 @@ public class PrototypeManager : MonoBehaviour
     void Start()
     {
         if (victoryPanel != null) victoryPanel.SetActive(false);
-        UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin disassembly!");
+        if (shopPanel != null) shopPanel.SetActive(false);
+        UpdateWalletUI();
+        UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin, or open the Shop to buy a part!");
     }
 
     void Update()
@@ -59,6 +67,59 @@ public class PrototypeManager : MonoBehaviour
         if (statusLogText != null)
         {
             statusLogText.text = message;
+        }
+    }
+
+    /// <summary>
+    /// Updates the player's wallet HUD text.
+    /// </summary>
+    public void UpdateWalletUI()
+    {
+        if (walletText != null)
+        {
+            walletText.text = $"Wallet: ${playerWallet}";
+        }
+    }
+
+    /// <summary>
+    /// Toggles the Online Shop UI overlay.
+    /// </summary>
+    public void ToggleShop()
+    {
+        if (isGameCompleted) return;
+
+        if (shopPanel != null)
+        {
+            shopPanel.SetActive(!shopPanel.activeSelf);
+        }
+    }
+
+    /// <summary>
+    /// Deducts $5 and bypasses the extraction of Device A by placing a new LED directly into the inventory.
+    /// </summary>
+    public void BuyNewLEDFromStore()
+    {
+        if (isGameCompleted) return;
+
+        if (playerWallet >= 5)
+        {
+            playerWallet -= 5;
+            UpdateWalletUI();
+
+            if (standardLedAsset != null)
+            {
+                playerWorkbenchBuffer.Add(standardLedAsset);
+                UpdateStatusLog("Purchased 1x Brand New LED for $5. It is now on your workbench!");
+            }
+            else
+            {
+                Debug.LogError("PrototypeManager: Standard LED Asset reference is missing on the manager component!");
+            }
+            if (shopPanel != null) shopPanel.SetActive(false);
+        }
+        else
+        {
+            UpdateStatusLog("Insufficient funds! You cannot afford to bypass the repair.");
         }
     }
 
@@ -111,9 +172,21 @@ public class PrototypeManager : MonoBehaviour
             {
                 playerWorkbenchBuffer.Remove(compatiblePart);
                 isDeviceB_Populated = true;
-                ecoScore += 100;
 
-                UpdateStatusLog("Success! Standard LED inserted. Now reassemble the casing to complete the repair!");
+                // EVALUATION RULE:
+                // Only reward the +100 Eco Score if they successfully upcycled the part (scrapped Device A)
+                // If they bought a new part without scrapping, they receive 0 Eco Score
+                if (isDeviceA_Scrapped)
+                {
+                    ecoScore += 100;
+                    UpdateStatusLog("Success! Salvaged LED inserted. Now reassemble the casing to finish!");
+                }
+                else
+                {
+                    ecoScore += 0;
+                    UpdateStatusLog("Success! Brand new LED inserted. Now reassemble the casing to finish!");
+                }
+
                 return true;
             }
             else
@@ -149,14 +222,17 @@ public class PrototypeManager : MonoBehaviour
 
         UpdateStatusLog("Excellent work! Device B is fully reassembled, sealed, and functional!");
 
-        // Display results to the player
         if (victoryPanel != null)
         {
             victoryPanel.SetActive(true);
         }
         if (victoryTimeText != null)
         {
-            victoryTimeText.text = $"Total Assembly Time: {gameplayTimer:F1} seconds\nEco Score Gained: {ecoScore} pts";
+            string ecoReportResult = isDeviceA_Scrapped 
+                ? $"Efficiency Rank: S (Circular Pioneer)\nEco Score: {ecoScore} pts (Upcycled!)" 
+                : $"Efficiency Rank: C (High Waste Consumer)\nEco Score: {ecoScore} pts (Purchased New)";
+
+            victoryTimeText.text = $"Total Assembly Time: {gameplayTimer:F1} seconds\nRemaining Capital: ${playerWallet}\n{ecoReportResult}";
         }
     }
 }
