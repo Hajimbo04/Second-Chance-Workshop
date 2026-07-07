@@ -4,12 +4,15 @@ using UnityEngine.UI;
 using TMPro;
 
 /// <summary>
-/// Manages global game states, the player's wallet, eco-currency, and workbench inventories.
+/// Manages global game states, the player's wallet, eco-currency, workbench buffers, 
+/// running gameplay timers, and level evaluation states.
 /// </summary>
 public class PrototypeManager : MonoBehaviour
 {
     [Header("UI Reference Elements")]
     public TextMeshProUGUI statusLogText;
+    public GameObject victoryPanel;
+    public TextMeshProUGUI victoryTimeText;
 
     [Header("Thesis Core Metrics")]
     public int playerWallet = 10;
@@ -25,11 +28,27 @@ public class PrototypeManager : MonoBehaviour
 
     // Safety progression states (Device B)
     public bool isDeviceB_Unscrewed = false;
+    public bool isDeviceB_CoverRemoved = false;
+    public bool isDeviceB_Populated = false;
     public bool isDeviceB_Fixed = false;
+
+    [Header("Systems & Evaluation")]
+    public bool isGameCompleted = false;
+    private float gameplayTimer = 0f;
+    private bool isTimerActive = true;
 
     void Start()
     {
-        UpdateStatusLog("Goal: Fix Device B. Inspect devices, or start disassembling Device A!");
+        if (victoryPanel != null) victoryPanel.SetActive(false);
+        UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin disassembly!");
+    }
+
+    void Update()
+    {
+        if (isTimerActive && !isGameCompleted)
+        {
+            gameplayTimer += Time.deltaTime;
+        }
     }
 
     /// <summary>
@@ -41,33 +60,26 @@ public class PrototypeManager : MonoBehaviour
         {
             statusLogText.text = message;
         }
-        else
-        {
-            Debug.LogWarning("Status Log Text UI reference is missing!");
-        }
     }
 
-    /// <summary>
-    /// Registers when Device A's safety screws have been removed.
-    /// </summary>
     public void RegisterScrewRemoved()
     {
         isDeviceA_Unscrewed = true;
-        UpdateStatusLog("Casing unscrewed! Device A cover removed. You can now safely extract the LED.");
+        UpdateStatusLog("Casing unscrewed! Casing cover removed. Extract the LED.");
     }
 
-    /// <summary>
-    /// Registers when Device B's safety screws have been removed.
-    /// </summary>
     public void RegisterDeviceBScrewRemoved()
     {
         isDeviceB_Unscrewed = true;
-        UpdateStatusLog("Device B cover unscrewed! The empty component socket is now open.");
+        UpdateStatusLog("Device B screw removed! The cover casing plate is now unlocked.");
     }
 
-    /// <summary>
-    /// Appends a newly salvaged component data asset into the workbench buffer.
-    /// </summary>
+    public void RegisterCoverPlateRemoved()
+    {
+        isDeviceB_CoverRemoved = true;
+        UpdateStatusLog("Casing plate removed! The empty component socket is now open.");
+    }
+
     public void RegisterPartHarvested(ComponentData component)
     {
         if (component == null) return;
@@ -75,39 +87,33 @@ public class PrototypeManager : MonoBehaviour
         playerWorkbenchBuffer.Add(component);
         isDeviceA_Scrapped = true;
         UpdateStatusLog($"Harvest complete! 1x {component.componentID} added to your workbench buffer.");
-        
-        Debug.Log($"[Inventory Update] Buffer Count: {playerWorkbenchBuffer.Count}. Contained items:");
-        foreach (var item in playerWorkbenchBuffer)
-        {
-            Debug.Log($"- ID: {item.componentID} | Category: {item.category}");
-        }
     }
 
     /// <summary>
-    /// Checks the player inventory for a compatible part and executes the upcycling logic.
+    /// Checks player inventory and validates compatibility, marking the socket as populated.
     /// </summary>
-    /// <param name="requiredCategory">The required category of component.</param>
-    /// <returns>True if validation passes and installation succeeds, false otherwise.</returns>
     public bool TryInstallPartToDeviceB(string requiredCategory)
     {
-        if (isDeviceB_Fixed) return false;
+        if (isDeviceB_Populated) return false;
 
-        // Search the inventory buffer for a component matching the required category
+        // PROGRESSION RULE: Socket is physically hidden inside the cover plate
+        if (!isDeviceB_CoverRemoved)
+        {
+            UpdateStatusLog("Access Denied! The socket is still protected by the casing cover.");
+            return false;
+        }
+
         ComponentData compatiblePart = playerWorkbenchBuffer.Find(p => p.category == requiredCategory);
 
         if (compatiblePart != null)
         {
-            // CRITICAL VALIDATION CHECK: Verify specific tag attributes and functional status
             if (compatiblePart.componentID == "Standard_LED" && compatiblePart.isFunctional)
             {
-                // Remove the spent component from inventory
                 playerWorkbenchBuffer.Remove(compatiblePart);
-                isDeviceB_Fixed = true;
-
-                // Award sustainability points (Upcycling Reward Model: $EcoScore = EcoScore + 100$)
+                isDeviceB_Populated = true;
                 ecoScore += 100;
 
-                UpdateStatusLog("Success! Standard LED installed into Device B. The clock is fixed!");
+                UpdateStatusLog("Success! Standard LED inserted. Now reassemble the casing to complete the repair!");
                 return true;
             }
             else
@@ -118,8 +124,39 @@ public class PrototypeManager : MonoBehaviour
         }
         else
         {
-            UpdateStatusLog("Failed: No compatible 'Light Emission' components found in your workbench buffer!");
+            UpdateStatusLog("Failed: No compatible 'Light Emission' components in your workbench buffer!");
             return false;
+        }
+    }
+
+    /// <summary>
+    /// Seals the device back up, completes the loop, freezes input, and triggers the Victory screen.
+    /// </summary>
+    public void ReassembleDeviceB()
+    {
+        if (isGameCompleted) return;
+
+        if (!isDeviceB_Populated)
+        {
+            UpdateStatusLog("You cannot close the casing yet! The internal socket is still empty.");
+            return;
+        }
+
+        // Finalize repair state
+        isDeviceB_Fixed = true;
+        isGameCompleted = true;
+        isTimerActive = false;
+
+        UpdateStatusLog("Excellent work! Device B is fully reassembled, sealed, and functional!");
+
+        // Display results to the player
+        if (victoryPanel != null)
+        {
+            victoryPanel.SetActive(true);
+        }
+        if (victoryTimeText != null)
+        {
+            victoryTimeText.text = $"Total Assembly Time: {gameplayTimer:F1} seconds\nEco Score Gained: {ecoScore} pts";
         }
     }
 }
