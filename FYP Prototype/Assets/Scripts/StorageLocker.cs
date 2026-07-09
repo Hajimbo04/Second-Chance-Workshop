@@ -18,7 +18,7 @@ public class StorageLocker : MonoBehaviour
     [SerializeField] private LockerData lockerConfiguration;
     
     [Header("Spatial Layout")]
-    [Tooltip("Drag the transform nodes from both Locker_1 and Locker_2 here.")]
+    [Tooltip("Drag all 10 transform nodes here.")]
     [SerializeField] private List<Transform> internalSpawnPoints = new List<Transform>();
 
     [Header("Visual & Interaction Polish")]
@@ -99,19 +99,34 @@ public class StorageLocker : MonoBehaviour
         float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
         int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
 
+        // =========================================================================
+        // RANDOMIZED SPAWN POINTS LOGIC
+        // =========================================================================
+        // Create a local, temporary copy of the 10 spawn points list to pick from
+        List<Transform> availablePoints = new List<Transform>(internalSpawnPoints);
+
         // 4. Sequential generation loop
         for (int i = 0; i < practicalSpawnCount; i++)
         {
+            // Fail-safe check: stop spawning if we run out of physical transforms
+            if (availablePoints.Count == 0) break;
+
+            // Pick a completely random remaining spawn point index from our pool
+            int randomIndex = Random.Range(0, availablePoints.Count);
+            Transform spawnTarget = availablePoints[randomIndex];
+            
+            // Remove the picked point so another item doesn't stack directly on top of it!
+            availablePoints.RemoveAt(randomIndex);
+
             // Request a dynamic weighted assignment from the central factory generator
             GameObject chosenPrefab = StorageGenerator.Instance.RollLootItem(lockerConfiguration, activeLuck, activeDebuff);
 
             if (chosenPrefab != null)
             {
-                // Instantiate directly at the specified localized transform slot coordinate
-                Transform spawnTarget = internalSpawnPoints[i];
+                // Instantiate directly at our randomly selected coordinate
                 GameObject spawnedDeviceObj = Instantiate(chosenPrefab, spawnTarget.position, spawnTarget.rotation);
                 
-                // Nest it neatly cleanly under the container system structure
+                // Nest it cleanly under the container system structure
                 spawnedDeviceObj.transform.SetParent(spawnTarget);
 
                 // Fetch the object script structural container components
@@ -121,7 +136,7 @@ public class StorageLocker : MonoBehaviour
                 {
                     // Execute dynamic defect randomization based on item tier thresholds
                     StorageGenerator.Instance.ApplyDefectDistribution(deviceScript);
-                    Debug.Log($"[Locker PCG] Successfully populated slot {i + 1} with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
+                    Debug.Log($"[Locker PCG] Successfully populated slot with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
                 }
                 else
                 {
@@ -129,6 +144,7 @@ public class StorageLocker : MonoBehaviour
                 }
             }
         }
+        // =========================================================================
     }
 
     /// <summary>
@@ -145,6 +161,72 @@ public class StorageLocker : MonoBehaviour
         {
             visualSettings.openParticleFeedback.Play();
         }
+    }
+
+    /// <summary>
+    /// Calculates and returns a formatted string of the live drop percentages for the UI tooltip.
+    /// This automatically adapts to any number of custom tiers defined in your LockerData asset!
+    /// </summary>
+    public string GetLiveRarityPreview()
+    {
+        // Safety guard check to prevent crashes if no asset configuration is present
+        if (lockerConfiguration == null || lockerConfiguration.weightPool == null || lockerConfiguration.weightPool.Count == 0)
+        {
+            return "No Loot Configuration Found";
+        }
+
+        // 1. Fetch live simulation player attributes
+        float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
+        // A scaling modifier combining your player's luck stat and the locker's native level
+        float luckBonus = activeLuck + (lockerConfiguration.lockerLevel * 0.5f);
+
+        // 2. Process dynamic scaling weights through a tracking matrix
+        List<float> modifiedWeights = new List<float>();
+        float totalModifiedWeight = 0f;
+        int tierCount = lockerConfiguration.weightPool.Count;
+
+        for (int i = 0; i < tierCount; i++)
+        {
+            RarityWeight tier = lockerConfiguration.weightPool[i];
+            
+            // Progression Factor: Assumes your list climbs from low tier (index 0) to high tier (last index).
+            // This calculates a value from 0.0 (lowest rarity) to 1.0 (highest rarity).
+            float tierRarityFactor = tierCount > 1 ? (float)i / (tierCount - 1) : 0f;
+            
+            // Dynamic scaling formula: Higher tiers receive a progressively stronger multiplier from your luck stat.
+            // By increasing higher tier weights, the relative drop rate of lower tiers naturally drops during normalization!
+            float modifiedWeight = tier.baseWeight * (1f + (luckBonus * tierRarityFactor * 1.5f));
+            
+            modifiedWeights.Add(modifiedWeight);
+            totalModifiedWeight += modifiedWeight;
+        }
+
+        // 3. Construct your UI display text using your exact string configurations
+        string previewTextText = "";
+
+        for (int i = 0; i < tierCount; i++)
+        {
+            RarityWeight tier = lockerConfiguration.weightPool[i];
+            
+            // Normalize the individual weight back into an exact, true 100% calculation
+            float finalPercentage = (modifiedWeights[i] / totalModifiedWeight) * 100f;
+
+            // Automatically pick a clean text color mesh hex-code based on your script string names
+            string colorHex = "#FFFFFF"; // Default fallback: White
+            string groupKey = tier.rarityGroup.ToLower().Trim();
+
+            if (groupKey.Contains("junk")) colorHex = "#A0A0A0";       // Gray
+            else if (groupKey.Contains("common")) colorHex = "#FFFFFF"; // White
+            else if (groupKey.Contains("uncommon")) colorHex = "#22FF22"; // Neon Green
+            else if (groupKey.Contains("rare")) colorHex = "#0077FF";   // Vibrant Blue
+            else if (groupKey.Contains("epic")) colorHex = "#AA00FF";   // Purple
+            else if (groupKey.Contains("legendary")) colorHex = "#FFAA00"; // Amber Gold
+
+            // Build the string line by line using your exact asset names
+            previewTextText += $"<color={colorHex}>{tier.rarityGroup}: {finalPercentage:F1}%</color>\n";
+        }
+
+        return previewTextText;
     }
 
     private float FetchCurrentPlayerLuck() => 1.0f;

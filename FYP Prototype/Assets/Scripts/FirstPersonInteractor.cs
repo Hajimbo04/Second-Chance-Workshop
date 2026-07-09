@@ -1,5 +1,6 @@
 using UnityEngine;
-using UnityEngine.InputSystem; // 1. Required for the new system
+using UnityEngine.InputSystem; // Required for the new system configuration
+using TMPro; // Required for updating your TextMeshPro UI overlay elements
 
 public class FirstPersonInteractor : MonoBehaviour
 {
@@ -11,14 +12,16 @@ public class FirstPersonInteractor : MonoBehaviour
     [Tooltip("Create an empty child GameObject under your camera to act as where the item floats while carried.")]
     [SerializeField] private Transform itemHoldPosition;
 
+    [Header("UI Tooltips")]
+    [Tooltip("Drag your Canvas overlay TextMeshPro text element here to track structural lookups.")]
+    [SerializeField] private TextMeshProUGUI previewTextUI;
+
     [Header("Input Setup")]
-    // 2. This replaces the hardcoded KeyCode.E
     public InputAction interactAction;
 
     // Tracks the single device currently being carried by the player
     private DonorDevice currentlyHeldDevice = null;
 
-    // 3. Actions must be explicitly enabled/disabled
     private void OnEnable()
     {
         interactAction.Enable();
@@ -43,6 +46,13 @@ public class FirstPersonInteractor : MonoBehaviour
         Ray centerRay = new Ray(transform.position, transform.forward);
         RaycastHit hit;
 
+        // DEFAULT STATE: Instantly clear out text strings every single frame. 
+        // If our raycast doesn't hit an unlooted locker, the screen stays clean.
+        if (previewTextUI != null)
+        {
+            previewTextUI.text = "";
+        }
+
         // =========================================================================
         // STATE A: Player is currently carrying an item -> Look for a place to put it
         // =========================================================================
@@ -61,7 +71,6 @@ public class FirstPersonInteractor : MonoBehaviour
                 // Look for your designated inspection table transform anchor object
                 if (hit.collider.name == "Placement_Anchor" || hit.collider.CompareTag("TableAnchor"))
                 {
-                    // 4. Use wasPressedThisFrame instead of GetKeyDown
                     if (interactAction.triggered)
                     {
                         PlaceItemOnTable(hit.collider.transform);
@@ -89,10 +98,19 @@ public class FirstPersonInteractor : MonoBehaviour
                     StorageLocker targetedLocker = hit.collider.GetComponentInParent<StorageLocker>();
                     if (targetedLocker != null)
                     {
+                        // UPDATE UI: Grab live dynamically-weighted tracking text and push to screen
+                        if (previewTextUI != null)
+                        {
+                            previewTextUI.text = targetedLocker.GetLiveRarityPreview();
+                        }
+
                         if (interactAction.triggered)
                         {
                             targetedLocker.OpenLocker();
-                            return; // Break execution frame out early to let instantiation clear safely
+                            
+                            // Clear immediately upon extraction so UI drops visual elements cleanly
+                            if (previewTextUI != null) previewTextUI.text = "";
+                            return; 
                         }
                     }
                 }
@@ -120,7 +138,7 @@ public class FirstPersonInteractor : MonoBehaviour
     {
         currentlyHeldDevice = device;
 
-        // FIX: Find and disable ALL colliders on this item, including hidden child colliders!
+        // Find and disable ALL colliders on this item, including hidden child colliders
         Collider[] deviceColliders = device.GetComponentsInChildren<Collider>();
         foreach (Collider col in deviceColliders)
         {
@@ -146,7 +164,7 @@ public class FirstPersonInteractor : MonoBehaviour
         currentlyHeldDevice.transform.rotation = anchorTransform.rotation;
         currentlyHeldDevice.transform.SetParent(anchorTransform);
 
-        // FIX: Reactivate ALL colliders on the object layout so you can raycast individual components on the table
+        // Reactivate ALL colliders on the object layout so you can raycast individual components on the table
         Collider[] deviceColliders = currentlyHeldDevice.GetComponentsInChildren<Collider>();
         foreach (Collider col in deviceColliders)
         {
