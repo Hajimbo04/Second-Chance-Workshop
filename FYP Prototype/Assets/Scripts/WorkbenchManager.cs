@@ -24,7 +24,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     public event Action OnSnapEvent;
     public event Action OnDetachEvent;
 
-    private Camera mainCamera;
+    public Camera mainCamera;
 
     // State Tracking
     private InspectableItem mainBody;
@@ -44,7 +44,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
     void Start()
     {
-        mainCamera = Camera.main;
+
     }
 
     void Update()
