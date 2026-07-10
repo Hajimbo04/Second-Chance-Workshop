@@ -285,6 +285,17 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1967904850}
   m_SourcePrefab: {fileID: 100100000, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+--- !u!114 &259693878 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5599370663061299128, guid: 8966520ca0a273b4788cb0bc21298bda, type: 3}
+  m_PrefabInstance: {fileID: 1532237454}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!1 &394768698 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 7091057870767824970, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
@@ -433,6 +444,10 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 2947159298845354797, guid: 124c7be7b12102845a91b87ddf696b21, type: 3}
+      propertyPath: previewTextUI
+      value: 
+      objectReference: {fileID: 259693878}
     - target: {fileID: 2947159298845354797, guid: 124c7be7b12102845a91b87ddf696b21, type: 3}
       propertyPath: inspectAction.m_Name
       value: Inspect
