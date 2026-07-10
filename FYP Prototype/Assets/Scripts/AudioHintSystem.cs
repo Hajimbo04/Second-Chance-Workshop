@@ -7,12 +7,23 @@ public class AudioHintSystem : MonoBehaviour
     public Camera mainCamera;
     public float hintActivationRadius = 1.0f;
 
-    // NEW: The toggle switch
     [HideInInspector] public bool isTemporarilyMuted = false;
 
     void Start()
     {
-        if (mainCamera == null) mainCamera = Camera.main;
+        if (mainCamera == null)
+        {
+            GameObject inspectCam = GameObject.Find("Inspect_Camera");
+
+            if (inspectCam != null)
+            {
+                mainCamera = inspectCam.GetComponent<Camera>();
+            }
+            else
+            {
+                mainCamera = Camera.main; // Failsafe
+            }
+        }
 
         if (proximityLoopSource && !proximityLoopSource.isPlaying)
         {

@@ -207,7 +207,14 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         // ---------------------------------------------------------
         if (Mouse.current.rightButton.wasPressedThisFrame && mainBody != null)
         {
-            ExitInspectMode();
+            // Drop the part if holding one
+            if (mainBody != null) ExitInspectMode();
+
+            // Tell the master manager to swap the cameras back to Li Xuan
+            if (GameLoopManager.Instance != null)
+            {
+                GameLoopManager.Instance.ExitWorkbenchState();
+            }
         }
     }
 

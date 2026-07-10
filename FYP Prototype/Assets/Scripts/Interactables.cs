@@ -28,6 +28,14 @@ public class InspectableItem : MonoBehaviour
         OriginalScale = transform.localScale;
     }
 
+    public void UpdateHomeTransform()
+    {
+        OriginalPosition = transform.position;
+        OriginalRotation = transform.rotation;
+        OriginalParent = transform.parent;
+        OriginalScale = transform.localScale;
+    }
+
     public Transform GetAnchor()
     {
         return attachmentAnchor != null ? attachmentAnchor : transform;

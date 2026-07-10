@@ -18,18 +18,21 @@ public class FirstPersonInteractor : MonoBehaviour
 
     [Header("Input Setup")]
     public InputAction interactAction;
+    public InputAction inspectAction;
 
     // Tracks the single device currently being carried by the player
     private DonorDevice currentlyHeldDevice = null;
 
     private void OnEnable()
-    {
+    {   
         interactAction.Enable();
+        inspectAction.Enable();
     }
 
     private void OnDisable()
     {
         interactAction.Disable();
+        inspectAction.Disable();
     }
 
     void Update()
@@ -118,12 +121,68 @@ public class FirstPersonInteractor : MonoBehaviour
                 // 2. Check if targeting a spawned physical item frame tagged for grabbing
                 if (hit.collider.CompareTag("Grabbable"))
                 {
+                    // Always grab the root script of the item, no matter which child part you look at
                     DonorDevice targetDevice = hit.collider.GetComponentInParent<DonorDevice>();
+
                     if (targetDevice != null)
                     {
-                        if (interactAction.triggered)
+                        // --- THE X-RAY CHECK ---
+                        bool isOnTable = false;
+                        Transform currentParent = targetDevice.transform.parent;
+
+                        if (currentParent == null)
                         {
-                            PickUpItem(targetDevice);
+                            Debug.Log($"[Click Test] FAILED: {targetDevice.gameObject.name} has no parent at all!");
+                        }
+                        else
+                        {
+                            Debug.Log($"[Click Test] Immediate parent is: '{currentParent.name}' with Tag: '{currentParent.tag}'");
+
+                            // Look all the way up the tree to see if ANY parent is the anchor
+                            while (currentParent != null)
+                            {
+                                if (currentParent.CompareTag("TableAnchor"))
+                                {
+                                    isOnTable = true;
+                                    break;
+                                }
+                                currentParent = currentParent.parent; // Move up one level
+                            }
+                        }
+
+                        Debug.Log($"[Click Test] Final Result -> Is on table? {isOnTable}");
+
+                        // --- THE RESTORED LOGIC BLOCK ---
+                        if (isOnTable)
+                        {
+                            // THE ITEM IS ON THE WORKBENCH
+                            // Left Click -> Switch Camera and enter Repair Mode
+                            if (inspectAction.triggered)
+                            {
+                                Debug.Log("[Click Test] Left Click detected! Attempting to switch cameras...");
+                                GameLoopManager.Instance.EnterWorkbenchState();
+                                return;
+                            }
+
+                            // Press 'E' -> Pick it back up off the table
+                            if (interactAction.triggered)
+                            {
+                                Collider anchorCol = currentParent.GetComponent<Collider>();
+                                if (anchorCol != null) anchorCol.enabled = true;
+
+                                PickUpItem(targetDevice);
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            // THE ITEM IS IN THE LOCKER OR ON THE GROUND
+                            // You can ONLY press 'E' to pick it up. Left Click is strictly ignored here.
+                            if (interactAction.triggered)
+                            {
+                                PickUpItem(targetDevice);
+                                return;
+                            }
                         }
                     }
                 }
@@ -159,21 +218,25 @@ public class FirstPersonInteractor : MonoBehaviour
     /// </summary>
     private void PlaceItemOnTable(Transform anchorTransform)
     {
-        // Align exact spatial coordinates to the table structure surface node
         currentlyHeldDevice.transform.position = anchorTransform.position;
         currentlyHeldDevice.transform.rotation = anchorTransform.rotation;
         currentlyHeldDevice.transform.SetParent(anchorTransform);
 
-        // Reactivate ALL colliders on the object layout so you can raycast individual components on the table
+        // --- NEW: Turn off the invisible shield so we can click the console! ---
+        Collider anchorCol = anchorTransform.GetComponent<Collider>();
+        if (anchorCol != null) anchorCol.enabled = false;
+
         Collider[] deviceColliders = currentlyHeldDevice.GetComponentsInChildren<Collider>();
-        foreach (Collider col in deviceColliders)
+        foreach (Collider col in deviceColliders) col.enabled = true;
+
+        // Force ALL child parts to update their home coordinates (including hidden ones)
+        // Note the 'true' inside GetComponentsInChildren. This is crucial!
+        InspectableItem[] itemScripts = currentlyHeldDevice.GetComponentsInChildren<InspectableItem>(true);
+        foreach (InspectableItem item in itemScripts)
         {
-            col.enabled = true;
+            item.UpdateHomeTransform();
         }
 
-        Debug.Log($"[Interactor] Safely deployed {currentlyHeldDevice.deviceName} to workspace table node.");
-
-        // Reset local hold pointer slot
         currentlyHeldDevice = null;
     }
 }
