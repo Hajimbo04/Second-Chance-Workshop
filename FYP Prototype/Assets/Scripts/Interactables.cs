@@ -1,6 +1,6 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody), typeof(Collider))]
+[RequireComponent(typeof(Rigidbody))]
 public class InspectableItem : MonoBehaviour
 {
     [Header("Item Configuration")]
@@ -64,9 +64,12 @@ public class InspectableItem : MonoBehaviour
     // Instantly resets state (Animations are handled by Manager)
     public void ResetState()
     {
-        transform.SetParent(OriginalParent);
+        transform.SetParent(OriginalParent, true);
+
+        transform.localScale = OriginalScale;
+
         isSnapped = false;
-        transform.localScale = OriginalScale; // Failsafe for bounce interruptions
+        
         UnfreezePhysics();
     }
 }

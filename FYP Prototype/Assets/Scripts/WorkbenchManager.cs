@@ -19,6 +19,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     public float transitionDuration = 0.35f;
     public float bounceStrength = 0.15f;
 
+    [Header("Disassembly Tray Anchors")]
+    [Tooltip("Drag empty transforms on your workbench table here where disassembled parts should sit.")]
+    public Transform[] partTrayAnchors;
+
     // --- EVENT BROADCASTERS ---
     public event Action OnFoleyEvent;
     public event Action OnSnapEvent;
@@ -35,6 +39,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     private bool isPanningMainBody = false;
     private bool isMagneticPreviewActive = false;
     private bool isAnimatingFlight = false;
+    private bool hasExitedSnapZone = true;
 
     // Drag Math
     private Plane dragPlane;
@@ -65,58 +70,58 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             Ray ray = mainCamera.ScreenPointToRay(mousePos);
             if (Physics.Raycast(ray, out RaycastHit hit))
             {
-                InspectableItem clickedItem = hit.collider.GetComponent<InspectableItem>();
+                InspectableItem clickedItem = hit.collider.GetComponentInParent<InspectableItem>();
 
                 if (clickedItem != null)
                 {
+                    // --- GATE 1: IS THE CONSOLE ON THE TABLE? ---
+                    // If we aren't currently inspecting the main console yet...
                     if (mainBody == null)
                     {
                         InspectableItem rootAssembly = GetRootMainBody(clickedItem);
 
                         if (rootAssembly != null)
                         {
+                            // ONLY pick up the main console body! Ignore any clicks on loose parts!
                             mainBody = rootAssembly;
                             mainBody.FreezePhysics();
                             StartCoroutine(AnimateFlight(mainBody.transform, inspectCenterPoint.position, inspectCenterPoint.rotation, true));
                         }
-                        else if (!clickedItem.isMainBody)
+                        return; // HARD STOP: Do not allow dragging or detaching of child parts!
+                    }
+
+                    // --- GATE 2: CONSOLE IS FLOATING IN INSPECT MODE ---
+                    // Now that mainBody is active, we unlock part interaction!
+                    bool isAttachedPart = clickedItem.isSnapped && clickedItem.transform.IsChildOf(mainBody.transform);
+
+                    if (clickedItem == mainBody || isAttachedPart)
+                    {
+                        if (isAttachedPart)
                         {
-                            StartDraggingPart(clickedItem, mousePos);
+                            pendingDetachPart = clickedItem;
+                            clickStartPosition = mousePos;
+                        }
+
+                        OnFoleyEvent?.Invoke();
+
+                        Vector3 screenCenter = mainCamera.WorldToScreenPoint(mainBody.transform.position);
+                        float distanceToCenter = Vector2.Distance(mousePos, new Vector2(screenCenter.x, screenCenter.y));
+
+                        if (distanceToCenter < Screen.height * centerPanRadius)
+                        {
+                            isPanningMainBody = true;
+                            panZDepth = screenCenter.z;
+                            dragOffset = mainBody.transform.position - GetMouseWorldPos(mousePos, panZDepth);
+                        }
+                        else
+                        {
+                            isRotatingMainBody = true;
                         }
                     }
-                    else
+                    else if (!clickedItem.isMainBody && !clickedItem.isSnapped)
                     {
-                        bool isAttachedPart = clickedItem.isSnapped && clickedItem.transform.IsChildOf(mainBody.transform);
-
-                        if (clickedItem == mainBody || isAttachedPart)
-                        {
-                            if (isAttachedPart)
-                            {
-                                pendingDetachPart = clickedItem;
-                                clickStartPosition = mousePos;
-                            }
-
-                            // FOLEY TRIGGER: New Grip / Rotation
-                            OnFoleyEvent?.Invoke();
-
-                            Vector3 screenCenter = mainCamera.WorldToScreenPoint(mainBody.transform.position);
-                            float distanceToCenter = Vector2.Distance(mousePos, new Vector2(screenCenter.x, screenCenter.y));
-
-                            if (distanceToCenter < Screen.height * centerPanRadius)
-                            {
-                                isPanningMainBody = true;
-                                panZDepth = screenCenter.z;
-                                dragOffset = mainBody.transform.position - GetMouseWorldPos(mousePos, panZDepth);
-                            }
-                            else
-                            {
-                                isRotatingMainBody = true;
-                            }
-                        }
-                        else if (!clickedItem.isMainBody && !clickedItem.isSnapped)
-                        {
-                            StartDraggingPart(clickedItem, mousePos);
-                        }
+                        // Allow grabbing loose parts that are already laying on the tray
+                        StartDraggingPart(clickedItem, mousePos);
                     }
                 }
             }
@@ -180,7 +185,12 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 {
                     draggingPart.isSnapped = true;
                     AlignToAnchor(draggingPart, mainBody.snapTargetLocation);
+
+
                     draggingPart.transform.SetParent(mainBody.snapTargetLocation, true);
+
+                    draggingPart.transform.localScale = draggingPart.OriginalScale;
+                    draggingPart.UpdateHomeTransform();
 
                     StartCoroutine(AnimateSnapBounce(draggingPart));
 
@@ -190,25 +200,75 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 }
                 else
                 {
-                    draggingPart.ResetState();
-                    StartCoroutine(AnimateFlight(draggingPart.transform, draggingPart.OriginalPosition, draggingPart.OriginalRotation, false));
-                    OnFoleyEvent?.Invoke();
+                    // PART IS DROPPED IN MID-AIR -> ROUTE TO THE NEAREST DESK TRAY ANCHOR!
+                    Transform targetTray = GetNearestEmptyTrayAnchor(draggingPart.transform.position);
 
+                    if (targetTray != null)
+                    {
+                        // Parent it to the desk tray slot so it stays organized
+                        draggingPart.transform.SetParent(targetTray, true);
+                        draggingPart.transform.localScale = draggingPart.OriginalScale; // Keep proportions pure!
+                        draggingPart.isSnapped = false;
+
+                        // Fly smoothly onto the desk tray slot
+                        StartCoroutine(AnimateFlight(draggingPart.transform, targetTray.position, targetTray.rotation, false));
+                    }
+                    else
+                    {
+                        // Failsafe: If all desk tray slots are full, just drop it safely on the desk surface
+                        draggingPart.transform.SetParent(null, true);
+                        draggingPart.transform.localScale = draggingPart.OriginalScale;
+                        draggingPart.isSnapped = false;
+                        draggingPart.UnfreezePhysics(); // Let gravity drop it onto the wood
+                    }
+
+                    OnFoleyEvent?.Invoke();
                     if (hint != null) hint.isTemporarilyMuted = false;
                 }
 
                 draggingPart = null;
                 isMagneticPreviewActive = false;
             }
-        }   
+        }
 
         // ---------------------------------------------------------
         // 4. RIGHT CLICK (Exit)
         // ---------------------------------------------------------
-        if (Mouse.current.rightButton.wasPressedThisFrame && mainBody != null)
+        if (Mouse.current.rightButton.wasPressedThisFrame)
         {
-            // Drop the part if holding one
-            if (mainBody != null) ExitInspectMode();
+            // If you are currently dragging a loose part, drop it back to where it was
+            if (draggingPart != null)
+            {
+                draggingPart.ResetState();
+                StartCoroutine(AnimateFlight(draggingPart.transform, draggingPart.OriginalPosition, draggingPart.OriginalRotation, false));
+                OnFoleyEvent?.Invoke();
+
+                AudioHintSystem hint = draggingPart.GetComponent<AudioHintSystem>();
+                if (hint != null) hint.isTemporarilyMuted = false;
+
+                draggingPart = null;
+                isMagneticPreviewActive = false;
+                return;
+            }
+
+            // If you are inspecting the main console in floating view, return it to the table
+            if (mainBody != null)
+            {
+                ExitInspectMode();
+                return;
+            }
+        }
+
+        // ---------------------------------------------------------
+        // 5. EXPLICIT EXIT (TAB or ESC to Leave Workbench)
+        // ---------------------------------------------------------
+        if (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            // Safety: Put the main body down automatically before switching cameras
+            if (mainBody != null)
+            {
+                ExitInspectMode();
+            }
 
             // Tell the master manager to swap the cameras back to Li Xuan
             if (GameLoopManager.Instance != null)
@@ -224,6 +284,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         draggingPart = part;
         draggingPart.FreezePhysics();
         isMagneticPreviewActive = false;
+
+        hasExitedSnapZone = !part.isSnapped;
+        draggingPart.transform.SetParent(null, true);
+        draggingPart.transform.localScale = Vector3.one;
 
         dragPlane = new Plane(-mainCamera.transform.forward, inspectCenterPoint.position);
 
@@ -250,12 +314,20 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
             if (mainBody != null && mainBody.snapTargetLocation != null)
             {
-                Vector3 offsetFromRootToAnchor = partAnchor.position - draggingPart.transform.position;
-                Vector3 predictedAnchorPosition = targetRootPosition + offsetFromRootToAnchor;
+                Vector3 socketScreenPos = mainCamera.WorldToScreenPoint(mainBody.snapTargetLocation.position);
+                float pixelDistance = Vector2.Distance(mousePos, new Vector2(socketScreenPos.x, socketScreenPos.y));
 
-                float distToSnap = Vector3.Distance(predictedAnchorPosition, mainBody.snapTargetLocation.position);
+                // 1. If we are currently locked inside the socket we just left, check if we escaped!
+                if (!hasExitedSnapZone)
+                {
+                    if (pixelDistance > 80f)
+                    {
+                        hasExitedSnapZone = true; // We broke free! Snapping is re-enabled for this drag.
+                    }
+                }
 
-                if (distToSnap <= snapThreshold)
+                // 2. ONLY allow magnetic preview to trigger if we have successfully escaped the zone!
+                if (hasExitedSnapZone && pixelDistance <= 80f)
                 {
                     isMagneticPreviewActive = true;
                     Vector3 currentPos = draggingPart.transform.position;
@@ -285,10 +357,17 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         Transform anchor = part.GetAnchor();
         if (part.attachmentAnchor != null)
         {
-            Quaternion rotOffset = Quaternion.Inverse(part.attachmentAnchor.localRotation);
-            part.transform.rotation = target.rotation * rotOffset;
+            // Calculate true rotational offset between root and anchor in world space
+            Quaternion worldRotOffset = Quaternion.Inverse(part.transform.rotation) * anchor.rotation;
+            part.transform.rotation = target.rotation * Quaternion.Inverse(worldRotOffset);
         }
-        else { part.transform.rotation = target.rotation; }
+        else
+        {
+            part.transform.rotation = target.rotation;
+        }
+
+        // Force Unity to update transform matrices immediately so position calculation is 100% accurate
+        Physics.SyncTransforms();
 
         Vector3 posOffset = part.transform.position - anchor.position;
         part.transform.position = target.position + posOffset;
@@ -310,10 +389,11 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
     private void ExitInspectMode()
     {
-        InspectableItem[] attachedParts = mainBody.GetComponentsInChildren<InspectableItem>();
-        foreach (var part in attachedParts)
+        // ONLY reset loose parts that were left floating in mid-air or being dragged, NEVER docked parts!
+        if (draggingPart != null)
         {
-            if (part != mainBody) part.ResetState();
+            draggingPart.ResetState();
+            draggingPart = null;
         }
 
         mainBody.ResetState();
@@ -322,7 +402,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         mainBody = null;
         pendingDetachPart = null;
 
-        // FOLEY TRIGGER: Put main body down
         OnFoleyEvent?.Invoke();
     }
     #endregion
@@ -370,6 +449,33 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         }
 
         part.transform.localScale = baseScale;
+    }
+
+    /// <summary>
+    /// Finds the closest tray anchor on the desk that doesn't already have a part sitting on it.
+    /// </summary>
+    private Transform GetNearestEmptyTrayAnchor(Vector3 dropPosition)
+    {
+        if (partTrayAnchors == null || partTrayAnchors.Length == 0) return null;
+
+        Transform bestAnchor = null;
+        float closestDistance = Mathf.Infinity;
+
+        foreach (Transform anchor in partTrayAnchors)
+        {
+            // If childCount is 0, the slot is completely empty and available!
+            if (anchor.childCount == 0)
+            {
+                float dist = Vector3.Distance(dropPosition, anchor.position);
+                if (dist < closestDistance)
+                {
+                    closestDistance = dist;
+                    bestAnchor = anchor;
+                }
+            }
+        }
+
+        return bestAnchor;
     }
     #endregion
 
