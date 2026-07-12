@@ -77,24 +77,28 @@ public class StorageGenerator : MonoBehaviour
 
     /// <summary>
     /// Evaluates internal hardware profiles and scales failure risk distributions.
+    /// Automatically handles components rolling dynamic damage probabilities based on rarity.
     /// </summary>
     public void ApplyDefectDistribution(DonorDevice device)
     {
-        float damageChance = 0.50f; // Baseline state splits
+        if (device == null || device.internalComponents == null) return;
 
+        float damageChance = 0.50f; // Baseline state splits fallback
+
+        // Select damage frequency thresholds based on the device's rarity group container
         switch (device.rarityGroup)
         {
             case "Junk":
-                damageChance = 0.85f;
+                damageChance = 0.85f; // 85% chance internal components spawn broken
                 break;
             case "Common":
-                damageChance = 0.50f;
+                damageChance = 0.50f; // 50% split
                 break;
             case "Rare":
-                damageChance = 0.20f;
+                damageChance = 0.20f; // 20% chance broken
                 break;
             case "Legendary":
-                damageChance = 0.05f;
+                damageChance = 0.05f; // Highly pristine component rate
                 break;
         }
 
@@ -103,12 +107,15 @@ public class StorageGenerator : MonoBehaviour
         {
             if (component == null) continue;
 
+            // Roll a random fractional float between 0.0 and 1.0
             if (Random.value <= damageChance)
             {
+                // Component is broken on generation; shifts mesh renderer presets to broken material
                 component.InitializeState(ReplaceableComponent.ComponentState.Damaged);
             }
             else
             {
+                // Component is flawless; swaps renderer to pristine texture configuration profiles
                 component.InitializeState(ReplaceableComponent.ComponentState.Repaired);
             }
         }

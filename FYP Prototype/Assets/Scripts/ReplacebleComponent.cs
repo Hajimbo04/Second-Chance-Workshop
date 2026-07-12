@@ -12,9 +12,20 @@ public class ReplaceableComponent : MonoBehaviour
     [Header("Vocational Metrics")]
     public int repairSkillPointsReward = 15;
 
-    /// <summary>
-    /// Programmatically initializes the state of the component on spawn.
-    /// </summary>
+    // =========================================================================
+    // ADDED FOR MATERIAL SWAPPING VISUAL FEEDBACK
+    // =========================================================================
+    [Header("Visual Feedback References")]
+    [Tooltip("The MeshRenderer component on this object that should change materials.")]
+    [SerializeField] private MeshRenderer componentRenderer;
+    
+    [Tooltip("The dirty/cracked texture material preset.")]
+    [SerializeField] private Material damagedMaterial;
+    
+    [Tooltip("The clean/pristine texture material preset.")]
+    [SerializeField] private Material perfectMaterial;
+    // =========================================================================
+
     public void InitializeState(ComponentState initialState)
     {
         SetState(initialState);
@@ -28,11 +39,21 @@ public class ReplaceableComponent : MonoBehaviour
         switch (currentState)
         {
             case ComponentState.Damaged:
-                // Visual feedback: activate cracked screen overlay / glitch shader
+                // Visual feedback: Swap to dirty/cracked texture
+                if (componentRenderer != null && damagedMaterial != null)
+                {
+                    componentRenderer.material = damagedMaterial;
+                }
                 break;
+                
             case ComponentState.Repaired:
-                // Visual feedback: pristine textures / green standby light
+                // Visual feedback: Swap to pristine clean texture
+                if (componentRenderer != null && perfectMaterial != null)
+                {
+                    componentRenderer.material = perfectMaterial;
+                }
                 break;
+                
             case ComponentState.Harvested:
                 gameObject.SetActive(false);
                 break;
