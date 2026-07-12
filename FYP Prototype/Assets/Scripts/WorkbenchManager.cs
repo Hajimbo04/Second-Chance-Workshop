@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
-using System; // Required for Events
+using System; // Required for Events and Array sorting
 
 public class PrecisionWorkbenchManager : MonoBehaviour
 {
@@ -73,9 +73,37 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
             Ray ray = mainCamera.ScreenPointToRay(mousePos);
-            if (Physics.Raycast(ray, out RaycastHit hit))
+            
+            // UPGRADE: Use RaycastAll to pierce through padded hitboxes!
+            RaycastHit[] hits = Physics.RaycastAll(ray);
+
+            if (hits.Length > 0)
             {
-                InspectableItem clickedItem = hit.collider.GetComponentInParent<InspectableItem>();
+                // Sort by distance so we process them front-to-back
+                Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+                InspectableItem clickedItem = null;
+                InspectableItem firstHitItem = null;
+
+                foreach (RaycastHit hit in hits)
+                {
+                    InspectableItem item = hit.collider.GetComponentInParent<InspectableItem>();
+                    if (item != null)
+                    {
+                        if (firstHitItem == null) firstHitItem = item;
+
+                        // PIERCE THE FAT HITBOX: If we are in Inspect Mode, prioritize attached child parts
+                        // over the main chassis so the console's padded floor-pickup hitbox doesn't swallow the click!
+                        if (mainBody != null && item != mainBody && item.isSnapped && item.transform.IsChildOf(mainBody.transform))
+                        {
+                            clickedItem = item;
+                            break;
+                        }
+                    }
+                }
+
+                // If no priority part was pierced, default to the first valid item we hit (usually the main console)
+                if (clickedItem == null) clickedItem = firstHitItem;
 
                 if (clickedItem != null)
                 {
@@ -88,10 +116,15 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         {
                             mainBody = rootAssembly;
                             mainBody.FreezePhysics();
-
-                            // FIX: De-parent from the scaled table so it rotates purely in world space!
+                            
+                            // De-parent from the table to rotate purely in world space
                             mainBody.transform.SetParent(null, true);
                             
+                            // THE SKEW KILLER: Force the console to have a strictly uniform scale!
+                            // By grabbing the max axis, we preserve its visual size but eliminate all 
+                            // table-inherited squashing that causes the rotation skew.
+                            float maxScale = Mathf.Max(mainBody.transform.localScale.x, mainBody.transform.localScale.y, mainBody.transform.localScale.z);
+                            mainBody.transform.localScale = new Vector3(maxScale, maxScale, maxScale);
 
                             StartCoroutine(AnimateFlight(mainBody.transform, inspectCenterPoint.position, inspectCenterPoint.rotation, true));
                         }
@@ -99,6 +132,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     }
 
                     // GATE 2: CONSOLE IS FLOATING
+                    // Restored explicit isSnapped requirement to safely identify attached parts
                     bool isAttachedPart = clickedItem.isSnapped && clickedItem.transform.IsChildOf(mainBody.transform);
 
                     if (clickedItem == mainBody || isAttachedPart)
@@ -143,7 +177,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             {
                 if (Vector2.Distance(mousePos, clickStartPosition) > detachPullThreshold)
                 {
-                    // FIX: Never call ResetState() here! Just mark as unsnapped.
                     pendingDetachPart.isSnapped = false;
                     OnDetachEvent?.Invoke();
 
@@ -194,13 +227,17 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 {
                     // SUCCESSFUL SNAP TO CONSOLE
                     draggingPart.isSnapped = true;
-                    AlignToAnchor(draggingPart, mainBody.snapTargetLocation);
+                    
+                    // 1. Parent to socket FIRST
                     draggingPart.transform.SetParent(mainBody.snapTargetLocation, true);
 
-                    // FIX: Restore OriginalScale! Never use Vector3.one.
-                    draggingPart.transform.localScale = draggingPart.OriginalScale;
-                    draggingPart.UpdateHomeTransform();
+                    // 2. Force local scale to perfect 1,1,1 to erase all shear mathematically
+                    draggingPart.transform.localScale = Vector3.one;
 
+                    // 3. Align it cleanly now that the scale is pure
+                    AlignToAnchor(draggingPart, mainBody.snapTargetLocation);
+                    
+                    draggingPart.UpdateHomeTransform();
                     StartCoroutine(AnimateSnapBounce(draggingPart));
 
                     OnSnapEvent?.Invoke();
@@ -208,23 +245,22 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 }
                 else
                 {
-                    // DROPPED TO TRAY
+                    // DROPPED TO TRAY OR DESK
                     Transform targetTray = GetNearestEmptyTrayAnchor(draggingPart.transform.position);
+
+                    draggingPart.transform.SetParent(null, true);
+                    
+                    // Lock scale to the console's uniform scale so it never shrinks or grows!
+                    if (mainBody != null) draggingPart.transform.localScale = mainBody.transform.localScale;
+                    
+                    draggingPart.isSnapped = false;
 
                     if (targetTray != null)
                     {
-                        // FIX: Leave in World Space (Parent = null) so tray scale doesn't shrink the part!
-                        draggingPart.transform.SetParent(null, true);
-                        draggingPart.transform.localScale = draggingPart.OriginalScale;
-                        draggingPart.isSnapped = false;
-
                         StartCoroutine(AnimateFlight(draggingPart.transform, targetTray.position, targetTray.rotation, false));
                     }
                     else
                     {
-                        draggingPart.transform.SetParent(null, true);
-                        draggingPart.transform.localScale = draggingPart.OriginalScale;
-                        draggingPart.isSnapped = false;
                         draggingPart.UnfreezePhysics();
                     }
 
@@ -282,9 +318,12 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         hasExitedSnapZone = !part.isSnapped;
 
         draggingPart.transform.SetParent(null, true);
-
-        // FIX: Restore OriginalScale! Never use Vector3.one.
-        draggingPart.transform.localScale = draggingPart.OriginalScale;
+        
+        // Lock the dragged part's scale to match the console so it stays consistent!
+        if (mainBody != null)
+        {
+            draggingPart.transform.localScale = mainBody.transform.localScale;
+        }
 
         dragPlane = new Plane(-mainCamera.transform.forward, inspectCenterPoint.position);
 
@@ -347,13 +386,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
         if (part.attachmentAnchor != null)
         {
-            // FIX: Use world-space rotational offsets instead of localRotation to prevent gap rotation issues
+            // Use world-space rotational offsets to prevent gap rotation issues
             Quaternion worldRotOffset = Quaternion.Inverse(part.transform.rotation) * anchor.rotation;
             part.transform.rotation = target.rotation * Quaternion.Inverse(worldRotOffset);
         }
-        else
-        {
-            part.transform.rotation = target.rotation;
+        else 
+        { 
+            part.transform.rotation = target.rotation; 
         }
 
         // CRUCIAL: Force Unity to update the internal matrices before calculating position so gaps don't form!
@@ -371,15 +410,23 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
     private InspectableItem GetRootMainBody(InspectableItem clickedItem)
     {
+        // Restored explicit isMainBody and isSnapped checks!
         if (clickedItem.isMainBody) return clickedItem;
+
         if (clickedItem.isSnapped && clickedItem.transform.parent != null)
-            return clickedItem.transform.parent.GetComponentInParent<InspectableItem>();
+        {
+            InspectableItem parentItem = clickedItem.transform.parent.GetComponentInParent<InspectableItem>();
+            if (parentItem != null && parentItem.isMainBody)
+            {
+                return parentItem;
+            }
+        }
+        
         return null;
     }
 
     private void ExitInspectMode()
     {
-        // FIX: NEVER call ResetState() on docked parts! It breaks the physics constraints.
         if (draggingPart != null)
         {
             draggingPart.ResetState();
@@ -387,7 +434,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         }
 
         // Send the main body back to the table
-        mainBody.ResetState();
+        mainBody.ResetState(); 
         StartCoroutine(AnimateFlight(mainBody.transform, mainBody.OriginalPosition, mainBody.OriginalRotation, false));
 
         mainBody = null;
@@ -426,7 +473,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     {
         float time = 0;
         float duration = 0.2f;
-        Vector3 baseScale = part.OriginalScale;
+        // Use current local scale instead of OriginalScale to prevent inflation pops!
+        Vector3 baseScale = part.transform.localScale;
 
         while (time < 1f)
         {
@@ -450,7 +498,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
         foreach (Transform anchor in partTrayAnchors)
         {
-            // Trays should only contain the actual part, no children!
             if (anchor.childCount == 0)
             {
                 float dist = Vector3.Distance(dropPosition, anchor.position);
