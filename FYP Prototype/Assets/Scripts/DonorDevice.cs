@@ -1,47 +1,57 @@
-using System.Collections.Generic;
 using UnityEngine;
+using System.Collections.Generic;
 
 public class DonorDevice : MonoBehaviour
 {
-    [Header("Device Metadata")]
-    public string deviceName = "Handheld Gaming Console";
-    public string rarityGroup = "Common"; // Maps back to your Model A Loot Table!
-
-    [Header("Harvesting Mechanical Flags")]
-    [Tooltip("Must be true (screws removed via screwdriver) before components can be pulled out.")]
+    [Header("Device Configuration")]
+    public string deviceName = "Unknown Device"; // Restored to fix the CS1061 compilation errors!
+    public string rarityGroup = "Common";
     public bool isChassisUnbolted = false;
-    
-    [Header("Internal Component Sockets")]
-    [Tooltip("Assign the child sub-components attached to this device chassis.")]
+
+    [Header("Internal Inventory")]
     public List<ReplaceableComponent> internalComponents = new List<ReplaceableComponent>();
 
-    /// <summary>
-    /// Evaluates if a target sub-component is eligible for extraction.
-    /// </summary>
-    public bool CanHarvestComponent(ReplaceableComponent component)
+    private int remainingScrewsCount = 0;
+
+    private void OnEnable()
     {
-        if (!isChassisUnbolted)
-        {
-            Debug.LogWarning($"[Interaction] Cannot harvest! The {deviceName} chassis screws are still tightly secured.");
-            return false;
-        }
-
-        if (!internalComponents.Contains(component))
-        {
-            Debug.LogError($"[Interaction] Error: {component.componentName} does not belong to this device.");
-            return false;
-        }
-
-        return true;
+        // Subscribe to screw removal updates
+        ScrewComponent.OnScrewRemoved += HandleScrewRemoved;
     }
 
-    /// <summary>
-    /// Programmatically simulates unscrewing the device casing.
-    /// </summary>
-    [ContextMenu("Unscrew Chassis Brackets")]
-    public void UnscrewChassis()
+    private void OnDisable()
     {
-        isChassisUnbolted = true;
-        Debug.Log($"[Tactile Interaction] Casing brackets loose on {deviceName}. Internal components exposed!");
+        // Unsubscribe to prevent memory leaks
+        ScrewComponent.OnScrewRemoved -= HandleScrewRemoved;
+    }
+
+    private void Start()
+    {
+        // Automatically find and count all screw components packed inside this device prefab
+        ScrewComponent[] screws = GetComponentsInChildren<ScrewComponent>(true);
+        remainingScrewsCount = screws.Length;
+
+        // If you didn't place any screws, automatically unlock the chassis!
+        if (remainingScrewsCount == 0)
+        {
+            isChassisUnbolted = true;
+        }
+        else
+        {
+            isChassisUnbolted = false;
+            Debug.Log($"[Device Spawned] Locked! {deviceName} casing requires {remainingScrewsCount} screws to be removed.");
+        }
+    }
+
+    private void HandleScrewRemoved()
+    {
+        remainingScrewsCount--;
+        Debug.Log($"[Chassis Track] Screw removed from {deviceName}. Remaining: {remainingScrewsCount}");
+
+        if (remainingScrewsCount <= 0)
+        {
+            isChassisUnbolted = true;
+            Debug.Log("[Chassis Unlocked] All screws removed! The minigame panels are now accessible.");
+        }
     }
 }

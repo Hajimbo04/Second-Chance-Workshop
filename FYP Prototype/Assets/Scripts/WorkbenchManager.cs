@@ -59,6 +59,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
     void Update()
     {
+        // SAFETY GATE: If the player is currently inside a zoomed mini-game puzzle overlay,
+        // do not run the normal chassis grabbing / rotation math passes!
+        if (MinigameManager.Instance != null && MinigameManager.Instance.IsInMinigame) return;
+
         if (Mouse.current == null || isAnimatingFlight) return;
         HandleMouseInput();
     }
@@ -81,6 +85,32 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             {
                 // Sort by distance so we process them front-to-back
                 Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+                // =========================================================================
+                // SCREW & MINIGAME INTERCEPTION GATES (UPDATED)
+                // =========================================================================
+                // Only allow clicking screws or mini-game panels if the main console is already 
+                // up on the workbench floating anchor position!
+                if (mainBody != null)
+                {
+                    foreach (RaycastHit hit in hits)
+                    {
+                        // FIRST PRIORITY: Check if the player clicked an exterior chassis screw placeholder
+                        if (hit.collider.TryGetComponent<ScrewComponent>(out ScrewComponent screw))
+                        {
+                            screw.InteractScrew();
+                            return; // HARD STOP: Intercept input path completely
+                        }
+
+                        // SECOND PRIORITY: Check if the player clicked an internal sub-mesh puzzle panel
+                        if (hit.collider.TryGetComponent<RepairMinigameTrigger>(out RepairMinigameTrigger puzzleZone))
+                        {
+                            puzzleZone.TriggerZoomedMinigame();
+                            return; // HARD STOP: Hand execution over to the minigame manager state
+                        }
+                    }
+                }
+                // =========================================================================
 
                 InspectableItem clickedItem = null;
                 InspectableItem firstHitItem = null;
