@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.InputSystem; // Added so it can listen for the Exit keys
 
 public class MinigameManager : MonoBehaviour
 {
@@ -16,10 +17,23 @@ public class MinigameManager : MonoBehaviour
         else Destroy(gameObject);
     }
 
+    private void Update()
+    {
+        // If we are locked in a minigame, listen for the Right-Click or Esc/Tab to back out!
+        if (isInMinigame)
+        {
+            if ((Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) ||
+                (Keyboard.current != null && (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.tabKey.wasPressedThisFrame)))
+            {
+                ExitMinigame();
+            }
+        }
+    }
+
     public void StartMinigame(RepairMinigameTrigger trigger)
     {
         if (isInMinigame) return;
-        
+
         activeTrigger = trigger;
         isInMinigame = true;
 
@@ -43,5 +57,6 @@ public class MinigameManager : MonoBehaviour
 
         isInMinigame = false;
         activeTrigger = null;
+        Debug.Log("[Minigame State] Exited 3D Puzzle. Returning control to Workbench.");
     }
 }
