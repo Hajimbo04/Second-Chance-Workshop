@@ -807,7 +807,6 @@ GameObject:
   - component: {fileID: 8797748011240572472}
   - component: {fileID: 4117616675954530071}
   - component: {fileID: 4478221858302301175}
-  - component: {fileID: 3275176317724274452}
   m_Layer: 0
   m_Name: Donor_LED
   m_TagString: Untagged
@@ -908,19 +907,6 @@ SphereCollider:
   serializedVersion: 3
   m_Radius: 0.5
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &3275176317724274452
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1263697188947896534}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 10258fdf5cf1ed4499e0e925de340d4b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::HarvestablePart
-  componentData: {fileID: 11400000, guid: 61fff3f0d4fef9641a96a493b6119c6b, type: 2}
 --- !u!1 &1629944031777216177
 GameObject:
   m_ObjectHideFlags: 0
@@ -3968,7 +3954,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &2276955930265033022
 RectTransform:
   m_ObjectHideFlags: 0

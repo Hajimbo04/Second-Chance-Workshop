@@ -54,6 +54,8 @@ MonoBehaviour:
   componentName: 0.96" LED Screen
   currentState: 0
   eWasteWeightKg: 0.04
+  componentDataAsset: {fileID: 11400000, guid: 7ecfe32b4952839439f640aacc205d0e, type: 2}
+  autoInvertTarget: {fileID: 6657135862132345865}
   repairSkillPointsReward: 15
   componentRenderer: {fileID: 9175831521955127058}
   damagedMaterial: {fileID: 2100000, guid: 018b2d54622951c4d8cb374e8d33e5da, type: 2}
@@ -1562,10 +1564,60 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 1263697188947896534, guid: 48ae6da2918876847afbb55e067b0e5f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6657135862132345865}
+    - targetCorrespondingSourceObject: {fileID: 1263697188947896534, guid: 48ae6da2918876847afbb55e067b0e5f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6822160602647400561}
   m_SourcePrefab: {fileID: 100100000, guid: 48ae6da2918876847afbb55e067b0e5f, type: 3}
+--- !u!1 &5122698533026594053 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1263697188947896534, guid: 48ae6da2918876847afbb55e067b0e5f, type: 3}
+  m_PrefabInstance: {fileID: 6241697478116169171}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &6657135862132345865
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5122698533026594053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: 0.96" LED Screen
+  currentState: 0
+  eWasteWeightKg: 0.04
+  componentDataAsset: {fileID: 11400000, guid: 61fff3f0d4fef9641a96a493b6119c6b, type: 2}
+  autoInvertTarget: {fileID: 1936293328921778909}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 8050817951826068164}
+  damagedMaterial: {fileID: 2100000, guid: ae79a6b0fa0935740b74c385f313e65c, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 5cbcc0c69fd28cf4e8628b0a4c65d4a8, type: 2}
+--- !u!114 &6822160602647400561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5122698533026594053}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 10258fdf5cf1ed4499e0e925de340d4b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HarvestablePart
+  componentData: {fileID: 11400000, guid: 61fff3f0d4fef9641a96a493b6119c6b, type: 2}
 --- !u!4 &5922724584438308025 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 337568110728694122, guid: 48ae6da2918876847afbb55e067b0e5f, type: 3}
+  m_PrefabInstance: {fileID: 6241697478116169171}
+  m_PrefabAsset: {fileID: 0}
+--- !u!23 &8050817951826068164 stripped
+MeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 4117616675954530071, guid: 48ae6da2918876847afbb55e067b0e5f, type: 3}
   m_PrefabInstance: {fileID: 6241697478116169171}
   m_PrefabAsset: {fileID: 0}
