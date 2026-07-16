@@ -172,7 +172,7 @@ public class ReplaceableComponent : MonoBehaviour
         {
             // Try to treat it as Hazim's specific data type
             ComponentData hazimData = componentDataAsset as ComponentData;
-
+                
             if (hazimData != null)
             {
                 // Put it directly into the Global Inventory so it can travel between devices!
