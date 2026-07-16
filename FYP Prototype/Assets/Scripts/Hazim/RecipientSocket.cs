@@ -17,41 +17,40 @@ public class RecipientSocket : MonoBehaviour
     void Start()
     {
         manager = FindFirstObjectByType<PrototypeManager>();
-        if (manager == null)
-        {
-            Debug.LogError("RecipientSocket: PrototypeManager could not be found in the active scene");
-        }
     }
 
-    /// <summary>
-    /// Handles clicking on the socket, checks safety barriers, and triggers installation logic.
-    /// </summary>
     void OnMouseDown()
     {
         if (manager == null || manager.isDeviceB_Fixed) return;
 
-        // ENFORCE PROGRESSION RULE:
-        // Player cannot insert parts if the cover screw is still intact
         if (!manager.isDeviceB_Unscrewed)
         {
             manager.UpdateStatusLog("Access Denied! The socket is blocked by a safety screw.");
             return;
         }
 
-        // Attempt to validate and install compatible part from workbench buffer
-        bool success = manager.TryInstallPartToDeviceB(targetCategory);
+        // --- GLOBAL INVENTORY HOOK ---
+        // Look for a compatible part in our global pocket
+        ComponentData compatiblePart = GlobalInventory.Instance.harvestedParts.Find(p => p.category == targetCategory);
 
-        if (success)
+        if (compatiblePart != null)
         {
+            // Remove it from our pocket
+            GlobalInventory.Instance.harvestedParts.Remove(compatiblePart);
+
+            // Tell Hazim's manager that the device is now populated
+            manager.isDeviceB_Populated = true;
+            manager.UpdateStatusLog($"Success! Installed {compatiblePart.componentID} from inventory.");
+
             // Turn on the glowing LED visual inside Device B
             if (fixedVisualRepresentation != null)
             {
                 fixedVisualRepresentation.SetActive(true);
             }
-            else
-            {
-                Debug.LogWarning("RecipientSocket: Fixed LED Visual reference is missing");
-            }
+        }
+        else
+        {
+            manager.UpdateStatusLog($"Failed: No functional '{targetCategory}' component in your inventory!");
         }
     }
 }

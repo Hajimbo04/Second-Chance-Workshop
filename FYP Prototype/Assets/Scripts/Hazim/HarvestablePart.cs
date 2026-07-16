@@ -17,9 +17,11 @@ public class HarvestablePart : MonoBehaviour
     void Start()
     {
         manager = FindFirstObjectByType<PrototypeManager>();
-        if (manager == null)
+
+        // Ensure GlobalInventory exists in the scene
+        if (GlobalInventory.Instance == null)
         {
-            Debug.LogError("HarvestablePart: PrototypeManager could not be found in the active scene!");
+            Debug.LogError("HarvestablePart: GlobalInventory is missing from the scene!");
         }
     }
 
@@ -31,7 +33,6 @@ public class HarvestablePart : MonoBehaviour
         if (manager == null || isHarvested) return;
 
         // ENFORCE PROGRESSION RULE:
-        // Player cannot extract the internal LED if the cover screw is still intact
         if (!manager.isDeviceA_Unscrewed)
         {
             manager.UpdateStatusLog("Access Denied! The device cover is locked tightly by a safety screw.");
@@ -40,15 +41,11 @@ public class HarvestablePart : MonoBehaviour
         StartCoroutine(HarvestSequence());
     }
 
-    /// <summary>
-    /// Smoothly animates the extraction using a Coroutine for clean visual feedback.
-    /// </summary>
     private IEnumerator HarvestSequence()
     {
         isHarvested = true;
         manager.UpdateStatusLog("Extracting components safely...");
 
-        // Visual feedback: Shrink the sphere scale over 0.25 seconds to mimic extraction
         Vector3 originalScale = transform.localScale;
         float duration = 0.25f;
         float elapsedTime = 0f;
@@ -56,13 +53,21 @@ public class HarvestablePart : MonoBehaviour
         while (elapsedTime < duration)
         {
             elapsedTime += Time.deltaTime;
-            // Linear Interpolation from original size down to 0
             transform.localScale = Vector3.Lerp(originalScale, Vector3.zero, elapsedTime / duration);
             yield return null;
         }
 
-        // Pass the scriptable asset data into the global inventory array
-        manager.RegisterPartHarvested(componentData);
+        // --- GLOBAL INVENTORY HOOK ---
+        if (componentData != null && componentData.isFunctional)
+        {
+            GlobalInventory.Instance.harvestedParts.Add(componentData);
+            manager.UpdateStatusLog($"Harvest complete! {componentData.componentID} added to global inventory.");
+        }
+        else
+        {
+            manager.UpdateStatusLog("Removed broken component. Thrown in the trash.");
+        }
+
         gameObject.SetActive(false);
     }
 }
