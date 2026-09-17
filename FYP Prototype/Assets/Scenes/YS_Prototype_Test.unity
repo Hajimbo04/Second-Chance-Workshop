@@ -246,6 +246,100 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
+--- !u!114 &223726989 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 292391504317816499, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+  m_PrefabInstance: {fileID: 7171014740963015164}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5fc3c09680600b04990324f984cf1a1d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SimpleSnapMechanic
+--- !u!20 &1521361839 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 868137102674298659, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+  m_PrefabInstance: {fileID: 7171014740963015164}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1 &1578083147 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 2920328622660812345, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+  m_PrefabInstance: {fileID: 7171014740963015164}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &1578083151
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1578083147}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 10, y: 2.220446e-16, z: 10}
+  m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &1719020385 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1417769337513629310, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+  m_PrefabInstance: {fileID: 7171014740963015164}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f3afb098ff443874295ce1042184b321, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InspectManager
+--- !u!1 &1972849924 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1445167940144330303, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+  m_PrefabInstance: {fileID: 7171014740963015164}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1972849926
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1972849924}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a61049fc394331c4f91dbd328e63980e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODWorkbenchAudioManager
+  workbench: {fileID: 1719020385}
+  simpleSnap: {fileID: 223726989}
+  foleyEvent:
+    Guid:
+      Data1: -1258019514
+      Data2: 1102883547
+      Data3: -1971705953
+      Data4: -216650604
+    Path: event:/SFX_BoxInteract
+  snapEvent:
+    Guid:
+      Data1: -1451228805
+      Data2: 1116618043
+      Data3: -1395057997
+      Data4: 1158473778
+    Path: event:/SFX_Snap
+  detachEvent:
+    Guid:
+      Data1: -59443329
+      Data2: 1234331182
+      Data3: 1792131739
+      Data4: 1027777706
+    Path: event:/SFX_Detach
+  useFMOD: 1
 --- !u!1 &2127138981
 GameObject:
   m_ObjectHideFlags: 0
@@ -307,6 +401,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 1417769337513629310, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+      propertyPath: mainCamera
+      value: 
+      objectReference: {fileID: 1521361839}
     - target: {fileID: 1463637088363562497, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
@@ -347,6 +445,14 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2356875297259567420, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6045836111232625173, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 8665322913109628029, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
       propertyPath: m_Name
       value: Workbench_Segment
@@ -354,7 +460,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 2920328622660812345, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1578083151}
+    - targetCorrespondingSourceObject: {fileID: 1445167940144330303, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1972849926}
   m_SourcePrefab: {fileID: 100100000, guid: 6ac27e84b2c0a0c4d8fe116e52b5bc33, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
