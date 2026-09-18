@@ -122,6 +122,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::InspectableItem
   isMainBody: 1
+  startsSnapped: 0
   snapTargetLocation: {fileID: 7023882550915448788}
   attachmentAnchor: {fileID: 3580134575824011876}
   rb: {fileID: 0}
@@ -975,6 +976,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 6431441215995307100}
     m_Modifications:
     - target: {fileID: 1734254691832035757, guid: 9e29691ae6dbf4a4cbdf28306c6042db, type: 3}
+      propertyPath: startsSnapped
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 1734254691832035757, guid: 9e29691ae6dbf4a4cbdf28306c6042db, type: 3}
       propertyPath: snapTargetLocation
       value: 
       objectReference: {fileID: 7023882550915448788}
@@ -1030,7 +1035,8 @@ PrefabInstance:
       propertyPath: snapTargetLocation
       value: 
       objectReference: {fileID: 7023882550915448788}
-    m_RemovedComponents: []
+    m_RemovedComponents:
+    - {fileID: 8673808780168665928, guid: 9e29691ae6dbf4a4cbdf28306c6042db, type: 3}
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []

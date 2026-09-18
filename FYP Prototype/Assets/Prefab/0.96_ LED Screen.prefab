@@ -155,7 +155,6 @@ GameObject:
   - component: {fileID: 6240756985413371910}
   - component: {fileID: 5116907031929929191}
   - component: {fileID: 1734254691832035757}
-  - component: {fileID: 8673808780168665928}
   - component: {fileID: 2731037489705743264}
   - component: {fileID: 1589137638895308177}
   m_Layer: 0
@@ -247,20 +246,6 @@ MonoBehaviour:
   attachmentAnchor: {fileID: 2632998985058206651}
   rb: {fileID: 0}
   isSnapped: 0
---- !u!114 &8673808780168665928
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3310754712598154514}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5fc3c09680600b04990324f984cf1a1d, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::SimpleSnapMechanic
-  snapTargetLocation: {fileID: 0}
-  snapThresholdDistance: 1.5
 --- !u!82 &2731037489705743264
 AudioSource:
   m_ObjectHideFlags: 0
