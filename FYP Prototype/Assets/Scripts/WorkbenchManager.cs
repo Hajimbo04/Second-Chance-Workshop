@@ -1,12 +1,19 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
-using System; // Required for Events and Array sorting
+using System;
 
 public class PrecisionWorkbenchManager : MonoBehaviour
 {
+    // =========================================================
+    // INSPECTION
+    // =========================================================
+
     [Header("Inspect Anchors")]
     public Transform inspectCenterPoint;
+
+    [Header("Workbench Systems")]
+    [SerializeField] private WorkbenchFeedback workbenchFeedback;
 
     [Header("Control Tuning")]
     public float centerPanRadius = 0.25f;
@@ -23,14 +30,36 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     [Tooltip("Drag empty transforms on your workbench table here where disassembled parts should sit.")]
     public Transform[] partTrayAnchors;
 
-    // --- EVENT BROADCASTERS ---
+
+    // =========================================================
+    // FEATURE #4 - CLEANING
+    // =========================================================
+
+    [Header("Cleaning System")]
+
+    [Tooltip("How much dirt is removed for each successful wipe.")]
+    public float cleaningStrength = 5f;
+
+    [Tooltip("How many screen pixels the mouse must travel before another cleaning tick occurs.")]
+    public float cleaningStrokeDistance = 25f;
+
+    [Tooltip("Only allow cleaning when a device is being inspected.")]
+    public bool cleaningRequiresInspection = true;
+
+    // =========================================================
+    // EVENTS
+    // =========================================================
+
     public event Action OnFoleyEvent;
     public event Action OnSnapEvent;
     public event Action OnDetachEvent;
 
     public Camera mainCamera;
 
-    // State Tracking
+    // =========================================================
+    // STATE TRACKING
+    // =========================================================
+
     private InspectableItem mainBody;
     private InspectableItem draggingPart;
     private InspectableItem pendingDetachPart;
@@ -41,83 +70,140 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     private bool isAnimatingFlight = false;
     private bool hasExitedSnapZone = true;
 
-    // Drag Math
+    // =========================================================
+    // DRAG MATH
+    // =========================================================
+
     private Plane dragPlane;
     private Vector3 dragOffset;
     private float panZDepth;
     private Vector2 clickStartPosition;
 
+    // =========================================================
+    // CLEANING STATE
+    // =========================================================
+
+    private Vector2 lastCleaningMousePosition;
+    private CleanableSurface currentCleaningSurface;
+    private bool hasCleaningPosition = false;
+
+    // =========================================================
+    // UNITY
+    // =========================================================
+
     private void OnEnable()
     {
-        // Safety lock: ensure we are using the Workbench camera,
-        // not the warehouse/player camera.
-        if (mainCamera == null || mainCamera.name != "Inspect_Camera")
+        // Safety lock:
+        // Make sure we're using the inspection camera.
+        if (mainCamera == null ||
+            mainCamera.name != "Inspect_Camera")
         {
-            GameObject inspectCamObj = GameObject.Find("Inspect_Camera");
+            GameObject inspectCamObj =
+                GameObject.Find("Inspect_Camera");
 
             if (inspectCamObj != null)
             {
-                mainCamera = inspectCamObj.GetComponent<Camera>();
+                mainCamera =
+                    inspectCamObj.GetComponent<Camera>();
             }
         }
     }
 
     void Update()
     {
-        // Do not run normal workbench controls while inside a minigame.
+        // Do not allow normal workbench interaction
+        // while a minigame is active.
         if (MinigameManager.Instance != null &&
             MinigameManager.Instance.IsInMinigame)
         {
             return;
         }
 
-        if (Mouse.current == null || isAnimatingFlight)
+        if (Mouse.current == null ||
+            isAnimatingFlight)
+        {
             return;
+        }
 
         HandleMouseInput();
     }
 
+    // =========================================================
+    // MAIN INPUT
+    // =========================================================
+
     private void HandleMouseInput()
     {
-        Vector2 mousePos = Mouse.current.position.ReadValue();
+        Vector2 mousePos =
+            Mouse.current.position.ReadValue();
 
-        // =========================================================
+        // =====================================================
         // 1. LEFT CLICK DOWN
-        // =========================================================
+        // =====================================================
+
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            Ray ray = mainCamera.ScreenPointToRay(mousePos);
+            Ray ray =
+                mainCamera.ScreenPointToRay(mousePos);
 
-            // RaycastAll lets us pierce through larger chassis colliders.
-            RaycastHit[] hits = Physics.RaycastAll(ray);
+            RaycastHit[] hits =
+                Physics.RaycastAll(ray);
 
             if (hits.Length > 0)
             {
-                // Process hits from nearest to furthest.
                 Array.Sort(
                     hits,
-                    (a, b) => a.distance.CompareTo(b.distance)
+                    (a, b) =>
+                        a.distance.CompareTo(b.distance)
                 );
 
-                // =================================================
-                // SCREW & MINIGAME INTERCEPTION
-                // =================================================
+                // =============================================
+                // FEATURE #3
+                // CLICK PARTICLE
+                // =============================================
+                if (workbenchFeedback != null)
+                {
+                    workbenchFeedback.SpawnClickParticle(hits[0]);
+                }
+                // =============================================
+                // SCREWS & MINIGAMES
+                // =============================================
 
                 if (mainBody != null)
                 {
                     foreach (RaycastHit hit in hits)
                     {
-                        // First priority: screws.
-                        if (hit.collider.TryGetComponent<ScrewComponent>(
-                            out ScrewComponent screw))
+                        // Screw
+                        ScrewComponent screw =
+                            hit.collider
+                                .GetComponent<ScrewComponent>();
+
+                        if (screw == null)
+                        {
+                            screw =
+                                hit.collider
+                                    .GetComponentInParent<ScrewComponent>();
+                        }
+
+                        if (screw != null)
                         {
                             screw.InteractScrew();
                             return;
                         }
 
-                        // Second priority: repair minigame panels.
-                        if (hit.collider.TryGetComponent<RepairMinigameTrigger>(
-                            out RepairMinigameTrigger puzzleZone))
+                        // Minigame
+                        RepairMinigameTrigger puzzleZone =
+                            hit.collider
+                                .GetComponent<RepairMinigameTrigger>();
+
+                        if (puzzleZone == null)
+                        {
+                            puzzleZone =
+                                hit.collider
+                                    .GetComponentInParent<RepairMinigameTrigger>();
+                        }
+
+                        if (puzzleZone != null)
                         {
                             puzzleZone.TriggerZoomedMinigame();
                             return;
@@ -125,9 +211,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     }
                 }
 
-                // =================================================
+                // =============================================
                 // FIND INSPECTABLE ITEM
-                // =================================================
+                // =============================================
 
                 InspectableItem clickedItem = null;
                 InspectableItem firstHitItem = null;
@@ -135,25 +221,26 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 foreach (RaycastHit hit in hits)
                 {
                     InspectableItem item =
-                        hit.collider.GetComponentInParent<InspectableItem>();
+                        hit.collider
+                            .GetComponentInParent<InspectableItem>();
 
-                    if (item != null)
+                    if (item == null)
+                        continue;
+
+                    if (firstHitItem == null)
                     {
-                        if (firstHitItem == null)
-                        {
-                            firstHitItem = item;
-                        }
+                        firstHitItem = item;
+                    }
 
-                        // Prioritize attached internal parts over the
-                        // larger main-body collider.
-                        if (mainBody != null &&
-                            item != mainBody &&
-                            item.isSnapped &&
-                            item.transform.IsChildOf(mainBody.transform))
-                        {
-                            clickedItem = item;
-                            break;
-                        }
+                    // Prioritize attached child parts.
+                    if (mainBody != null &&
+                        item != mainBody &&
+                        item.isSnapped &&
+                        item.transform.IsChildOf(
+                            mainBody.transform))
+                    {
+                        clickedItem = item;
+                        break;
                     }
                 }
 
@@ -164,9 +251,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
                 if (clickedItem != null)
                 {
-                    // =============================================
-                    // GATE 1: ENTER INSPECTION
-                    // =============================================
+                    // =========================================
+                    // DEVICE IS NOT YET BEING INSPECTED
+                    // =========================================
 
                     if (mainBody == null)
                     {
@@ -179,16 +266,18 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
                             mainBody.FreezePhysics();
 
-                            // Remove table parenting so rotation occurs
-                            // cleanly in world space.
-                            mainBody.transform.SetParent(null, true);
-
-                            // Force uniform scale to prevent skewing.
-                            float maxScale = Mathf.Max(
-                                mainBody.transform.localScale.x,
-                                mainBody.transform.localScale.y,
-                                mainBody.transform.localScale.z
+                            mainBody.transform.SetParent(
+                                null,
+                                true
                             );
+
+                            // Force uniform scale.
+                            float maxScale =
+                                Mathf.Max(
+                                    mainBody.transform.localScale.x,
+                                    mainBody.transform.localScale.y,
+                                    mainBody.transform.localScale.z
+                                );
 
                             mainBody.transform.localScale =
                                 new Vector3(
@@ -210,9 +299,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         return;
                     }
 
-                    // =============================================
-                    // GATE 2: CONSOLE IS ALREADY FLOATING
-                    // =============================================
+                    // =========================================
+                    // DEVICE IS ALREADY BEING INSPECTED
+                    // =========================================
 
                     bool isAttachedPart =
                         clickedItem.isSnapped &&
@@ -220,12 +309,16 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                             mainBody.transform
                         );
 
-                    if (clickedItem == mainBody || isAttachedPart)
+                    if (clickedItem == mainBody ||
+                        isAttachedPart)
                     {
                         if (isAttachedPart)
                         {
-                            pendingDetachPart = clickedItem;
-                            clickStartPosition = mousePos;
+                            pendingDetachPart =
+                                clickedItem;
+
+                            clickStartPosition =
+                                mousePos;
                         }
 
                         OnFoleyEvent?.Invoke();
@@ -245,11 +338,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                             );
 
                         if (distanceToCenter <
-                            Screen.height * centerPanRadius)
+                            Screen.height *
+                            centerPanRadius)
                         {
                             isPanningMainBody = true;
 
-                            panZDepth = screenCenter.z;
+                            panZDepth =
+                                screenCenter.z;
 
                             dragOffset =
                                 mainBody.transform.position -
@@ -263,12 +358,11 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                             isRotatingMainBody = true;
                         }
                     }
-                    else if (
-                        !clickedItem.isMainBody &&
-                        !clickedItem.isSnapped
-                    )
+
+                    // Loose replacement part
+                    else if (!clickedItem.isMainBody &&
+                             !clickedItem.isSnapped)
                     {
-                        // Loose tray part.
                         StartDraggingPart(
                             clickedItem,
                             mousePos
@@ -278,14 +372,22 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // =========================================================
+        // =====================================================
         // 2. HOLD LEFT CLICK
-        // =========================================================
+        // =====================================================
+
         if (Mouse.current.leftButton.isPressed)
         {
-            // -----------------------------------------------------
+            // =============================================
+            // FEATURE #4
+            // CLEANING
+            // =============================================
+
+            HandleCleaning(mousePos);
+
+            // =============================================
             // DETACH PART
-            // -----------------------------------------------------
+            // =============================================
 
             if (pendingDetachPart != null)
             {
@@ -294,9 +396,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         clickStartPosition
                     ) > detachPullThreshold)
                 {
-                    // Mark the old part as detached.
-                    // This automatically makes its slot available
-                    // to another part.
                     pendingDetachPart.isSnapped = false;
 
                     OnDetachEvent?.Invoke();
@@ -313,9 +412,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 }
             }
 
-            // -----------------------------------------------------
+            // =============================================
             // PAN MAIN BODY
-            // -----------------------------------------------------
+            // =============================================
 
             if (isPanningMainBody &&
                 mainBody != null &&
@@ -325,45 +424,47 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     GetMouseWorldPos(
                         mousePos,
                         panZDepth
-                    ) + dragOffset;
+                    ) +
+                    dragOffset;
 
                 mainBody.transform.position =
                     Vector3.Lerp(
                         mainBody.transform.position,
                         targetPan,
-                        Time.deltaTime * dragSmoothSpeed
+                        Time.deltaTime *
+                        dragSmoothSpeed
                     );
             }
 
-            // -----------------------------------------------------
+            // =============================================
             // ROTATE MAIN BODY
-            // -----------------------------------------------------
+            // =============================================
 
-            else if (
-                isRotatingMainBody &&
-                mainBody != null &&
-                draggingPart == null
-            )
+            else if (isRotatingMainBody &&
+                     mainBody != null &&
+                     draggingPart == null)
             {
                 Vector2 mouseDelta =
                     Mouse.current.delta.ReadValue();
 
                 mainBody.transform.Rotate(
                     Vector3.up,
-                    -mouseDelta.x * rotationSpeed,
+                    -mouseDelta.x *
+                    rotationSpeed,
                     Space.World
                 );
 
                 mainBody.transform.Rotate(
                     mainCamera.transform.right,
-                    mouseDelta.y * rotationSpeed,
+                    mouseDelta.y *
+                    rotationSpeed,
                     Space.World
                 );
             }
 
-            // -----------------------------------------------------
-            // DRAG LOOSE / DETACHED PART
-            // -----------------------------------------------------
+            // =============================================
+            // DRAG PART
+            // =============================================
 
             else if (draggingPart != null)
             {
@@ -371,14 +472,17 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // =========================================================
+        // =====================================================
         // 3. LEFT CLICK RELEASE
-        // =========================================================
+        // =====================================================
+
         if (Mouse.current.leftButton.wasReleasedThisFrame)
         {
+            // Stop current cleaning stroke.
+            ResetCleaningStroke();
+
             pendingDetachPart = null;
 
-            // Return panned console to inspection center.
             if (isPanningMainBody &&
                 mainBody != null)
             {
@@ -399,11 +503,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             if (draggingPart != null)
             {
                 AudioHintSystem hint =
-                    draggingPart.GetComponent<AudioHintSystem>();
-
-                // =================================================
-                // TRY TO SNAP
-                // =================================================
+                    draggingPart
+                        .GetComponent<AudioHintSystem>();
 
                 if (isMagneticPreviewActive)
                 {
@@ -412,15 +513,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                             ? mainBody.snapTargetLocation
                             : null;
 
-                    // ---------------------------------------------
-                    // FINAL OCCUPANCY CHECK
-                    // ---------------------------------------------
-                    // We check again here even though magnetic
-                    // preview already checks it.
-                    //
-                    // This prevents two parts from claiming the
-                    // same target on release.
-                    // ---------------------------------------------
+                    // =====================================
+                    // FEATURE #2
+                    // CHECK SLOT OCCUPANCY
+                    // =====================================
 
                     if (target != null &&
                         !IsSnapTargetOccupied(
@@ -428,29 +524,22 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                             draggingPart
                         ))
                     {
-                        // =========================================
-                        // SUCCESSFUL SNAP
-                        // =========================================
-
+                        // Successful snap.
                         draggingPart.isSnapped = true;
 
-                        // Parent to the socket first.
                         draggingPart.transform.SetParent(
                             target,
                             true
                         );
 
-                        // Remove inherited scaling/shear.
                         draggingPart.transform.localScale =
                             Vector3.one;
 
-                        // Align the attachment anchor exactly.
                         AlignToAnchor(
                             draggingPart,
                             target
                         );
 
-                        // This becomes the part's new home state.
                         draggingPart.UpdateHomeTransform();
 
                         StartCoroutine(
@@ -460,9 +549,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         );
 
                         Debug.Log(
-                            $"[Snap Success] " +
-                            $"{draggingPart.gameObject.name} " +
-                            $"snapped to {target.name}."
+                            "[Snap Success] " +
+                            draggingPart.gameObject.name +
+                            " snapped to " +
+                            target.name
                         );
 
                         OnSnapEvent?.Invoke();
@@ -474,19 +564,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     }
                     else
                     {
-                        // =========================================
-                        // SLOT OCCUPIED
-                        // =========================================
-
                         Debug.LogWarning(
-                            $"[Snap Blocked] " +
-                            $"{draggingPart.gameObject.name} " +
-                            $"cannot snap because " +
-                            $"{target?.name ?? "the target"} " +
-                            $"is already occupied."
+                            "[Snap Blocked] " +
+                            draggingPart.gameObject.name +
+                            " cannot snap because the target " +
+                            "is already occupied."
                         );
 
-                        // Treat this like a normal tray/desk drop.
                         DropPartToTrayOrDesk(
                             draggingPart,
                             hint
@@ -495,7 +579,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 }
                 else
                 {
-                    // Normal tray/desk drop.
                     DropPartToTrayOrDesk(
                         draggingPart,
                         hint
@@ -507,11 +590,14 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // =========================================================
+        // =====================================================
         // 4. RIGHT CLICK
-        // =========================================================
+        // =====================================================
+
         if (Mouse.current.rightButton.wasPressedThisFrame)
         {
+            ResetCleaningStroke();
+
             if (draggingPart != null)
             {
                 draggingPart.ResetState();
@@ -528,7 +614,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 OnFoleyEvent?.Invoke();
 
                 AudioHintSystem hint =
-                    draggingPart.GetComponent<AudioHintSystem>();
+                    draggingPart
+                        .GetComponent<AudioHintSystem>();
 
                 if (hint != null)
                 {
@@ -548,14 +635,15 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // =========================================================
-        // 5. EXPLICIT EXIT
-        // =========================================================
-        if (
-            Keyboard.current.tabKey.wasPressedThisFrame ||
-            Keyboard.current.escapeKey.wasPressedThisFrame
-        )
+        // =====================================================
+        // 5. EXIT WORKBENCH
+        // =====================================================
+
+        if (Keyboard.current.tabKey.wasPressedThisFrame ||
+            Keyboard.current.escapeKey.wasPressedThisFrame)
         {
+            ResetCleaningStroke();
+
             if (mainBody != null)
             {
                 ExitInspectMode();
@@ -563,16 +651,138 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
             if (GameLoopManager.Instance != null)
             {
-                GameLoopManager.Instance.ExitWorkbenchState();
+                GameLoopManager.Instance
+                    .ExitWorkbenchState();
             }
         }
     }
 
-    // =============================================================
-    // DRAG & MATH HELPERS
-    // =============================================================
 
-    #region Drag & Math Helpers
+
+    // =========================================================
+    // FEATURE #4
+    // CLEANING
+    // =========================================================
+
+private void HandleCleaning(Vector2 mousePos)
+{
+    // Cleaning is only available once the device
+    // has been brought into inspection mode.
+    if (cleaningRequiresInspection &&
+        mainBody == null)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    Ray ray =
+        mainCamera.ScreenPointToRay(
+            mousePos
+        );
+
+    RaycastHit[] hits =
+        Physics.RaycastAll(ray);
+
+    if (hits.Length == 0)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    Array.Sort(
+        hits,
+        (a, b) =>
+            a.distance.CompareTo(b.distance)
+    );
+
+    CleanableSurface surface = null;
+    RaycastHit cleaningHit = default;
+
+    // Search through the objects under the mouse
+    // for something with CleanableSurface.
+    foreach (RaycastHit hit in hits)
+    {
+        surface =
+            hit.collider
+                .GetComponentInParent<CleanableSurface>();
+
+        if (surface != null)
+        {
+            cleaningHit = hit;
+            break;
+        }
+    }
+
+    // Nothing cleanable underneath mouse.
+    if (surface == null)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    // Already finished.
+    if (surface.IsFullyClean)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    // First frame touching this surface.
+    if (currentCleaningSurface != surface ||
+        !hasCleaningPosition)
+    {
+        currentCleaningSurface = surface;
+
+        lastCleaningMousePosition =
+            mousePos;
+
+        hasCleaningPosition = true;
+
+        return;
+    }
+
+    float movedDistance =
+        Vector2.Distance(
+            mousePos,
+            lastCleaningMousePosition
+        );
+
+    // Require actual wiping movement.
+    if (movedDistance <
+        cleaningStrokeDistance)
+    {
+        return;
+    }
+
+    // =============================================
+    // SUCCESSFUL CLEANING WIPE
+    // =============================================
+
+    surface.ApplyCleaning(
+        cleaningStrength
+    );
+
+    // Spawn the particle using the new
+    // WorkbenchFeedback component.
+    if (workbenchFeedback != null)
+    {
+        workbenchFeedback.SpawnClickParticle(
+            cleaningHit
+        );
+    }
+
+    lastCleaningMousePosition =
+        mousePos;
+}
+
+private void ResetCleaningStroke()
+{
+    currentCleaningSurface = null;
+    hasCleaningPosition = false;
+}
+    // =========================================================
+    // DRAGGING
+    // =========================================================
 
     private void StartDraggingPart(
         InspectableItem part,
@@ -588,26 +798,29 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         hasExitedSnapZone =
             !part.isSnapped;
 
-        // Remove from old parent while dragging.
         draggingPart.transform.SetParent(
             null,
             true
         );
 
-        // Match the console's uniform scale.
+        // Keep dragged part at the same scale
+        // as the inspected console.
         if (mainBody != null)
         {
             draggingPart.transform.localScale =
                 mainBody.transform.localScale;
         }
 
-        dragPlane = new Plane(
-            -mainCamera.transform.forward,
-            inspectCenterPoint.position
-        );
+        dragPlane =
+            new Plane(
+                -mainCamera.transform.forward,
+                inspectCenterPoint.position
+            );
 
         Ray ray =
-            mainCamera.ScreenPointToRay(mousePos);
+            mainCamera.ScreenPointToRay(
+                mousePos
+            );
 
         if (dragPlane.Raycast(
                 ray,
@@ -635,7 +848,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     )
     {
         Ray ray =
-            mainCamera.ScreenPointToRay(mousePos);
+            mainCamera.ScreenPointToRay(
+                mousePos
+            );
 
         if (dragPlane.Raycast(
                 ray,
@@ -646,10 +861,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 ray.GetPoint(distance) +
                 dragOffset;
 
-            if (
-                mainBody != null &&
-                mainBody.snapTargetLocation != null
-            )
+            if (mainBody != null &&
+                mainBody.snapTargetLocation != null)
             {
                 Transform target =
                     mainBody.snapTargetLocation;
@@ -668,19 +881,16 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         )
                     );
 
-                // Require the player to leave the snap zone
-                // after detaching before snapping again.
-                if (
-                    !hasExitedSnapZone &&
-                    pixelDistance > 80f
-                )
+                if (!hasExitedSnapZone &&
+                    pixelDistance > 80f)
                 {
                     hasExitedSnapZone = true;
                 }
 
-                // =================================================
-                // NEW: TARGET OCCUPANCY CHECK
-                // =================================================
+                // =============================================
+                // FEATURE #2
+                // SLOT OCCUPANCY CHECK
+                // =============================================
 
                 bool targetOccupied =
                     IsSnapTargetOccupied(
@@ -688,15 +898,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         draggingPart
                     );
 
-                // Only enable magnetic preview when:
-                // 1. We have exited the original snap zone.
-                // 2. Mouse is close enough.
-                // 3. No other part owns the target.
-                if (
-                    hasExitedSnapZone &&
+                if (hasExitedSnapZone &&
                     pixelDistance <= 80f &&
-                    !targetOccupied
-                )
+                    !targetOccupied)
                 {
                     isMagneticPreviewActive = true;
 
@@ -711,13 +915,13 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         target
                     );
 
-                    Vector3 magTargetPos =
+                    Vector3 magneticTargetPosition =
                         draggingPart.transform.position;
 
-                    Quaternion magTargetRot =
+                    Quaternion magneticTargetRotation =
                         draggingPart.transform.rotation;
 
-                    // Restore current transform before lerping.
+                    // Restore before smoothing.
                     draggingPart.transform.position =
                         currentPos;
 
@@ -727,7 +931,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     draggingPart.transform.position =
                         Vector3.Lerp(
                             currentPos,
-                            magTargetPos,
+                            magneticTargetPosition,
                             Time.deltaTime *
                             dragSmoothSpeed
                         );
@@ -735,7 +939,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                     draggingPart.transform.rotation =
                         Quaternion.Lerp(
                             currentRot,
-                            magTargetRot,
+                            magneticTargetRotation,
                             Time.deltaTime *
                             dragSmoothSpeed
                         );
@@ -744,7 +948,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 }
             }
 
-            // No valid snap available.
             isMagneticPreviewActive = false;
 
             draggingPart.transform.position =
@@ -766,9 +969,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         }
     }
 
-    // =============================================================
-    // NEW: CHECK WHETHER A SNAP TARGET IS ALREADY OCCUPIED
-    // =============================================================
+    // =========================================================
+    // FEATURE #2
+    // CHECK IF A SNAP SLOT IS OCCUPIED
+    // =========================================================
 
     private bool IsSnapTargetOccupied(
         Transform target,
@@ -778,7 +982,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         if (target == null)
             return false;
 
-        // Search all InspectableItems currently loaded.
         InspectableItem[] allItems =
             FindObjectsByType<InspectableItem>(
                 FindObjectsInactive.Include,
@@ -790,54 +993,39 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             if (item == null)
                 continue;
 
-            // Do not compare the dragged part against itself.
             if (item == partTryingToSnap)
                 continue;
 
-            // Main bodies are not replacement components.
+            // Main device itself does not count
+            // as occupying the replacement slot.
             if (item.isMainBody)
                 continue;
 
-            // Only snapped parts can occupy a socket.
             if (!item.isSnapped)
                 continue;
 
-            // =====================================================
-            // PRIMARY CHECK
-            // =====================================================
-            // Another snapped item uses this exact target.
-            // =====================================================
-
+            // Same logical snap target.
             if (item.snapTargetLocation == target)
             {
                 Debug.Log(
-                    $"[Snap Occupied] {target.name} " +
-                    $"is already occupied by " +
-                    $"{item.gameObject.name}."
+                    "[Snap Occupied] " +
+                    target.name +
+                    " is occupied by " +
+                    item.gameObject.name
                 );
 
                 return true;
             }
 
-            // =====================================================
-            // SECONDARY CHECK
-            // =====================================================
-            // The part is physically parented under the target.
-            //
-            // This helps with older/pre-existing objects whose
-            // snapTargetLocation reference may not have been
-            // configured correctly.
-            // =====================================================
-
-            if (
-                item.transform.parent == target ||
-                item.transform.IsChildOf(target)
-            )
+            // Or physically parented underneath target.
+            if (item.transform.parent == target ||
+                item.transform.IsChildOf(target))
             {
                 Debug.Log(
-                    $"[Snap Occupied] {target.name} " +
-                    $"already contains " +
-                    $"{item.gameObject.name}."
+                    "[Snap Occupied] " +
+                    target.name +
+                    " contains " +
+                    item.gameObject.name
                 );
 
                 return true;
@@ -847,9 +1035,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         return false;
     }
 
-    // =============================================================
-    // NORMAL DROP HANDLING
-    // =============================================================
+    // =========================================================
+    // DROP PART
+    // =========================================================
 
     private void DropPartToTrayOrDesk(
         InspectableItem part,
@@ -866,7 +1054,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             true
         );
 
-        // Keep scale consistent with console.
         if (mainBody != null)
         {
             part.transform.localScale =
@@ -899,6 +1086,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         }
     }
 
+    // =========================================================
+    // ALIGNMENT
+    // =========================================================
+
     private void AlignToAnchor(
         InspectableItem part,
         Transform target
@@ -909,12 +1100,11 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
         if (part.attachmentAnchor != null)
         {
-            // Use world-space rotational offsets to prevent
-            // gaps caused by rotation.
             Quaternion worldRotOffset =
                 Quaternion.Inverse(
                     part.transform.rotation
-                ) * anchor.rotation;
+                ) *
+                anchor.rotation;
 
             part.transform.rotation =
                 target.rotation *
@@ -928,8 +1118,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                 target.rotation;
         }
 
-        // Update internal transform matrices before
-        // calculating position.
         Physics.SyncTransforms();
 
         Vector3 posOffset =
@@ -940,6 +1128,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             target.position +
             posOffset;
     }
+
+    // =========================================================
+    // MOUSE WORLD POSITION
+    // =========================================================
 
     private Vector3 GetMouseWorldPos(
         Vector2 screenPos,
@@ -958,6 +1150,10 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         );
     }
 
+    // =========================================================
+    // FIND ROOT DEVICE
+    // =========================================================
+
     private InspectableItem GetRootMainBody(
         InspectableItem clickedItem
     )
@@ -967,19 +1163,15 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             return clickedItem;
         }
 
-        if (
-            clickedItem.isSnapped &&
-            clickedItem.transform.parent != null
-        )
+        if (clickedItem.isSnapped &&
+            clickedItem.transform.parent != null)
         {
             InspectableItem parentItem =
                 clickedItem.transform.parent
                     .GetComponentInParent<InspectableItem>();
 
-            if (
-                parentItem != null &&
-                parentItem.isMainBody
-            )
+            if (parentItem != null &&
+                parentItem.isMainBody)
             {
                 return parentItem;
             }
@@ -988,15 +1180,20 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         return null;
     }
 
+    // =========================================================
+    // EXIT INSPECTION
+    // =========================================================
+
     private void ExitInspectMode()
     {
+        ResetCleaningStroke();
+
         if (draggingPart != null)
         {
             draggingPart.ResetState();
             draggingPart = null;
         }
 
-        // Send main body back to table.
         mainBody.ResetState();
 
         StartCoroutine(
@@ -1014,13 +1211,9 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         OnFoleyEvent?.Invoke();
     }
 
-    #endregion
-
-    // =============================================================
-    // GAME JUICE ANIMATIONS
-    // =============================================================
-
-    #region Game Juice Animations (Coroutines)
+    // =========================================================
+    // FLIGHT ANIMATION
+    // =========================================================
 
     private IEnumerator AnimateFlight(
         Transform targetObj,
@@ -1031,7 +1224,7 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     {
         isAnimatingFlight = true;
 
-        float time = 0;
+        float time = 0f;
 
         Vector3 startPos =
             targetObj.position;
@@ -1083,14 +1276,17 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         isAnimatingFlight = false;
     }
 
+    // =========================================================
+    // SNAP BOUNCE
+    // =========================================================
+
     private IEnumerator AnimateSnapBounce(
         InspectableItem part
     )
     {
-        float time = 0;
+        float time = 0f;
         float duration = 0.2f;
 
-        // Use current scale to avoid inflation pops.
         Vector3 baseScale =
             part.transform.localScale;
 
@@ -1108,8 +1304,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
 
             float scaleMultiplier =
                 1.0f +
-                (sineArch *
-                 bounceStrength);
+                sineArch *
+                bounceStrength;
 
             part.transform.localScale =
                 baseScale *
@@ -1122,14 +1318,16 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             baseScale;
     }
 
+    // =========================================================
+    // TRAY ANCHOR
+    // =========================================================
+
     private Transform GetNearestEmptyTrayAnchor(
         Vector3 dropPosition
     )
     {
-        if (
-            partTrayAnchors == null ||
-            partTrayAnchors.Length == 0
-        )
+        if (partTrayAnchors == null ||
+            partTrayAnchors.Length == 0)
         {
             return null;
         }
@@ -1152,7 +1350,8 @@ public class PrecisionWorkbenchManager : MonoBehaviour
                         anchor.position
                     );
 
-                if (dist < closestDistance)
+                if (dist <
+                    closestDistance)
                 {
                     closestDistance =
                         dist;
@@ -1166,17 +1365,18 @@ public class PrecisionWorkbenchManager : MonoBehaviour
         return bestAnchor;
     }
 
-    #endregion
+    // =========================================================
+    // EDITOR GIZMOS
+    // =========================================================
 
 #if UNITY_EDITOR
+
     private void OnDrawGizmos()
     {
-        if (
-            Application.isPlaying &&
+        if (Application.isPlaying &&
             mainBody != null &&
             mainCamera != null &&
-            !isPanningMainBody
-        )
+            !isPanningMainBody)
         {
             float dist =
                 Vector3.Distance(
@@ -1204,5 +1404,6 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             );
         }
     }
+
 #endif
 }

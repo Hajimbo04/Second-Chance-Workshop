@@ -32,15 +32,11 @@ public class InspectableItem : MonoBehaviour
         OriginalParent = transform.parent;
         OriginalScale = transform.localScale;
 
-        // ---------------------------------------------------------
-        // INITIAL INSTALLED PART STATE
-        // ---------------------------------------------------------
-        // If this part begins already installed in the device,
-        // immediately mark its snap slot as occupied.
+        // If this part starts already installed,
+        // tell the workbench system that it is occupying its slot.
         if (startsSnapped)
         {
             isSnapped = true;
-
             FreezePhysics();
 
             Debug.Log(
@@ -50,10 +46,6 @@ public class InspectableItem : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Updates the position, rotation, parent and scale that this
-    /// item should consider its new home state.
-    /// </summary>
     public void UpdateHomeTransform()
     {
         OriginalPosition = transform.position;
@@ -62,10 +54,6 @@ public class InspectableItem : MonoBehaviour
         OriginalScale = transform.localScale;
     }
 
-    /// <summary>
-    /// Returns the attachment anchor if one exists.
-    /// Otherwise, the object's own transform is used.
-    /// </summary>
     public Transform GetAnchor()
     {
         return attachmentAnchor != null
@@ -73,10 +61,6 @@ public class InspectableItem : MonoBehaviour
             : transform;
     }
 
-    /// <summary>
-    /// Stops physics movement while the item is being inspected,
-    /// dragged or attached.
-    /// </summary>
     public void FreezePhysics()
     {
         if (rb != null)
@@ -89,9 +73,6 @@ public class InspectableItem : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Restores normal Rigidbody physics.
-    /// </summary>
     public void UnfreezePhysics()
     {
         if (rb != null)
@@ -101,11 +82,8 @@ public class InspectableItem : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Instantly restores the item's basic state.
-    /// Position/rotation animation is handled by
-    /// PrecisionWorkbenchManager.
-    /// </summary>
+    // Instantly resets state.
+    // Animations are handled by the Workbench Manager.
     public void ResetState()
     {
         transform.SetParent(OriginalParent, true);
