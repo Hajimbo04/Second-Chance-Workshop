@@ -1,0 +1,4712 @@
+﻿==================================================
+PROJECT SCRIPTS EXPORT
+Generated on: 21/9/2026 9:36:37 PM
+Total Scripts: 34
+==================================================
+
+--------------------------------------------------
+FILE: AudioHintSystem.cs
+PATH: Assets/Scripts\AudioHintSystem.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class AudioHintSystem : MonoBehaviour
+{
+    public AudioSource proximityLoopSource;
+    public Camera mainCamera;
+    public float hintActivationRadius = 1.0f;
+
+    [HideInInspector] public bool isTemporarilyMuted = false;
+
+    void Start()
+    {
+        if (mainCamera == null)
+        {
+            GameObject inspectCam = GameObject.Find("Inspect_Camera");
+
+            if (inspectCam != null)
+            {
+                mainCamera = inspectCam.GetComponent<Camera>();
+            }
+            else
+            {
+                mainCamera = Camera.main; // Failsafe
+            }
+        }
+
+        if (proximityLoopSource && !proximityLoopSource.isPlaying)
+        {
+            proximityLoopSource.loop = true;
+            proximityLoopSource.Play();
+        }
+    }
+
+    void Update()
+    {
+        if (Mouse.current == null || mainCamera == null) return;
+
+        // NEW: If muted (being dragged), kill the volume and skip the math
+        if (isTemporarilyMuted)
+        {
+            proximityLoopSource.volume = 0f;
+            return;
+        }
+
+        Vector2 mousePos = Mouse.current.position.ReadValue();
+        Ray cursorRay = mainCamera.ScreenPointToRay(mousePos);
+        Vector3 pointToRayOrigin = transform.position - cursorRay.origin;
+        float distanceToCursorRay = Vector3.Cross(cursorRay.direction, pointToRayOrigin).magnitude;
+
+        if (distanceToCursorRay <= hintActivationRadius)
+        {
+            proximityLoopSource.volume = Mathf.Clamp01(1.0f - (distanceToCursorRay / hintActivationRadius));
+        }
+        else
+        {
+            proximityLoopSource.volume = 0f;
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: CleanableSurface.cs
+PATH: Assets/Scripts\CleanableSurface.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System;
+
+public class CleanableSurface : MonoBehaviour
+{
+    [Header("Dirt Settings")]
+
+    [Tooltip("How much dirt/rust this object starts with. Higher values make it harder to clean.")]
+    [Min(1f)]
+    public float maxDirtAmount = 100f;
+
+    [Tooltip("Current amount of dirt remaining. This is set automatically when the object spawns.")]
+    [SerializeField]
+    private float currentDirtAmount;
+
+    [Header("Debug")]
+
+    [Tooltip("Print cleaning progress in the Console.")]
+    public bool showDebugLogs = true;
+
+    // Other systems can subscribe to these later.
+    public event Action<float> OnDirtChanged;
+    public event Action OnFullyCleaned;
+
+    // Useful values for UI/materials later.
+    public float CurrentDirtAmount => currentDirtAmount;
+    public float MaxDirtAmount => maxDirtAmount;
+
+    public bool IsFullyClean =>
+        currentDirtAmount <= 0f;
+
+    // 1 = completely dirty
+    // 0 = completely clean
+    public float DirtPercentage
+    {
+        get
+        {
+            if (maxDirtAmount <= 0f)
+                return 0f;
+
+            return currentDirtAmount / maxDirtAmount;
+        }
+    }
+
+    private void Awake()
+    {
+        // Every time this object spawns,
+        // begin with the dirt amount configured in the Inspector.
+        currentDirtAmount = maxDirtAmount;
+
+        if (showDebugLogs)
+        {
+            Debug.Log(
+                $"[Cleaning] {gameObject.name} spawned with " +
+                $"{currentDirtAmount} dirt."
+            );
+        }
+    }
+
+    /// <summary>
+    /// Removes dirt from this surface.
+    /// </summary>
+    public void ApplyCleaning(float cleaningAmount)
+    {
+        if (IsFullyClean)
+            return;
+
+        if (cleaningAmount <= 0f)
+            return;
+
+        float oldAmount = currentDirtAmount;
+
+        currentDirtAmount -= cleaningAmount;
+
+        // Never allow dirt below zero.
+        currentDirtAmount =
+            Mathf.Clamp(
+                currentDirtAmount,
+                0f,
+                maxDirtAmount
+            );
+
+        if (showDebugLogs)
+        {
+            Debug.Log(
+                $"[Cleaning] {gameObject.name}: " +
+                $"{oldAmount} -> {currentDirtAmount} " +
+                $"(-{cleaningAmount})"
+            );
+        }
+
+        OnDirtChanged?.Invoke(currentDirtAmount);
+
+        if (IsFullyClean)
+        {
+            if (showDebugLogs)
+            {
+                Debug.Log(
+                    $"[Cleaning] {gameObject.name} is FULLY CLEAN!"
+                );
+            }
+
+            OnFullyCleaned?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Resets the surface back to completely dirty.
+    /// Useful for testing or respawning.
+    /// </summary>
+    public void ResetDirt()
+    {
+        currentDirtAmount = maxDirtAmount;
+
+        OnDirtChanged?.Invoke(currentDirtAmount);
+
+        if (showDebugLogs)
+        {
+            Debug.Log(
+                $"[Cleaning] {gameObject.name} dirt reset to " +
+                $"{currentDirtAmount}."
+            );
+        }
+    }
+
+    /// <summary>
+    /// Allows other systems to directly set the dirt amount later.
+    /// </summary>
+    public void SetDirtAmount(float amount)
+    {
+        currentDirtAmount =
+            Mathf.Clamp(
+                amount,
+                0f,
+                maxDirtAmount
+            );
+
+        OnDirtChanged?.Invoke(currentDirtAmount);
+    }
+}
+
+
+--------------------------------------------------
+FILE: ContextAudioManager.cs
+PATH: Assets/Scripts\ContextAudioManager.cs
+--------------------------------------------------
+
+using Unity.VisualScripting;
+using UnityEngine;
+
+[RequireComponent(typeof(AudioSource))]
+public class ContextAudioManager : MonoBehaviour
+{
+    [Header("Volume Settings")]
+    [Range(0f, 1f)]
+    [Tooltip("Adjust the master volume for all interactions in this manager.")]
+    public float sfxVolume = 1.0f;
+
+    [Header("Box Foley (Pickups, Drops, Clicks)")]
+    [Tooltip("Drag your 4 box interaction audio clips here.")]
+    public AudioClip[] interactionClips;
+
+    [Header("Attachment Sounds")]
+    [Tooltip("Drag any attachment sounds, including correct and incorrect, here.")]
+    public AudioClip attachmentClips;
+
+    [Header("Detachment Sounds")]
+    [Tooltip("Any detachment sounds of objects go here.")]
+    public AudioClip[] detachmentClips;
+
+    [Header("Pitch Randomization")]
+    [Range(0.5f, 1.5f)] public float minPitch = 0.85f;
+    [Range(0.5f, 1.5f)] public float maxPitch = 1.15f;
+
+    [Header("Workbench Reference")]
+    [Tooltip("Drag the GameObject with the PrecisionWorkbenchManager here.")]
+    public PrecisionWorkbenchManager workbench;
+
+    [Header("Mechanic References")]
+    public SimpleSnapMechanic simpleSnap;
+
+    private AudioSource audioSource;
+
+    void Awake()
+    {
+        audioSource = GetComponent<AudioSource>();
+        // Ensure playOnAwake is off so it doesn't fire when the scene loads
+        audioSource.playOnAwake = false;
+
+        // Initialize the AudioSource volume based on your Inspector setting
+        audioSource.volume = sfxVolume;
+    }
+
+    private void OnEnable()
+    {
+        // Subscribe to the Workbench events
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent += PlayRandomInteraction;
+            workbench.OnSnapEvent += PlaySuccessSnap;
+            workbench.OnDetachEvent += PlayDetachSound;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent += PlaySuccessSnap;
+        }
+    }
+
+    private void OnDisable()
+    {
+        // Unsubscribe to prevent memory leaks
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent -= PlayRandomInteraction;
+            workbench.OnSnapEvent -= PlaySuccessSnap;
+            workbench.OnDetachEvent -= PlayDetachSound; // FIXED: Changed += to -=
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent -= PlaySuccessSnap;
+        }
+    }
+
+    /// <summary>
+    /// Call this from UI sliders or a Game Manager to adjust the volume dynamically.
+    /// </summary>
+    /// <param name="newVolume">A float between 0.0 and 1.0</param>
+    public void SetVolume(float newVolume)
+    {
+        // Clamp it to make sure no other script accidentally sets it above 1 or below 0
+        sfxVolume = Mathf.Clamp01(newVolume);
+
+        if (audioSource != null)
+        {
+            audioSource.volume = sfxVolume;
+        }
+    }
+
+    private void PlayRandomInteraction()
+    {
+        if (interactionClips.Length == 0) return;
+
+        int randomIndex = Random.Range(0, interactionClips.Length);
+        AudioClip clipToPlay = interactionClips[randomIndex];
+
+        audioSource.pitch = Random.Range(minPitch, maxPitch);
+        audioSource.PlayOneShot(clipToPlay);
+    }
+
+    private void PlaySuccessSnap()
+    {
+        audioSource.pitch = 1.0f;
+
+        if (attachmentClips != null)
+        {
+            audioSource.PlayOneShot(attachmentClips);
+        }
+    }
+
+    private void PlayDetachSound()
+    {
+        if (detachmentClips == null || detachmentClips.Length == 0) return;
+
+        int randomIndex = Random.Range(0, detachmentClips.Length);
+        AudioClip clipToPlay = detachmentClips[randomIndex];
+
+        audioSource.pitch = Random.Range(0.8f, 0.95f);
+        audioSource.PlayOneShot(clipToPlay);
+    }
+}
+
+
+--------------------------------------------------
+FILE: DonorDevice.cs
+PATH: Assets/Scripts\DonorDevice.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System.Collections.Generic;
+
+public class DonorDevice : MonoBehaviour
+{
+    [Header("Device Configuration")]
+    public string deviceName = "Unknown Device"; // Restored to fix the CS1061 compilation errors!
+    public string rarityGroup = "Common";
+    public bool isChassisUnbolted = false;
+
+    [Header("Internal Inventory")]
+    public List<ReplaceableComponent> internalComponents = new List<ReplaceableComponent>();
+
+    private int remainingScrewsCount = 0;
+
+    private void OnEnable()
+    {
+        // Subscribe to screw removal updates
+        ScrewComponent.OnScrewRemoved += HandleScrewRemoved;
+    }
+
+    private void OnDisable()
+    {
+        // Unsubscribe to prevent memory leaks
+        ScrewComponent.OnScrewRemoved -= HandleScrewRemoved;
+    }
+
+    private void Start()
+    {
+        // Automatically find and count all screw components packed inside this device prefab
+        ScrewComponent[] screws = GetComponentsInChildren<ScrewComponent>(true);
+        remainingScrewsCount = screws.Length;
+
+        // If you didn't place any screws, automatically unlock the chassis!
+        if (remainingScrewsCount == 0)
+        {
+            isChassisUnbolted = true;
+        }
+        else
+        {
+            isChassisUnbolted = false;
+            Debug.Log($"[Device Spawned] Locked! {deviceName} casing requires {remainingScrewsCount} screws to be removed.");
+        }
+    }
+
+    private void HandleScrewRemoved()
+    {
+        remainingScrewsCount--;
+        Debug.Log($"[Chassis Track] Screw removed from {deviceName}. Remaining: {remainingScrewsCount}");
+
+        if (remainingScrewsCount <= 0)
+        {
+            isChassisUnbolted = true;
+            Debug.Log("[Chassis Unlocked] All screws removed! The minigame panels are now accessible.");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: FirstPersonInteractor.cs
+PATH: Assets/Scripts\FirstPersonInteractor.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem; // Required for the new system configuration
+using TMPro; // Required for updating your TextMeshPro UI overlay elements
+
+public class FirstPersonInteractor : MonoBehaviour
+{
+    [Header("Raycast Configurations")]
+    [SerializeField] private float reachDistance = 3.5f;
+    [SerializeField] private LayerMask interactableLayers;
+
+    [Header("Raycast Debug")]
+    [SerializeField] private bool showRaycastDebug = true;
+    [SerializeField] private float debugRayDuration = 2f;
+
+    [Header("Holding Mechanics")]
+    [Tooltip("Create an empty child GameObject under your camera to act as where the item floats while carried.")]
+    [SerializeField] private Transform itemHoldPosition;
+
+    [Header("UI Tooltips")]
+    [Tooltip("Drag your Canvas overlay TextMeshPro text element here to track structural lookups.")]
+    [SerializeField] private TextMeshProUGUI previewTextUI;
+
+    [Header("Input Setup")]
+    public InputAction interactAction;
+    public InputAction inspectAction;
+
+    // Tracks the single device currently being carried by the player
+    private DonorDevice currentlyHeldDevice = null;
+
+    private void OnEnable()
+    {   
+        interactAction.Enable();
+        inspectAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        interactAction.Disable();
+        inspectAction.Disable();
+    }
+
+    void Update()
+    {
+        HandleInteractionLoop();
+    }
+
+    /// <summary>
+    /// Evaluates player crosshair targets every frame and routes input commands.
+    /// </summary>
+    private void HandleInteractionLoop()
+    {
+        // Shoot a ray out from the exact center of the viewport screen
+        Ray centerRay = new Ray(transform.position, transform.forward);
+        RaycastHit hit;
+
+        if (interactAction.triggered)
+        {
+            DebugInteractionRay(centerRay);
+        }
+
+        // DEFAULT STATE: Instantly clear out text strings every single frame. 
+        // If our raycast doesn't hit an unlooted locker, the screen stays clean.
+        if (previewTextUI != null)
+        {
+            previewTextUI.text = "";
+        }
+
+        // =========================================================================
+        // STATE A: Player is currently carrying an item -> Look for a place to put it
+        // =========================================================================
+        if (currentlyHeldDevice != null)
+        {
+            // Lock the item's transform dynamically to the player's carry anchor position
+            if (itemHoldPosition != null)
+            {
+                currentlyHeldDevice.transform.position = itemHoldPosition.position;
+                currentlyHeldDevice.transform.rotation = itemHoldPosition.rotation;
+            }
+
+            // Raycast ahead to search for placement points while holding an object
+            if (Physics.Raycast(centerRay, out hit, reachDistance, interactableLayers))
+            {
+                // Look for your designated inspection table transform anchor object
+                if (hit.collider.name == "Placement_Anchor" || hit.collider.CompareTag("TableAnchor"))
+                {
+                    if (interactAction.triggered)
+                    {
+                        PlaceItemOnTable(hit.collider.transform);
+                    }
+                }
+            }
+        }
+        // =========================================================================
+        // STATE B: Player's hands are empty -> Look for tagged interactables
+        // =========================================================================
+        else
+        {
+            if (Physics.Raycast(centerRay, out hit, reachDistance, interactableLayers))
+            {
+                // SAFETY GATING: If we hit something already looted, drop out early 
+                // so the raycast can find smaller item colliders directly behind/inside it.
+                if (hit.collider.CompareTag("Looted_Container"))
+                {
+                    return;
+                }
+
+                // 1. Check if targeting a fresh, unopened locker structure
+                if (hit.collider.CompareTag("Locker"))
+                {
+                    StorageLocker targetedLocker = hit.collider.GetComponentInParent<StorageLocker>();
+                    if (targetedLocker != null)
+                    {
+                        // UPDATE UI: Grab live dynamically-weighted tracking text and push to screen
+                        if (previewTextUI != null)
+                        {
+                            previewTextUI.text = targetedLocker.GetLiveRarityPreview();
+                        }
+
+                        if (interactAction.triggered)
+                        {
+                            targetedLocker.OpenLocker();
+                            
+                            // Clear immediately upon extraction so UI drops visual elements cleanly
+                            if (previewTextUI != null) previewTextUI.text = "";
+                            return; 
+                        }
+                    }
+                }
+
+                // 2. Check if targeting a spawned physical item frame tagged for grabbing
+                if (hit.collider.CompareTag("Grabbable"))
+                {
+                    // Always grab the root script of the item, no matter which child part you look at
+                    DonorDevice targetDevice = hit.collider.GetComponentInParent<DonorDevice>();
+
+                    if (targetDevice != null)
+                    {
+                        // --- THE X-RAY CHECK ---
+                        bool isOnTable = false;
+                        Transform currentParent = targetDevice.transform.parent;
+
+                        if (currentParent == null)
+                        {
+                            Debug.Log($"[Click Test] FAILED: {targetDevice.gameObject.name} has no parent at all!");
+                        }
+                        else
+                        {
+                            Debug.Log($"[Click Test] Immediate parent is: '{currentParent.name}' with Tag: '{currentParent.tag}'");
+
+                            // Look all the way up the tree to see if ANY parent is the anchor
+                            while (currentParent != null)
+                            {
+                                if (currentParent.CompareTag("TableAnchor"))
+                                {
+                                    isOnTable = true;
+                                    break;
+                                }
+                                currentParent = currentParent.parent; // Move up one level
+                            }
+                        }
+
+                        Debug.Log($"[Click Test] Final Result -> Is on table? {isOnTable}");
+
+                        // --- THE RESTORED LOGIC BLOCK ---
+                        if (isOnTable)
+                        {
+                            // THE ITEM IS ON THE WORKBENCH
+                            // Left Click -> Switch Camera and enter Repair Mode
+                            if (inspectAction.triggered)
+                            {
+                                Debug.Log("[Click Test] Left Click detected! Attempting to switch cameras...");
+                                GameLoopManager.Instance.EnterWorkbenchState();
+                                return;
+                            }
+
+                            // Press 'E' -> Pick it back up off the table
+                            if (interactAction.triggered)
+                            {
+                                Collider anchorCol = currentParent.GetComponent<Collider>();
+                                if (anchorCol != null) anchorCol.enabled = true;
+
+                                PickUpItem(targetDevice);
+                                return;
+                            }
+                        }
+                        else
+                        {
+                            // THE ITEM IS IN THE LOCKER OR ON THE GROUND
+                            // You can ONLY press 'E' to pick it up. Left Click is strictly ignored here.
+                            if (interactAction.triggered)
+                            {
+                                PickUpItem(targetDevice);
+                                return;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Attaches the item frame to the player view space and strips physical scene dynamics.
+    /// </summary>
+    private void PickUpItem(DonorDevice device)
+    {
+        currentlyHeldDevice = device;
+
+        // Find and disable ALL colliders on this item, including hidden child colliders
+        Collider[] deviceColliders = device.GetComponentsInChildren<Collider>();
+        foreach (Collider col in deviceColliders)
+        {
+            col.enabled = false;
+        }
+
+        // Disable physics forces so the asset doesn't fly away while moving
+        if (device.TryGetComponent<Rigidbody>(out Rigidbody rb))
+        {
+            rb.isKinematic = true;
+        }
+
+        Debug.Log($"[Interactor] Safely picked up: {device.deviceName}. Disabled {deviceColliders.Length} colliders to prevent physics glitching.");
+    }
+
+    /// <summary>
+    /// Snaps the item transform flat onto the workbench target anchor coordinate system.
+    /// </summary>
+    private void PlaceItemOnTable(Transform anchorTransform)
+    {
+        currentlyHeldDevice.transform.position = anchorTransform.position;
+        currentlyHeldDevice.transform.rotation = anchorTransform.rotation;
+        currentlyHeldDevice.transform.SetParent(anchorTransform);
+
+        // --- NEW: Turn off the invisible shield so we can click the console! ---
+        Collider anchorCol = anchorTransform.GetComponent<Collider>();
+        if (anchorCol != null) anchorCol.enabled = false;
+
+        Collider[] deviceColliders = currentlyHeldDevice.GetComponentsInChildren<Collider>();
+        foreach (Collider col in deviceColliders) col.enabled = true;
+
+        // Force ALL child parts to update their home coordinates (including hidden ones)
+        // Note the 'true' inside GetComponentsInChildren. This is crucial!
+        InspectableItem[] itemScripts = currentlyHeldDevice.GetComponentsInChildren<InspectableItem>(true);
+        foreach (InspectableItem item in itemScripts)
+        {
+            item.UpdateHomeTransform();
+        }
+
+        currentlyHeldDevice = null;
+    }
+    private void DebugInteractionRay(Ray ray)
+    {
+        if (!showRaycastDebug)
+            return;
+
+        RaycastHit debugHit;
+
+        if (Physics.Raycast(ray, out debugHit, reachDistance, interactableLayers))
+        {
+            // Green = ray successfully hit something
+            Debug.DrawLine(
+                ray.origin,
+                debugHit.point,
+                Color.green,
+                debugRayDuration
+            );
+
+            Debug.Log(
+                $"[E Raycast Debug]\n" +
+                $"Hit Object: {debugHit.collider.gameObject.name}\n" +
+                $"Collider: {debugHit.collider.name}\n" +
+                $"Distance: {debugHit.distance:F2}\n" +
+                $"Hit Point: {debugHit.point}\n" +
+                $"Layer: {LayerMask.LayerToName(debugHit.collider.gameObject.layer)}\n" +
+                $"Tag: {debugHit.collider.tag}"
+            );
+        }
+        else
+        {
+            // Red = E was pressed but nothing was hit
+            Debug.DrawRay(
+                ray.origin,
+                ray.direction * reachDistance,
+                Color.red,
+                debugRayDuration
+            );
+
+            Debug.Log(
+                $"[E Raycast Debug] E pressed, but raycast hit nothing. " +
+                $"Reach Distance: {reachDistance}"
+            );
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: FMODWorkbenchAudioManager.cs
+PATH: Assets/Scripts\FMODWorkbenchAudioManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using FMODUnity;
+
+public class FMODWorkbenchAudioManager : MonoBehaviour
+{
+    [Header("Workbench Link")]
+    public PrecisionWorkbenchManager workbench;
+    public SimpleSnapMechanic simpleSnap;
+
+    [Header("FMOD Event References")]
+    public EventReference foleyEvent;
+    public EventReference snapEvent;
+    public EventReference detachEvent;
+
+    [Header("A/B Comparative Toggle")]
+    [Tooltip("Check this to route through FMOD. Uncheck to leave audio silent here (so ContextAudioManager can play).")]
+    public bool useFMOD = true;
+
+    private void OnEnable()
+    {
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent += PlayFoley;
+            workbench.OnSnapEvent += PlaySnap;
+            workbench.OnDetachEvent += PlayDetach;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent += PlaySnap;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent -= PlayFoley;
+            workbench.OnSnapEvent -= PlaySnap;
+            workbench.OnDetachEvent -= PlayDetach;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent -= PlaySnap;
+        }
+    }
+
+    private void PlayFoley()
+    {
+        if (!useFMOD || foleyEvent.IsNull) return;
+        RuntimeManager.PlayOneShot(foleyEvent, transform.position);
+    }
+
+    private void PlaySnap()
+    {
+        if (!useFMOD || snapEvent.IsNull) return;
+        RuntimeManager.PlayOneShot(snapEvent, transform.position);
+    }
+
+    private void PlayDetach()
+    {
+        if (!useFMOD || detachEvent.IsNull) return;
+        RuntimeManager.PlayOneShot(detachEvent, transform.position);
+    }
+}
+
+
+--------------------------------------------------
+FILE: GameLoopManager.cs
+PATH: Assets/Scripts\GameLoopManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class GameLoopManager : MonoBehaviour
+{
+    // The Singleton bridge
+    public static GameLoopManager Instance;
+
+    [Header("UI")]
+    public GameObject interactionCrosshair;
+
+    [Header("State 1: Warehouse (Li Xuan)")]
+    public GameObject playerCamera;
+    public PlayerMovement playerMovement;
+    public MouseLook mouseLook;
+    public FirstPersonInteractor interactor;
+
+    [Header("State 2: Workbench (Yong Seng)")]
+    public GameObject workbenchCamera;
+    public PrecisionWorkbenchManager workbenchManager;
+
+    private void Awake()
+    {
+        // Set up the global bridge
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    void Start()
+    {
+        // FIXED: Call the exit method so the game safely boots up in the warehouse state
+        ExitWorkbenchState();
+    }
+
+    public void EnterWorkbenchState()
+    {
+        Debug.Log("[GameLoop] ENTER WORKBENCH STATE CALLED");
+
+        playerCamera.SetActive(false);
+        playerMovement.enabled = false;
+        mouseLook.enabled = false;
+        interactor.enabled = false;
+
+        if (interactionCrosshair != null)
+        {
+            Debug.Log($"[GameLoop] Disabling crosshair: {interactionCrosshair.name}");
+            interactionCrosshair.SetActive(false);
+        }
+        else
+        {
+            Debug.LogError("[GameLoop] Interaction Crosshair is NULL!");
+        }
+
+        Cursor.lockState = CursorLockMode.None;
+
+        workbenchCamera.SetActive(true);
+        workbenchManager.enabled = true;
+    }
+    public void ExitWorkbenchState()
+    {
+        workbenchCamera.SetActive(false);
+        workbenchManager.enabled = false;
+
+        playerCamera.SetActive(true);
+        playerMovement.enabled = true;
+        mouseLook.enabled = true;
+        interactor.enabled = true;
+
+        if (interactionCrosshair != null)
+        {
+            interactionCrosshair.SetActive(true);
+        }
+
+
+        // Lock the mouse back to the center crosshair
+        Cursor.lockState = CursorLockMode.Locked;
+    }
+}
+
+
+--------------------------------------------------
+FILE: GlobalInventory.cs
+PATH: Assets/Scripts\GlobalInventory.cs
+--------------------------------------------------
+
+using System.Collections.Generic;
+using UnityEngine;
+
+public class GlobalInventory : MonoBehaviour
+{
+    public static GlobalInventory Instance;
+    public List<ComponentData> harvestedParts = new List<ComponentData>();
+
+    void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+            DontDestroyOnLoad(gameObject); // This persists across scenes!
+        }
+        else Destroy(gameObject);
+    }
+}
+
+
+--------------------------------------------------
+FILE: Interactables.cs
+PATH: Assets/Scripts\Interactables.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+[RequireComponent(typeof(Rigidbody))]
+public class InspectableItem : MonoBehaviour
+{
+    [Header("Item Configuration")]
+    public bool isMainBody = false;
+
+    [Header("Starting State")]
+    [Tooltip("Enable this if this part starts already installed in the device.")]
+    public bool startsSnapped = false;
+
+    [Header("Snapping Anchors")]
+    public Transform snapTargetLocation;
+    public Transform attachmentAnchor;
+
+    [HideInInspector] public Rigidbody rb;
+    [HideInInspector] public bool isSnapped = false;
+
+    // Public getters so the Manager can animate flights
+    public Vector3 OriginalPosition { get; private set; }
+    public Quaternion OriginalRotation { get; private set; }
+    public Transform OriginalParent { get; private set; }
+    public Vector3 OriginalScale { get; private set; }
+
+    void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+
+        OriginalPosition = transform.position;
+        OriginalRotation = transform.rotation;
+        OriginalParent = transform.parent;
+        OriginalScale = transform.localScale;
+
+        // If this part starts already installed,
+        // tell the workbench system that it is occupying its slot.
+        if (startsSnapped)
+        {
+            isSnapped = true;
+            FreezePhysics();
+
+            Debug.Log(
+                $"[Initial Snap] {gameObject.name} starts installed. " +
+                $"Target: {(snapTargetLocation != null ? snapTargetLocation.name : "NONE")}"
+            );
+        }
+    }
+
+    public void UpdateHomeTransform()
+    {
+        OriginalPosition = transform.position;
+        OriginalRotation = transform.rotation;
+        OriginalParent = transform.parent;
+        OriginalScale = transform.localScale;
+    }
+
+    public Transform GetAnchor()
+    {
+        return attachmentAnchor != null
+            ? attachmentAnchor
+            : transform;
+    }
+
+    public void FreezePhysics()
+    {
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+
+            rb.isKinematic = true;
+            rb.useGravity = false;
+        }
+    }
+
+    public void UnfreezePhysics()
+    {
+        if (rb != null)
+        {
+            rb.isKinematic = false;
+            rb.useGravity = true;
+        }
+    }
+
+    // Instantly resets state.
+    // Animations are handled by the Workbench Manager.
+    public void ResetState()
+    {
+        transform.SetParent(OriginalParent, true);
+
+        transform.localScale = OriginalScale;
+
+        isSnapped = false;
+
+        UnfreezePhysics();
+    }
+}
+
+
+--------------------------------------------------
+FILE: LockerData.cs
+PATH: Assets/Scripts\LockerData.cs
+--------------------------------------------------
+
+using System.Collections.Generic;
+using UnityEngine;
+
+[System.Serializable]
+public class RarityWeight
+{
+    public string rarityGroup; // "Junk", "Common", "Rare", "Legendary"
+    public int baseWeight;
+    public List<GameObject> itemPrefabs; // The actual 3D models belonging to this tier
+}
+
+[CreateAssetMenu(fileName = "NewLockerConfig", menuName = "Procedural/Locker Configuration")]
+public class LockerData : ScriptableObject
+{
+    public int lockerLevel = 1;
+    public int minItemsToSpawn = 2;
+    public int maxItemsToSpawn = 4;
+    
+    [Tooltip("Define the weight distribution profile for this specific level profile.")]
+    public List<RarityWeight> weightPool;
+}
+
+
+--------------------------------------------------
+FILE: LootDiagnosisTool.cs
+PATH: Assets/Scripts\LootDiagnosisTool.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class LootDiagnosticTool : MonoBehaviour
+{
+    [Header("Target System Link")]
+    [Tooltip("Drag your physical StorageLocker scene object here.")]
+    [SerializeField] private StorageLocker targetLocker;
+
+    /// <summary>
+    /// Executes an instant automated verification check.
+    /// </summary>
+    [ContextMenu("Run Lifecycle Verification Diagnostic")]
+    public void RunDiagnostic()
+    {
+        if (targetLocker == null)
+        {
+            Debug.LogError("[Diagnostic] Failed! Please assign your physical StorageLocker object to the slot in the Inspector.");
+            return;
+        }
+
+        Debug.Log("================ STARTING LIFECYCLE DIAGNOSTIC ================");
+        
+        // 1. Force the locker to open programmatically
+        Debug.Log("[Diagnostic Check 1] Instructing StorageLocker to run Weighted Spawn Loop...");
+        targetLocker.OpenLocker();
+
+        // 2. Discover objects spawned inside the locker transforms
+        // We will scan the child objects under your internal spawn points
+        int detectedDevices = 0;
+        int intactComponents = 0;
+        int damagedComponents = 0;
+
+        // Find all DonorDevices nested inside the locker object
+        DonorDevice[] spawnedDevices = targetLocker.GetComponentsInChildren<DonorDevice>(true);
+        detectedDevices = spawnedDevices.Length;
+
+        Debug.Log($"\n[Diagnostic Check 2] Verification Results: Spawning confirmation.");
+        Debug.Log($"-> Detected Donor Devices on Shelves: {detectedDevices}");
+
+        if (detectedDevices == 0)
+        {
+            Debug.LogWarning("-> WARNING: Zero items generated! Verify your LootData asset weights and ensure your internal shelf points are populated.");
+            return;
+        }
+
+        // 3. Drill down into the child component states
+        Debug.Log("\n[Diagnostic Check 3] Component State Audit Matrix:");
+        foreach (DonorDevice device in spawnedDevices)
+        {
+            Debug.Log($"   • Device Frame discovered: '{device.deviceName}' [{device.rarityGroup} Pool]");
+            
+            if (device.internalComponents.Count == 0)
+            {
+                Debug.LogWarning($"     ↳ Alert: '{device.deviceName}' has no components linked inside its Inspector array list!");
+                continue;
+            }
+
+            foreach (ReplaceableComponent component in device.internalComponents)
+            {
+                if (component == null) continue;
+
+                string stateColor = component.currentState == ReplaceableComponent.ComponentState.Damaged ? "orange" : "green";
+                Debug.Log($"     ↳ Sub-Component: <color={stateColor}><b>{component.componentName}</b></color> is currently set to: <b>{component.currentState}</b>");
+
+                if (component.currentState == ReplaceableComponent.ComponentState.Damaged)
+                {
+                    damagedComponents++;
+                }
+                else if (component.currentState == ReplaceableComponent.ComponentState.Repaired)
+                {
+                    intactComponents++;
+                }
+            }
+        }
+
+        // 4. Final Verdict Summary
+        Debug.Log("\n================ SYSTEM STATUS VERDICT ================");
+        Debug.Log($"Total Devices Spawned: {detectedDevices}");
+        Debug.Log($"Intact Components (Ready to Harvest/Swap): {intactComponents}");
+        Debug.Log($"Damaged Components (Requires Workshop Repair): {damagedComponents}");
+        Debug.Log("=======================================================");
+    }
+}
+
+
+--------------------------------------------------
+FILE: LootItem.cs
+PATH: Assets/Scripts\LootItem.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class LootItem : MonoBehaviour
+{
+    [Header("SDG 4 Lifecycle Properties")]
+    public string itemName;
+    public string rarityGroup; // "Junk", "Common", "Rare", "Legendary"
+    public float electronicWeightKg; // Tracked for your Day 6 SDG 4 Eco-Ledger
+    
+    [Header("Gameplay Bindings")]
+    public bool isDonorItem = true; // True if it contains harvestable sub-components like LED screens
+}
+
+
+--------------------------------------------------
+FILE: LootSimulationTester.cs
+PATH: Assets/Scripts\LootSimulationTester.cs
+--------------------------------------------------
+
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+
+public class LootSimulationTester : MonoBehaviour
+{
+    private enum Rarity { Junk, Common, Rare, Legendary }
+
+    [Header("Simulation Parameters")]
+    [SerializeField] private int totalRuns = 10000;
+    [Range(1, 3)] [SerializeField] private int lockerLevel = 1;
+    [Range(1f, 3f)] [SerializeField] private float luckMultiplier = 1.0f;
+    [SerializeField] private int junkDebuff = 0;
+
+    [ContextMenu("Execute Mass Test")]
+    public void RunMassTest()
+    {
+        // 1. Initialize Frequency Trackers
+        Dictionary<Rarity, int> freqA = InitializeTracker();
+        Dictionary<Rarity, int> freqB = InitializeTracker();
+        Dictionary<Rarity, int> freqC = InitializeTracker();
+
+        // 2. Run Simulation Loop
+        for (int i = 0; i < totalRuns; i++)
+        {
+            freqA[RollModelA(lockerLevel, luckMultiplier, junkDebuff)]++;
+            freqB[RollModelB(lockerLevel, luckMultiplier, junkDebuff)]++;
+            freqC[RollModelC(lockerLevel, luckMultiplier, junkDebuff)]++;
+        }
+
+        // 3. Generate and Display Logs
+        StringBuilder sb = new StringBuilder();
+        sb.AppendLine($"========== LOOT RANDOMNESS STATISTICAL ANALYSIS ==========");
+        sb.AppendLine($"Total Loot Drops Evaluated : {totalRuns}");
+        sb.AppendLine($"Locker Configuration       : Level {lockerLevel} (Luck: {luckMultiplier}x, Debuff Modifier: {junkDebuff})");
+        sb.AppendLine($"---------------------------------------------------------");
+
+        AppendModelStats(sb, "MODEL A: WEIGHTED RANDOM", freqA);
+        AppendModelStats(sb, "MODEL B: CASCADING FILTERS", freqB);
+        AppendModelStats(sb, "MODEL C: SIGMOIDAL CURVES", freqC);
+
+        Debug.Log(sb.ToString());
+    }
+
+    private Dictionary<Rarity, int> InitializeTracker()
+    {
+        return new Dictionary<Rarity, int> {
+            { Rarity.Junk, 0 }, { Rarity.Common, 0 }, { Rarity.Rare, 0 }, { Rarity.Legendary, 0 }
+        };
+    }
+
+    // =========================================================================
+    // THE THREE ALGORITHMIC MODELS
+    // =========================================================================
+
+    private Rarity RollModelA(int level, float luck, int debuff)
+    {
+        // Setup baseline weights dynamically per level
+        int wJunk = level == 1 ? 60 : (level == 2 ? 40 : 15);
+        int wCommon = level == 1 ? 30 : (level == 2 ? 42 : 50);
+        int wRare = level == 1 ? 9 : (level == 2 ? 15 : 27);
+        int wLegendary = level == 1 ? 1 : (level == 2 ? 3 : 8);
+
+        // Apply Modifiers
+        wRare = Mathf.RoundToInt(wRare * luck);
+        wLegendary = Mathf.RoundToInt(wLegendary * luck);
+        wJunk = Mathf.Max(0, wJunk + debuff);
+
+        int totalWeight = wJunk + wCommon + wRare + wLegendary;
+        int roll = UnityEngine.Random.Range(0, totalWeight);
+
+        if (roll < wJunk) return Rarity.Junk;
+        if (roll < wJunk + wCommon) return Rarity.Common;
+        if (roll < wJunk + wCommon + wRare) return Rarity.Rare;
+        return Rarity.Legendary;
+    }
+
+    private Rarity RollModelB(int level, float luck, int debuff)
+    {
+        float pLeg = level == 1 ? 0.01f : (level == 2 ? 0.03f : 0.08f);
+        float pRare = level == 1 ? 0.09f : (level == 2 ? 0.15f : 0.27f);
+        float pCom = level == 1 ? 0.30f : (level == 2 ? 0.45f : 0.60f);
+
+        pLeg = Mathf.Min(1f, pLeg * luck);
+        pRare = Mathf.Min(1f, pRare * luck);
+        pCom = Mathf.Min(1f, Mathf.Max(0f, pCom * (1f - (debuff / 50f))));
+
+        float roll = UnityEngine.Random.value;
+        if (roll <= pLeg) return Rarity.Legendary;
+        
+        roll = UnityEngine.Random.value;
+        if (roll <= pRare) return Rarity.Rare;
+        
+        roll = UnityEngine.Random.value;
+        if (roll <= pCom) return Rarity.Common;
+        
+        return Rarity.Junk;
+    }
+
+    private Rarity RollModelC(int level, float luck, int debuff)
+    {
+        float baseL = level == 1 ? -1.2f : (level == 2 ? 0.2f : 1.5f);
+        float L = baseL + ((luck - 1f) * 1.5f) - (debuff * 0.05f);
+
+        float Sigmoid(float x) => 1f / (1f + Mathf.Exp(-x));
+
+        float pLeg = Sigmoid(L - 2.5f);
+        float pRare = Mathf.Max(0f, Sigmoid(L - 1.0f) - pLeg);
+        float pCom = Mathf.Max(0f, Sigmoid(L + 0.8f) - Sigmoid(L - 1.0f));
+        float pJunk = Mathf.Max(0f, 1f - Sigmoid(L + 0.8f));
+
+        float total = pLeg + pRare + pCom + pJunk;
+        float roll = UnityEngine.Random.value * total;
+
+        if (roll <= pJunk) return Rarity.Junk;
+        if (roll <= pJunk + pCom) return Rarity.Common;
+        if (roll <= pJunk + pCom + pRare) return Rarity.Rare;
+        return Rarity.Legendary;
+    }
+
+    // =========================================================================
+    // STATISTICAL MATHEMATICS CALCULATOR
+    // =========================================================================
+
+    private void AppendModelStats(StringBuilder sb, string modelName, Dictionary<Rarity, int> frequencies)
+    {
+        double expectedFreq = totalRuns / 4.0; // Expected uniformity if totally random
+        double variance = 0;
+        int minFreq = int.MaxValue;
+        int maxFreq = int.MinValue;
+        int zeroCount = 0;
+
+        foreach (var pair in frequencies)
+        {
+            int val = pair.Value;
+            variance += Math.Pow(val - expectedFreq, 2);
+            if (val < minFreq) minFreq = val;
+            if (val > maxFreq) maxFreq = val;
+            if (val == 0) zeroCount++;
+        }
+        variance /= 4.0;
+        double stdDev = Math.Sqrt(variance);
+
+        sb.AppendLine($"\n>> {modelName}");
+        foreach (Rarity r in Enum.GetValues(typeof(Rarity)))
+        {
+            float percentage = (frequencies[r] / (float)totalRuns) * 100f;
+            sb.AppendLine($"  - {r,-10} : {frequencies[r],5} ({percentage:F2}%)");
+        }
+        sb.AppendLine($"  Variance           : {variance:F2}");
+        sb.AppendLine($"  Standard Deviation : {stdDev:F2}");
+        sb.AppendLine($"  Minimum Frequency  : {minFreq}");
+        sb.AppendLine($"  Maximum Frequency  : {maxFreq}");
+        sb.AppendLine($"  Zero-Freq Categories: {zeroCount}");
+        sb.AppendLine(new string('-', 40));
+    }
+}
+
+
+--------------------------------------------------
+FILE: MinigameManager.cs
+PATH: Assets/Scripts\MinigameManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+using System; // Required for Array sorting
+using System.Collections; // Required for Coroutines
+
+public class MinigameManager : MonoBehaviour
+{
+    public static MinigameManager Instance { get; private set; }
+
+    // Public getter so the PrecisionWorkbenchManager knows when to block interactions
+    public bool IsInMinigame => isInMinigame;
+
+    [Header("Cinematic Transition Settings")]
+    [Tooltip("The camera Field of View when zoomed into the minigame.")]
+    public float zoomedFOV = 35f;
+    [Tooltip("How fast the camera zooms and the console rotates.")]
+    public float transitionSpeed = 5f;
+    [Tooltip("The rotation the console should snap to so it lies 'flat'. Adjust based on your model's orientation.")]
+    public Vector3 flatConsoleRotation = new Vector3(0, 0, 0);
+
+    private bool isInMinigame = false;
+    private RepairMinigameTrigger activeTrigger;
+
+    private float defaultFOV;
+    private Transform activeConsole;
+    private Quaternion preMinigameRotation;
+    private Coroutine transitionCoroutine;
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    private void Start()
+    {
+        if (Camera.main != null)
+        {
+            defaultFOV = Camera.main.fieldOfView;
+        }
+    }
+
+    private void Update()
+    {
+        // If we are locked in a minigame, take over mouse controls
+        if (isInMinigame)
+        {
+            // 1. Listen for the Right-Click or Esc/Tab to back out!
+            if ((Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame) ||
+                (Keyboard.current != null && (Keyboard.current.escapeKey.wasPressedThisFrame || Keyboard.current.tabKey.wasPressedThisFrame)))
+            {
+                ExitMinigame();
+                return;
+            }
+
+            // 2. Listen for Left-Clicks on puzzle elements
+            if (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame)
+            {
+                HandleMinigameClick();
+            }
+        }
+    }
+
+    /// <summary>
+    /// Acts as a dedicated raycaster while the Workbench is frozen. 
+    /// Bridges Li Xuan's new systems with Hazim's legacy OnMouseDown scripts.
+    /// Uses a Priority Tier system to pierce through fat hitboxes!
+    /// </summary>
+    private void HandleMinigameClick()
+    {
+        if (Camera.main == null) return;
+
+        Ray ray = Camera.main.ScreenPointToRay(Mouse.current.position.ReadValue());
+
+        // Use RaycastAll to pierce through any "fat" transparent hitboxes left over from the console
+        RaycastHit[] hits = Physics.RaycastAll(ray);
+
+        // Sort hits by distance so if multiple Priority 1 items overlap, we hit the closest one.
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        Component priority1Target = null; // Screws, Sockets, Covers, Harvestables
+        Component priority2Target = null; // Reassembly triggers
+        Component priority3Target = null; // Status info / Logging
+
+        foreach (RaycastHit hit in hits)
+        {
+            MonoBehaviour[] scripts = hit.collider.GetComponentsInParent<MonoBehaviour>();
+            foreach (MonoBehaviour script in scripts)
+            {
+                // We use GetType().Name so it dynamically catches Hazim's scripts 
+                // even if we don't have direct references to them all in this file.
+                string scriptName = script.GetType().Name;
+
+                // --- PRIORITY 1: Specific Sub-Components ---
+                // FIX: Removed ClockBodyAssembly from here so it stops stealing clicks from the screws!
+                if (scriptName == "ScrewComponent" ||
+                    scriptName == "DeconstructionScrew" ||
+                    scriptName == "DeviceBScrew" ||
+                    scriptName == "DeviceBCover" ||
+                    scriptName == "RecipientSocket" ||
+                    scriptName == "HarvestablePart")
+                {
+                    if (priority1Target == null) priority1Target = script;
+                }
+                // --- PRIORITY 2: Whole Body Actions (Assembly) ---
+                else if (scriptName == "ClockBodyAssembly")
+                {
+                    if (priority2Target == null) priority2Target = script;
+                }
+                // --- PRIORITY 3: Whole Body Info Logs (Inspection) ---
+                else if (scriptName == "InspectableDevice")
+                {
+                    if (priority3Target == null) priority3Target = script;
+                }
+            }
+        }
+
+        // Execute the highest available priority target we found under the mouse
+        if (priority1Target != null)
+        {
+            if (priority1Target is ScrewComponent sc) sc.InteractScrew();
+            else priority1Target.gameObject.SendMessage("OnMouseDown", SendMessageOptions.DontRequireReceiver);
+        }
+        else if (priority2Target != null)
+        {
+            priority2Target.gameObject.SendMessage("OnMouseDown", SendMessageOptions.DontRequireReceiver);
+        }
+        else if (priority3Target != null)
+        {
+            priority3Target.gameObject.SendMessage("OnMouseDown", SendMessageOptions.DontRequireReceiver);
+        }
+    }
+
+    public void StartMinigame(RepairMinigameTrigger trigger)
+    {
+        if (isInMinigame) return;
+
+        activeTrigger = trigger;
+        isInMinigame = true;
+
+        // Turn on the 3D puzzle elements packed inside the spawned prefab
+        if (activeTrigger.minigame3DGroup != null)
+        {
+            activeTrigger.minigame3DGroup.SetActive(true);
+            Debug.Log($"[Minigame State] Activated 3D Puzzle on spawned prefab: {activeTrigger.minigameType}");
+        }
+
+        // Grab the main console chassis to animate it flat
+        InspectableItem mainItem = trigger.GetComponentInParent<InspectableItem>();
+        if (mainItem != null)
+        {
+            activeConsole = mainItem.transform;
+            preMinigameRotation = activeConsole.rotation;
+        }
+
+        // Safety catch for FOV
+        if (Camera.main != null && defaultFOV == 0) defaultFOV = Camera.main.fieldOfView;
+
+        // Trigger Zoom IN
+        if (transitionCoroutine != null) StopCoroutine(transitionCoroutine);
+        transitionCoroutine = StartCoroutine(AnimateTransition(true));
+    }
+
+    public void ExitMinigame()
+    {
+        if (!isInMinigame) return;
+
+        // Hide the 3D puzzle elements on the prefab
+        if (activeTrigger != null && activeTrigger.minigame3DGroup != null)
+        {
+            activeTrigger.minigame3DGroup.SetActive(false);
+        }
+
+        isInMinigame = false;
+        activeTrigger = null;
+        Debug.Log("[Minigame State] Exited 3D Puzzle. Returning control to Workbench.");
+
+        // Trigger Zoom OUT
+        if (transitionCoroutine != null) StopCoroutine(transitionCoroutine);
+        transitionCoroutine = StartCoroutine(AnimateTransition(false));
+    }
+
+    private IEnumerator AnimateTransition(bool entering)
+    {
+        float targetFOV = entering ? zoomedFOV : defaultFOV;
+        Quaternion targetRot = entering ? Quaternion.Euler(flatConsoleRotation) : preMinigameRotation;
+
+        float startFOV = Camera.main != null ? Camera.main.fieldOfView : defaultFOV;
+        Quaternion startRot = activeConsole != null ? activeConsole.rotation : Quaternion.identity;
+
+        float time = 0;
+
+        while (time < 1f)
+        {
+            time += Time.deltaTime * transitionSpeed;
+            float curve = Mathf.SmoothStep(0f, 1f, time);
+
+            if (Camera.main != null)
+            {
+                Camera.main.fieldOfView = Mathf.Lerp(startFOV, targetFOV, curve);
+            }
+
+            if (activeConsole != null)
+            {
+                activeConsole.rotation = Quaternion.Lerp(startRot, targetRot, curve);
+            }
+
+            yield return null;
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: MouseLook.cs
+PATH: Assets/Scripts\MouseLook.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem; // 1. Required for the new system
+
+public class MouseLook : MonoBehaviour
+{
+    [Header("Sensitivity Settings")]
+    public float mouseSensitivity = 20f;
+
+    [Header("Player Body Reference")]
+    [Tooltip("Drag your parent 'Player_Rig' object here.")]
+    [SerializeField] private Transform playerBody;
+
+    [Header("Input Setup")]
+    // 2. This replaces the old InputManager axes
+    public InputAction lookAction;
+
+    private float xRotation = 0f;
+
+    void Start()
+    {
+        // Lock the cursor to the center of the screen and hide it
+        Cursor.lockState = CursorLockMode.Locked;
+    }
+
+    // 3. Actions must be explicitly enabled/disabled
+    private void OnEnable()
+    {
+        lookAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        lookAction.Disable();
+    }
+
+    void Update()
+    {
+        // 4. Read the look data as a 2D Vector (Mouse Delta)
+        Vector2 lookVal = lookAction.ReadValue<Vector2>();
+
+        float mouseX = lookVal.x * mouseSensitivity * Time.deltaTime;
+        float mouseY = lookVal.y * mouseSensitivity * Time.deltaTime;
+
+        // Calculate up/down rotation and clamp it so you can't flip upside down
+        xRotation -= mouseY;
+        xRotation = Mathf.Clamp(xRotation, -90f, 90f);
+
+        // Apply rotation to the camera (Look Up/Down)
+        transform.localRotation = Quaternion.Euler(xRotation, 0f, 0f);
+
+        // Apply rotation to the parent body (Look Left/Right)
+        if (playerBody != null)
+        {
+            playerBody.Rotate(Vector3.up * mouseX);
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: PlayerMovement.cs
+PATH: Assets/Scripts\PlayerMovement.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem; // 1. Required for the new system
+
+public class PlayerMovement : MonoBehaviour
+{
+    [Header("Movement Settings")]
+    public float moveSpeed = 5f;
+    public float gravity = -9.81f;
+
+    [Header("Input Setup")]
+    // 2. This replaces the old InputManager axes
+    public InputAction moveAction;
+
+    private CharacterController controller;
+    private Vector3 velocity;
+
+    void Start()
+    {
+        controller = GetComponent<CharacterController>();
+    }
+
+    // 3. Actions in the new system must be explicitly enabled/disabled
+    private void OnEnable()
+    {
+        moveAction.Enable();
+    }
+
+    private void OnDisable()
+    {
+        moveAction.Disable();
+    }
+
+    void Update()
+    {
+        // 4. Read the movement data as a 2D Vector
+        Vector2 inputVal = moveAction.ReadValue<Vector2>();
+        float moveX = inputVal.x;
+        float moveZ = inputVal.y;
+
+        // Calculate direction relative to where the player is currently facing
+        Vector3 moveDirection = transform.right * moveX + transform.forward * moveZ;
+
+        // Move the player via the controller component
+        controller.Move(moveDirection * moveSpeed * Time.deltaTime);
+
+        // Simple Grounded Gravity Simulation
+        if (controller.isGrounded && velocity.y < 0)
+        {
+            velocity.y = -2f; // Keep player snapped tightly to floor surfaces
+        }
+
+        velocity.y += gravity * Time.deltaTime;
+        controller.Move(velocity * Time.deltaTime);
+    }
+}
+
+
+--------------------------------------------------
+FILE: RepairMinigameTrigger.cs
+PATH: Assets/Scripts\RepairMinigameTrigger.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class RepairMinigameTrigger : MonoBehaviour
+{
+    [Header("Minigame Configuration")]
+    public string minigameType = "WireFix";
+
+    [Tooltip("Drag the child 3D container object belonging to THIS prefab asset here.")]
+    public GameObject minigame3DGroup;
+
+    [Header("Mechanical Dependencies")]
+    [SerializeField] private DonorDevice parentDevice;
+
+    private void Awake()
+    {
+        if (parentDevice == null)
+        {
+            parentDevice = GetComponentInParent<DonorDevice>();
+        }
+
+        // Keep it turned off right when it spawns into the world
+        if (minigame3DGroup != null)
+        {
+            minigame3DGroup.SetActive(false);
+        }
+    }
+
+    public void TriggerZoomedMinigame()
+    {
+        // Optional safety gate check from before
+        if (parentDevice != null && !parentDevice.isChassisUnbolted)
+        {
+            Debug.LogWarning($"[Minigame] Can't access {minigameType}! Chassis is bolted.");
+            return;
+        }
+
+        if (MinigameManager.Instance != null)
+        {
+            MinigameManager.Instance.StartMinigame(this);
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: RepairSequenceManager.cs
+PATH: Assets/Scripts\RepairSequenceManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Acts as the "Traffic Cop" between the 3D Snap Workbench and Hazim's UI Repair Sequence.
+/// Freezes the console in place so the player can interact with the wires on the back.
+/// </summary>
+public class RepairSequenceManager : MonoBehaviour
+{
+    [Header("System Managers")]
+    [Tooltip("Your 3D snapping manager.")]
+    public PrecisionWorkbenchManager workbenchManager;
+    [Tooltip("Hazim's Game Manager (handles Eco-Ledger, Wallet, and Rules).")]
+    public PrototypeManager hazimGameManager;
+
+    [Header("Optional Cameras")]
+    [Tooltip("Leave empty if you just want to use the current view. Assign if you want a special close-up camera.")]
+    public Camera workbenchCamera;
+    public Camera repairCamera;
+
+    [Header("On-Console Repair Assets")]
+    [Tooltip("The parent GameObject holding Hazim's wires/nodes on the BACK of your console prefab.")]
+    public GameObject onConsoleWireGroup;
+    [Tooltip("Hazim's UI Canvas (Wallet, Logs, Milestone Banners).")]
+    public GameObject repairUIRoot;
+
+    [Header("Repair State")]
+    public bool isRepairing = false;
+
+    void Start()
+    {
+        // Ensure Hazim's repair UI and the interactive wires are hidden when the game starts
+        if (onConsoleWireGroup != null) onConsoleWireGroup.SetActive(false);
+        if (repairUIRoot != null) repairUIRoot.SetActive(false);
+        if (repairCamera != null) repairCamera.gameObject.SetActive(false);
+    }
+
+    /// <summary>
+    /// Triggered by PrecisionWorkbenchManager when clicking the "Repair Trigger Zone" on the back of the console.
+    /// </summary>
+    public void StartRepairMode()
+    {
+        if (isRepairing) return;
+        isRepairing = true;
+        Debug.Log("[RepairSequence] Console Frozen. Transitioning to Hazim's Wiring Sequence...");
+
+        // 1. FREEZE YOUR WORKBENCH: Stop 3D dragging/rotating so they can click wires easily!
+        if (workbenchManager != null) workbenchManager.enabled = false;
+
+        // 2. WAKE UP HAZIM'S SYSTEM & WIRES
+        if (onConsoleWireGroup != null) onConsoleWireGroup.SetActive(true);
+        if (repairUIRoot != null) repairUIRoot.SetActive(true);
+        if (hazimGameManager != null) hazimGameManager.enabled = true;
+
+        // 3. OPTIONAL CAMERA SWAP (If you want a closer view of the wires)
+        if (workbenchCamera != null && repairCamera != null)
+        {
+            workbenchCamera.gameObject.SetActive(false);
+            repairCamera.gameObject.SetActive(true);
+        }
+    }
+
+    /// <summary>
+    /// Triggered when the player finishes the wiring/repair, or hits an "Exit" button in the UI.
+    /// </summary>
+    public void EndRepairMode()
+    {
+        if (!isRepairing) return;
+        isRepairing = true; // Wait, this should be false! Let me fix that logic right here.
+        isRepairing = false;
+        Debug.Log("[RepairSequence] Exiting Repair Sequence, unfreezing console.");
+
+        // 1. SLEEP HAZIM'S SYSTEM & WIRES
+        if (onConsoleWireGroup != null) onConsoleWireGroup.SetActive(false);
+        if (repairUIRoot != null) repairUIRoot.SetActive(false);
+        // We can leave hazimGameManager enabled if it needs to track eco-score in the background.
+
+        // 2. OPTIONAL CAMERA SWAP BACK
+        if (workbenchCamera != null && repairCamera != null)
+        {
+            repairCamera.gameObject.SetActive(false);
+            workbenchCamera.gameObject.SetActive(true);
+        }
+
+        // 3. UNFREEZE YOUR WORKBENCH
+        if (workbenchManager != null) workbenchManager.enabled = true;
+    }
+}
+
+
+--------------------------------------------------
+FILE: ReplacebleComponent.cs
+PATH: Assets/Scripts\ReplacebleComponent.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System.Collections; // Required for Coroutines
+
+public class ReplaceableComponent : MonoBehaviour
+{
+    public enum ComponentState { Damaged, Repaired, Harvested }
+
+    [Header("SDG 4 Circular Economy Data")]
+    public string componentName = "Generic Component";
+    public ComponentState currentState = ComponentState.Damaged;
+    public float eWasteWeightKg = 0.04f;
+
+    [Header("Hazim System Integration")]
+    [Tooltip("The ScriptableObject defining this part so it can go into Hazim's inventory buffer.")]
+    public ScriptableObject componentDataAsset; // WIDENED to accept ALL scriptable objects again!
+
+    [Header("Dynamic Spawning Rules")]
+    [Tooltip("When THIS component's state changes, force the target component to become the OPPOSITE state (e.g. Screen Damaged -> LED Repaired)")]
+    public ReplaceableComponent autoInvertTarget;
+
+    [Header("Vocational Metrics")]
+    public int repairSkillPointsReward = 15;
+
+    // =========================================================================
+    // ADDED FOR MATERIAL SWAPPING VISUAL FEEDBACK
+    // =========================================================================
+    [Header("Visual Feedback References")]
+    [Tooltip("The MeshRenderer component on this object that should change materials.")]
+    [SerializeField] private MeshRenderer componentRenderer;
+
+    [Tooltip("The dirty/cracked texture material preset.")]
+    [SerializeField] private Material damagedMaterial;
+
+    [Tooltip("The clean/pristine texture material preset.")]
+    [SerializeField] private Material perfectMaterial;
+    // =========================================================================
+
+    private bool isCurrentlyExtracting = false;
+
+    void Start()
+    {
+        // Apply the correct visual state the moment the object spawns!
+        InitializeState(currentState);
+    }
+
+    public void InitializeState(ComponentState initialState)
+    {
+        SetState(initialState);
+    }
+
+    public void SetState(ComponentState newState)
+    {
+        // Don't change states if we are already in the middle of being harvested!
+        if (isCurrentlyExtracting) return;
+
+        currentState = newState;
+        Debug.Log($"[Component Initialization] {componentName} spawned as: {currentState}");
+
+        switch (currentState)
+        {
+            case ComponentState.Damaged:
+                // Visual feedback: Swap to dirty/cracked texture
+                if (componentRenderer != null && damagedMaterial != null)
+                {
+                    componentRenderer.material = damagedMaterial;
+                }
+                break;
+
+            case ComponentState.Repaired:
+                // Visual feedback: Swap to pristine clean texture
+                if (componentRenderer != null && perfectMaterial != null)
+                {
+                    componentRenderer.material = perfectMaterial;
+                }
+                break;
+
+            case ComponentState.Harvested:
+                // Instantly hide the mesh if it spawned harvested, or hide it instantly if forced.
+                // Note: The smooth animation handles its own hiding, so this is mostly for initialization.
+                gameObject.SetActive(false);
+                break;
+        }
+
+        // --- NEW: DYNAMIC SPAWNING SYNC ---
+        if (autoInvertTarget != null && newState != ComponentState.Harvested)
+        {
+            ComponentState oppositeState = (newState == ComponentState.Damaged) ? ComponentState.Repaired : ComponentState.Damaged;
+
+            if (autoInvertTarget.currentState != oppositeState)
+            {
+                Debug.Log($"[Dynamic Spawning] {componentName} is forcing {autoInvertTarget.componentName} to spawn as {oppositeState}");
+                autoInvertTarget.SetState(oppositeState);
+            }
+        }
+    }
+
+    // =========================================================================
+    // MINIGAME INTERACTION (Replaces Hazim's HarvestablePart.cs)
+    // =========================================================================
+    void OnMouseDown()
+    {
+        if (isCurrentlyExtracting || currentState == ComponentState.Harvested) return;
+
+        PrototypeManager hazimManager = FindFirstObjectByType<PrototypeManager>();
+        if (hazimManager == null) return;
+
+        // --- ENFORCE PROGRESSION RULE (Integrated from HarvestablePart) ---
+        // Dynamically identify which device we are attached to and enforce its specific screw rules.
+        InspectableDevice parentDevice = GetComponentInParent<InspectableDevice>();
+        if (parentDevice != null)
+        {
+            if (parentDevice.deviceType == InspectableDevice.DeviceType.DeviceA_Donor && !hazimManager.isDeviceA_Unscrewed)
+            {
+                hazimManager.UpdateStatusLog("Access Denied! The device cover is locked tightly by a safety screw.");
+                return;
+            }
+            else if (parentDevice.deviceType == InspectableDevice.DeviceType.DeviceB_Recipient && !hazimManager.isDeviceB_Unscrewed)
+            {
+                hazimManager.UpdateStatusLog("Access Denied! The device cover is locked tightly by a safety screw.");
+                return;
+            }
+        }
+        // ------------------------------------------------------------------
+
+        if (currentState == ComponentState.Damaged)
+        {
+            // Action: Throw away broken part
+            hazimManager.UpdateStatusLog($"Removed burnt-out {componentName}. The socket is now clear for a replacement.");
+            StartCoroutine(HarvestSequence(false));
+        }
+        else if (currentState == ComponentState.Repaired)
+        {
+            // Action: Harvest good part
+            if (componentDataAsset != null)
+            {
+                StartCoroutine(HarvestSequence(true, hazimManager));
+            }
+            else
+            {
+                Debug.LogWarning($"[Component] {componentName} has no ComponentDataAsset assigned! Cannot harvest.");
+            }
+        }
+    }
+
+    /// <summary>
+    /// Smoothly animates the extraction using a Coroutine for clean visual feedback.
+    /// Handles the logical hand-off to the inventory at the END of the animation.
+    /// </summary>
+    private IEnumerator HarvestSequence(bool isFunctionalPart, PrototypeManager hazimManager = null)
+    {
+        isCurrentlyExtracting = true;
+
+        if (isFunctionalPart && hazimManager != null)
+        {
+            hazimManager.UpdateStatusLog("Extracting components safely...");
+        }
+
+        // Visual feedback: Shrink the object scale over 0.25 seconds to mimic extraction
+        Vector3 originalScale = transform.localScale;
+        float duration = 0.25f;
+        float elapsedTime = 0f;
+
+        while (elapsedTime < duration)
+        {
+            elapsedTime += Time.deltaTime;
+            transform.localScale = Vector3.Lerp(originalScale, Vector3.zero, elapsedTime / duration);
+            yield return null;
+        }
+
+        // Logical Hand-off (Happens AFTER the animation finishes)
+        if (isFunctionalPart)
+        {
+            // Try to treat it as Hazim's specific data type
+            ComponentData hazimData = componentDataAsset as ComponentData;
+                
+            if (hazimData != null)
+            {
+                // Put it directly into the Global Inventory so it can travel between devices!
+                if (GlobalInventory.Instance != null)
+                {
+                    GlobalInventory.Instance.harvestedParts.Add(hazimData);
+                    hazimManager.UpdateStatusLog($"Harvest complete! {componentDataAsset.name} added to Global Inventory.");
+                }
+                else
+                {
+                    Debug.LogError("ReplaceableComponent: Could not find GlobalInventory instance! Part lost.");
+                }
+            }
+            else if (hazimManager != null)
+            {
+                // It is Li Xuan's generic Spawner Data. Just tell the player we took it!
+                hazimManager.UpdateStatusLog($"Harvested functional {componentName}.");
+            }
+        }
+
+        // Finally, formally set the state to harvested to ensure no other logic tries to interact with it.
+        // We set isCurrentlyExtracting to false first so the SetState logic isn't blocked.
+        isCurrentlyExtracting = false;
+        SetState(ComponentState.Harvested);
+    }
+}
+
+
+--------------------------------------------------
+FILE: ScrewComponent.cs
+PATH: Assets/Scripts\ScrewComponent.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System;
+
+public class ScrewComponent : MonoBehaviour
+{
+    public static event Action OnScrewRemoved;
+
+    [Header("Screw Settings")]
+    [Tooltip("How many clicks it takes to fully remove this screw.")]
+    [SerializeField] private int rotationsRequired = 3;
+    [SerializeField] private float rotationAmountPerClick = 45f;
+    [SerializeField] private float extractDistancePerClick = 0.05f;
+
+    private int currentClicks = 0;
+    private bool isRemoved = false;
+
+    public void InteractScrew()
+    {
+        if (isRemoved) return;
+
+        currentClicks++;
+        
+        // Visual Juice: Rotate and back the screw out slightly per click
+        transform.Rotate(Vector3.up, rotationAmountPerClick, Space.Self);
+        transform.Translate(Vector3.up * extractDistancePerClick, Space.Self);
+
+        Debug.Log($"[Unscrewing] {gameObject.name}: Click {currentClicks}/{rotationsRequired}");
+
+        if (currentClicks >= rotationsRequired)
+        {
+            RemoveScrew();
+        }
+    }
+
+    private void RemoveScrew()
+    {
+        isRemoved = true;
+        Debug.Log($"[Chassis Update] {gameObject.name} fully extracted!");
+        
+        // Notify the system a screw is gone
+        OnScrewRemoved?.Invoke();
+        
+        // Hide or destroy the screw placeholder
+        gameObject.SetActive(false); 
+    }
+}
+
+
+--------------------------------------------------
+FILE: SnapMechanic.cs
+PATH: Assets/Scripts\SnapMechanic.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+using System;
+
+public class SimpleSnapMechanic : MonoBehaviour
+{
+    [Header("Snapping Targets")]
+    public Transform snapTargetLocation;
+    public float snapThresholdDistance = 1.5f;
+
+    public event Action OnSnapEvent;
+
+    private Camera mainCamera;
+    private bool isDragging = false;
+    private bool isSnapped = false;
+
+    private Vector3 screenPoint;
+    private Vector3 offset;
+
+    private Rigidbody rb;
+
+
+    void Start()
+    {
+        mainCamera = Camera.main;
+        rb = GetComponent<Rigidbody>();
+    }
+
+    void Update()
+    {
+        if (Mouse.current == null || isSnapped)
+            return;
+
+        // ================================
+        // START DRAGGING
+        // ================================
+        if (Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            Ray ray = mainCamera.ScreenPointToRay(
+                Mouse.current.position.ReadValue()
+            );
+
+            if (Physics.Raycast(ray, out RaycastHit hit))
+            {
+                if (hit.transform == transform)
+                {
+                    isDragging = true;
+
+                    screenPoint =
+                        mainCamera.WorldToScreenPoint(transform.position);
+
+                    offset =
+                        transform.position - GetMouseWorldPos();
+                }
+            }
+        }
+
+        // ================================
+        // DRAGGING
+        // ================================
+        if (isDragging && Mouse.current.leftButton.isPressed)
+        {
+            transform.position =
+                GetMouseWorldPos() + offset;
+        }
+
+        // ================================
+        // RELEASE
+        // ================================
+        if (Mouse.current.leftButton.wasReleasedThisFrame && isDragging)
+        {
+            isDragging = false;
+            CheckForSnapAlignment();
+        }
+    }
+
+    private Vector3 GetMouseWorldPos()
+    {
+        Vector3 mousePoint =
+            Mouse.current.position.ReadValue();
+
+        mousePoint.z = screenPoint.z;
+
+        return mainCamera
+            .ScreenPointToRay(mousePoint)
+            .GetPoint(screenPoint.z);
+    }
+
+    private void CheckForSnapAlignment()
+    {
+        if (snapTargetLocation == null)
+        {
+            Debug.LogError(
+                $"[SNAP ERROR] {gameObject.name} has no Snap Target Location!"
+            );
+
+            return;
+        }
+
+        float distance = Vector3.Distance(
+            transform.position,
+            snapTargetLocation.position
+        );
+
+        if (distance > snapThresholdDistance)
+            return;
+
+    }
+}
+
+
+--------------------------------------------------
+FILE: StorageGenerator.cs
+PATH: Assets/Scripts\StorageGenerator.cs
+--------------------------------------------------
+
+using System.Collections.Generic;
+using UnityEngine;
+
+public class StorageGenerator : MonoBehaviour
+{
+    public static StorageGenerator Instance { get; private set; }
+
+    private void Awake()
+    {
+        // Establish global singleton patterns
+        if (Instance == null) Instance = this;
+        else Destroy(gameObject);
+    }
+
+    /// <summary>
+    /// Runs a dynamic Model A weighted selection loop over specified data tiers.
+    /// </summary>
+    public GameObject RollLootItem(LockerData config, float playerLuckMultiplier, int activeDebuffModifier)
+    {
+        if (config == null || config.weightPool == null || config.weightPool.Count == 0)
+        {
+            Debug.LogError("[Generator Error] LockerData configuration pool is completely empty!");
+            return null;
+        }
+
+        int runningWeightSum = 0;
+        List<int> dynamicWeightLine = new List<int>();
+
+        // 1. Build and scale weight configurations across available tiers
+        for (int i = 0; i < config.weightPool.Count; i++)
+        {
+            int workingWeight = config.weightPool[i].baseWeight;
+
+            // Scale high tiers using luck metrics
+            if (config.weightPool[i].rarityGroup == "Rare" || config.weightPool[i].rarityGroup == "Legendary")
+            {
+                workingWeight = Mathf.RoundToInt(workingWeight * playerLuckMultiplier);
+            }
+            // Scale junk drop weights with negative active statuses
+            else if (config.weightPool[i].rarityGroup == "Junk")
+            {
+                workingWeight = Mathf.Max(0, workingWeight + activeDebuffModifier);
+            }
+
+            runningWeightSum += workingWeight;
+            dynamicWeightLine.Add(runningWeightSum);
+        }
+
+        if (runningWeightSum <= 0)
+        {
+            Debug.LogWarning("[Generator Warning] Combined pool item calculations added up to zero or less.");
+            return null;
+        }
+
+        // 2. Roll a point along our combined boundary line
+        int rolledTarget = Random.Range(0, runningWeightSum);
+
+        for (int i = 0; i < dynamicWeightLine.Count; i++)
+        {
+            if (rolledTarget < dynamicWeightLine[i])
+            {
+                List<GameObject> selectionList = config.weightPool[i].itemPrefabs;
+                
+                if (selectionList == null || selectionList.Count == 0)
+                {
+                    Debug.LogWarning($"[Generator Warning] Rolled tier '{config.weightPool[i].rarityGroup}', but its prefabs list is blank!");
+                    return null;
+                }
+                
+                // Return a random alternative inside the chosen weight container group
+                return selectionList[Random.Range(0, selectionList.Count)];
+            }
+        }
+        
+        return null;
+    }
+
+    /// <summary>
+    /// Evaluates internal hardware profiles and scales failure risk distributions.
+    /// Automatically handles components rolling dynamic damage probabilities based on rarity.
+    /// </summary>
+    public void ApplyDefectDistribution(DonorDevice device)
+    {
+        if (device == null || device.internalComponents == null) return;
+
+        float damageChance = 0.50f; // Baseline state splits fallback
+
+        // Select damage frequency thresholds based on the device's rarity group container
+        switch (device.rarityGroup)
+        {
+            case "Junk":
+                damageChance = 0.85f; // 85% chance internal components spawn broken
+                break;
+            case "Common":
+                damageChance = 0.50f; // 50% split
+                break;
+            case "Rare":
+                damageChance = 0.20f; // 20% chance broken
+                break;
+            case "Legendary":
+                damageChance = 0.05f; // Highly pristine component rate
+                break;
+        }
+
+        // Iterate through all structural child assemblies assigned inside the hardware model
+        foreach (ReplaceableComponent component in device.internalComponents)
+        {
+            if (component == null) continue;
+
+            // Roll a random fractional float between 0.0 and 1.0
+            if (Random.value <= damageChance)
+            {
+                // Component is broken on generation; shifts mesh renderer presets to broken material
+                component.InitializeState(ReplaceableComponent.ComponentState.Damaged);
+            }
+            else
+            {
+                // Component is flawless; swaps renderer to pristine texture configuration profiles
+                component.InitializeState(ReplaceableComponent.ComponentState.Repaired);
+            }
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: StorageLocker.cs
+PATH: Assets/Scripts\StorageLocker.cs
+--------------------------------------------------
+
+using System.Collections.Generic;
+using UnityEngine;
+
+public class StorageLocker : MonoBehaviour
+{
+    [System.Serializable]
+    public class LockerVisuals
+    {
+        [Tooltip("The animator handling the door open state.")]
+        public Animator doorAnimator;
+        [Tooltip("The exact parameter name in your Animator Controller to trigger.")]
+        public string openTriggerName = "Open";
+        [Tooltip("Optional particle system to burst dust/rust particles on opening.")]
+        public ParticleSystem openParticleFeedback;
+    }
+
+    [Header("Locker Configuration Data")]
+    [SerializeField] private LockerData lockerConfiguration;
+    
+    [Header("Spatial Layout")]
+    [Tooltip("Drag all 10 transform nodes here.")]
+    [SerializeField] private List<Transform> internalSpawnPoints = new List<Transform>();
+
+    [Header("Visual & Interaction Polish")]
+    [SerializeField] private LockerVisuals visualSettings;
+
+    [Header("Live Simulation Debugger")]
+    [Tooltip("If checked, pressing Play will mock player attributes instead of searching for a global player state manager.")]
+    [SerializeField] private bool useMockPlayerStats = true;
+    [Range(1f, 3f)] [SerializeField] private float mockLuckMultiplier = 1.0f;
+    [SerializeField] private int mockActiveDebuffModifier = 0;
+
+    // State lock to prevent exploiting or multi-clicking the locker container
+    private bool isOpened = false;
+
+    /// <summary>
+    /// Public getter check to let external systems verify if this locker has already dropped its items.
+    /// </summary>
+    public bool IsOpened() => isOpened;
+
+    /// <summary>
+    /// Public entry point for your interactive player raycasting, tool-belt click, or container bidding system.
+    /// </summary>
+    [ContextMenu("Open Locker (Simulate Player Interaction)")]
+    public void OpenLocker()
+    {
+        // Safety gate to verify valid state configuration
+        if (isOpened)
+        {
+            Debug.LogWarning($"[Locker Interaction] Storage Locker '{gameObject.name}' has already been looted!");
+            return;
+        }
+
+        if (lockerConfiguration == null)
+        {
+            Debug.LogError($"[Locker Error] No LockerData asset assigned to '{gameObject.name}'! Aborting open sequence.");
+            return;
+        }
+
+        if (internalSpawnPoints.Count == 0)
+        {
+            Debug.LogError($"[Locker Error] No internal shelf transform spawn points assigned to '{gameObject.name}'!");
+            return;
+        }
+
+        if (StorageGenerator.Instance == null)
+        {
+            Debug.LogError("[Locker Error] StorageGenerator instance not found in scene! Ensure a generator component exists on a manager object.");
+            return;
+        }
+
+        // Lock state immediately to prevent race conditions during heavy generation sweeps
+        isOpened = true;
+
+        // 1. Play feedback animations and particle loops
+        ExecuteOpeningVisuals();
+
+        // =========================================================================
+        // DISABLE PARENT COLLIDER & CHANGE TAG SO IT DOESN'T BLOCK SPAWNED ITEMS
+        // =========================================================================
+        if (TryGetComponent<Collider>(out Collider lockerCollider))
+        {
+            lockerCollider.enabled = false;
+        }
+
+        gameObject.tag = "Looted_Container";
+        Debug.Log($"[Locker State] {gameObject.name} collider disabled and tag changed to Looted_Container.");
+        // =========================================================================
+
+        // 2. Compute dynamic item density for this specific locker roll
+        int itemsToGenerate = Random.Range(lockerConfiguration.minItemsToSpawn, lockerConfiguration.maxItemsToSpawn + 1);
+        
+        // Safety clamp: Never try to spawn more physical assets than your 3D mesh has shelf nodes for
+        int practicalSpawnCount = Mathf.Min(itemsToGenerate, internalSpawnPoints.Count);
+
+        Debug.Log($"[Locker PCG] Level {lockerConfiguration.lockerLevel} Locker rolling density: {practicalSpawnCount} items requested across {internalSpawnPoints.Count} safe slots.");
+
+        // 3. Fetch player mechanics modifiers 
+        float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
+        int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
+
+        // =========================================================================
+        // RANDOMIZED SPAWN POINTS LOGIC
+        // =========================================================================
+        // Create a local, temporary copy of the 10 spawn points list to pick from
+        List<Transform> availablePoints = new List<Transform>(internalSpawnPoints);
+
+        // 4. Sequential generation loop
+        for (int i = 0; i < practicalSpawnCount; i++)
+        {
+            // Fail-safe check: stop spawning if we run out of physical transforms
+            if (availablePoints.Count == 0) break;
+
+            // Pick a completely random remaining spawn point index from our pool
+            int randomIndex = Random.Range(0, availablePoints.Count);
+            Transform spawnTarget = availablePoints[randomIndex];
+            
+            // Remove the picked point so another item doesn't stack directly on top of it!
+            availablePoints.RemoveAt(randomIndex);
+
+            // Request a dynamic weighted assignment from the central factory generator
+            GameObject chosenPrefab = StorageGenerator.Instance.RollLootItem(lockerConfiguration, activeLuck, activeDebuff);
+
+            if (chosenPrefab != null)
+            {
+                // Instantiate directly at our randomly selected coordinate
+                GameObject spawnedDeviceObj = Instantiate(chosenPrefab, spawnTarget.position, spawnTarget.rotation);
+                
+                // Nest it cleanly under the container system structure
+                spawnedDeviceObj.transform.SetParent(spawnTarget);
+
+                // Fetch the object script structural container components
+                DonorDevice deviceScript = spawnedDeviceObj.GetComponent<DonorDevice>();
+
+                if (deviceScript != null)
+                {
+                    // Execute dynamic defect randomization based on item tier thresholds
+                    StorageGenerator.Instance.ApplyDefectDistribution(deviceScript);
+                    Debug.Log($"[Locker PCG] Successfully populated slot with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
+                }
+                else
+                {
+                    Debug.LogWarning($"[Locker PCG] Spawned prefab '{chosenPrefab.name}' is missing a DonorDevice script structural controller component.");
+                }
+            }
+        }
+        // =========================================================================
+    }
+
+    /// <summary>
+    /// Processes immediate audiovisual visual responses on player confirmation.
+    /// </summary>
+    private void ExecuteOpeningVisuals()
+    {
+        if (visualSettings.doorAnimator != null)
+        {
+            visualSettings.doorAnimator.SetTrigger(visualSettings.openTriggerName);
+        }
+
+        if (visualSettings.openParticleFeedback != null)
+        {
+            visualSettings.openParticleFeedback.Play();
+        }
+    }
+
+    /// <summary>
+    /// Calculates and returns a formatted string of the live drop percentages for the UI tooltip.
+    /// This automatically adapts to any number of custom tiers defined in your LockerData asset!
+    /// </summary>
+    public string GetLiveRarityPreview()
+    {
+        // Safety guard check to prevent crashes if no asset configuration is present
+        if (lockerConfiguration == null || lockerConfiguration.weightPool == null || lockerConfiguration.weightPool.Count == 0)
+        {
+            return "No Loot Configuration Found";
+        }
+
+        // 1. Fetch live simulation player attributes
+        float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
+        // A scaling modifier combining your player's luck stat and the locker's native level
+        float luckBonus = activeLuck + (lockerConfiguration.lockerLevel * 0.5f);
+
+        // 2. Process dynamic scaling weights through a tracking matrix
+        List<float> modifiedWeights = new List<float>();
+        float totalModifiedWeight = 0f;
+        int tierCount = lockerConfiguration.weightPool.Count;
+
+        for (int i = 0; i < tierCount; i++)
+        {
+            RarityWeight tier = lockerConfiguration.weightPool[i];
+            
+            // Progression Factor: Assumes your list climbs from low tier (index 0) to high tier (last index).
+            // This calculates a value from 0.0 (lowest rarity) to 1.0 (highest rarity).
+            float tierRarityFactor = tierCount > 1 ? (float)i / (tierCount - 1) : 0f;
+            
+            // Dynamic scaling formula: Higher tiers receive a progressively stronger multiplier from your luck stat.
+            // By increasing higher tier weights, the relative drop rate of lower tiers naturally drops during normalization!
+            float modifiedWeight = tier.baseWeight * (1f + (luckBonus * tierRarityFactor * 1.5f));
+            
+            modifiedWeights.Add(modifiedWeight);
+            totalModifiedWeight += modifiedWeight;
+        }
+
+        // 3. Construct your UI display text using your exact string configurations
+        string previewTextText = "";
+
+        for (int i = 0; i < tierCount; i++)
+        {
+            RarityWeight tier = lockerConfiguration.weightPool[i];
+            
+            // Normalize the individual weight back into an exact, true 100% calculation
+            float finalPercentage = (modifiedWeights[i] / totalModifiedWeight) * 100f;
+
+            // Automatically pick a clean text color mesh hex-code based on your script string names
+            string colorHex = "#FFFFFF"; // Default fallback: White
+            string groupKey = tier.rarityGroup.ToLower().Trim();
+
+            if (groupKey.Contains("junk")) colorHex = "#A0A0A0";       // Gray
+            else if (groupKey.Contains("common")) colorHex = "#FFFFFF"; // White
+            else if (groupKey.Contains("uncommon")) colorHex = "#22FF22"; // Neon Green
+            else if (groupKey.Contains("rare")) colorHex = "#0077FF";   // Vibrant Blue
+            else if (groupKey.Contains("epic")) colorHex = "#AA00FF";   // Purple
+            else if (groupKey.Contains("legendary")) colorHex = "#FFAA00"; // Amber Gold
+
+            // Build the string line by line using your exact asset names
+            previewTextText += $"<color={colorHex}>{tier.rarityGroup}: {finalPercentage:F1}%</color>\n";
+        }
+
+        return previewTextText;
+    }
+
+    private float FetchCurrentPlayerLuck() => 1.0f;
+    private int FetchCurrentPlayerDebuffs() => 0;
+
+    /// <summary>
+    /// Reset method used to programmatically refresh lockers during automated mass-scalability tests.
+    /// </summary>
+    public void ResetLockerState()
+    {
+        isOpened = false;
+        gameObject.tag = "Locker"; 
+        if (TryGetComponent<Collider>(out Collider lockerCollider)) lockerCollider.enabled = true; 
+
+        foreach (Transform spawnPoint in internalSpawnPoints)
+        {
+            if (spawnPoint.childCount > 0)
+            {
+                foreach (Transform child in spawnPoint)
+                {
+                    Destroy(child.gameObject);
+                }
+            }
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: WorkbenchFeedback.cs
+PATH: Assets/Scripts\WorkbenchFeedback.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class WorkbenchFeedback : MonoBehaviour
+{
+    [Header("Click Visual Feedback")]
+    [Tooltip("Particle effect spawned wherever the player clicks.")]
+    public ParticleSystem clickParticlePrefab;
+
+    [Tooltip("Moves the particle slightly away from the surface to prevent clipping.")]
+    public float clickParticleSurfaceOffset = 0.01f;
+
+    /// <summary>
+    /// Spawns the click particle at the raycast hit position.
+    /// The particle is rotated so its forward direction follows
+    /// the surface normal.
+    /// </summary>
+    public void SpawnClickParticle(RaycastHit hit)
+    {
+        if (clickParticlePrefab == null)
+            return;
+
+        Vector3 spawnPosition =
+            hit.point +
+            hit.normal * clickParticleSurfaceOffset;
+
+        Quaternion spawnRotation =
+            Quaternion.LookRotation(hit.normal);
+
+        ParticleSystem particle =
+            Instantiate(
+                clickParticlePrefab,
+                spawnPosition,
+                spawnRotation
+            );
+
+        particle.Play();
+
+        ParticleSystem.MainModule main =
+            particle.main;
+
+        float destroyDelay =
+            main.duration +
+            main.startLifetime.constantMax +
+            0.1f;
+
+        Destroy(
+            particle.gameObject,
+            destroyDelay
+        );
+    }
+}
+
+
+--------------------------------------------------
+FILE: WorkbenchManager.cs
+PATH: Assets/Scripts\WorkbenchManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+using System.Collections;
+using System;
+
+public class PrecisionWorkbenchManager : MonoBehaviour
+{
+    // =========================================================
+    // INSPECTION
+    // =========================================================
+
+    [Header("Inspect Anchors")]
+    public Transform inspectCenterPoint;
+
+    [Header("Workbench Systems")]
+    [SerializeField] private WorkbenchFeedback workbenchFeedback;
+
+    [Header("Control Tuning")]
+    public float centerPanRadius = 0.25f;
+    public float rotationSpeed = 0.5f;
+    public float snapThreshold = 1.0f;
+    public float detachPullThreshold = 10f;
+
+    [Header("Game Juice Tuning")]
+    public float dragSmoothSpeed = 15f;
+    public float transitionDuration = 0.35f;
+    public float bounceStrength = 0.15f;
+
+    [Header("Disassembly Tray Anchors")]
+    [Tooltip("Drag empty transforms on your workbench table here where disassembled parts should sit.")]
+    public Transform[] partTrayAnchors;
+
+
+    // =========================================================
+    // FEATURE #4 - CLEANING
+    // =========================================================
+
+    [Header("Cleaning System")]
+
+    [Tooltip("How much dirt is removed for each successful wipe.")]
+    public float cleaningStrength = 5f;
+
+    [Tooltip("How many screen pixels the mouse must travel before another cleaning tick occurs.")]
+    public float cleaningStrokeDistance = 25f;
+
+    [Tooltip("Only allow cleaning when a device is being inspected.")]
+    public bool cleaningRequiresInspection = true;
+
+    // =========================================================
+    // EVENTS
+    // =========================================================
+
+    public event Action OnFoleyEvent;
+    public event Action OnSnapEvent;
+    public event Action OnDetachEvent;
+
+    public Camera mainCamera;
+
+    // =========================================================
+    // STATE TRACKING
+    // =========================================================
+
+    private InspectableItem mainBody;
+    private InspectableItem draggingPart;
+    private InspectableItem pendingDetachPart;
+
+    private bool isRotatingMainBody = false;
+    private bool isPanningMainBody = false;
+    private bool isMagneticPreviewActive = false;
+    private bool isAnimatingFlight = false;
+    private bool hasExitedSnapZone = true;
+
+    // =========================================================
+    // DRAG MATH
+    // =========================================================
+
+    private Plane dragPlane;
+    private Vector3 dragOffset;
+    private float panZDepth;
+    private Vector2 clickStartPosition;
+
+    // =========================================================
+    // CLEANING STATE
+    // =========================================================
+
+    private Vector2 lastCleaningMousePosition;
+    private CleanableSurface currentCleaningSurface;
+    private bool hasCleaningPosition = false;
+
+    // =========================================================
+    // UNITY
+    // =========================================================
+
+    private void OnEnable()
+    {
+        // Safety lock:
+        // Make sure we're using the inspection camera.
+        if (mainCamera == null ||
+            mainCamera.name != "Inspect_Camera")
+        {
+            GameObject inspectCamObj =
+                GameObject.Find("Inspect_Camera");
+
+            if (inspectCamObj != null)
+            {
+                mainCamera =
+                    inspectCamObj.GetComponent<Camera>();
+            }
+        }
+    }
+
+    void Update()
+    {
+        // Do not allow normal workbench interaction
+        // while a minigame is active.
+        if (MinigameManager.Instance != null &&
+            MinigameManager.Instance.IsInMinigame)
+        {
+            return;
+        }
+
+        if (Mouse.current == null ||
+            isAnimatingFlight)
+        {
+            return;
+        }
+
+        HandleMouseInput();
+    }
+
+    // =========================================================
+    // MAIN INPUT
+    // =========================================================
+
+    private void HandleMouseInput()
+    {
+        Vector2 mousePos =
+            Mouse.current.position.ReadValue();
+
+        // =====================================================
+        // 1. LEFT CLICK DOWN
+        // =====================================================
+
+        if (Mouse.current.leftButton.wasPressedThisFrame)
+        {
+            Ray ray =
+                mainCamera.ScreenPointToRay(mousePos);
+
+            RaycastHit[] hits =
+                Physics.RaycastAll(ray);
+
+            if (hits.Length > 0)
+            {
+                Array.Sort(
+                    hits,
+                    (a, b) =>
+                        a.distance.CompareTo(b.distance)
+                );
+
+                // =============================================
+                // FEATURE #3
+                // CLICK PARTICLE
+                // =============================================
+                if (workbenchFeedback != null)
+                {
+                    workbenchFeedback.SpawnClickParticle(hits[0]);
+                }
+                // =============================================
+                // SCREWS & MINIGAMES
+                // =============================================
+
+                if (mainBody != null)
+                {
+                    foreach (RaycastHit hit in hits)
+                    {
+                        // Screw
+                        ScrewComponent screw =
+                            hit.collider
+                                .GetComponent<ScrewComponent>();
+
+                        if (screw == null)
+                        {
+                            screw =
+                                hit.collider
+                                    .GetComponentInParent<ScrewComponent>();
+                        }
+
+                        if (screw != null)
+                        {
+                            screw.InteractScrew();
+                            return;
+                        }
+
+                        // Minigame
+                        RepairMinigameTrigger puzzleZone =
+                            hit.collider
+                                .GetComponent<RepairMinigameTrigger>();
+
+                        if (puzzleZone == null)
+                        {
+                            puzzleZone =
+                                hit.collider
+                                    .GetComponentInParent<RepairMinigameTrigger>();
+                        }
+
+                        if (puzzleZone != null)
+                        {
+                            puzzleZone.TriggerZoomedMinigame();
+                            return;
+                        }
+                    }
+                }
+
+                // =============================================
+                // FIND INSPECTABLE ITEM
+                // =============================================
+
+                InspectableItem clickedItem = null;
+                InspectableItem firstHitItem = null;
+
+                foreach (RaycastHit hit in hits)
+                {
+                    InspectableItem item =
+                        hit.collider
+                            .GetComponentInParent<InspectableItem>();
+
+                    if (item == null)
+                        continue;
+
+                    if (firstHitItem == null)
+                    {
+                        firstHitItem = item;
+                    }
+
+                    // Prioritize attached child parts.
+                    if (mainBody != null &&
+                        item != mainBody &&
+                        item.isSnapped &&
+                        item.transform.IsChildOf(
+                            mainBody.transform))
+                    {
+                        clickedItem = item;
+                        break;
+                    }
+                }
+
+                if (clickedItem == null)
+                {
+                    clickedItem = firstHitItem;
+                }
+
+                if (clickedItem != null)
+                {
+                    // =========================================
+                    // DEVICE IS NOT YET BEING INSPECTED
+                    // =========================================
+
+                    if (mainBody == null)
+                    {
+                        InspectableItem rootAssembly =
+                            GetRootMainBody(clickedItem);
+
+                        if (rootAssembly != null)
+                        {
+                            mainBody = rootAssembly;
+
+                            mainBody.FreezePhysics();
+
+                            mainBody.transform.SetParent(
+                                null,
+                                true
+                            );
+
+                            // Force uniform scale.
+                            float maxScale =
+                                Mathf.Max(
+                                    mainBody.transform.localScale.x,
+                                    mainBody.transform.localScale.y,
+                                    mainBody.transform.localScale.z
+                                );
+
+                            mainBody.transform.localScale =
+                                new Vector3(
+                                    maxScale,
+                                    maxScale,
+                                    maxScale
+                                );
+
+                            StartCoroutine(
+                                AnimateFlight(
+                                    mainBody.transform,
+                                    inspectCenterPoint.position,
+                                    inspectCenterPoint.rotation,
+                                    true
+                                )
+                            );
+                        }
+
+                        return;
+                    }
+
+                    // =========================================
+                    // DEVICE IS ALREADY BEING INSPECTED
+                    // =========================================
+
+                    bool isAttachedPart =
+                        clickedItem.isSnapped &&
+                        clickedItem.transform.IsChildOf(
+                            mainBody.transform
+                        );
+
+                    if (clickedItem == mainBody ||
+                        isAttachedPart)
+                    {
+                        if (isAttachedPart)
+                        {
+                            pendingDetachPart =
+                                clickedItem;
+
+                            clickStartPosition =
+                                mousePos;
+                        }
+
+                        OnFoleyEvent?.Invoke();
+
+                        Vector3 screenCenter =
+                            mainCamera.WorldToScreenPoint(
+                                mainBody.transform.position
+                            );
+
+                        float distanceToCenter =
+                            Vector2.Distance(
+                                mousePos,
+                                new Vector2(
+                                    screenCenter.x,
+                                    screenCenter.y
+                                )
+                            );
+
+                        if (distanceToCenter <
+                            Screen.height *
+                            centerPanRadius)
+                        {
+                            isPanningMainBody = true;
+
+                            panZDepth =
+                                screenCenter.z;
+
+                            dragOffset =
+                                mainBody.transform.position -
+                                GetMouseWorldPos(
+                                    mousePos,
+                                    panZDepth
+                                );
+                        }
+                        else
+                        {
+                            isRotatingMainBody = true;
+                        }
+                    }
+
+                    // Loose replacement part
+                    else if (!clickedItem.isMainBody &&
+                             !clickedItem.isSnapped)
+                    {
+                        StartDraggingPart(
+                            clickedItem,
+                            mousePos
+                        );
+                    }
+                }
+            }
+        }
+
+        // =====================================================
+        // 2. HOLD LEFT CLICK
+        // =====================================================
+
+        if (Mouse.current.leftButton.isPressed)
+        {
+            // =============================================
+            // FEATURE #4
+            // CLEANING
+            // =============================================
+
+            HandleCleaning(mousePos);
+
+            // =============================================
+            // DETACH PART
+            // =============================================
+
+            if (pendingDetachPart != null)
+            {
+                if (Vector2.Distance(
+                        mousePos,
+                        clickStartPosition
+                    ) > detachPullThreshold)
+                {
+                    pendingDetachPart.isSnapped = false;
+
+                    OnDetachEvent?.Invoke();
+
+                    isPanningMainBody = false;
+                    isRotatingMainBody = false;
+
+                    StartDraggingPart(
+                        pendingDetachPart,
+                        mousePos
+                    );
+
+                    pendingDetachPart = null;
+                }
+            }
+
+            // =============================================
+            // PAN MAIN BODY
+            // =============================================
+
+            if (isPanningMainBody &&
+                mainBody != null &&
+                draggingPart == null)
+            {
+                Vector3 targetPan =
+                    GetMouseWorldPos(
+                        mousePos,
+                        panZDepth
+                    ) +
+                    dragOffset;
+
+                mainBody.transform.position =
+                    Vector3.Lerp(
+                        mainBody.transform.position,
+                        targetPan,
+                        Time.deltaTime *
+                        dragSmoothSpeed
+                    );
+            }
+
+            // =============================================
+            // ROTATE MAIN BODY
+            // =============================================
+
+            else if (isRotatingMainBody &&
+                     mainBody != null &&
+                     draggingPart == null)
+            {
+                Vector2 mouseDelta =
+                    Mouse.current.delta.ReadValue();
+
+                mainBody.transform.Rotate(
+                    Vector3.up,
+                    -mouseDelta.x *
+                    rotationSpeed,
+                    Space.World
+                );
+
+                mainBody.transform.Rotate(
+                    mainCamera.transform.right,
+                    mouseDelta.y *
+                    rotationSpeed,
+                    Space.World
+                );
+            }
+
+            // =============================================
+            // DRAG PART
+            // =============================================
+
+            else if (draggingPart != null)
+            {
+                HandlePartDragging(mousePos);
+            }
+        }
+
+        // =====================================================
+        // 3. LEFT CLICK RELEASE
+        // =====================================================
+
+        if (Mouse.current.leftButton.wasReleasedThisFrame)
+        {
+            // Stop current cleaning stroke.
+            ResetCleaningStroke();
+
+            pendingDetachPart = null;
+
+            if (isPanningMainBody &&
+                mainBody != null)
+            {
+                isPanningMainBody = false;
+
+                StartCoroutine(
+                    AnimateFlight(
+                        mainBody.transform,
+                        inspectCenterPoint.position,
+                        mainBody.transform.rotation,
+                        false
+                    )
+                );
+            }
+
+            isRotatingMainBody = false;
+
+            if (draggingPart != null)
+            {
+                AudioHintSystem hint =
+                    draggingPart
+                        .GetComponent<AudioHintSystem>();
+
+                if (isMagneticPreviewActive)
+                {
+                    Transform target =
+                        mainBody != null
+                            ? mainBody.snapTargetLocation
+                            : null;
+
+                    // =====================================
+                    // FEATURE #2
+                    // CHECK SLOT OCCUPANCY
+                    // =====================================
+
+                    if (target != null &&
+                        !IsSnapTargetOccupied(
+                            target,
+                            draggingPart
+                        ))
+                    {
+                        // Successful snap.
+                        draggingPart.isSnapped = true;
+
+                        draggingPart.transform.SetParent(
+                            target,
+                            true
+                        );
+
+                        draggingPart.transform.localScale =
+                            Vector3.one;
+
+                        AlignToAnchor(
+                            draggingPart,
+                            target
+                        );
+
+                        draggingPart.UpdateHomeTransform();
+
+                        StartCoroutine(
+                            AnimateSnapBounce(
+                                draggingPart
+                            )
+                        );
+
+                        Debug.Log(
+                            "[Snap Success] " +
+                            draggingPart.gameObject.name +
+                            " snapped to " +
+                            target.name
+                        );
+
+                        OnSnapEvent?.Invoke();
+
+                        if (hint != null)
+                        {
+                            Destroy(hint);
+                        }
+                    }
+                    else
+                    {
+                        Debug.LogWarning(
+                            "[Snap Blocked] " +
+                            draggingPart.gameObject.name +
+                            " cannot snap because the target " +
+                            "is already occupied."
+                        );
+
+                        DropPartToTrayOrDesk(
+                            draggingPart,
+                            hint
+                        );
+                    }
+                }
+                else
+                {
+                    DropPartToTrayOrDesk(
+                        draggingPart,
+                        hint
+                    );
+                }
+
+                draggingPart = null;
+                isMagneticPreviewActive = false;
+            }
+        }
+
+        // =====================================================
+        // 4. RIGHT CLICK
+        // =====================================================
+
+        if (Mouse.current.rightButton.wasPressedThisFrame)
+        {
+            ResetCleaningStroke();
+
+            if (draggingPart != null)
+            {
+                draggingPart.ResetState();
+
+                StartCoroutine(
+                    AnimateFlight(
+                        draggingPart.transform,
+                        draggingPart.OriginalPosition,
+                        draggingPart.OriginalRotation,
+                        false
+                    )
+                );
+
+                OnFoleyEvent?.Invoke();
+
+                AudioHintSystem hint =
+                    draggingPart
+                        .GetComponent<AudioHintSystem>();
+
+                if (hint != null)
+                {
+                    hint.isTemporarilyMuted = false;
+                }
+
+                draggingPart = null;
+                isMagneticPreviewActive = false;
+
+                return;
+            }
+
+            if (mainBody != null)
+            {
+                ExitInspectMode();
+                return;
+            }
+        }
+
+        // =====================================================
+        // 5. EXIT WORKBENCH
+        // =====================================================
+
+        if (Keyboard.current.tabKey.wasPressedThisFrame ||
+            Keyboard.current.escapeKey.wasPressedThisFrame)
+        {
+            ResetCleaningStroke();
+
+            if (mainBody != null)
+            {
+                ExitInspectMode();
+            }
+
+            if (GameLoopManager.Instance != null)
+            {
+                GameLoopManager.Instance
+                    .ExitWorkbenchState();
+            }
+        }
+    }
+
+
+
+    // =========================================================
+    // FEATURE #4
+    // CLEANING
+    // =========================================================
+
+private void HandleCleaning(Vector2 mousePos)
+{
+    // Cleaning is only available once the device
+    // has been brought into inspection mode.
+    if (cleaningRequiresInspection &&
+        mainBody == null)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    Ray ray =
+        mainCamera.ScreenPointToRay(
+            mousePos
+        );
+
+    RaycastHit[] hits =
+        Physics.RaycastAll(ray);
+
+    if (hits.Length == 0)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    Array.Sort(
+        hits,
+        (a, b) =>
+            a.distance.CompareTo(b.distance)
+    );
+
+    CleanableSurface surface = null;
+    RaycastHit cleaningHit = default;
+
+    // Search through the objects under the mouse
+    // for something with CleanableSurface.
+    foreach (RaycastHit hit in hits)
+    {
+        surface =
+            hit.collider
+                .GetComponentInParent<CleanableSurface>();
+
+        if (surface != null)
+        {
+            cleaningHit = hit;
+            break;
+        }
+    }
+
+    // Nothing cleanable underneath mouse.
+    if (surface == null)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    // Already finished.
+    if (surface.IsFullyClean)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    // First frame touching this surface.
+    if (currentCleaningSurface != surface ||
+        !hasCleaningPosition)
+    {
+        currentCleaningSurface = surface;
+
+        lastCleaningMousePosition =
+            mousePos;
+
+        hasCleaningPosition = true;
+
+        return;
+    }
+
+    float movedDistance =
+        Vector2.Distance(
+            mousePos,
+            lastCleaningMousePosition
+        );
+
+    // Require actual wiping movement.
+    if (movedDistance <
+        cleaningStrokeDistance)
+    {
+        return;
+    }
+
+    // =============================================
+    // SUCCESSFUL CLEANING WIPE
+    // =============================================
+
+    surface.ApplyCleaning(
+        cleaningStrength
+    );
+
+    // Spawn the particle using the new
+    // WorkbenchFeedback component.
+    if (workbenchFeedback != null)
+    {
+        workbenchFeedback.SpawnClickParticle(
+            cleaningHit
+        );
+    }
+
+    lastCleaningMousePosition =
+        mousePos;
+}
+
+private void ResetCleaningStroke()
+{
+    currentCleaningSurface = null;
+    hasCleaningPosition = false;
+}
+    // =========================================================
+    // DRAGGING
+    // =========================================================
+
+    private void StartDraggingPart(
+        InspectableItem part,
+        Vector2 mousePos
+    )
+    {
+        draggingPart = part;
+
+        draggingPart.FreezePhysics();
+
+        isMagneticPreviewActive = false;
+
+        hasExitedSnapZone =
+            !part.isSnapped;
+
+        draggingPart.transform.SetParent(
+            null,
+            true
+        );
+
+        // Keep dragged part at the same scale
+        // as the inspected console.
+        if (mainBody != null)
+        {
+            draggingPart.transform.localScale =
+                mainBody.transform.localScale;
+        }
+
+        dragPlane =
+            new Plane(
+                -mainCamera.transform.forward,
+                inspectCenterPoint.position
+            );
+
+        Ray ray =
+            mainCamera.ScreenPointToRay(
+                mousePos
+            );
+
+        if (dragPlane.Raycast(
+                ray,
+                out float distance
+            ))
+        {
+            dragOffset =
+                draggingPart.transform.position -
+                ray.GetPoint(distance);
+        }
+
+        OnFoleyEvent?.Invoke();
+
+        AudioHintSystem hint =
+            part.GetComponent<AudioHintSystem>();
+
+        if (hint != null)
+        {
+            hint.isTemporarilyMuted = true;
+        }
+    }
+
+    private void HandlePartDragging(
+        Vector2 mousePos
+    )
+    {
+        Ray ray =
+            mainCamera.ScreenPointToRay(
+                mousePos
+            );
+
+        if (dragPlane.Raycast(
+                ray,
+                out float distance
+            ))
+        {
+            Vector3 targetRootPosition =
+                ray.GetPoint(distance) +
+                dragOffset;
+
+            if (mainBody != null &&
+                mainBody.snapTargetLocation != null)
+            {
+                Transform target =
+                    mainBody.snapTargetLocation;
+
+                Vector3 socketScreenPos =
+                    mainCamera.WorldToScreenPoint(
+                        target.position
+                    );
+
+                float pixelDistance =
+                    Vector2.Distance(
+                        mousePos,
+                        new Vector2(
+                            socketScreenPos.x,
+                            socketScreenPos.y
+                        )
+                    );
+
+                if (!hasExitedSnapZone &&
+                    pixelDistance > 80f)
+                {
+                    hasExitedSnapZone = true;
+                }
+
+                // =============================================
+                // FEATURE #2
+                // SLOT OCCUPANCY CHECK
+                // =============================================
+
+                bool targetOccupied =
+                    IsSnapTargetOccupied(
+                        target,
+                        draggingPart
+                    );
+
+                if (hasExitedSnapZone &&
+                    pixelDistance <= 80f &&
+                    !targetOccupied)
+                {
+                    isMagneticPreviewActive = true;
+
+                    Vector3 currentPos =
+                        draggingPart.transform.position;
+
+                    Quaternion currentRot =
+                        draggingPart.transform.rotation;
+
+                    AlignToAnchor(
+                        draggingPart,
+                        target
+                    );
+
+                    Vector3 magneticTargetPosition =
+                        draggingPart.transform.position;
+
+                    Quaternion magneticTargetRotation =
+                        draggingPart.transform.rotation;
+
+                    // Restore before smoothing.
+                    draggingPart.transform.position =
+                        currentPos;
+
+                    draggingPart.transform.rotation =
+                        currentRot;
+
+                    draggingPart.transform.position =
+                        Vector3.Lerp(
+                            currentPos,
+                            magneticTargetPosition,
+                            Time.deltaTime *
+                            dragSmoothSpeed
+                        );
+
+                    draggingPart.transform.rotation =
+                        Quaternion.Lerp(
+                            currentRot,
+                            magneticTargetRotation,
+                            Time.deltaTime *
+                            dragSmoothSpeed
+                        );
+
+                    return;
+                }
+            }
+
+            isMagneticPreviewActive = false;
+
+            draggingPart.transform.position =
+                Vector3.Lerp(
+                    draggingPart.transform.position,
+                    targetRootPosition,
+                    Time.deltaTime *
+                    dragSmoothSpeed
+                );
+
+            draggingPart.transform.rotation =
+                Quaternion.Lerp(
+                    draggingPart.transform.rotation,
+                    inspectCenterPoint.rotation,
+                    Time.deltaTime *
+                    dragSmoothSpeed *
+                    0.5f
+                );
+        }
+    }
+
+    // =========================================================
+    // FEATURE #2
+    // CHECK IF A SNAP SLOT IS OCCUPIED
+    // =========================================================
+
+    private bool IsSnapTargetOccupied(
+        Transform target,
+        InspectableItem partTryingToSnap
+    )
+    {
+        if (target == null)
+            return false;
+
+        InspectableItem[] allItems =
+            FindObjectsByType<InspectableItem>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None
+            );
+
+        foreach (InspectableItem item in allItems)
+        {
+            if (item == null)
+                continue;
+
+            if (item == partTryingToSnap)
+                continue;
+
+            // Main device itself does not count
+            // as occupying the replacement slot.
+            if (item.isMainBody)
+                continue;
+
+            if (!item.isSnapped)
+                continue;
+
+            // Same logical snap target.
+            if (item.snapTargetLocation == target)
+            {
+                Debug.Log(
+                    "[Snap Occupied] " +
+                    target.name +
+                    " is occupied by " +
+                    item.gameObject.name
+                );
+
+                return true;
+            }
+
+            // Or physically parented underneath target.
+            if (item.transform.parent == target ||
+                item.transform.IsChildOf(target))
+            {
+                Debug.Log(
+                    "[Snap Occupied] " +
+                    target.name +
+                    " contains " +
+                    item.gameObject.name
+                );
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // =========================================================
+    // DROP PART
+    // =========================================================
+
+    private void DropPartToTrayOrDesk(
+        InspectableItem part,
+        AudioHintSystem hint
+    )
+    {
+        Transform targetTray =
+            GetNearestEmptyTrayAnchor(
+                part.transform.position
+            );
+
+        part.transform.SetParent(
+            null,
+            true
+        );
+
+        if (mainBody != null)
+        {
+            part.transform.localScale =
+                mainBody.transform.localScale;
+        }
+
+        part.isSnapped = false;
+
+        if (targetTray != null)
+        {
+            StartCoroutine(
+                AnimateFlight(
+                    part.transform,
+                    targetTray.position,
+                    targetTray.rotation,
+                    false
+                )
+            );
+        }
+        else
+        {
+            part.UnfreezePhysics();
+        }
+
+        OnFoleyEvent?.Invoke();
+
+        if (hint != null)
+        {
+            hint.isTemporarilyMuted = false;
+        }
+    }
+
+    // =========================================================
+    // ALIGNMENT
+    // =========================================================
+
+    private void AlignToAnchor(
+        InspectableItem part,
+        Transform target
+    )
+    {
+        Transform anchor =
+            part.GetAnchor();
+
+        if (part.attachmentAnchor != null)
+        {
+            Quaternion worldRotOffset =
+                Quaternion.Inverse(
+                    part.transform.rotation
+                ) *
+                anchor.rotation;
+
+            part.transform.rotation =
+                target.rotation *
+                Quaternion.Inverse(
+                    worldRotOffset
+                );
+        }
+        else
+        {
+            part.transform.rotation =
+                target.rotation;
+        }
+
+        Physics.SyncTransforms();
+
+        Vector3 posOffset =
+            part.transform.position -
+            anchor.position;
+
+        part.transform.position =
+            target.position +
+            posOffset;
+    }
+
+    // =========================================================
+    // MOUSE WORLD POSITION
+    // =========================================================
+
+    private Vector3 GetMouseWorldPos(
+        Vector2 screenPos,
+        float zDepth
+    )
+    {
+        Vector3 point =
+            new Vector3(
+                screenPos.x,
+                screenPos.y,
+                zDepth
+            );
+
+        return mainCamera.ScreenToWorldPoint(
+            point
+        );
+    }
+
+    // =========================================================
+    // FIND ROOT DEVICE
+    // =========================================================
+
+    private InspectableItem GetRootMainBody(
+        InspectableItem clickedItem
+    )
+    {
+        if (clickedItem.isMainBody)
+        {
+            return clickedItem;
+        }
+
+        if (clickedItem.isSnapped &&
+            clickedItem.transform.parent != null)
+        {
+            InspectableItem parentItem =
+                clickedItem.transform.parent
+                    .GetComponentInParent<InspectableItem>();
+
+            if (parentItem != null &&
+                parentItem.isMainBody)
+            {
+                return parentItem;
+            }
+        }
+
+        return null;
+    }
+
+    // =========================================================
+    // EXIT INSPECTION
+    // =========================================================
+
+    private void ExitInspectMode()
+    {
+        ResetCleaningStroke();
+
+        if (draggingPart != null)
+        {
+            draggingPart.ResetState();
+            draggingPart = null;
+        }
+
+        mainBody.ResetState();
+
+        StartCoroutine(
+            AnimateFlight(
+                mainBody.transform,
+                mainBody.OriginalPosition,
+                mainBody.OriginalRotation,
+                false
+            )
+        );
+
+        mainBody = null;
+        pendingDetachPart = null;
+
+        OnFoleyEvent?.Invoke();
+    }
+
+    // =========================================================
+    // FLIGHT ANIMATION
+    // =========================================================
+
+    private IEnumerator AnimateFlight(
+        Transform targetObj,
+        Vector3 targetPos,
+        Quaternion targetRot,
+        bool playPickupAudio
+    )
+    {
+        isAnimatingFlight = true;
+
+        float time = 0f;
+
+        Vector3 startPos =
+            targetObj.position;
+
+        Quaternion startRot =
+            targetObj.rotation;
+
+        if (playPickupAudio)
+        {
+            OnFoleyEvent?.Invoke();
+        }
+
+        while (time < 1f)
+        {
+            time +=
+                Time.deltaTime /
+                transitionDuration;
+
+            float curve =
+                Mathf.SmoothStep(
+                    0f,
+                    1f,
+                    time
+                );
+
+            targetObj.position =
+                Vector3.Lerp(
+                    startPos,
+                    targetPos,
+                    curve
+                );
+
+            targetObj.rotation =
+                Quaternion.Lerp(
+                    startRot,
+                    targetRot,
+                    curve
+                );
+
+            yield return null;
+        }
+
+        targetObj.position =
+            targetPos;
+
+        targetObj.rotation =
+            targetRot;
+
+        isAnimatingFlight = false;
+    }
+
+    // =========================================================
+    // SNAP BOUNCE
+    // =========================================================
+
+    private IEnumerator AnimateSnapBounce(
+        InspectableItem part
+    )
+    {
+        float time = 0f;
+        float duration = 0.2f;
+
+        Vector3 baseScale =
+            part.transform.localScale;
+
+        while (time < 1f)
+        {
+            time +=
+                Time.deltaTime /
+                duration;
+
+            float sineArch =
+                Mathf.Sin(
+                    time *
+                    Mathf.PI
+                );
+
+            float scaleMultiplier =
+                1.0f +
+                sineArch *
+                bounceStrength;
+
+            part.transform.localScale =
+                baseScale *
+                scaleMultiplier;
+
+            yield return null;
+        }
+
+        part.transform.localScale =
+            baseScale;
+    }
+
+    // =========================================================
+    // TRAY ANCHOR
+    // =========================================================
+
+    private Transform GetNearestEmptyTrayAnchor(
+        Vector3 dropPosition
+    )
+    {
+        if (partTrayAnchors == null ||
+            partTrayAnchors.Length == 0)
+        {
+            return null;
+        }
+
+        Transform bestAnchor = null;
+
+        float closestDistance =
+            Mathf.Infinity;
+
+        foreach (Transform anchor in partTrayAnchors)
+        {
+            if (anchor == null)
+                continue;
+
+            if (anchor.childCount == 0)
+            {
+                float dist =
+                    Vector3.Distance(
+                        dropPosition,
+                        anchor.position
+                    );
+
+                if (dist <
+                    closestDistance)
+                {
+                    closestDistance =
+                        dist;
+
+                    bestAnchor =
+                        anchor;
+                }
+            }
+        }
+
+        return bestAnchor;
+    }
+
+    // =========================================================
+    // EDITOR GIZMOS
+    // =========================================================
+
+#if UNITY_EDITOR
+
+    private void OnDrawGizmos()
+    {
+        if (Application.isPlaying &&
+            mainBody != null &&
+            mainCamera != null &&
+            !isPanningMainBody)
+        {
+            float dist =
+                Vector3.Distance(
+                    mainCamera.transform.position,
+                    mainBody.transform.position
+                );
+
+            float worldRadius =
+                centerPanRadius *
+                2.0f *
+                dist *
+                Mathf.Tan(
+                    mainCamera.fieldOfView *
+                    0.5f *
+                    Mathf.Deg2Rad
+                );
+
+            UnityEditor.Handles.color =
+                Color.green;
+
+            UnityEditor.Handles.DrawWireDisc(
+                mainBody.transform.position,
+                mainCamera.transform.forward,
+                worldRadius
+            );
+        }
+    }
+
+#endif
+}
+
+
+--------------------------------------------------
+FILE: ClockBodyAssembly.cs
+PATH: Assets/Scripts\Hazim\ClockBodyAssembly.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Attach to main Clock_Body cube so clicking it triggers the final casing reassembly.
+/// </summary>
+public class ClockBodyAssembly : MonoBehaviour
+{
+    [Header("Reassembly Visual References")]
+    public GameObject coverPlateObject;
+    public GameObject coverScrewObject;
+
+    private PrototypeManager manager;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+    }
+
+    void OnMouseDown()
+    {
+        if (manager == null || manager.isGameCompleted) return;
+
+        // If the LED is successfully seated inside, let the click reassemble the device
+        if (manager.isDeviceB_Populated)
+        {
+            // Visual Feedback: Re-enable the protective plates to show a finished build
+            if (coverPlateObject != null) coverPlateObject.SetActive(true);
+            if (coverScrewObject != null) coverScrewObject.SetActive(true);
+
+            manager.ReassembleDeviceB();
+        }
+        else
+        {
+            manager.UpdateStatusLog("Status: Broken Clock. Demands a functioning light source inside before sealing.");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: ComponentData.cs
+PATH: Assets/Scripts\Hazim\ComponentData.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// This ScriptableObject acts as the master definition for any electronic part in our game.
+/// It defines whether the part is broken, its upcycling categories, and its carbon offset values.
+/// </summary>
+[CreateAssetMenu(fileName = "NewComponentData", menuName = "RepairGame/ComponentData")]
+public class ComponentData : ScriptableObject
+{
+    [Header("Core Meta Attributes")]
+    [Tooltip("The unique developer string ID for this part type (e.g. Standard_LED)")]
+    public string componentID;
+
+    [Tooltip("The general category of compatibility (e.g., Light Emission, Power, Resistance)")]
+    public string category;
+
+    [Tooltip("True if this component is functional and can be salvaged/installed. False if it is burnt out.")]
+    public bool isFunctional;
+
+    [Header("Sustainability & Thesis Metrics")]
+    [Tooltip("The physical amount of carbon emissions (in kg) saved from landfill by upcycling this specific part.")]
+    public float carbonOffsetValue = 0.5f; 
+}
+
+
+--------------------------------------------------
+FILE: DeconstructionScrew.cs
+PATH: Assets/Scripts\Hazim\DeconstructionScrew.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Attach this to any primitive serving as a physical screw/lock to simulate disassembly.
+/// </summary>
+public class DeconstructionScrew : MonoBehaviour
+{
+    private PrototypeManager manager;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+        if (manager == null)
+        {
+            Debug.LogError("DeconstructionScrew: PrototypeManager could not be found in the scene");
+        }
+    }
+
+    /// <summary>
+    /// On Mouse Click, deactivate this object to represent unscrewing, then alert the manager.
+    /// </summary>
+    void OnMouseDown()
+    {
+        if (manager == null) return;
+        gameObject.SetActive(false);
+        manager.RegisterScrewRemoved();
+    }
+}
+
+
+
+--------------------------------------------------
+FILE: DeviceBCover.cs
+PATH: Assets/Scripts\Hazim\DeviceBCover.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Attach this to the Device_B_Cover plate child to simulate removing structural barriers.
+/// </summary>
+public class DeviceBCover : MonoBehaviour
+{
+    private PrototypeManager manager;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+    }
+
+    void OnMouseDown()
+    {
+        if (manager == null || manager.isGameCompleted) return;
+
+        // ENFORCE PROGRESSION RULE: Cannot pull cover off if screw is still locking it
+        if (!manager.isDeviceB_Unscrewed)
+        {
+            manager.UpdateStatusLog("Access Denied! Casing panel is held tightly by the cover screw.");
+            return;
+        }
+
+        // Hide plate to reveal the socket underneath
+        gameObject.SetActive(false);
+        manager.RegisterCoverPlateRemoved();
+    }
+}
+
+
+--------------------------------------------------
+FILE: DeviceBScrew.cs
+PATH: Assets/Scripts\Hazim\DeviceBScrew.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Attach this to the Device B screw primitive to manage the recipient block removal.
+/// </summary>
+public class DeviceBScrew : MonoBehaviour
+{
+    private PrototypeManager manager;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+        if (manager == null)
+        {
+            Debug.LogError("DeviceBScrew: PrototypeManager could not be found in the scene");
+        }
+    }
+
+    /// <summary>
+    /// When clicked, deactivate the blocking screw object and update the manager.
+    /// </summary>
+    void OnMouseDown()
+    {
+        if (manager == null) return;
+        gameObject.SetActive(false);
+        manager.RegisterDeviceBScrewRemoved();
+    }
+}
+
+
+--------------------------------------------------
+FILE: HarvestablePart.cs
+PATH: Assets/Scripts\Hazim\HarvestablePart.cs
+--------------------------------------------------
+
+using System.Collections;
+using UnityEngine;
+
+/// <summary>
+/// Allows the player to extract a valuable component and add it to their inventory.
+/// Enforces physical barriers and plays extraction animations.
+/// </summary>
+public class HarvestablePart : MonoBehaviour
+{
+    [Header("Linked Component Data")]
+    [Tooltip("Drop the ScriptableObject definition (Asset_Standard_LED) here.")]
+    public ComponentData componentData;
+
+    private PrototypeManager manager;
+    private bool isHarvested = false;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+
+        // Ensure GlobalInventory exists in the scene
+        if (GlobalInventory.Instance == null)
+        {
+            Debug.LogError("HarvestablePart: GlobalInventory is missing from the scene!");
+        }
+    }
+
+    /// <summary>
+    /// Checks boundaries, blocks theft, and triggers the harvesting coroutine.
+    /// </summary>
+    void OnMouseDown()
+    {
+        if (manager == null || isHarvested) return;
+
+        // ENFORCE PROGRESSION RULE:
+        if (!manager.isDeviceA_Unscrewed)
+        {
+            manager.UpdateStatusLog("Access Denied! The device cover is locked tightly by a safety screw.");
+            return;
+        }
+        StartCoroutine(HarvestSequence());
+    }
+
+    private IEnumerator HarvestSequence()
+    {
+        isHarvested = true;
+        manager.UpdateStatusLog("Extracting components safely...");
+
+        Vector3 originalScale = transform.localScale;
+        float duration = 0.25f;
+        float elapsedTime = 0f;
+
+        while (elapsedTime < duration)
+        {
+            elapsedTime += Time.deltaTime;
+            transform.localScale = Vector3.Lerp(originalScale, Vector3.zero, elapsedTime / duration);
+            yield return null;
+        }
+
+        // --- GLOBAL INVENTORY HOOK ---
+        if (componentData != null && componentData.isFunctional)
+        {
+            GlobalInventory.Instance.harvestedParts.Add(componentData);
+            manager.UpdateStatusLog($"Harvest complete! {componentData.componentID} added to global inventory.");
+        }
+        else
+        {
+            manager.UpdateStatusLog("Removed broken component. Thrown in the trash.");
+        }
+
+        gameObject.SetActive(false);
+    }
+}
+
+
+--------------------------------------------------
+FILE: InspectableDevice.cs
+PATH: Assets/Scripts\Hazim\InspectableDevice.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Attach this script to any 3D primitive to turn it into an inspectable diagnostic target.
+/// </summary>
+public class InspectableDevice : MonoBehaviour
+{
+    public enum DeviceType { DeviceA_Donor, DeviceB_Recipient }
+    
+    [Header("Device Configuration")]
+    [Tooltip("Select whether this specific object represents the donor or the recipient device.")]
+    public DeviceType deviceType;
+
+    private PrototypeManager manager;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+        if (manager == null)
+        {
+            Debug.LogError("InspectableDevice: PrototypeManager could not be found in the active scene");
+        }
+    }
+
+    /// <summary>
+    /// This built-in Unity event triggers automatically whenever the player left-clicks
+    /// on this object's 3D physical collider.
+    /// </summary>
+    void OnMouseDown()
+    {
+        if (manager == null) return;
+        if (deviceType == DeviceType.DeviceA_Donor)
+        {
+            manager.UpdateStatusLog("Status: Irreparable Shell. Contains Salvageable Parts: 1x Functional Standard LED.");
+        }
+        else if (deviceType == DeviceType.DeviceB_Recipient)
+        {
+            manager.UpdateStatusLog("Status: Broken. Requires: 1x Light Emitting Component.");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: PrototypeManager.cs
+PATH: Assets/Scripts\Hazim\PrototypeManager.cs
+--------------------------------------------------
+
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+/// <summary>
+/// Manages global game states, player wallet, eco-currency, workbench buffers, 
+/// running gameplay timers, online shopping, the educational panel, and running Eco-Ledger metrics.
+/// </summary>
+public class PrototypeManager : MonoBehaviour
+{
+    [Header("UI Reference Elements (HUD)")]
+    public TextMeshProUGUI statusLogText;
+    public TextMeshProUGUI walletText;
+    public TextMeshProUGUI ecoScoreText; 
+
+    [Header("Eco-Ledger Sidebar Elements")]
+    public TextMeshProUGUI landfillSavedText;
+    public TextMeshProUGUI carbonFootprintText;
+
+    [Header("UI Reference Panels")]
+    public GameObject victoryPanel;
+    public TextMeshProUGUI victoryTimeText;
+    public GameObject shopPanel;
+    public GameObject educationalPanel; 
+
+    [Header("Thesis Milestone Elements")]
+    public GameObject milestoneBanner;
+    public TextMeshProUGUI milestoneText;
+
+    [Header("Thesis Core Metrics")]
+    public int playerWallet = 10;
+    public int ecoScore = 0;
+    private int componentsSavedFromLandfill = 0;
+    private float carbonFootprintSaved = 0.0f;
+
+    [Header("Assets & Resources")]
+    [Tooltip("Drag the Asset_Standard_LED ScriptableObject from project window into this slot.")]
+    public ComponentData standardLedAsset;
+
+    [Header("Inventory & State Tracking")]
+    [Tooltip("The runtime inventory buffer holding all salvaged component data assets.")]
+    public List<ComponentData> playerWorkbenchBuffer = new List<ComponentData>();
+    
+    // Safety progression states (Device A)
+    public bool isDeviceA_Unscrewed = false;
+    public bool isDeviceA_Scrapped = false;
+
+    // Safety progression states (Device B)
+    public bool isDeviceB_Unscrewed = false;
+    public bool isDeviceB_CoverRemoved = false;
+    public bool isDeviceB_Populated = false;
+    public bool isDeviceB_Fixed = false;
+
+    [Header("Systems & Evaluation")]
+    public bool isGameCompleted = false;
+    public bool isEducationalPopupActive = false; 
+    private float gameplayTimer = 0f;
+    private bool isTimerActive = true;
+
+    void Start()
+    {
+        if (victoryPanel != null) victoryPanel.SetActive(false);
+        if (shopPanel != null) shopPanel.SetActive(false);
+        if (educationalPanel != null) educationalPanel.SetActive(false);
+        if (milestoneBanner != null) milestoneBanner.SetActive(false);
+
+        UpdateHUD(); 
+        UpdateStatusLog("Goal: Fix Device B. Click the clock screw to begin, or open the Shop to buy a part!");
+    }
+
+    void Update()
+    {
+        if (isTimerActive && !isGameCompleted && !isEducationalPopupActive)
+        {
+            gameplayTimer += Time.deltaTime;
+        }
+    }
+
+    public bool CanInteract()
+    {
+        return !isGameCompleted && !isEducationalPopupActive;
+    }
+
+    public void UpdateStatusLog(string message)
+    {
+        if (statusLogText != null)
+        {
+            statusLogText.text = message;
+        }
+    }
+
+    /// <summary>
+    /// Updates the HUD displays, including the active Eco-Ledger Sidebar panel.
+    /// </summary>
+    public void UpdateHUD()
+    {
+        if (walletText != null)
+        {
+            walletText.text = $"Wallet: ${playerWallet}";
+        }
+        if (ecoScoreText != null)
+        {
+            ecoScoreText.text = $"Eco-Score: {ecoScore} pts";
+        }
+
+        if (landfillSavedText != null)
+        {
+            landfillSavedText.text = $"Landfill Diverted: {componentsSavedFromLandfill}/1";
+        }
+        if (carbonFootprintText != null)
+        {
+            carbonFootprintText.text = $"Carbon Saved: {carbonFootprintSaved:F1} kg";
+        }
+    }
+
+    public void ToggleShop()
+    {
+        if (!CanInteract()) return;
+
+        if (shopPanel != null)
+        {
+            shopPanel.SetActive(!shopPanel.activeSelf);
+        }
+    }
+
+    public void BuyNewLEDFromStore()
+    {
+        if (!CanInteract()) return;
+
+        if (playerWallet >= 5)
+        {
+            playerWallet -= 5;
+            UpdateHUD(); 
+
+            if (standardLedAsset != null)
+            {
+                playerWorkbenchBuffer.Add(standardLedAsset);
+                UpdateStatusLog("Purchased 1x Brand New LED for $5. It is now on your workbench!");
+            }
+            else
+            {
+                Debug.LogError("PrototypeManager: Standard LED Asset reference is missing on the manager component!");
+            }
+
+            if (shopPanel != null) shopPanel.SetActive(false);
+        }
+        else
+        {
+            UpdateStatusLog("Insufficient funds! You cannot afford to bypass the repair.");
+        }
+    }
+
+    public void RegisterScrewRemoved()
+    {
+        isDeviceA_Unscrewed = true;
+        UpdateStatusLog("Casing unscrewed! Casing cover removed. Extract the LED.");
+    }
+
+    public void RegisterDeviceBScrewRemoved()
+    {
+        isDeviceB_Unscrewed = true;
+        UpdateStatusLog("Device B screw removed! The cover casing plate is now unlocked.");
+    }
+
+    public void RegisterCoverPlateRemoved()
+    {
+        isDeviceB_CoverRemoved = true;
+        UpdateStatusLog("Casing plate removed! The empty component socket is now open.");
+    }
+
+    public void RegisterPartHarvested(ComponentData component)
+    {
+        if (component == null) return;
+
+        playerWorkbenchBuffer.Add(component);
+        isDeviceA_Scrapped = true;
+        UpdateStatusLog($"Harvest complete! 1x {component.componentID} added to your workbench buffer.");
+    }
+
+    public bool TryInstallPartToDeviceB(string requiredCategory)
+    {
+        if (isDeviceB_Populated || !CanInteract()) return false;
+
+        if (!isDeviceB_CoverRemoved)
+        {
+            UpdateStatusLog("Access Denied! The socket is still protected by the casing cover.");
+            return false;
+        }
+
+        ComponentData compatiblePart = playerWorkbenchBuffer.Find(p => p.category == requiredCategory);
+
+        if (compatiblePart != null)
+        {
+            if (compatiblePart.componentID == "Standard_LED" && compatiblePart.isFunctional)
+            {
+                playerWorkbenchBuffer.Remove(compatiblePart);
+                isDeviceB_Populated = true;
+
+                // EVALUATION LOOP:
+                if (isDeviceA_Scrapped)
+                {
+                    ecoScore += 100;
+                    
+                    // Increment environmental stats when choosing upcycling path
+                    componentsSavedFromLandfill += 1;
+                    carbonFootprintSaved += compatiblePart.carbonOffsetValue;
+
+                    UpdateStatusLog("Success! Salvaged LED inserted. Review the Ecological Log.");
+                    TriggerEducationalPrompt(); 
+                }
+                else
+                {
+                    ecoScore += 0;
+                    UpdateStatusLog("Success! Brand new LED inserted. Now reassemble the casing to finish!");
+                }
+
+                UpdateHUD(); 
+                return true;
+            }
+            else
+            {
+                UpdateStatusLog("Validation Failed: The component is non-functional or incompatible!");
+                return false;
+            }
+        }
+        else
+        {
+            UpdateStatusLog("Failed: No compatible 'Light Emission' components in your workbench buffer!");
+            return false;
+        }
+    }
+
+    private void TriggerEducationalPrompt()
+    {
+        if (educationalPanel != null)
+        {
+            isEducationalPopupActive = true;
+            educationalPanel.SetActive(true);
+        }
+    }
+
+    public void DismissEducationalPrompt()
+    {
+        isEducationalPopupActive = false;
+        if (educationalPanel != null)
+        {
+            educationalPanel.SetActive(false);
+        }
+        UpdateStatusLog("Insight Logged! Now click on the main Clock Body to seal and complete the repair.");
+    }
+
+    public void ReassembleDeviceB()
+    {
+        if (isGameCompleted || isEducationalPopupActive) return;
+
+        if (!isDeviceB_Populated)
+        {
+            UpdateStatusLog("You cannot close the casing yet! The internal socket is still empty.");
+            return;
+        }
+
+        isDeviceB_Fixed = true;
+        isGameCompleted = true;
+        isTimerActive = false;
+
+        UpdateStatusLog("Excellent work! Device B is fully reassembled, sealed, and functional!");
+
+        if (victoryPanel != null)
+        {
+            victoryPanel.SetActive(true);
+        }
+
+        if (ecoScore >= 100)
+        {
+            if (milestoneBanner != null) milestoneBanner.SetActive(true);
+            if (milestoneText != null)
+            {
+                milestoneText.text = "🏆 MILESTONE UNLOCKED!\n\"Circular Thinker Apprentice\"";
+            }
+        }
+        else
+        {
+            if (milestoneBanner != null) milestoneBanner.SetActive(false);
+        }
+
+        if (victoryTimeText != null)
+        {
+            string ecoReportResult = isDeviceA_Scrapped 
+                ? $"Efficiency Rank: S (Circular Pioneer)\nEco Score: {ecoScore} pts (Upcycled!)" 
+                : $"Efficiency Rank: C (High Waste Consumer)\nEco Score: {ecoScore} pts (Purchased New)";
+
+            victoryTimeText.text = $"Total Assembly Time: {gameplayTimer:F1} seconds\nRemaining Capital: ${playerWallet}\n{ecoReportResult}";
+        }
+    }
+}
+
+
+
+--------------------------------------------------
+FILE: RecipientSocket.cs
+PATH: Assets/Scripts\Hazim\RecipientSocket.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+/// <summary>
+/// Handles component verification and installation on the recipient device.
+/// </summary>
+public class RecipientSocket : MonoBehaviour
+{
+    [Header("Required Slot Attributes")]
+    [Tooltip("The category of component allowed in this slot.")]
+    public string targetCategory = "Light Emission";
+
+    [Header("Visual Feedback References")]
+    public GameObject fixedVisualRepresentation;
+
+    private PrototypeManager manager;
+
+    void Start()
+    {
+        manager = FindFirstObjectByType<PrototypeManager>();
+    }
+
+    void OnMouseDown()
+    {
+        if (manager == null || manager.isDeviceB_Fixed) return;
+
+        if (!manager.isDeviceB_Unscrewed)
+        {
+            manager.UpdateStatusLog("Access Denied! The socket is blocked by a safety screw.");
+            return;
+        }
+
+        // --- GLOBAL INVENTORY HOOK ---
+        // Look for a compatible part in our global pocket
+        ComponentData compatiblePart = GlobalInventory.Instance.harvestedParts.Find(p => p.category == targetCategory);
+
+        if (compatiblePart != null)
+        {
+            // Remove it from our pocket
+            GlobalInventory.Instance.harvestedParts.Remove(compatiblePart);
+
+            // Tell Hazim's manager that the device is now populated
+            manager.isDeviceB_Populated = true;
+            manager.UpdateStatusLog($"Success! Installed {compatiblePart.componentID} from inventory.");
+
+            // Turn on the glowing LED visual inside Device B
+            if (fixedVisualRepresentation != null)
+            {
+                fixedVisualRepresentation.SetActive(true);
+            }
+        }
+        else
+        {
+            manager.UpdateStatusLog($"Failed: No functional '{targetCategory}' component in your inventory!");
+        }
+    }
+}
+
+
