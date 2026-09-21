@@ -8,6 +8,10 @@ public class FirstPersonInteractor : MonoBehaviour
     [SerializeField] private float reachDistance = 3.5f;
     [SerializeField] private LayerMask interactableLayers;
 
+    [Header("Raycast Debug")]
+    [SerializeField] private bool showRaycastDebug = true;
+    [SerializeField] private float debugRayDuration = 2f;
+
     [Header("Holding Mechanics")]
     [Tooltip("Create an empty child GameObject under your camera to act as where the item floats while carried.")]
     [SerializeField] private Transform itemHoldPosition;
@@ -48,6 +52,11 @@ public class FirstPersonInteractor : MonoBehaviour
         // Shoot a ray out from the exact center of the viewport screen
         Ray centerRay = new Ray(transform.position, transform.forward);
         RaycastHit hit;
+
+        if (interactAction.triggered)
+        {
+            DebugInteractionRay(centerRay);
+        }
 
         // DEFAULT STATE: Instantly clear out text strings every single frame. 
         // If our raycast doesn't hit an unlooted locker, the screen stays clean.
@@ -238,5 +247,48 @@ public class FirstPersonInteractor : MonoBehaviour
         }
 
         currentlyHeldDevice = null;
+    }
+    private void DebugInteractionRay(Ray ray)
+    {
+        if (!showRaycastDebug)
+            return;
+
+        RaycastHit debugHit;
+
+        if (Physics.Raycast(ray, out debugHit, reachDistance, interactableLayers))
+        {
+            // Green = ray successfully hit something
+            Debug.DrawLine(
+                ray.origin,
+                debugHit.point,
+                Color.green,
+                debugRayDuration
+            );
+
+            Debug.Log(
+                $"[E Raycast Debug]\n" +
+                $"Hit Object: {debugHit.collider.gameObject.name}\n" +
+                $"Collider: {debugHit.collider.name}\n" +
+                $"Distance: {debugHit.distance:F2}\n" +
+                $"Hit Point: {debugHit.point}\n" +
+                $"Layer: {LayerMask.LayerToName(debugHit.collider.gameObject.layer)}\n" +
+                $"Tag: {debugHit.collider.tag}"
+            );
+        }
+        else
+        {
+            // Red = E was pressed but nothing was hit
+            Debug.DrawRay(
+                ray.origin,
+                ray.direction * reachDistance,
+                Color.red,
+                debugRayDuration
+            );
+
+            Debug.Log(
+                $"[E Raycast Debug] E pressed, but raycast hit nothing. " +
+                $"Reach Distance: {reachDistance}"
+            );
+        }
     }
 }

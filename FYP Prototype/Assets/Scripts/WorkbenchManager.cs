@@ -1,18 +1,25 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 using System.Collections;
-using System; // Required for Events and Array sorting
+using System;
 
 public class PrecisionWorkbenchManager : MonoBehaviour
 {
+    // =========================================================
+    // INSPECTION
+    // =========================================================
+
     [Header("Inspect Anchors")]
     public Transform inspectCenterPoint;
+
+    [Header("Workbench Systems")]
+    [SerializeField] private WorkbenchFeedback workbenchFeedback;
 
     [Header("Control Tuning")]
     public float centerPanRadius = 0.25f;
     public float rotationSpeed = 0.5f;
     public float snapThreshold = 1.0f;
-    public float detachPullThreshold = 10f; // Lowered to make pulling feel responsive
+    public float detachPullThreshold = 10f;
 
     [Header("Game Juice Tuning")]
     public float dragSmoothSpeed = 15f;
@@ -23,14 +30,36 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     [Tooltip("Drag empty transforms on your workbench table here where disassembled parts should sit.")]
     public Transform[] partTrayAnchors;
 
-    // --- EVENT BROADCASTERS ---
+
+    // =========================================================
+    // FEATURE #4 - CLEANING
+    // =========================================================
+
+    [Header("Cleaning System")]
+
+    [Tooltip("How much dirt is removed for each successful wipe.")]
+    public float cleaningStrength = 5f;
+
+    [Tooltip("How many screen pixels the mouse must travel before another cleaning tick occurs.")]
+    public float cleaningStrokeDistance = 25f;
+
+    [Tooltip("Only allow cleaning when a device is being inspected.")]
+    public bool cleaningRequiresInspection = true;
+
+    // =========================================================
+    // EVENTS
+    // =========================================================
+
     public event Action OnFoleyEvent;
     public event Action OnSnapEvent;
     public event Action OnDetachEvent;
 
     public Camera mainCamera;
 
-    // State Tracking
+    // =========================================================
+    // STATE TRACKING
+    // =========================================================
+
     private InspectableItem mainBody;
     private InspectableItem draggingPart;
     private InspectableItem pendingDetachPart;
@@ -41,261 +70,519 @@ public class PrecisionWorkbenchManager : MonoBehaviour
     private bool isAnimatingFlight = false;
     private bool hasExitedSnapZone = true;
 
-    // Drag Math
+    // =========================================================
+    // DRAG MATH
+    // =========================================================
+
     private Plane dragPlane;
     private Vector3 dragOffset;
     private float panZDepth;
     private Vector2 clickStartPosition;
 
+    // =========================================================
+    // CLEANING STATE
+    // =========================================================
+
+    private Vector2 lastCleaningMousePosition;
+    private CleanableSurface currentCleaningSurface;
+    private bool hasCleaningPosition = false;
+
+    // =========================================================
+    // UNITY
+    // =========================================================
+
     private void OnEnable()
     {
-        // Safety lock: ensure we are using the Workbench camera, not Li Xuan's player camera
-        if (mainCamera == null || mainCamera.name != "Inspect_Camera")
+        // Safety lock:
+        // Make sure we're using the inspection camera.
+        if (mainCamera == null ||
+            mainCamera.name != "Inspect_Camera")
         {
-            GameObject inspectCamObj = GameObject.Find("Inspect_Camera");
-            if (inspectCamObj != null) mainCamera = inspectCamObj.GetComponent<Camera>();
+            GameObject inspectCamObj =
+                GameObject.Find("Inspect_Camera");
+
+            if (inspectCamObj != null)
+            {
+                mainCamera =
+                    inspectCamObj.GetComponent<Camera>();
+            }
         }
     }
 
     void Update()
     {
-        // SAFETY GATE: If the player is currently inside a zoomed mini-game puzzle overlay,
-        // do not run the normal chassis grabbing / rotation math passes!
-        if (MinigameManager.Instance != null && MinigameManager.Instance.IsInMinigame) return;
+        // Do not allow normal workbench interaction
+        // while a minigame is active.
+        if (MinigameManager.Instance != null &&
+            MinigameManager.Instance.IsInMinigame)
+        {
+            return;
+        }
 
-        if (Mouse.current == null || isAnimatingFlight) return;
+        if (Mouse.current == null ||
+            isAnimatingFlight)
+        {
+            return;
+        }
+
         HandleMouseInput();
     }
 
+    // =========================================================
+    // MAIN INPUT
+    // =========================================================
+
     private void HandleMouseInput()
     {
-        Vector2 mousePos = Mouse.current.position.ReadValue();
+        Vector2 mousePos =
+            Mouse.current.position.ReadValue();
 
-        // ---------------------------------------------------------
+        // =====================================================
         // 1. LEFT CLICK DOWN
-        // ---------------------------------------------------------
+        // =====================================================
+
         if (Mouse.current.leftButton.wasPressedThisFrame)
         {
-            Ray ray = mainCamera.ScreenPointToRay(mousePos);
-            
-            // UPGRADE: Use RaycastAll to pierce through padded hitboxes!
-            RaycastHit[] hits = Physics.RaycastAll(ray);
+            Ray ray =
+                mainCamera.ScreenPointToRay(mousePos);
+
+            RaycastHit[] hits =
+                Physics.RaycastAll(ray);
 
             if (hits.Length > 0)
             {
-                // Sort by distance so we process them front-to-back
-                Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+                Array.Sort(
+                    hits,
+                    (a, b) =>
+                        a.distance.CompareTo(b.distance)
+                );
 
-                // =========================================================================
-                // SCREW & MINIGAME INTERCEPTION GATES (UPDATED)
-                // =========================================================================
-                // Only allow clicking screws or mini-game panels if the main console is already 
-                // up on the workbench floating anchor position!
+                // =============================================
+                // FEATURE #3
+                // CLICK PARTICLE
+                // =============================================
+                if (workbenchFeedback != null)
+                {
+                    workbenchFeedback.SpawnClickParticle(hits[0]);
+                }
+                // =============================================
+                // SCREWS & MINIGAMES
+                // =============================================
+
                 if (mainBody != null)
                 {
                     foreach (RaycastHit hit in hits)
                     {
-                        // FIRST PRIORITY: Check if the player clicked an exterior chassis screw placeholder
-                        if (hit.collider.TryGetComponent<ScrewComponent>(out ScrewComponent screw))
+                        // Screw
+                        ScrewComponent screw =
+                            hit.collider
+                                .GetComponent<ScrewComponent>();
+
+                        if (screw == null)
                         {
-                            screw.InteractScrew();
-                            return; // HARD STOP: Intercept input path completely
+                            screw =
+                                hit.collider
+                                    .GetComponentInParent<ScrewComponent>();
                         }
 
-                        // SECOND PRIORITY: Check if the player clicked an internal sub-mesh puzzle panel
-                        if (hit.collider.TryGetComponent<RepairMinigameTrigger>(out RepairMinigameTrigger puzzleZone))
+                        if (screw != null)
+                        {
+                            screw.InteractScrew();
+                            return;
+                        }
+
+                        // Minigame
+                        RepairMinigameTrigger puzzleZone =
+                            hit.collider
+                                .GetComponent<RepairMinigameTrigger>();
+
+                        if (puzzleZone == null)
+                        {
+                            puzzleZone =
+                                hit.collider
+                                    .GetComponentInParent<RepairMinigameTrigger>();
+                        }
+
+                        if (puzzleZone != null)
                         {
                             puzzleZone.TriggerZoomedMinigame();
-                            return; // HARD STOP: Hand execution over to the minigame manager state
+                            return;
                         }
                     }
                 }
-                // =========================================================================
+
+                // =============================================
+                // FIND INSPECTABLE ITEM
+                // =============================================
 
                 InspectableItem clickedItem = null;
                 InspectableItem firstHitItem = null;
 
                 foreach (RaycastHit hit in hits)
                 {
-                    InspectableItem item = hit.collider.GetComponentInParent<InspectableItem>();
-                    if (item != null)
-                    {
-                        if (firstHitItem == null) firstHitItem = item;
+                    InspectableItem item =
+                        hit.collider
+                            .GetComponentInParent<InspectableItem>();
 
-                        // PIERCE THE FAT HITBOX: If we are in Inspect Mode, prioritize attached child parts
-                        // over the main chassis so the console's padded floor-pickup hitbox doesn't swallow the click!
-                        if (mainBody != null && item != mainBody && item.isSnapped && item.transform.IsChildOf(mainBody.transform))
-                        {
-                            clickedItem = item;
-                            break;
-                        }
+                    if (item == null)
+                        continue;
+
+                    if (firstHitItem == null)
+                    {
+                        firstHitItem = item;
+                    }
+
+                    // Prioritize attached child parts.
+                    if (mainBody != null &&
+                        item != mainBody &&
+                        item.isSnapped &&
+                        item.transform.IsChildOf(
+                            mainBody.transform))
+                    {
+                        clickedItem = item;
+                        break;
                     }
                 }
 
-                // If no priority part was pierced, default to the first valid item we hit (usually the main console)
-                if (clickedItem == null) clickedItem = firstHitItem;
+                if (clickedItem == null)
+                {
+                    clickedItem = firstHitItem;
+                }
 
                 if (clickedItem != null)
                 {
-                    // GATE 1: IS THE CONSOLE ON THE TABLE?
+                    // =========================================
+                    // DEVICE IS NOT YET BEING INSPECTED
+                    // =========================================
+
                     if (mainBody == null)
                     {
-                        InspectableItem rootAssembly = GetRootMainBody(clickedItem);
+                        InspectableItem rootAssembly =
+                            GetRootMainBody(clickedItem);
 
                         if (rootAssembly != null)
                         {
                             mainBody = rootAssembly;
-                            mainBody.FreezePhysics();
-                            
-                            // De-parent from the table to rotate purely in world space
-                            mainBody.transform.SetParent(null, true);
-                            
-                            // THE SKEW KILLER: Force the console to have a strictly uniform scale!
-                            // By grabbing the max axis, we preserve its visual size but eliminate all 
-                            // table-inherited squashing that causes the rotation skew.
-                            float maxScale = Mathf.Max(mainBody.transform.localScale.x, mainBody.transform.localScale.y, mainBody.transform.localScale.z);
-                            mainBody.transform.localScale = new Vector3(maxScale, maxScale, maxScale);
 
-                            StartCoroutine(AnimateFlight(mainBody.transform, inspectCenterPoint.position, inspectCenterPoint.rotation, true));
+                            mainBody.FreezePhysics();
+
+                            mainBody.transform.SetParent(
+                                null,
+                                true
+                            );
+
+                            // Force uniform scale.
+                            float maxScale =
+                                Mathf.Max(
+                                    mainBody.transform.localScale.x,
+                                    mainBody.transform.localScale.y,
+                                    mainBody.transform.localScale.z
+                                );
+
+                            mainBody.transform.localScale =
+                                new Vector3(
+                                    maxScale,
+                                    maxScale,
+                                    maxScale
+                                );
+
+                            StartCoroutine(
+                                AnimateFlight(
+                                    mainBody.transform,
+                                    inspectCenterPoint.position,
+                                    inspectCenterPoint.rotation,
+                                    true
+                                )
+                            );
                         }
-                        return; // HARD STOP: Do not allow dragging child parts yet
+
+                        return;
                     }
 
-                    // GATE 2: CONSOLE IS FLOATING
-                    // Restored explicit isSnapped requirement to safely identify attached parts
-                    bool isAttachedPart = clickedItem.isSnapped && clickedItem.transform.IsChildOf(mainBody.transform);
+                    // =========================================
+                    // DEVICE IS ALREADY BEING INSPECTED
+                    // =========================================
 
-                    if (clickedItem == mainBody || isAttachedPart)
+                    bool isAttachedPart =
+                        clickedItem.isSnapped &&
+                        clickedItem.transform.IsChildOf(
+                            mainBody.transform
+                        );
+
+                    if (clickedItem == mainBody ||
+                        isAttachedPart)
                     {
                         if (isAttachedPart)
                         {
-                            pendingDetachPart = clickedItem;
-                            clickStartPosition = mousePos;
+                            pendingDetachPart =
+                                clickedItem;
+
+                            clickStartPosition =
+                                mousePos;
                         }
 
                         OnFoleyEvent?.Invoke();
 
-                        Vector3 screenCenter = mainCamera.WorldToScreenPoint(mainBody.transform.position);
-                        float distanceToCenter = Vector2.Distance(mousePos, new Vector2(screenCenter.x, screenCenter.y));
+                        Vector3 screenCenter =
+                            mainCamera.WorldToScreenPoint(
+                                mainBody.transform.position
+                            );
 
-                        if (distanceToCenter < Screen.height * centerPanRadius)
+                        float distanceToCenter =
+                            Vector2.Distance(
+                                mousePos,
+                                new Vector2(
+                                    screenCenter.x,
+                                    screenCenter.y
+                                )
+                            );
+
+                        if (distanceToCenter <
+                            Screen.height *
+                            centerPanRadius)
                         {
                             isPanningMainBody = true;
-                            panZDepth = screenCenter.z;
-                            dragOffset = mainBody.transform.position - GetMouseWorldPos(mousePos, panZDepth);
+
+                            panZDepth =
+                                screenCenter.z;
+
+                            dragOffset =
+                                mainBody.transform.position -
+                                GetMouseWorldPos(
+                                    mousePos,
+                                    panZDepth
+                                );
                         }
                         else
                         {
                             isRotatingMainBody = true;
                         }
                     }
-                    else if (!clickedItem.isMainBody && !clickedItem.isSnapped)
+
+                    // Loose replacement part
+                    else if (!clickedItem.isMainBody &&
+                             !clickedItem.isSnapped)
                     {
-                        // Allow grabbing loose parts that are laying on the tray
-                        StartDraggingPart(clickedItem, mousePos);
+                        StartDraggingPart(
+                            clickedItem,
+                            mousePos
+                        );
                     }
                 }
             }
         }
 
-        // ---------------------------------------------------------
-        // 2. HOLDING LEFT CLICK (Drag/Rotate)
-        // ---------------------------------------------------------
+        // =====================================================
+        // 2. HOLD LEFT CLICK
+        // =====================================================
+
         if (Mouse.current.leftButton.isPressed)
         {
+            // =============================================
+            // FEATURE #4
+            // CLEANING
+            // =============================================
+
+            HandleCleaning(mousePos);
+
+            // =============================================
+            // DETACH PART
+            // =============================================
+
             if (pendingDetachPart != null)
             {
-                if (Vector2.Distance(mousePos, clickStartPosition) > detachPullThreshold)
+                if (Vector2.Distance(
+                        mousePos,
+                        clickStartPosition
+                    ) > detachPullThreshold)
                 {
                     pendingDetachPart.isSnapped = false;
+
                     OnDetachEvent?.Invoke();
 
                     isPanningMainBody = false;
                     isRotatingMainBody = false;
-                    StartDraggingPart(pendingDetachPart, mousePos);
+
+                    StartDraggingPart(
+                        pendingDetachPart,
+                        mousePos
+                    );
+
                     pendingDetachPart = null;
                 }
             }
 
-            if (isPanningMainBody && mainBody != null && draggingPart == null)
+            // =============================================
+            // PAN MAIN BODY
+            // =============================================
+
+            if (isPanningMainBody &&
+                mainBody != null &&
+                draggingPart == null)
             {
-                Vector3 targetPan = GetMouseWorldPos(mousePos, panZDepth) + dragOffset;
-                mainBody.transform.position = Vector3.Lerp(mainBody.transform.position, targetPan, Time.deltaTime * dragSmoothSpeed);
+                Vector3 targetPan =
+                    GetMouseWorldPos(
+                        mousePos,
+                        panZDepth
+                    ) +
+                    dragOffset;
+
+                mainBody.transform.position =
+                    Vector3.Lerp(
+                        mainBody.transform.position,
+                        targetPan,
+                        Time.deltaTime *
+                        dragSmoothSpeed
+                    );
             }
-            else if (isRotatingMainBody && mainBody != null && draggingPart == null)
+
+            // =============================================
+            // ROTATE MAIN BODY
+            // =============================================
+
+            else if (isRotatingMainBody &&
+                     mainBody != null &&
+                     draggingPart == null)
             {
-                Vector2 mouseDelta = Mouse.current.delta.ReadValue();
-                mainBody.transform.Rotate(Vector3.up, -mouseDelta.x * rotationSpeed, Space.World);
-                mainBody.transform.Rotate(mainCamera.transform.right, mouseDelta.y * rotationSpeed, Space.World);
+                Vector2 mouseDelta =
+                    Mouse.current.delta.ReadValue();
+
+                mainBody.transform.Rotate(
+                    Vector3.up,
+                    -mouseDelta.x *
+                    rotationSpeed,
+                    Space.World
+                );
+
+                mainBody.transform.Rotate(
+                    mainCamera.transform.right,
+                    mouseDelta.y *
+                    rotationSpeed,
+                    Space.World
+                );
             }
+
+            // =============================================
+            // DRAG PART
+            // =============================================
+
             else if (draggingPart != null)
             {
                 HandlePartDragging(mousePos);
             }
         }
 
-        // ---------------------------------------------------------
+        // =====================================================
         // 3. LEFT CLICK RELEASE
-        // ---------------------------------------------------------
+        // =====================================================
+
         if (Mouse.current.leftButton.wasReleasedThisFrame)
         {
+            // Stop current cleaning stroke.
+            ResetCleaningStroke();
+
             pendingDetachPart = null;
 
-            if (isPanningMainBody && mainBody != null)
+            if (isPanningMainBody &&
+                mainBody != null)
             {
                 isPanningMainBody = false;
-                StartCoroutine(AnimateFlight(mainBody.transform, inspectCenterPoint.position, mainBody.transform.rotation, false));
+
+                StartCoroutine(
+                    AnimateFlight(
+                        mainBody.transform,
+                        inspectCenterPoint.position,
+                        mainBody.transform.rotation,
+                        false
+                    )
+                );
             }
 
             isRotatingMainBody = false;
 
             if (draggingPart != null)
             {
-                AudioHintSystem hint = draggingPart.GetComponent<AudioHintSystem>();
+                AudioHintSystem hint =
+                    draggingPart
+                        .GetComponent<AudioHintSystem>();
 
                 if (isMagneticPreviewActive)
                 {
-                    // SUCCESSFUL SNAP TO CONSOLE
-                    draggingPart.isSnapped = true;
-                    
-                    // 1. Parent to socket FIRST
-                    draggingPart.transform.SetParent(mainBody.snapTargetLocation, true);
+                    Transform target =
+                        mainBody != null
+                            ? mainBody.snapTargetLocation
+                            : null;
 
-                    // 2. Force local scale to perfect 1,1,1 to erase all shear mathematically
-                    draggingPart.transform.localScale = Vector3.one;
+                    // =====================================
+                    // FEATURE #2
+                    // CHECK SLOT OCCUPANCY
+                    // =====================================
 
-                    // 3. Align it cleanly now that the scale is pure
-                    AlignToAnchor(draggingPart, mainBody.snapTargetLocation);
-                    
-                    draggingPart.UpdateHomeTransform();
-                    StartCoroutine(AnimateSnapBounce(draggingPart));
-
-                    OnSnapEvent?.Invoke();
-                    if (hint != null) Destroy(hint);
-                }
-                else
-                {
-                    // DROPPED TO TRAY OR DESK
-                    Transform targetTray = GetNearestEmptyTrayAnchor(draggingPart.transform.position);
-
-                    draggingPart.transform.SetParent(null, true);
-                    
-                    // Lock scale to the console's uniform scale so it never shrinks or grows!
-                    if (mainBody != null) draggingPart.transform.localScale = mainBody.transform.localScale;
-                    
-                    draggingPart.isSnapped = false;
-
-                    if (targetTray != null)
+                    if (target != null &&
+                        !IsSnapTargetOccupied(
+                            target,
+                            draggingPart
+                        ))
                     {
-                        StartCoroutine(AnimateFlight(draggingPart.transform, targetTray.position, targetTray.rotation, false));
+                        // Successful snap.
+                        draggingPart.isSnapped = true;
+
+                        draggingPart.transform.SetParent(
+                            target,
+                            true
+                        );
+
+                        draggingPart.transform.localScale =
+                            Vector3.one;
+
+                        AlignToAnchor(
+                            draggingPart,
+                            target
+                        );
+
+                        draggingPart.UpdateHomeTransform();
+
+                        StartCoroutine(
+                            AnimateSnapBounce(
+                                draggingPart
+                            )
+                        );
+
+                        Debug.Log(
+                            "[Snap Success] " +
+                            draggingPart.gameObject.name +
+                            " snapped to " +
+                            target.name
+                        );
+
+                        OnSnapEvent?.Invoke();
+
+                        if (hint != null)
+                        {
+                            Destroy(hint);
+                        }
                     }
                     else
                     {
-                        draggingPart.UnfreezePhysics();
-                    }
+                        Debug.LogWarning(
+                            "[Snap Blocked] " +
+                            draggingPart.gameObject.name +
+                            " cannot snap because the target " +
+                            "is already occupied."
+                        );
 
-                    OnFoleyEvent?.Invoke();
-                    if (hint != null) hint.isTemporarilyMuted = false;
+                        DropPartToTrayOrDesk(
+                            draggingPart,
+                            hint
+                        );
+                    }
+                }
+                else
+                {
+                    DropPartToTrayOrDesk(
+                        draggingPart,
+                        hint
+                    );
                 }
 
                 draggingPart = null;
@@ -303,22 +590,41 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // ---------------------------------------------------------
+        // =====================================================
         // 4. RIGHT CLICK
-        // ---------------------------------------------------------
+        // =====================================================
+
         if (Mouse.current.rightButton.wasPressedThisFrame)
         {
+            ResetCleaningStroke();
+
             if (draggingPart != null)
             {
                 draggingPart.ResetState();
-                StartCoroutine(AnimateFlight(draggingPart.transform, draggingPart.OriginalPosition, draggingPart.OriginalRotation, false));
+
+                StartCoroutine(
+                    AnimateFlight(
+                        draggingPart.transform,
+                        draggingPart.OriginalPosition,
+                        draggingPart.OriginalRotation,
+                        false
+                    )
+                );
+
                 OnFoleyEvent?.Invoke();
 
-                AudioHintSystem hint = draggingPart.GetComponent<AudioHintSystem>();
-                if (hint != null) hint.isTemporarilyMuted = false;
+                AudioHintSystem hint =
+                    draggingPart
+                        .GetComponent<AudioHintSystem>();
+
+                if (hint != null)
+                {
+                    hint.isTemporarilyMuted = false;
+                }
 
                 draggingPart = null;
                 isMagneticPreviewActive = false;
+
                 return;
             }
 
@@ -329,230 +635,775 @@ public class PrecisionWorkbenchManager : MonoBehaviour
             }
         }
 
-        // ---------------------------------------------------------
-        // 5. EXPLICIT EXIT
-        // ---------------------------------------------------------
-        if (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.escapeKey.wasPressedThisFrame)
+        // =====================================================
+        // 5. EXIT WORKBENCH
+        // =====================================================
+
+        if (Keyboard.current.tabKey.wasPressedThisFrame ||
+            Keyboard.current.escapeKey.wasPressedThisFrame)
         {
-            if (mainBody != null) ExitInspectMode();
-            if (GameLoopManager.Instance != null) GameLoopManager.Instance.ExitWorkbenchState();
+            ResetCleaningStroke();
+
+            if (mainBody != null)
+            {
+                ExitInspectMode();
+            }
+
+            if (GameLoopManager.Instance != null)
+            {
+                GameLoopManager.Instance
+                    .ExitWorkbenchState();
+            }
         }
     }
 
-    #region Drag & Math Helpers
-    private void StartDraggingPart(InspectableItem part, Vector2 mousePos)
+
+
+    // =========================================================
+    // FEATURE #4
+    // CLEANING
+    // =========================================================
+
+private void HandleCleaning(Vector2 mousePos)
+{
+    // Cleaning is only available once the device
+    // has been brought into inspection mode.
+    if (cleaningRequiresInspection &&
+        mainBody == null)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    Ray ray =
+        mainCamera.ScreenPointToRay(
+            mousePos
+        );
+
+    RaycastHit[] hits =
+        Physics.RaycastAll(ray);
+
+    if (hits.Length == 0)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    Array.Sort(
+        hits,
+        (a, b) =>
+            a.distance.CompareTo(b.distance)
+    );
+
+    CleanableSurface surface = null;
+    RaycastHit cleaningHit = default;
+
+    // Search through the objects under the mouse
+    // for something with CleanableSurface.
+    foreach (RaycastHit hit in hits)
+    {
+        surface =
+            hit.collider
+                .GetComponentInParent<CleanableSurface>();
+
+        if (surface != null)
+        {
+            cleaningHit = hit;
+            break;
+        }
+    }
+
+    // Nothing cleanable underneath mouse.
+    if (surface == null)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    // Already finished.
+    if (surface.IsFullyClean)
+    {
+        ResetCleaningStroke();
+        return;
+    }
+
+    // First frame touching this surface.
+    if (currentCleaningSurface != surface ||
+        !hasCleaningPosition)
+    {
+        currentCleaningSurface = surface;
+
+        lastCleaningMousePosition =
+            mousePos;
+
+        hasCleaningPosition = true;
+
+        return;
+    }
+
+    float movedDistance =
+        Vector2.Distance(
+            mousePos,
+            lastCleaningMousePosition
+        );
+
+    // Require actual wiping movement.
+    if (movedDistance <
+        cleaningStrokeDistance)
+    {
+        return;
+    }
+
+    // =============================================
+    // SUCCESSFUL CLEANING WIPE
+    // =============================================
+
+    surface.ApplyCleaning(
+        cleaningStrength
+    );
+
+    // Spawn the particle using the new
+    // WorkbenchFeedback component.
+    if (workbenchFeedback != null)
+    {
+        workbenchFeedback.SpawnClickParticle(
+            cleaningHit
+        );
+    }
+
+    lastCleaningMousePosition =
+        mousePos;
+}
+
+private void ResetCleaningStroke()
+{
+    currentCleaningSurface = null;
+    hasCleaningPosition = false;
+}
+    // =========================================================
+    // DRAGGING
+    // =========================================================
+
+    private void StartDraggingPart(
+        InspectableItem part,
+        Vector2 mousePos
+    )
     {
         draggingPart = part;
-        draggingPart.FreezePhysics();
-        isMagneticPreviewActive = false;
-        hasExitedSnapZone = !part.isSnapped;
 
-        draggingPart.transform.SetParent(null, true);
-        
-        // Lock the dragged part's scale to match the console so it stays consistent!
+        draggingPart.FreezePhysics();
+
+        isMagneticPreviewActive = false;
+
+        hasExitedSnapZone =
+            !part.isSnapped;
+
+        draggingPart.transform.SetParent(
+            null,
+            true
+        );
+
+        // Keep dragged part at the same scale
+        // as the inspected console.
         if (mainBody != null)
         {
-            draggingPart.transform.localScale = mainBody.transform.localScale;
+            draggingPart.transform.localScale =
+                mainBody.transform.localScale;
         }
 
-        dragPlane = new Plane(-mainCamera.transform.forward, inspectCenterPoint.position);
+        dragPlane =
+            new Plane(
+                -mainCamera.transform.forward,
+                inspectCenterPoint.position
+            );
 
-        Ray ray = mainCamera.ScreenPointToRay(mousePos);
-        if (dragPlane.Raycast(ray, out float distance))
+        Ray ray =
+            mainCamera.ScreenPointToRay(
+                mousePos
+            );
+
+        if (dragPlane.Raycast(
+                ray,
+                out float distance
+            ))
         {
-            dragOffset = draggingPart.transform.position - ray.GetPoint(distance);
+            dragOffset =
+                draggingPart.transform.position -
+                ray.GetPoint(distance);
         }
 
         OnFoleyEvent?.Invoke();
-        AudioHintSystem hint = part.GetComponent<AudioHintSystem>();
-        if (hint != null) hint.isTemporarilyMuted = true;
+
+        AudioHintSystem hint =
+            part.GetComponent<AudioHintSystem>();
+
+        if (hint != null)
+        {
+            hint.isTemporarilyMuted = true;
+        }
     }
 
-    private void HandlePartDragging(Vector2 mousePos)
+    private void HandlePartDragging(
+        Vector2 mousePos
+    )
     {
-        Ray ray = mainCamera.ScreenPointToRay(mousePos);
-        if (dragPlane.Raycast(ray, out float distance))
+        Ray ray =
+            mainCamera.ScreenPointToRay(
+                mousePos
+            );
+
+        if (dragPlane.Raycast(
+                ray,
+                out float distance
+            ))
         {
-            Vector3 targetRootPosition = ray.GetPoint(distance) + dragOffset;
+            Vector3 targetRootPosition =
+                ray.GetPoint(distance) +
+                dragOffset;
 
-            if (mainBody != null && mainBody.snapTargetLocation != null)
+            if (mainBody != null &&
+                mainBody.snapTargetLocation != null)
             {
-                Vector3 socketScreenPos = mainCamera.WorldToScreenPoint(mainBody.snapTargetLocation.position);
-                float pixelDistance = Vector2.Distance(mousePos, new Vector2(socketScreenPos.x, socketScreenPos.y));
+                Transform target =
+                    mainBody.snapTargetLocation;
 
-                if (!hasExitedSnapZone && pixelDistance > 80f)
+                Vector3 socketScreenPos =
+                    mainCamera.WorldToScreenPoint(
+                        target.position
+                    );
+
+                float pixelDistance =
+                    Vector2.Distance(
+                        mousePos,
+                        new Vector2(
+                            socketScreenPos.x,
+                            socketScreenPos.y
+                        )
+                    );
+
+                if (!hasExitedSnapZone &&
+                    pixelDistance > 80f)
                 {
                     hasExitedSnapZone = true;
                 }
 
-                if (hasExitedSnapZone && pixelDistance <= 80f)
+                // =============================================
+                // FEATURE #2
+                // SLOT OCCUPANCY CHECK
+                // =============================================
+
+                bool targetOccupied =
+                    IsSnapTargetOccupied(
+                        target,
+                        draggingPart
+                    );
+
+                if (hasExitedSnapZone &&
+                    pixelDistance <= 80f &&
+                    !targetOccupied)
                 {
                     isMagneticPreviewActive = true;
-                    Vector3 currentPos = draggingPart.transform.position;
-                    Quaternion currentRot = draggingPart.transform.rotation;
 
-                    AlignToAnchor(draggingPart, mainBody.snapTargetLocation);
-                    Vector3 magTargetPos = draggingPart.transform.position;
-                    Quaternion magTargetRot = draggingPart.transform.rotation;
+                    Vector3 currentPos =
+                        draggingPart.transform.position;
 
-                    draggingPart.transform.position = currentPos;
-                    draggingPart.transform.rotation = currentRot;
+                    Quaternion currentRot =
+                        draggingPart.transform.rotation;
 
-                    draggingPart.transform.position = Vector3.Lerp(currentPos, magTargetPos, Time.deltaTime * dragSmoothSpeed);
-                    draggingPart.transform.rotation = Quaternion.Lerp(currentRot, magTargetRot, Time.deltaTime * dragSmoothSpeed);
+                    AlignToAnchor(
+                        draggingPart,
+                        target
+                    );
+
+                    Vector3 magneticTargetPosition =
+                        draggingPart.transform.position;
+
+                    Quaternion magneticTargetRotation =
+                        draggingPart.transform.rotation;
+
+                    // Restore before smoothing.
+                    draggingPart.transform.position =
+                        currentPos;
+
+                    draggingPart.transform.rotation =
+                        currentRot;
+
+                    draggingPart.transform.position =
+                        Vector3.Lerp(
+                            currentPos,
+                            magneticTargetPosition,
+                            Time.deltaTime *
+                            dragSmoothSpeed
+                        );
+
+                    draggingPart.transform.rotation =
+                        Quaternion.Lerp(
+                            currentRot,
+                            magneticTargetRotation,
+                            Time.deltaTime *
+                            dragSmoothSpeed
+                        );
+
                     return;
                 }
             }
 
             isMagneticPreviewActive = false;
-            draggingPart.transform.position = Vector3.Lerp(draggingPart.transform.position, targetRootPosition, Time.deltaTime * dragSmoothSpeed);
-            draggingPart.transform.rotation = Quaternion.Lerp(draggingPart.transform.rotation, inspectCenterPoint.rotation, Time.deltaTime * dragSmoothSpeed * 0.5f);
+
+            draggingPart.transform.position =
+                Vector3.Lerp(
+                    draggingPart.transform.position,
+                    targetRootPosition,
+                    Time.deltaTime *
+                    dragSmoothSpeed
+                );
+
+            draggingPart.transform.rotation =
+                Quaternion.Lerp(
+                    draggingPart.transform.rotation,
+                    inspectCenterPoint.rotation,
+                    Time.deltaTime *
+                    dragSmoothSpeed *
+                    0.5f
+                );
         }
     }
 
-    private void AlignToAnchor(InspectableItem part, Transform target)
+    // =========================================================
+    // FEATURE #2
+    // CHECK IF A SNAP SLOT IS OCCUPIED
+    // =========================================================
+
+    private bool IsSnapTargetOccupied(
+        Transform target,
+        InspectableItem partTryingToSnap
+    )
     {
-        Transform anchor = part.GetAnchor();
+        if (target == null)
+            return false;
+
+        InspectableItem[] allItems =
+            FindObjectsByType<InspectableItem>(
+                FindObjectsInactive.Include,
+                FindObjectsSortMode.None
+            );
+
+        foreach (InspectableItem item in allItems)
+        {
+            if (item == null)
+                continue;
+
+            if (item == partTryingToSnap)
+                continue;
+
+            // Main device itself does not count
+            // as occupying the replacement slot.
+            if (item.isMainBody)
+                continue;
+
+            if (!item.isSnapped)
+                continue;
+
+            // Same logical snap target.
+            if (item.snapTargetLocation == target)
+            {
+                Debug.Log(
+                    "[Snap Occupied] " +
+                    target.name +
+                    " is occupied by " +
+                    item.gameObject.name
+                );
+
+                return true;
+            }
+
+            // Or physically parented underneath target.
+            if (item.transform.parent == target ||
+                item.transform.IsChildOf(target))
+            {
+                Debug.Log(
+                    "[Snap Occupied] " +
+                    target.name +
+                    " contains " +
+                    item.gameObject.name
+                );
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    // =========================================================
+    // DROP PART
+    // =========================================================
+
+    private void DropPartToTrayOrDesk(
+        InspectableItem part,
+        AudioHintSystem hint
+    )
+    {
+        Transform targetTray =
+            GetNearestEmptyTrayAnchor(
+                part.transform.position
+            );
+
+        part.transform.SetParent(
+            null,
+            true
+        );
+
+        if (mainBody != null)
+        {
+            part.transform.localScale =
+                mainBody.transform.localScale;
+        }
+
+        part.isSnapped = false;
+
+        if (targetTray != null)
+        {
+            StartCoroutine(
+                AnimateFlight(
+                    part.transform,
+                    targetTray.position,
+                    targetTray.rotation,
+                    false
+                )
+            );
+        }
+        else
+        {
+            part.UnfreezePhysics();
+        }
+
+        OnFoleyEvent?.Invoke();
+
+        if (hint != null)
+        {
+            hint.isTemporarilyMuted = false;
+        }
+    }
+
+    // =========================================================
+    // ALIGNMENT
+    // =========================================================
+
+    private void AlignToAnchor(
+        InspectableItem part,
+        Transform target
+    )
+    {
+        Transform anchor =
+            part.GetAnchor();
 
         if (part.attachmentAnchor != null)
         {
-            // Use world-space rotational offsets to prevent gap rotation issues
-            Quaternion worldRotOffset = Quaternion.Inverse(part.transform.rotation) * anchor.rotation;
-            part.transform.rotation = target.rotation * Quaternion.Inverse(worldRotOffset);
+            Quaternion worldRotOffset =
+                Quaternion.Inverse(
+                    part.transform.rotation
+                ) *
+                anchor.rotation;
+
+            part.transform.rotation =
+                target.rotation *
+                Quaternion.Inverse(
+                    worldRotOffset
+                );
         }
-        else 
-        { 
-            part.transform.rotation = target.rotation; 
+        else
+        {
+            part.transform.rotation =
+                target.rotation;
         }
 
-        // CRUCIAL: Force Unity to update the internal matrices before calculating position so gaps don't form!
         Physics.SyncTransforms();
 
-        Vector3 posOffset = part.transform.position - anchor.position;
-        part.transform.position = target.position + posOffset;
+        Vector3 posOffset =
+            part.transform.position -
+            anchor.position;
+
+        part.transform.position =
+            target.position +
+            posOffset;
     }
 
-    private Vector3 GetMouseWorldPos(Vector2 screenPos, float zDepth)
+    // =========================================================
+    // MOUSE WORLD POSITION
+    // =========================================================
+
+    private Vector3 GetMouseWorldPos(
+        Vector2 screenPos,
+        float zDepth
+    )
     {
-        Vector3 point = new Vector3(screenPos.x, screenPos.y, zDepth);
-        return mainCamera.ScreenToWorldPoint(point);
+        Vector3 point =
+            new Vector3(
+                screenPos.x,
+                screenPos.y,
+                zDepth
+            );
+
+        return mainCamera.ScreenToWorldPoint(
+            point
+        );
     }
 
-    private InspectableItem GetRootMainBody(InspectableItem clickedItem)
-    {
-        // Restored explicit isMainBody and isSnapped checks!
-        if (clickedItem.isMainBody) return clickedItem;
+    // =========================================================
+    // FIND ROOT DEVICE
+    // =========================================================
 
-        if (clickedItem.isSnapped && clickedItem.transform.parent != null)
+    private InspectableItem GetRootMainBody(
+        InspectableItem clickedItem
+    )
+    {
+        if (clickedItem.isMainBody)
         {
-            InspectableItem parentItem = clickedItem.transform.parent.GetComponentInParent<InspectableItem>();
-            if (parentItem != null && parentItem.isMainBody)
+            return clickedItem;
+        }
+
+        if (clickedItem.isSnapped &&
+            clickedItem.transform.parent != null)
+        {
+            InspectableItem parentItem =
+                clickedItem.transform.parent
+                    .GetComponentInParent<InspectableItem>();
+
+            if (parentItem != null &&
+                parentItem.isMainBody)
             {
                 return parentItem;
             }
         }
-        
+
         return null;
     }
 
+    // =========================================================
+    // EXIT INSPECTION
+    // =========================================================
+
     private void ExitInspectMode()
     {
+        ResetCleaningStroke();
+
         if (draggingPart != null)
         {
             draggingPart.ResetState();
             draggingPart = null;
         }
 
-        // Send the main body back to the table
-        mainBody.ResetState(); 
-        StartCoroutine(AnimateFlight(mainBody.transform, mainBody.OriginalPosition, mainBody.OriginalRotation, false));
+        mainBody.ResetState();
+
+        StartCoroutine(
+            AnimateFlight(
+                mainBody.transform,
+                mainBody.OriginalPosition,
+                mainBody.OriginalRotation,
+                false
+            )
+        );
 
         mainBody = null;
         pendingDetachPart = null;
 
         OnFoleyEvent?.Invoke();
     }
-    #endregion
 
-    #region Game Juice Animations (Coroutines)
-    private IEnumerator AnimateFlight(Transform targetObj, Vector3 targetPos, Quaternion targetRot, bool playPickupAudio)
+    // =========================================================
+    // FLIGHT ANIMATION
+    // =========================================================
+
+    private IEnumerator AnimateFlight(
+        Transform targetObj,
+        Vector3 targetPos,
+        Quaternion targetRot,
+        bool playPickupAudio
+    )
     {
         isAnimatingFlight = true;
-        float time = 0;
-        Vector3 startPos = targetObj.position;
-        Quaternion startRot = targetObj.rotation;
 
-        if (playPickupAudio) OnFoleyEvent?.Invoke();
+        float time = 0f;
+
+        Vector3 startPos =
+            targetObj.position;
+
+        Quaternion startRot =
+            targetObj.rotation;
+
+        if (playPickupAudio)
+        {
+            OnFoleyEvent?.Invoke();
+        }
 
         while (time < 1f)
         {
-            time += Time.deltaTime / transitionDuration;
-            float curve = Mathf.SmoothStep(0f, 1f, time);
+            time +=
+                Time.deltaTime /
+                transitionDuration;
 
-            targetObj.position = Vector3.Lerp(startPos, targetPos, curve);
-            targetObj.rotation = Quaternion.Lerp(startRot, targetRot, curve);
+            float curve =
+                Mathf.SmoothStep(
+                    0f,
+                    1f,
+                    time
+                );
+
+            targetObj.position =
+                Vector3.Lerp(
+                    startPos,
+                    targetPos,
+                    curve
+                );
+
+            targetObj.rotation =
+                Quaternion.Lerp(
+                    startRot,
+                    targetRot,
+                    curve
+                );
+
             yield return null;
         }
 
-        targetObj.position = targetPos;
-        targetObj.rotation = targetRot;
+        targetObj.position =
+            targetPos;
+
+        targetObj.rotation =
+            targetRot;
+
         isAnimatingFlight = false;
     }
 
-    private IEnumerator AnimateSnapBounce(InspectableItem part)
+    // =========================================================
+    // SNAP BOUNCE
+    // =========================================================
+
+    private IEnumerator AnimateSnapBounce(
+        InspectableItem part
+    )
     {
-        float time = 0;
+        float time = 0f;
         float duration = 0.2f;
-        // Use current local scale instead of OriginalScale to prevent inflation pops!
-        Vector3 baseScale = part.transform.localScale;
+
+        Vector3 baseScale =
+            part.transform.localScale;
 
         while (time < 1f)
         {
-            time += Time.deltaTime / duration;
-            float sineArch = Mathf.Sin(time * Mathf.PI);
-            float scaleMultiplier = 1.0f + (sineArch * bounceStrength);
+            time +=
+                Time.deltaTime /
+                duration;
 
-            part.transform.localScale = baseScale * scaleMultiplier;
+            float sineArch =
+                Mathf.Sin(
+                    time *
+                    Mathf.PI
+                );
+
+            float scaleMultiplier =
+                1.0f +
+                sineArch *
+                bounceStrength;
+
+            part.transform.localScale =
+                baseScale *
+                scaleMultiplier;
+
             yield return null;
         }
 
-        part.transform.localScale = baseScale;
+        part.transform.localScale =
+            baseScale;
     }
 
-    private Transform GetNearestEmptyTrayAnchor(Vector3 dropPosition)
+    // =========================================================
+    // TRAY ANCHOR
+    // =========================================================
+
+    private Transform GetNearestEmptyTrayAnchor(
+        Vector3 dropPosition
+    )
     {
-        if (partTrayAnchors == null || partTrayAnchors.Length == 0) return null;
+        if (partTrayAnchors == null ||
+            partTrayAnchors.Length == 0)
+        {
+            return null;
+        }
 
         Transform bestAnchor = null;
-        float closestDistance = Mathf.Infinity;
+
+        float closestDistance =
+            Mathf.Infinity;
 
         foreach (Transform anchor in partTrayAnchors)
         {
+            if (anchor == null)
+                continue;
+
             if (anchor.childCount == 0)
             {
-                float dist = Vector3.Distance(dropPosition, anchor.position);
-                if (dist < closestDistance)
+                float dist =
+                    Vector3.Distance(
+                        dropPosition,
+                        anchor.position
+                    );
+
+                if (dist <
+                    closestDistance)
                 {
-                    closestDistance = dist;
-                    bestAnchor = anchor;
+                    closestDistance =
+                        dist;
+
+                    bestAnchor =
+                        anchor;
                 }
             }
         }
 
         return bestAnchor;
     }
-    #endregion
+
+    // =========================================================
+    // EDITOR GIZMOS
+    // =========================================================
 
 #if UNITY_EDITOR
+
     private void OnDrawGizmos()
     {
-        if (Application.isPlaying && mainBody != null && mainCamera != null && !isPanningMainBody)
+        if (Application.isPlaying &&
+            mainBody != null &&
+            mainCamera != null &&
+            !isPanningMainBody)
         {
-            float dist = Vector3.Distance(mainCamera.transform.position, mainBody.transform.position);
-            float worldRadius = centerPanRadius * 2.0f * dist * Mathf.Tan(mainCamera.fieldOfView * 0.5f * Mathf.Deg2Rad);
-            UnityEditor.Handles.color = Color.green;
-            UnityEditor.Handles.DrawWireDisc(mainBody.transform.position, mainCamera.transform.forward, worldRadius);
+            float dist =
+                Vector3.Distance(
+                    mainCamera.transform.position,
+                    mainBody.transform.position
+                );
+
+            float worldRadius =
+                centerPanRadius *
+                2.0f *
+                dist *
+                Mathf.Tan(
+                    mainCamera.fieldOfView *
+                    0.5f *
+                    Mathf.Deg2Rad
+                );
+
+            UnityEditor.Handles.color =
+                Color.green;
+
+            UnityEditor.Handles.DrawWireDisc(
+                mainBody.transform.position,
+                mainCamera.transform.forward,
+                worldRadius
+            );
         }
     }
+
 #endif
 }

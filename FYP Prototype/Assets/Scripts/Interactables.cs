@@ -6,6 +6,10 @@ public class InspectableItem : MonoBehaviour
     [Header("Item Configuration")]
     public bool isMainBody = false;
 
+    [Header("Starting State")]
+    [Tooltip("Enable this if this part starts already installed in the device.")]
+    public bool startsSnapped = false;
+
     [Header("Snapping Anchors")]
     public Transform snapTargetLocation;
     public Transform attachmentAnchor;
@@ -22,10 +26,24 @@ public class InspectableItem : MonoBehaviour
     void Awake()
     {
         rb = GetComponent<Rigidbody>();
+
         OriginalPosition = transform.position;
         OriginalRotation = transform.rotation;
         OriginalParent = transform.parent;
         OriginalScale = transform.localScale;
+
+        // If this part starts already installed,
+        // tell the workbench system that it is occupying its slot.
+        if (startsSnapped)
+        {
+            isSnapped = true;
+            FreezePhysics();
+
+            Debug.Log(
+                $"[Initial Snap] {gameObject.name} starts installed. " +
+                $"Target: {(snapTargetLocation != null ? snapTargetLocation.name : "NONE")}"
+            );
+        }
     }
 
     public void UpdateHomeTransform()
@@ -38,7 +56,9 @@ public class InspectableItem : MonoBehaviour
 
     public Transform GetAnchor()
     {
-        return attachmentAnchor != null ? attachmentAnchor : transform;
+        return attachmentAnchor != null
+            ? attachmentAnchor
+            : transform;
     }
 
     public void FreezePhysics()
@@ -47,6 +67,7 @@ public class InspectableItem : MonoBehaviour
         {
             rb.linearVelocity = Vector3.zero;
             rb.angularVelocity = Vector3.zero;
+
             rb.isKinematic = true;
             rb.useGravity = false;
         }
@@ -61,7 +82,8 @@ public class InspectableItem : MonoBehaviour
         }
     }
 
-    // Instantly resets state (Animations are handled by Manager)
+    // Instantly resets state.
+    // Animations are handled by the Workbench Manager.
     public void ResetState()
     {
         transform.SetParent(OriginalParent, true);
@@ -69,7 +91,7 @@ public class InspectableItem : MonoBehaviour
         transform.localScale = OriginalScale;
 
         isSnapped = false;
-        
+
         UnfreezePhysics();
     }
 }
