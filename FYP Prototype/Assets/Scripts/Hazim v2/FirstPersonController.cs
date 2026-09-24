@@ -12,6 +12,8 @@ public class FirstPersonController : MonoBehaviour
     public float mouseSensitivity = 2f;
     public float maxLookAngle = 85f;
 
+    [Header("State")]
+    public bool canMove = true; 
     private CharacterController characterController;
     private float verticalRotation = 0f;
     private Vector3 velocity;
@@ -19,12 +21,12 @@ public class FirstPersonController : MonoBehaviour
     void Start()
     {
         characterController = GetComponent<CharacterController>();
-        Cursor.lockState = CursorLockMode.Locked;
-        Cursor.visible = false;
+        LockCursor(true);
     }
 
     void Update()
     {
+        if (!canMove) return;
         HandleMovement();
         HandleMouseLook();
     }
@@ -35,12 +37,10 @@ public class FirstPersonController : MonoBehaviour
         float moveZ = Input.GetAxis("Vertical");
         Vector3 move = transform.right * moveX + transform.forward * moveZ;
         characterController.Move(move * walkSpeed * Time.deltaTime);
-
         if (characterController.isGrounded && velocity.y < 0)
         {
             velocity.y = -2f;
         }
-    
         velocity.y += gravity * Time.deltaTime;
         characterController.Move(velocity * Time.deltaTime);
     }
@@ -53,5 +53,11 @@ public class FirstPersonController : MonoBehaviour
         verticalRotation -= mouseY;
         verticalRotation = Mathf.Clamp(verticalRotation, -maxLookAngle, maxLookAngle);
         playerCamera.transform.localRotation = Quaternion.Euler(verticalRotation, 0f, 0f);
+    }
+
+    public void LockCursor(bool isLocked)
+    {
+        Cursor.lockState = isLocked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !isLocked;
     }
 }

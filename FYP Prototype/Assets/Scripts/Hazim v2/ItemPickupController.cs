@@ -1,0 +1,167 @@
+using UnityEngine;
+
+public class ItemPickupController : MonoBehaviour
+{
+    [Header("Component References")]
+    public WorkshopViewManager viewManager;
+    public ItemHoverHandler hoverHandler;
+    public Transform inspectionPoint;
+
+    [Header("Transition Settings")]
+    public float transitionDuration = 0.4f; 
+
+    [Header("Rotation Settings")]
+    public float rotationSpeed = 5f;
+    public float rotationDamping = 10f;
+
+    [Header("State Tracking")]
+    public bool isPickedUp = false;
+    public bool isToolModeActive = false;
+
+    private bool isTransitioning = false;
+    private float transitionTimer = 0f;
+    private Vector3 originalTablePosition;
+    private Quaternion originalTableRotation;
+    private Vector3 startPos;
+    private Quaternion startRot;
+    private Vector3 targetPos;
+    private Quaternion targetRot;
+    private bool isRotating = false;
+    private Quaternion currentRotation;
+    private Vector3 currentAngularVelocity = Vector3.zero;
+    private Vector3 targetAngularVelocity = Vector3.zero;
+
+    void Start()
+    {
+        originalTablePosition = transform.position;
+        originalTableRotation = transform.rotation;
+        if (hoverHandler == null) hoverHandler = GetComponent<ItemHoverHandler>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+    }
+
+    void Update()
+    {
+        if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
+            return;
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            if (!isPickedUp && hoverHandler.IsHovered)
+            {
+                StartPickup();
+            }
+            else if (isPickedUp && !isToolModeActive)
+            {
+                StartPutDown();
+            }
+            else if (isPickedUp && isToolModeActive)
+            {
+                Debug.Log("Cannot put item down while a Tool is active");
+            }
+        }
+
+        if (isPickedUp && !isToolModeActive)
+        {
+            HandleRotationInput();
+        }
+    }
+
+    void LateUpdate()
+    {
+        if (isTransitioning)
+        {
+            transitionTimer += Time.deltaTime;
+            float t = Mathf.Clamp01(transitionTimer / transitionDuration);
+            float smoothT = t * t * (3f - 2f * t);
+            transform.position = Vector3.Lerp(startPos, targetPos, smoothT);
+            transform.rotation = Quaternion.Lerp(startRot, targetRot, smoothT);
+
+            if (t >= 1f)
+            {
+                isTransitioning = false;
+                Debug.Log(isPickedUp ? "Item fully picked up." : "Item fully put down.");
+            }
+        }
+        else if (isPickedUp && !isTransitioning)
+        {
+            ApplyRotationDampening();
+        }
+    }
+
+    public void SetToolModeState(bool isActive)
+    {
+        isToolModeActive = isActive;
+    }
+
+    private void HandleRotationInput()
+    {
+        if (Input.GetMouseButtonDown(1))
+        {
+            isRotating = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        if (Input.GetMouseButtonUp(1))
+        {
+            isRotating = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        if (isRotating)
+        {
+            float mouseX = Input.GetAxisRaw("Mouse X");
+            float mouseY = Input.GetAxisRaw("Mouse Y");
+            targetAngularVelocity = new Vector3(mouseY, -mouseX, 0f) * rotationSpeed;
+        }
+        else
+        {
+            targetAngularVelocity = Vector3.zero;
+        }
+    }
+
+    private void ApplyRotationDampening()
+    {
+        currentAngularVelocity = Vector3.Lerp(currentAngularVelocity, targetAngularVelocity, Time.deltaTime * rotationDamping);
+        if (currentAngularVelocity.sqrMagnitude < 0.001f)
+        {
+            currentAngularVelocity = Vector3.zero;
+        }
+        else
+        {
+            Transform camTransform = Camera.main.transform;
+            transform.RotateAround(transform.position, camTransform.right, currentAngularVelocity.x * Time.deltaTime * 100f);
+            transform.RotateAround(transform.position, camTransform.up, currentAngularVelocity.y * Time.deltaTime * 100f);
+        }
+    }
+
+    private void StartPickup()
+    {
+        isPickedUp = true;
+        isTransitioning = true;
+        transitionTimer = 0f;
+        viewManager.isItemOnTable = false;
+        hoverHandler.ForceClearHover();
+        hoverHandler.enabled = false;
+        startPos = transform.position;
+        startRot = transform.rotation;
+        targetPos = inspectionPoint.position;
+        targetRot = inspectionPoint.rotation;
+        Debug.Log("Starting Pick Up Transition...");
+    }
+
+    private void StartPutDown()
+    {
+        isPickedUp = false;
+        isTransitioning = true;
+        transitionTimer = 0f;
+        viewManager.isItemOnTable = true;
+        hoverHandler.enabled = true;
+        startPos = transform.position;
+        startRot = transform.rotation;
+        targetPos = originalTablePosition;
+        targetRot = originalTableRotation;
+        Debug.Log("Starting Put Down Transition...");
+    }
+}

@@ -4,9 +4,10 @@ public class FPCRaycaster : MonoBehaviour
 {
     [Header("Raycast Settings")]
     public float interactionDistance = 3f;
-    
     public string workbenchTag = "Workbench";
 
+    [Header("References")]
+    public WorkshopViewManager viewManager;
     private Camera cam;
 
     void Start()
@@ -16,20 +17,31 @@ public class FPCRaycaster : MonoBehaviour
 
     void Update()
     {
-        Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        RaycastHit hit;
+        if (viewManager != null && viewManager.IsInWorkshopMode)
+            return;
 
-        if (Physics.Raycast(ray, out hit, interactionDistance))
+        Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        bool isLookingAtTable = false;
+        RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
+        
+        foreach (RaycastHit hit in hits)
         {
-            Debug.DrawRay(ray.origin, ray.direction * hit.distance, Color.green);
             if (hit.collider.CompareTag(workbenchTag))
             {
-                Debug.Log("Looking at Workbench.");
+                isLookingAtTable = true;
+                Debug.DrawRay(ray.origin, ray.direction * hit.distance, Color.green);
+                break;
             }
         }
-        else
+
+        if (!isLookingAtTable)
         {
             Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.red);
+        }
+
+        if (viewManager != null)
+        {
+            viewManager.SetLookingAtWorkbench(isLookingAtTable);
         }
     }
 }
