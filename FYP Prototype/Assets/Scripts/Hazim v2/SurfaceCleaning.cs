@@ -7,20 +7,21 @@ public class SurfaceCleaning : MonoBehaviour
     private Renderer itemRenderer;
 
     [Header("Materials")]
-    [Tooltip("The starting dirty material.")]
     public Material matDirty;
-    [Tooltip("The target clean material.")]
     public Material matClean;
 
     [Header("Cleaning Settings")]
-    public float scrubSensitivity = 0.2f;
+    [Tooltip("How much scrubbing distance is required to clean the object. Higher = faster cleaning.")]
+    public float scrubSensitivity = 0.5f;
 
     [Header("State Tracking")]
     [Range(0f, 1f)]
     public float cleanProgress = 0f;
     public bool isClean = false;
+
     private Vector2 lastMousePos;
     private int lastLoggedProgress = -1;
+    private float lastVisualProgress = -1f;
 
     void Start()
     {
@@ -38,6 +39,15 @@ public class SurfaceCleaning : MonoBehaviour
 
     void Update()
     {
+        if (cleanProgress != lastVisualProgress)
+        {
+            if (itemRenderer != null && matDirty != null && matClean != null)
+            {
+                 itemRenderer.material.Lerp(matDirty, matClean, cleanProgress);
+            }
+            lastVisualProgress = cleanProgress;
+        }
+
         if (isClean || toolManager == null || toolManager.activeToolID != 1)
             return;
 
@@ -68,12 +78,6 @@ public class SurfaceCleaning : MonoBehaviour
     {
         cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
-
-        if (itemRenderer != null && matDirty != null && matClean != null)
-        {
-            itemRenderer.material.Lerp(matDirty, matClean, cleanProgress);
-        }
-
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
         if (currentProgressInt > lastLoggedProgress)
         {

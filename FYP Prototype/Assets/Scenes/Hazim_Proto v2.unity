@@ -212,7 +212,7 @@ GameObject:
   - component: {fileID: 94930626}
   m_Layer: 0
   m_Name: Cube (2)
-  m_TagString: Untagged
+  m_TagString: Workbench
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -352,6 +352,7 @@ GameObject:
   - component: {fileID: 309191742}
   - component: {fileID: 309191743}
   - component: {fileID: 309191744}
+  - component: {fileID: 309191745}
   m_Layer: 0
   m_Name: GameManager
   m_TagString: Untagged
@@ -407,6 +408,18 @@ MonoBehaviour:
   itemController: {fileID: 766558457}
   isToolModeActive: 0
   activeToolID: 0
+--- !u!114 &309191745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309191741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7caa745ea40799343bb19d44596207c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::GameStateDebugger
 --- !u!1 &538008273
 GameObject:
   m_ObjectHideFlags: 0
@@ -575,6 +588,7 @@ GameObject:
   - component: {fileID: 766558456}
   - component: {fileID: 766558457}
   - component: {fileID: 766558458}
+  - component: {fileID: 766558459}
   m_Layer: 0
   m_Name: TestItem_Cube
   m_TagString: Untagged
@@ -731,6 +745,23 @@ MonoBehaviour:
   scrubSensitivity: 0.5
   cleanProgress: 0
   isClean: 0
+--- !u!114 &766558459
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 766558451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f8c4cc69ee74da40baaadf5f760dc07, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DisassemblyController
+  itemController: {fileID: 766558457}
+  boltTag: Bolt
+  clicksToRemove: 3
+  movePerClick: 0.05
+  remainingParts: 0
 --- !u!1 &902584701
 GameObject:
   m_ObjectHideFlags: 0
@@ -744,8 +775,8 @@ GameObject:
   - component: {fileID: 902584704}
   - component: {fileID: 902584703}
   m_Layer: 0
-  m_Name: Cylinder
-  m_TagString: Untagged
+  m_Name: Bolt_1
+  m_TagString: Bolt
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1220,8 +1251,8 @@ GameObject:
   - component: {fileID: 1341856687}
   - component: {fileID: 1341856686}
   m_Layer: 0
-  m_Name: Cylinder (2)
-  m_TagString: Untagged
+  m_Name: Bolt_3
+  m_TagString: Bolt
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1576,8 +1607,8 @@ GameObject:
   - component: {fileID: 1651164042}
   - component: {fileID: 1651164041}
   m_Layer: 0
-  m_Name: Cylinder (3)
-  m_TagString: Untagged
+  m_Name: Bolt_4
+  m_TagString: Bolt
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1828,7 +1859,7 @@ GameObject:
   - component: {fileID: 1833900586}
   m_Layer: 0
   m_Name: Workbench
-  m_TagString: Workbench
+  m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1940,8 +1971,8 @@ GameObject:
   - component: {fileID: 1940732698}
   - component: {fileID: 1940732697}
   m_Layer: 0
-  m_Name: Cylinder (1)
-  m_TagString: Untagged
+  m_Name: Bolt_2
+  m_TagString: Bolt
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0

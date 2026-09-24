@@ -7,6 +7,7 @@ public class ItemHoverHandler : MonoBehaviour
 
     [Header("Hover Visuals (Placeholder)")]
     public Color hoverTint = new Color(0.7f, 0.9f, 1f);
+    
     private Color originalColor;
     private Renderer itemRenderer;
     public bool IsHovered { get; private set; } = false;
@@ -36,7 +37,6 @@ public class ItemHoverHandler : MonoBehaviour
 
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         bool hittingThisObject = false;
-
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
             if (hit.collider.gameObject == this.gameObject)
@@ -64,13 +64,19 @@ public class ItemHoverHandler : MonoBehaviour
     private void SetOutlineState(bool state)
     {
         IsHovered = state;
-        
-        // ---------------------------------------------------------
-        // TODO: Replace this block later with Outline Shader logic
-        // ---------------------------------------------------------
+        // TODO: Replace this block later with your Outline Shader logic
+        // Example: GetComponent<Outline>().enabled = state;
         if (itemRenderer != null)
         {
-            itemRenderer.material.color = state ? hoverTint : originalColor;
+            if (state)
+            {
+                originalColor = itemRenderer.material.color;
+                itemRenderer.material.color = hoverTint;
+            }
+            else
+            {
+                itemRenderer.material.color = originalColor;
+            }
         }
     }
 }

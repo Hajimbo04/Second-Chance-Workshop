@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-10)]
 public class ItemPickupController : MonoBehaviour
 {
     [Header("Component References")]
@@ -8,7 +9,7 @@ public class ItemPickupController : MonoBehaviour
     public Transform inspectionPoint;
 
     [Header("Transition Settings")]
-    public float transitionDuration = 0.4f; 
+    public float transitionDuration = 0.4f;
 
     [Header("Rotation Settings")]
     public float rotationSpeed = 5f;
@@ -17,7 +18,6 @@ public class ItemPickupController : MonoBehaviour
     [Header("State Tracking")]
     public bool isPickedUp = false;
     public bool isToolModeActive = false;
-
     private bool isTransitioning = false;
     private float transitionTimer = 0f;
     private Vector3 originalTablePosition;
@@ -30,6 +30,7 @@ public class ItemPickupController : MonoBehaviour
     private Quaternion currentRotation;
     private Vector3 currentAngularVelocity = Vector3.zero;
     private Vector3 targetAngularVelocity = Vector3.zero;
+    private bool justClickedBolt = false;
 
     void Start()
     {
@@ -41,6 +42,7 @@ public class ItemPickupController : MonoBehaviour
 
     void Update()
     {
+        justClickedBolt = false;
         if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
             return;
 
@@ -52,14 +54,30 @@ public class ItemPickupController : MonoBehaviour
             }
             else if (isPickedUp && !isToolModeActive)
             {
-                StartPutDown();
+                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                bool hitItemItself = false;
+                if (Physics.Raycast(ray, out RaycastHit hit))
+                {
+                    if (hit.collider.CompareTag("Bolt"))
+                    {
+                        justClickedBolt = true;
+                        return;
+                    }
+                    if (hit.collider.gameObject == this.gameObject)
+                    {
+                        hitItemItself = true;
+                    }
+                }
+                if (!justClickedBolt && !hitItemItself)
+                {
+                    StartPutDown();
+                }
             }
             else if (isPickedUp && isToolModeActive)
             {
                 Debug.Log("Cannot put item down while a Tool is active");
             }
         }
-
         if (isPickedUp && !isToolModeActive)
         {
             HandleRotationInput();
