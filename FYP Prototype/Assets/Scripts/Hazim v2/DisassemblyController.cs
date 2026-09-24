@@ -1,10 +1,12 @@
 using UnityEngine;
 using System.Collections.Generic;
+using System;
 
 public class DisassemblyController : MonoBehaviour
 {
     [Header("References")]
     public ItemPickupController itemController;
+    public ItemStateManager stateManager;
 
     [Header("Disassembly Settings")]
     public string boltTag = "Bolt";
@@ -15,7 +17,12 @@ public class DisassemblyController : MonoBehaviour
     [Header("State Tracking")]
     public int remainingParts = 0;
     
-    // A dictionary to individually track how many times each specific bolt has been clicked
+    // --- Audio Events Broadcasters ---
+    // Broadcasts when a bolt is clicked/turned
+    public event Action OnBoltTurned;
+    // Broadcasts when a bolt completely pops out
+    public event Action OnBoltRemoved;
+
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
 
     void Start()
@@ -23,6 +30,10 @@ public class DisassemblyController : MonoBehaviour
         if (itemController == null)
         {
             itemController = GetComponent<ItemPickupController>();
+        }
+        if (stateManager == null)
+        {
+            stateManager = FindFirstObjectByType<ItemStateManager>();
         }
         CountInitialBolts();
     }
@@ -36,7 +47,6 @@ public class DisassemblyController : MonoBehaviour
                 remainingParts++;
             }
         }
-        
         if (remainingParts > 0)
         {
             Debug.Log($"Initialization: Found {remainingParts} bolts attached to the item.");
@@ -75,11 +85,23 @@ public class DisassemblyController : MonoBehaviour
         boltClickCounts[bolt]++;
         bolt.transform.Translate(Vector3.up * movePerClick, Space.Self);
         
+        // BROADCAST AUDIO EVENT: Bolt Turned
+        OnBoltTurned?.Invoke();
+        
         if (boltClickCounts[bolt] >= clicksToRemove)
         {
             bolt.SetActive(false);
             remainingParts--;
             Debug.Log($"Bolt removed. Remaining parts: {remainingParts}");
+            
+            // BROADCAST AUDIO EVENT: Bolt Removed
+            OnBoltRemoved?.Invoke();
+            
+            if (remainingParts <= 0 && stateManager != null)
+            {
+                stateManager.ChangeState(ItemState.InternalRepair);
+                Debug.Log("All bolts removed! Phase updated to InternalRepair.");
+            }
         }
     }
 }
