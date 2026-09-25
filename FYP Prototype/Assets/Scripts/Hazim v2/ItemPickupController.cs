@@ -15,6 +15,17 @@ public class ItemPickupController : MonoBehaviour
     public float rotationSpeed = 5f;
     public float rotationDamping = 10f;
 
+    [Header("Drag Settings")]
+    public float dragHoldThreshold = 0.2f;
+    public float dragSpeed = 15f; 
+    public bool isDraggingOnTable = false;
+    private float mousePressTime = 0f;
+    private Vector3 dragTargetPosition;
+    private Plane tablePlane;
+
+    [Header("Table Boundary Limits")]
+    public Collider tableCollider;
+
     [Header("State Tracking")]
     public bool isPickedUp = false;
     public bool isToolModeActive = false;
@@ -27,7 +38,6 @@ public class ItemPickupController : MonoBehaviour
     private Vector3 targetPos;
     private Quaternion targetRot;
     private bool isRotating = false;
-    private Quaternion currentRotation;
     private Vector3 currentAngularVelocity = Vector3.zero;
     private Vector3 targetAngularVelocity = Vector3.zero;
     private bool justClickedBolt = false;
@@ -36,6 +46,7 @@ public class ItemPickupController : MonoBehaviour
     {
         originalTablePosition = transform.position;
         originalTableRotation = transform.rotation;
+        tablePlane = new Plane(Vector3.up, originalTablePosition);
         if (hoverHandler == null) hoverHandler = GetComponent<ItemHoverHandler>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
     }
@@ -48,36 +59,70 @@ public class ItemPickupController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
+            mousePressTime = Time.time;
+        }
+
+        if (Input.GetMouseButton(0))
+        {
             if (!isPickedUp && hoverHandler.IsHovered)
             {
-                StartPickup();
-            }
-            else if (isPickedUp && !isToolModeActive)
-            {
-                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-                bool hitItemItself = false;
-                if (Physics.Raycast(ray, out RaycastHit hit))
+                float holdDuration = Time.time - mousePressTime;
+                if (holdDuration >= dragHoldThreshold && !isDraggingOnTable)
                 {
-                    if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart") || hit.collider.CompareTag("GhostSocket"))
-                    {
-                        justClickedBolt = true;
-                        return;
-                    }
-                    if (hit.collider.gameObject == this.gameObject)
-                    {
-                        hitItemItself = true;
-                    }
-                }
-                if (!justClickedBolt && !hitItemItself)
-                {
-                    StartPutDown();
+                    isDraggingOnTable = true;
+                    dragTargetPosition = transform.position;
+                    Debug.Log("Table Drag Mode Activated!");
                 }
             }
-            else if (isPickedUp && isToolModeActive)
+            if (isDraggingOnTable)
             {
-                Debug.Log("Cannot put item down while a Tool is active");
+                HandleTableDragging();
             }
         }
+
+        if (Input.GetMouseButtonUp(0))
+        {
+            float holdDuration = Time.time - mousePressTime;
+            if (isDraggingOnTable)
+            {
+                isDraggingOnTable = false;
+                originalTablePosition = transform.position;
+                Debug.Log("Table Drag Mode Ended. New origin point saved.");
+            }
+            else if (holdDuration < dragHoldThreshold)
+            {
+                if (!isPickedUp && hoverHandler.IsHovered)
+                {
+                    StartPickup();
+                }
+                else if (isPickedUp && !isToolModeActive)
+                {
+                    Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                    bool hitItemItself = false;
+                    if (Physics.Raycast(ray, out RaycastHit hit))
+                    {
+                        if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart") || hit.collider.CompareTag("GhostSocket"))
+                        {
+                            justClickedBolt = true;
+                            return;
+                        }
+                        if (hit.collider.gameObject == this.gameObject)
+                        {
+                            hitItemItself = true;
+                        }
+                    }
+                    if (!justClickedBolt && !hitItemItself)
+                    {
+                        StartPutDown();
+                    }
+                }
+                else if (isPickedUp && isToolModeActive)
+                {
+                    Debug.Log("Cannot put item down while a Tool is active");
+                }
+            }
+        }
+
         if (isPickedUp && !isToolModeActive)
         {
             HandleRotationInput();
@@ -93,7 +138,6 @@ public class ItemPickupController : MonoBehaviour
             float smoothT = t * t * (3f - 2f * t);
             transform.position = Vector3.Lerp(startPos, targetPos, smoothT);
             transform.rotation = Quaternion.Lerp(startRot, targetRot, smoothT);
-
             if (t >= 1f)
             {
                 isTransitioning = false;
@@ -111,6 +155,28 @@ public class ItemPickupController : MonoBehaviour
         isToolModeActive = isActive;
     }
 
+    private void HandleTableDragging()
+    {
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (tablePlane.Raycast(ray, out float enterDistance))
+        {
+            Vector3 hitPoint = ray.GetPoint(enterDistance);
+
+            float clampedX = hitPoint.x;
+            float clampedZ = hitPoint.z;
+            if (tableCollider != null)
+            {
+                clampedX = Mathf.Clamp(hitPoint.x, tableCollider.bounds.min.x, tableCollider.bounds.max.x);
+                clampedZ = Mathf.Clamp(hitPoint.z, tableCollider.bounds.min.z, tableCollider.bounds.max.z);
+            }
+            else
+            {
+                Debug.LogWarning("Table Collider is missing!");
+            }
+            dragTargetPosition = new Vector3(clampedX, originalTablePosition.y, clampedZ);
+        }
+        transform.position = Vector3.Lerp(transform.position, dragTargetPosition, Time.deltaTime * dragSpeed);
+    }
     private void HandleRotationInput()
     {
         if (Input.GetMouseButtonDown(1))

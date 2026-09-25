@@ -339,7 +339,7 @@ GameObject:
   - component: {fileID: 94930627}
   - component: {fileID: 94930626}
   m_Layer: 0
-  m_Name: Cube (2)
+  m_Name: Workbench Table
   m_TagString: Workbench
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1050,6 +1050,10 @@ MonoBehaviour:
   transitionDuration: 0.4
   rotationSpeed: 5
   rotationDamping: 10
+  dragHoldThreshold: 0.2
+  dragSpeed: 15
+  isDraggingOnTable: 0
+  tableCollider: {fileID: 94930626}
   isPickedUp: 0
   isToolModeActive: 0
 --- !u!114 &766558458
