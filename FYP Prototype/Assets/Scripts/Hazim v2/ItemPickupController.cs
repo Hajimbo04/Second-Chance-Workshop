@@ -58,7 +58,7 @@ public class ItemPickupController : MonoBehaviour
                 bool hitItemItself = false;
                 if (Physics.Raycast(ray, out RaycastHit hit))
                 {
-                    if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart"))
+                    if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart") || hit.collider.CompareTag("GhostSocket"))
                     {
                         justClickedBolt = true;
                         return;
