@@ -45,12 +45,13 @@ public class WorkbenchCleaningAudio : MonoBehaviour
 
     void Update()
     {
+        // 1. Safety Guard Checks First
         if (!useFMOD || !isInstanceValid || Mouse.current == null)
             return;
 
         Vector2 currentMousePos = Mouse.current.position.ReadValue();
 
-        // Check if player is holding Left Click and moving
+        // 2. Check if player is holding Left Click and moving
         if (Mouse.current.leftButton.isPressed)
         {
             DetectCleaningTarget(currentMousePos);
@@ -70,9 +71,10 @@ public class WorkbenchCleaningAudio : MonoBehaviour
                     StartScrubbingAudio();
                 }
 
-                // Push continuous parameters to FMOD DSP
+                // Push continuous parameters safely to FMOD DSP
                 scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
                 scrubbingInstance.setParameterByName("Rust_Level", activeSurface.DirtPercentage);
+                scrubbingInstance.setParameterByName("Material_ID", activeSurface.MaterialID);
             }
             else
             {

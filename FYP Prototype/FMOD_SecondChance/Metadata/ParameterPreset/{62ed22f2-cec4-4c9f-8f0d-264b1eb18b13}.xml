@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<objects serializationModel="Studio.02.03.00">
+	<object class="ParameterPreset" id="{62ed22f2-cec4-4c9f-8f0d-264b1eb18b13}">
+		<property name="name">
+			<value>Material_ID</value>
+		</property>
+		<relationship name="folder">
+			<destination>{58ef4570-352d-41fd-9efe-deea65ebaf18}</destination>
+		</relationship>
+		<relationship name="parameter">
+			<destination>{24c2896d-88ec-4248-962c-44df53f35e44}</destination>
+		</relationship>
+	</object>
+	<object class="GameParameter" id="{24c2896d-88ec-4248-962c-44df53f35e44}">
+		<property name="parameterType">
+			<value>2</value>
+		</property>
+		<property name="maximum">
+			<value>3</value>
+		</property>
+		<property name="enumerationLabels">
+			<value>Metal</value>
+			<value>Wood</value>
+			<value>Glass</value>
+		</property>
+		<property name="initialValue">
+			<value>0</value>
+		</property>
+	</object>
+</objects>

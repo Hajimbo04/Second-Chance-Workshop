@@ -107,7 +107,7 @@ MonoBehaviour:
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639257945965624269
+  cacheTime: 639259730852849618
   SerializableEventsDict:
   - key: event:/SFX_BoxInteract
     index: 0
@@ -117,6 +117,33 @@ MonoBehaviour:
     index: 2
   - key: event:/Tool_Scrubbing
     index: 3
+--- !u!114 &1562060118237866033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Tool_Scrubbing/Material_ID
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Material_ID
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 3136968939
+    data2: 846471673
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Metal
+  - Wood
+  - Glass
+  Exists: 1
 --- !u!114 &2848796438144197329
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -167,6 +194,7 @@ MonoBehaviour:
   Parameters:
   - {fileID: 8100383760451784508}
   - {fileID: 2848796438144197329}
+  - {fileID: 1562060118237866033}
   MinDistance: 1
   MaxDistance: 20
   Length: 24000
@@ -185,10 +213,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639257945965553781
+  lastModified: 639259730852834264
   FileSizes:
   - Name: Desktop
-    Value: 139232
+    Value: 139776
   Exists: 1
 --- !u!114 &6141092873028648604
 MonoBehaviour:
@@ -205,10 +233,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639257945965624269
+  lastModified: 639259730852849618
   FileSizes:
   - Name: Desktop
-    Value: 1026
+    Value: 1068
   Exists: 1
 --- !u!114 &8100383760451784508
 MonoBehaviour:

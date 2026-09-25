@@ -1,8 +1,20 @@
 using UnityEngine;
 using System;
+public enum SurfaceMaterial
+{
+    Metal = 0,
+    Wood = 1,
+    Glass = 2
+}
 
 public class CleanableSurface : MonoBehaviour
 {
+    [Header("Acoustic Material Definition")]
+    [Tooltip("The physical material type of this surface, sent to FMOD as Material_ID.")]
+    public SurfaceMaterial surfaceMaterial = SurfaceMaterial.Metal;
+
+    public int MaterialID => (int)surfaceMaterial;
+
     [Header("Dirt Settings")]
 
     [Tooltip("How much dirt/rust this object starts with. Higher values make it harder to clean.")]

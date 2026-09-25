@@ -1,7 +1,7 @@
 ﻿==================================================
 PROJECT SCRIPTS EXPORT
-Generated on: 21/9/2026 9:36:37 PM
-Total Scripts: 34
+Generated on: 25/9/2026 8:37:16 PM
+Total Scripts: 51
 ==================================================
 
 --------------------------------------------------
@@ -711,79 +711,6 @@ public class FirstPersonInteractor : MonoBehaviour
                 $"Reach Distance: {reachDistance}"
             );
         }
-    }
-}
-
-
---------------------------------------------------
-FILE: FMODWorkbenchAudioManager.cs
-PATH: Assets/Scripts\FMODWorkbenchAudioManager.cs
---------------------------------------------------
-
-using UnityEngine;
-using FMODUnity;
-
-public class FMODWorkbenchAudioManager : MonoBehaviour
-{
-    [Header("Workbench Link")]
-    public PrecisionWorkbenchManager workbench;
-    public SimpleSnapMechanic simpleSnap;
-
-    [Header("FMOD Event References")]
-    public EventReference foleyEvent;
-    public EventReference snapEvent;
-    public EventReference detachEvent;
-
-    [Header("A/B Comparative Toggle")]
-    [Tooltip("Check this to route through FMOD. Uncheck to leave audio silent here (so ContextAudioManager can play).")]
-    public bool useFMOD = true;
-
-    private void OnEnable()
-    {
-        if (workbench != null)
-        {
-            workbench.OnFoleyEvent += PlayFoley;
-            workbench.OnSnapEvent += PlaySnap;
-            workbench.OnDetachEvent += PlayDetach;
-        }
-
-        if (simpleSnap != null)
-        {
-            simpleSnap.OnSnapEvent += PlaySnap;
-        }
-    }
-
-    private void OnDisable()
-    {
-        if (workbench != null)
-        {
-            workbench.OnFoleyEvent -= PlayFoley;
-            workbench.OnSnapEvent -= PlaySnap;
-            workbench.OnDetachEvent -= PlayDetach;
-        }
-
-        if (simpleSnap != null)
-        {
-            simpleSnap.OnSnapEvent -= PlaySnap;
-        }
-    }
-
-    private void PlayFoley()
-    {
-        if (!useFMOD || foleyEvent.IsNull) return;
-        RuntimeManager.PlayOneShot(foleyEvent, transform.position);
-    }
-
-    private void PlaySnap()
-    {
-        if (!useFMOD || snapEvent.IsNull) return;
-        RuntimeManager.PlayOneShot(snapEvent, transform.position);
-    }
-
-    private void PlayDetach()
-    {
-        if (!useFMOD || detachEvent.IsNull) return;
-        RuntimeManager.PlayOneShot(detachEvent, transform.position);
     }
 }
 
@@ -4034,6 +3961,230 @@ private void ResetCleaningStroke()
 
 
 --------------------------------------------------
+FILE: FMODCleaningAudio.cs
+PATH: Assets/Scripts\FMOD Audio\FMODCleaningAudio.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+using FMODUnity;
+using FMOD.Studio;
+
+public class WorkbenchCleaningAudio : MonoBehaviour
+{
+    [Header("Workbench Link")]
+    [SerializeField] private PrecisionWorkbenchManager workbenchManager;
+
+    [Header("FMOD Event Reference")]
+    [Tooltip("Select your Tool_Scrubbing event here.")]
+    [SerializeField] private EventReference scrubbingEvent;
+
+    [Header("Telemetry Settings")]
+    [SerializeField] private float velocitySmoothing = 8f;
+    [SerializeField] private float maxScreenSpeed = 1500f; // Screen pixels per second mapping to 10.0 in FMOD
+    [SerializeField] private float stopInactivityTimeout = 0.15f;
+
+    [Header("A/B Comparative Toggle")]
+    public bool useFMOD = true;
+
+    private EventInstance scrubbingInstance;
+    private bool isInstanceValid = false;
+    private bool isScrubbing = false;
+
+    private Vector2 previousMousePosition;
+    private float currentVelocityNormalized = 0f;
+    private float lastWipeTime = 0f;
+    private CleanableSurface activeSurface = null;
+
+    void Start()
+    {
+        if (workbenchManager == null)
+        {
+            workbenchManager = FindFirstObjectByType<PrecisionWorkbenchManager>();
+        }
+
+        if (!scrubbingEvent.IsNull)
+        {
+            scrubbingInstance = RuntimeManager.CreateInstance(scrubbingEvent);
+            isInstanceValid = true;
+        }
+    }
+
+    void Update()
+    {
+        if (!useFMOD || !isInstanceValid || Mouse.current == null)
+            return;
+
+        Vector2 currentMousePos = Mouse.current.position.ReadValue();
+
+        // Check if player is holding Left Click and moving
+        if (Mouse.current.leftButton.isPressed)
+        {
+            DetectCleaningTarget(currentMousePos);
+
+            if (activeSurface != null && !activeSurface.IsFullyClean)
+            {
+                // Calculate real-time continuous mouse velocity
+                float pixelDelta = (currentMousePos - previousMousePosition).magnitude;
+                float instantSpeed = pixelDelta / Mathf.Max(Time.deltaTime, 0.0001f);
+                float targetVelocity = Mathf.Clamp01(instantSpeed / maxScreenSpeed) * 10f; // Scale 0 to 10 for FMOD
+
+                currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, targetVelocity, Time.deltaTime * velocitySmoothing);
+
+                if (instantSpeed > 50f)
+                {
+                    lastWipeTime = Time.time;
+                    StartScrubbingAudio();
+                }
+
+                // Push continuous parameters to FMOD DSP
+                scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
+                scrubbingInstance.setParameterByName("Rust_Level", activeSurface.DirtPercentage);
+            }
+            else
+            {
+                StopScrubbingAudio();
+            }
+        }
+        else
+        {
+            StopScrubbingAudio();
+        }
+
+        // Auto-fade if user holds the click down but stops moving the mouse
+        if (isScrubbing && (Time.time - lastWipeTime > stopInactivityTimeout))
+        {
+            StopScrubbingAudio();
+        }
+
+        previousMousePosition = currentMousePos;
+    }
+
+    private void DetectCleaningTarget(Vector2 screenPos)
+    {
+        if (workbenchManager == null || workbenchManager.mainCamera == null)
+            return;
+
+        Ray ray = workbenchManager.mainCamera.ScreenPointToRay(screenPos);
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            activeSurface = hit.collider.GetComponentInParent<CleanableSurface>();
+        }
+        else
+        {
+            activeSurface = null;
+        }
+    }
+
+    private void StartScrubbingAudio()
+    {
+        if (isScrubbing) return;
+
+        scrubbingInstance.getPlaybackState(out PLAYBACK_STATE state);
+        if (state != PLAYBACK_STATE.PLAYING)
+        {
+            scrubbingInstance.start();
+        }
+
+        isScrubbing = true;
+    }
+
+    private void StopScrubbingAudio()
+    {
+        if (!isScrubbing) return;
+
+        currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, 0f, Time.deltaTime * 15f);
+        scrubbingInstance.setParameterByName("Tool_Velocity", 0f);
+        scrubbingInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+
+        isScrubbing = false;
+    }
+
+    private void OnDestroy()
+    {
+        if (isInstanceValid)
+        {
+            scrubbingInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+            scrubbingInstance.release();
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: FMODWorkbenchAudioManager.cs
+PATH: Assets/Scripts\FMOD Audio\FMODWorkbenchAudioManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using FMODUnity;
+
+public class FMODWorkbenchAudioManager : MonoBehaviour
+{
+    [Header("Workbench Link")]
+    public PrecisionWorkbenchManager workbench;
+    public SimpleSnapMechanic simpleSnap;
+
+    [Header("FMOD Event References")]
+    public EventReference foleyEvent;
+    public EventReference snapEvent;
+    public EventReference detachEvent;
+
+    [Header("A/B Comparative Toggle")]
+    [Tooltip("Check this to route through FMOD. Uncheck to leave audio silent here (so ContextAudioManager can play).")]
+    public bool useFMOD = true;
+
+    private void OnEnable()
+    {
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent += PlayFoley;
+            workbench.OnSnapEvent += PlaySnap;
+            workbench.OnDetachEvent += PlayDetach;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent += PlaySnap;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (workbench != null)
+        {
+            workbench.OnFoleyEvent -= PlayFoley;
+            workbench.OnSnapEvent -= PlaySnap;
+            workbench.OnDetachEvent -= PlayDetach;
+        }
+
+        if (simpleSnap != null)
+        {
+            simpleSnap.OnSnapEvent -= PlaySnap;
+        }
+    }
+
+    private void PlayFoley()
+    {
+        if (!useFMOD || foleyEvent.IsNull) return;
+        RuntimeManager.PlayOneShot(foleyEvent, transform.position);
+    }
+
+    private void PlaySnap()
+    {
+        if (!useFMOD || snapEvent.IsNull) return;
+        RuntimeManager.PlayOneShot(snapEvent, transform.position);
+    }
+
+    private void PlayDetach()
+    {
+        if (!useFMOD || detachEvent.IsNull) return;
+        RuntimeManager.PlayOneShot(detachEvent, transform.position);
+    }
+}
+
+
+--------------------------------------------------
 FILE: ClockBodyAssembly.cs
 PATH: Assets/Scripts\Hazim\ClockBodyAssembly.cs
 --------------------------------------------------
@@ -4707,6 +4858,1293 @@ public class RecipientSocket : MonoBehaviour
             manager.UpdateStatusLog($"Failed: No functional '{targetCategory}' component in your inventory!");
         }
     }
+}
+
+
+--------------------------------------------------
+FILE: DisassemblyController.cs
+PATH: Assets/Scripts\Hazim v2\DisassemblyController.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System.Collections.Generic;
+using System;
+
+public class DisassemblyController : MonoBehaviour
+{
+    [Header("References")]
+    public ItemPickupController itemController;
+    public ItemStateManager stateManager;
+
+    [Header("Disassembly Settings")]
+    public string boltTag = "Bolt";
+    public int clicksToRemove = 3;
+    [Tooltip("How far the bolt moves out per click (along its local Y axis).")]
+    public float movePerClick = 0.05f;
+
+    [Header("State Tracking")]
+    public int remainingParts = 0;
+    
+    // --- Audio Events Broadcasters ---
+    // Broadcasts when a bolt is clicked/turned
+    public event Action OnBoltTurned;
+    // Broadcasts when a bolt completely pops out
+    public event Action OnBoltRemoved;
+
+    private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
+
+    void Start()
+    {
+        if (itemController == null)
+        {
+            itemController = GetComponent<ItemPickupController>();
+        }
+        if (stateManager == null)
+        {
+            stateManager = FindFirstObjectByType<ItemStateManager>();
+        }
+        CountInitialBolts();
+    }
+
+    private void CountInitialBolts()
+    {
+        foreach (Transform child in GetComponentsInChildren<Transform>())
+        {
+            if (child.CompareTag(boltTag))
+            {
+                remainingParts++;
+            }
+        }
+        if (remainingParts > 0)
+        {
+            Debug.Log($"Initialization: Found {remainingParts} bolts attached to the item.");
+        }
+    }
+
+    void Update()
+    {
+        if (itemController == null || !itemController.isPickedUp)
+            return;
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            HandleClickRaycast();
+        }
+    }
+
+    private void HandleClickRaycast()
+    {
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            if (hit.collider.CompareTag(boltTag))
+            {
+                ProcessBoltClick(hit.collider.gameObject);
+            }
+        }
+    }
+
+    private void ProcessBoltClick(GameObject bolt)
+    {
+        if (!boltClickCounts.ContainsKey(bolt))
+        {
+            boltClickCounts[bolt] = 0;
+        }
+        boltClickCounts[bolt]++;
+        bolt.transform.Translate(Vector3.up * movePerClick, Space.Self);
+        
+        // BROADCAST AUDIO EVENT: Bolt Turned
+        OnBoltTurned?.Invoke();
+        
+        if (boltClickCounts[bolt] >= clicksToRemove)
+        {
+            bolt.SetActive(false);
+            remainingParts--;
+            Debug.Log($"Bolt removed. Remaining parts: {remainingParts}");
+            
+            // BROADCAST AUDIO EVENT: Bolt Removed
+            OnBoltRemoved?.Invoke();
+            
+            if (remainingParts <= 0 && stateManager != null)
+            {
+                stateManager.ChangeState(ItemState.InternalRepair);
+                Debug.Log("All bolts removed! Phase updated to InternalRepair.");
+            }
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: FirstPersonController.cs
+PATH: Assets/Scripts\Hazim v2\FirstPersonController.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+[RequireComponent(typeof(CharacterController))]
+public class FirstPersonController : MonoBehaviour
+{
+    [Header("Movement Settings")]
+    public float walkSpeed = 5f;
+    public float gravity = -9.81f;
+
+    [Header("Look Settings")]
+    public Camera playerCamera;
+    public float mouseSensitivity = 2f;
+    public float maxLookAngle = 85f;
+
+    [Header("State")]
+    public bool canMove = true; 
+    private CharacterController characterController;
+    private float verticalRotation = 0f;
+    private Vector3 velocity;
+
+    void Start()
+    {
+        characterController = GetComponent<CharacterController>();
+        LockCursor(true);
+    }
+
+    void Update()
+    {
+        if (!canMove) return;
+        HandleMovement();
+        HandleMouseLook();
+    }
+
+    private void HandleMovement()
+    {
+        float moveX = Input.GetAxis("Horizontal");
+        float moveZ = Input.GetAxis("Vertical");
+        Vector3 move = transform.right * moveX + transform.forward * moveZ;
+        characterController.Move(move * walkSpeed * Time.deltaTime);
+        if (characterController.isGrounded && velocity.y < 0)
+        {
+            velocity.y = -2f;
+        }
+        velocity.y += gravity * Time.deltaTime;
+        characterController.Move(velocity * Time.deltaTime);
+    }
+
+    private void HandleMouseLook()
+    {
+        float mouseX = Input.GetAxis("Mouse X") * mouseSensitivity;
+        float mouseY = Input.GetAxis("Mouse Y") * mouseSensitivity;
+        transform.Rotate(Vector3.up * mouseX);
+        verticalRotation -= mouseY;
+        verticalRotation = Mathf.Clamp(verticalRotation, -maxLookAngle, maxLookAngle);
+        playerCamera.transform.localRotation = Quaternion.Euler(verticalRotation, 0f, 0f);
+    }
+
+    public void LockCursor(bool isLocked)
+    {
+        Cursor.lockState = isLocked ? CursorLockMode.Locked : CursorLockMode.None;
+        Cursor.visible = !isLocked;
+    }
+}
+
+
+--------------------------------------------------
+FILE: FPCRaycaster.cs
+PATH: Assets/Scripts\Hazim v2\FPCRaycaster.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class FPCRaycaster : MonoBehaviour
+{
+    [Header("Raycast Settings")]
+    public float interactionDistance = 3f;
+    public string workbenchTag = "Workbench";
+
+    [Header("References")]
+    public WorkshopViewManager viewManager;
+    private Camera cam;
+
+    void Start()
+    {
+        cam = GetComponent<Camera>();
+    }
+
+    void Update()
+    {
+        if (viewManager != null && viewManager.IsInWorkshopMode)
+            return;
+
+        Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
+        bool isLookingAtTable = false;
+        RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
+        
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider.CompareTag(workbenchTag))
+            {
+                isLookingAtTable = true;
+                Debug.DrawRay(ray.origin, ray.direction * hit.distance, Color.green);
+                break;
+            }
+        }
+
+        if (!isLookingAtTable)
+        {
+            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.red);
+        }
+
+        if (viewManager != null)
+        {
+            viewManager.SetLookingAtWorkbench(isLookingAtTable);
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: GameStateDebugger.cs
+PATH: Assets/Scripts\Hazim v2\GameStateDebugger.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class GameStateDebugger : MonoBehaviour
+{
+    private WorkshopViewManager viewManager;
+    private ItemPickupController pickupController;
+    private ToolManager toolManager;
+    private DisassemblyController disassemblyController;
+
+    void Start()
+    {
+        viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        pickupController = FindFirstObjectByType<ItemPickupController>();
+        toolManager = FindFirstObjectByType<ToolManager>();
+        disassemblyController = FindFirstObjectByType<DisassemblyController>();
+    }
+
+    void OnGUI()
+    {
+        GUIStyle headerStyle = new GUIStyle();
+        headerStyle.fontSize = 22;
+        headerStyle.fontStyle = FontStyle.Bold;
+        headerStyle.normal.textColor = Color.yellow;
+
+        GUIStyle normalStyle = new GUIStyle();
+        normalStyle.fontSize = 18;
+        normalStyle.fontStyle = FontStyle.Bold;
+        normalStyle.normal.textColor = Color.white;
+
+        int xPos = 20;
+        int yPos = 20;
+        int lineHeight = 30;
+
+        GUI.Label(new Rect(xPos, yPos, 400, 30), "--- GAME STATE ---", headerStyle);
+        yPos += lineHeight;
+
+        if (viewManager != null)
+        {
+            GUI.Label(new Rect(xPos, yPos, 400, 30), $"Workshop Mode: {viewManager.IsInWorkshopMode}", normalStyle);
+            yPos += lineHeight;
+        }
+
+        if (pickupController != null)
+        {
+            GUI.Label(new Rect(xPos, yPos, 400, 30), $"Item Picked Up: {pickupController.isPickedUp}", normalStyle);
+            yPos += lineHeight;
+        }
+
+        if (toolManager != null)
+        {
+            string toolName = toolManager.activeToolID == 1 ? "Cleaning Sponge [1]" : "None";
+            GUI.Label(new Rect(xPos, yPos, 400, 30), $"Active Tool: {toolName}", normalStyle);
+            yPos += lineHeight;
+        }
+
+        if (disassemblyController != null)
+        {
+            GUI.Label(new Rect(xPos, yPos, 400, 30), $"Bolts Remaining: {disassemblyController.remainingParts}", normalStyle);
+            yPos += lineHeight;
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: ItemDataHandler.cs
+PATH: Assets/Scripts\Hazim v2\ItemDataHandler.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class ItemDataHandler : MonoBehaviour
+{
+    [Header("PCG Data Source")]
+    [Tooltip("ScriptableObject generated by the Algorithm.")]
+    public ItemData loadedData;
+
+    [Header("Mechanic References")]
+    public SurfaceCleaning surfaceCleaningScript;
+    public DisassemblyController disassemblyScript;
+
+    void Start()
+    {
+        if (surfaceCleaningScript == null) surfaceCleaningScript = GetComponent<SurfaceCleaning>();
+        if (disassemblyScript == null) disassemblyScript = GetComponent<DisassemblyController>();
+
+        ApplyDataToItem();
+    }
+
+    /// <summary>
+    /// Reads the ScriptableObject and configures the item's starting state.
+    /// </summary>
+    public void ApplyDataToItem()
+    {
+        if (loadedData == null)
+        {
+            Debug.LogWarning("[Data Handler] No ItemData ScriptableObject assigned. Using default values.");
+            return;
+        }
+
+        Debug.Log($"[Data Handler] Loading Data for: {loadedData.itemName}");
+
+        // Dirt Level
+        if (surfaceCleaningScript != null)
+        {
+            // If the PCG data says it starts at 0.5 dirt, set clean progress to 0.5 (50% clean)
+            surfaceCleaningScript.cleanProgress = 1.0f - loadedData.startingDirtLevel;
+            if (surfaceCleaningScript.cleanProgress >= 1f)
+            {
+                surfaceCleaningScript.isClean = true;
+            }
+        }
+
+        // Apply Bolt Constraints 
+        if (disassemblyScript != null)
+        {
+            // Note: True PCG would physically spawn the bolts. For prototype slice, 
+            // just verify the count matches, or disable some child bolts 
+            // if loadedData.boltCount is less than the total children.
+            Debug.Log($"[Data Handler] Expecting {loadedData.boltCount} bolts based on PCG data.");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: ItemHoverHandler.cs
+PATH: Assets/Scripts\Hazim v2\ItemHoverHandler.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class ItemHoverHandler : MonoBehaviour
+{
+    [Header("References")]
+    public WorkshopViewManager viewManager;
+
+    [Header("Hover Visuals (Placeholder)")]
+    public Color hoverTint = new Color(0.7f, 0.9f, 1f);
+    
+    private Color originalColor;
+    private Renderer itemRenderer;
+    public bool IsHovered { get; private set; } = false;
+
+    void Start()
+    {
+        itemRenderer = GetComponent<Renderer>();
+        if (itemRenderer != null)
+        {
+            originalColor = itemRenderer.material.color;
+        }
+        if (viewManager == null)
+        {
+            viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        }
+    }
+
+    void Update()
+    {
+        if (viewManager == null || !viewManager.IsInWorkshopMode)
+        {
+            if (IsHovered) 
+                SetOutlineState(false);
+            
+            return;
+        }
+
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        bool hittingThisObject = false;
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            if (hit.collider.gameObject == this.gameObject)
+            {
+                hittingThisObject = true;
+            }
+        }
+
+        if (hittingThisObject && !IsHovered)
+        {
+            SetOutlineState(true);
+        }
+        else if (!hittingThisObject && IsHovered)
+        {
+            SetOutlineState(false);
+        }
+    }
+
+    public void ForceClearHover()
+    {
+        if (IsHovered) 
+            SetOutlineState(false);
+    }
+
+    private void SetOutlineState(bool state)
+    {
+        IsHovered = state;
+        // TODO: Replace this block later with your Outline Shader logic
+        // Example: GetComponent<Outline>().enabled = state;
+        if (itemRenderer != null)
+        {
+            if (state)
+            {
+                originalColor = itemRenderer.material.color;
+                itemRenderer.material.color = hoverTint;
+            }
+            else
+            {
+                itemRenderer.material.color = originalColor;
+            }
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: ItemPickupController.cs
+PATH: Assets/Scripts\Hazim v2\ItemPickupController.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+[DefaultExecutionOrder(-10)]
+public class ItemPickupController : MonoBehaviour
+{
+    [Header("Component References")]
+    public WorkshopViewManager viewManager;
+    public ItemHoverHandler hoverHandler;
+    public Transform inspectionPoint;
+
+    [Header("Transition Settings")]
+    public float transitionDuration = 0.4f;
+
+    [Header("Rotation Settings")]
+    public float rotationSpeed = 5f;
+    public float rotationDamping = 10f;
+
+    [Header("State Tracking")]
+    public bool isPickedUp = false;
+    public bool isToolModeActive = false;
+    private bool isTransitioning = false;
+    private float transitionTimer = 0f;
+    private Vector3 originalTablePosition;
+    private Quaternion originalTableRotation;
+    private Vector3 startPos;
+    private Quaternion startRot;
+    private Vector3 targetPos;
+    private Quaternion targetRot;
+    private bool isRotating = false;
+    private Quaternion currentRotation;
+    private Vector3 currentAngularVelocity = Vector3.zero;
+    private Vector3 targetAngularVelocity = Vector3.zero;
+    private bool justClickedBolt = false;
+
+    void Start()
+    {
+        originalTablePosition = transform.position;
+        originalTableRotation = transform.rotation;
+        if (hoverHandler == null) hoverHandler = GetComponent<ItemHoverHandler>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+    }
+
+    void Update()
+    {
+        justClickedBolt = false;
+        if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
+            return;
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            if (!isPickedUp && hoverHandler.IsHovered)
+            {
+                StartPickup();
+            }
+            else if (isPickedUp && !isToolModeActive)
+            {
+                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                bool hitItemItself = false;
+                if (Physics.Raycast(ray, out RaycastHit hit))
+                {
+                    if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart") || hit.collider.CompareTag("GhostSocket"))
+                    {
+                        justClickedBolt = true;
+                        return;
+                    }
+                    if (hit.collider.gameObject == this.gameObject)
+                    {
+                        hitItemItself = true;
+                    }
+                }
+                if (!justClickedBolt && !hitItemItself)
+                {
+                    StartPutDown();
+                }
+            }
+            else if (isPickedUp && isToolModeActive)
+            {
+                Debug.Log("Cannot put item down while a Tool is active");
+            }
+        }
+        if (isPickedUp && !isToolModeActive)
+        {
+            HandleRotationInput();
+        }
+    }
+
+    void LateUpdate()
+    {
+        if (isTransitioning)
+        {
+            transitionTimer += Time.deltaTime;
+            float t = Mathf.Clamp01(transitionTimer / transitionDuration);
+            float smoothT = t * t * (3f - 2f * t);
+            transform.position = Vector3.Lerp(startPos, targetPos, smoothT);
+            transform.rotation = Quaternion.Lerp(startRot, targetRot, smoothT);
+
+            if (t >= 1f)
+            {
+                isTransitioning = false;
+                Debug.Log(isPickedUp ? "Item fully picked up." : "Item fully put down.");
+            }
+        }
+        else if (isPickedUp && !isTransitioning)
+        {
+            ApplyRotationDampening();
+        }
+    }
+
+    public void SetToolModeState(bool isActive)
+    {
+        isToolModeActive = isActive;
+    }
+
+    private void HandleRotationInput()
+    {
+        if (Input.GetMouseButtonDown(1))
+        {
+            isRotating = true;
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+
+        if (Input.GetMouseButtonUp(1))
+        {
+            isRotating = false;
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+        }
+
+        if (isRotating)
+        {
+            float mouseX = Input.GetAxisRaw("Mouse X");
+            float mouseY = Input.GetAxisRaw("Mouse Y");
+            targetAngularVelocity = new Vector3(mouseY, -mouseX, 0f) * rotationSpeed;
+        }
+        else
+        {
+            targetAngularVelocity = Vector3.zero;
+        }
+    }
+
+    private void ApplyRotationDampening()
+    {
+        currentAngularVelocity = Vector3.Lerp(currentAngularVelocity, targetAngularVelocity, Time.deltaTime * rotationDamping);
+        if (currentAngularVelocity.sqrMagnitude < 0.001f)
+        {
+            currentAngularVelocity = Vector3.zero;
+        }
+        else
+        {
+            Transform camTransform = Camera.main.transform;
+            transform.RotateAround(transform.position, camTransform.right, currentAngularVelocity.x * Time.deltaTime * 100f);
+            transform.RotateAround(transform.position, camTransform.up, currentAngularVelocity.y * Time.deltaTime * 100f);
+        }
+    }
+
+    private void StartPickup()
+    {
+        isPickedUp = true;
+        isTransitioning = true;
+        transitionTimer = 0f;
+        viewManager.isItemOnTable = false;
+        hoverHandler.ForceClearHover();
+        hoverHandler.enabled = false;
+        startPos = transform.position;
+        startRot = transform.rotation;
+        targetPos = inspectionPoint.position;
+        targetRot = inspectionPoint.rotation;
+        Debug.Log("Starting Pick Up Transition...");
+    }
+
+    private void StartPutDown()
+    {
+        isPickedUp = false;
+        isTransitioning = true;
+        transitionTimer = 0f;
+        viewManager.isItemOnTable = true;
+        hoverHandler.enabled = true;
+        startPos = transform.position;
+        startRot = transform.rotation;
+        targetPos = originalTablePosition;
+        targetRot = originalTableRotation;
+        Debug.Log("Starting Put Down Transition...");
+    }
+}
+
+
+--------------------------------------------------
+FILE: ItemStateManager.cs
+PATH: Assets/Scripts\Hazim v2\ItemStateManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public enum ItemState
+{
+    Inspection,
+    Disassembly,
+    InternalRepair,
+    SurfacePrep,
+    Finishing,
+    Reassembly
+}
+
+public class ItemStateManager : MonoBehaviour
+{
+    [Header("Current Phase")]
+    public ItemState currentState = ItemState.Disassembly; 
+    public void ChangeState(ItemState newState)
+    {
+        currentState = newState;
+        Debug.Log($"[State Manager] Game Phase updated to: {currentState}");
+    }
+
+    public bool IsInState(ItemState stateToCheck)
+    {
+        return currentState == stateToCheck;
+    }
+}
+
+
+--------------------------------------------------
+FILE: PartExtractionController.cs
+PATH: Assets/Scripts\Hazim v2\PartExtractionController.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System;
+
+public class PartExtractionController : MonoBehaviour
+{
+    [Header("References")]
+    public ItemStateManager stateManager;
+    public ItemPickupController pickupController;
+
+    [Header("Settings")]
+    public string brokenPartTag = "BrokenPart";
+    
+    [Tooltip("The transparent 'Ghost' placeholder to show after extraction.")]
+    public GameObject ghostSocket;
+
+    // Eco-Ledger Event Broadcaster
+    // Sends: (Part Name, Weight, Material) to the Waste Tracker UI
+    public event Action<string, float, string> OnBrokenPartExtracted;
+
+    void Start()
+    {
+        if (stateManager == null) 
+        {
+            stateManager = FindFirstObjectByType<ItemStateManager>();
+        }
+        if (pickupController == null) 
+        {
+            pickupController = GetComponent<ItemPickupController>();
+        }
+    }
+
+    void Update()
+    {
+        // Guard Check 1: must be holding the item
+        if (pickupController == null || !pickupController.isPickedUp) return;
+        
+        // Guard Check 2: MUST be in the InternalRepair phase (all bolts removed)
+        if (stateManager == null || stateManager.currentState != ItemState.InternalRepair) return;
+        if (Input.GetMouseButtonDown(0))
+        {
+            HandleExtractionRaycast();
+        }
+    }
+
+    private void HandleExtractionRaycast()
+    {
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            if (hit.collider.CompareTag(brokenPartTag))
+            {
+                ExtractPart(hit.collider.gameObject);
+            }
+        }
+    }
+
+    private void ExtractPart(GameObject part)
+    {
+        // get the data component to send to the Eco-Ledger
+        BrokenPartData data = part.GetComponent<BrokenPartData>();
+        
+        string pName = data != null ? data.partName : "Unknown Part";
+        float pWeight = data != null ? data.weightKg : 0.0f;
+        string pMat = data != null ? data.materialType : "Unknown";
+
+        // Broadcast to the upcoming Eco-Ledger system
+        OnBrokenPartExtracted?.Invoke(pName, pWeight, pMat);
+        Debug.Log($"Extracted: {pName}. Sent {pWeight}kg of {pMat} to Waste Tracker.");
+
+        // Remove the part from the object
+        part.SetActive(false);
+        
+        if (ghostSocket != null)
+        {
+            ghostSocket.SetActive(true);
+        }
+        
+        if (stateManager != null)
+        {
+            stateManager.ChangeState(ItemState.Reassembly);
+            Debug.Log("Broken part removed! Phase updated to Reassembly. Parts Bin UI should now open.");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: PartInstallationController.cs
+PATH: Assets/Scripts\Hazim v2\PartInstallationController.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class PartInstallationController : MonoBehaviour
+{
+    [Header("References")]
+    public ItemPickupController pickupController;
+    public ItemStateManager stateManager;
+    public PartsBinUIController partsBin;
+
+    [Header("Installation Settings")]
+    public string ghostSocketTag = "GhostSocket";
+    
+    [Tooltip("The exact name of the UI Button required to install this part.")]
+    public string requiredPartID = "NewCircuitBoard"; 
+    
+    [Tooltip("The clean part object already placed in the correct position on the model (disabled by default)")]
+    public GameObject cleanPartObject;
+
+    void Start()
+    {
+        if (pickupController == null) pickupController = GetComponent<ItemPickupController>();
+        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+        if (partsBin == null) partsBin = FindFirstObjectByType<PartsBinUIController>();
+        if (cleanPartObject != null) cleanPartObject.SetActive(false);
+    }
+
+    void Update()
+    {
+        // Guard 1: Must be holding the item
+        if (pickupController == null || !pickupController.isPickedUp) return;
+        // Guard 2: Must be in the Reassembly phase (where the Parts Bin UI is open)
+        if (stateManager == null || stateManager.currentState != ItemState.Reassembly) return;
+        // Listen for Left-Click
+        if (Input.GetMouseButtonDown(0))
+        {
+            HandleInstallationRaycast();
+        }
+    }
+
+    private void HandleInstallationRaycast()
+    {
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (Physics.Raycast(ray, out RaycastHit hit))
+        {
+            if (hit.collider.CompareTag(ghostSocketTag))
+            {
+                TryInstallPart(hit.collider.gameObject);
+            }
+        }
+    }
+
+    private void TryInstallPart(GameObject clickedGhostSocket)
+    {
+        if (partsBin == null || !partsBin.isPartSelected)
+        {
+            Debug.LogWarning("Cannot install: No part selected from the Parts Bin!");
+            return;
+        }
+
+        if (partsBin.selectedPartName == requiredPartID)
+        {
+            Debug.Log($"Successfully installed {requiredPartID}!");
+            clickedGhostSocket.SetActive(false);
+            if (cleanPartObject != null)
+            {
+                cleanPartObject.SetActive(true);
+            }
+            partsBin.ClearSelection();
+            if (stateManager != null)
+            {
+                stateManager.ChangeState(ItemState.SurfacePrep);
+                Debug.Log("Part Installed! Phase updated to SurfacePrep. You can now press '1' to Clean.");
+            }
+        }
+        else
+        {
+            Debug.LogWarning($"Wrong part selected! This socket requires: {requiredPartID}");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: PartsBinUIController.cs
+PATH: Assets/Scripts\Hazim v2\PartsBinUIController.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.UI;
+using System.Collections.Generic;
+
+public class PartsBinUIController : MonoBehaviour
+{
+    [Header("References")]
+    public ItemStateManager stateManager;
+    
+    [Header("UI Elements")]
+    [Tooltip("The main UI Panel containing the parts bin. Should be hidden until needed.")]
+    public GameObject partsBinPanel;
+    
+    [Tooltip("List of buttons representing the replacement parts.")]
+    public List<Button> partButtons;
+    
+    [Header("Selected Part State")]
+    public string selectedPartName = "";
+    public bool isPartSelected = false;
+
+    private Dictionary<Button, Color> defaultButtonColors = new Dictionary<Button, Color>();
+    private Color highlightColor = Color.green;
+
+    void Start()
+    {
+        if (stateManager == null)
+        {
+            stateManager = FindFirstObjectByType<ItemStateManager>();
+        }
+
+        if (partsBinPanel != null)
+        {
+            partsBinPanel.SetActive(false);
+        }
+        foreach (Button btn in partButtons)
+        {
+            if (btn != null)
+            {
+                defaultButtonColors[btn] = btn.GetComponent<Image>().color;
+                btn.onClick.AddListener(() => SelectPart(btn));
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (stateManager == null || partsBinPanel == null) return;
+        bool shouldBeVisible = stateManager.currentState == ItemState.Reassembly;
+        if (partsBinPanel.activeSelf != shouldBeVisible)
+        {
+            partsBinPanel.SetActive(shouldBeVisible);
+            if (!shouldBeVisible)
+            {
+                ClearSelection();
+            }
+        }
+    }
+
+    private void SelectPart(Button clickedButton)
+    {
+        foreach (Button btn in partButtons)
+        {
+            if (btn != null)
+            {
+                btn.GetComponent<Image>().color = defaultButtonColors[btn];
+            }
+        }
+
+        clickedButton.GetComponent<Image>().color = highlightColor;
+        selectedPartName = clickedButton.gameObject.name;
+        isPartSelected = true;
+        Debug.Log($"[Parts Bin] Selected Replacement Part: {selectedPartName}");
+    }
+
+    public void ClearSelection()
+    {
+        isPartSelected = false;
+        selectedPartName = "";
+        
+        foreach (Button btn in partButtons)
+        {
+            if (btn != null)
+            {
+                btn.GetComponent<Image>().color = defaultButtonColors[btn];
+            }
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: SurfaceCleaning.cs
+PATH: Assets/Scripts\Hazim v2\SurfaceCleaning.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System;
+
+public class SurfaceCleaning : MonoBehaviour
+{
+    [Header("References")]
+    public ToolManager toolManager;
+    private Renderer itemRenderer;
+
+    [Header("Materials")]
+    public Material matDirty;
+    public Material matClean;
+
+    [Header("Cleaning Settings")]
+    [Tooltip("How much scrubbing distance is required to clean the object. Higher = faster cleaning.")]
+    public float scrubSensitivity = 0.5f;
+
+    [Header("State Tracking")]
+    [Range(0f, 1f)]
+    public float cleanProgress = 0f;
+    public bool isClean = false;
+
+    // Audio Events Broadcasters
+    // broadcasts the drag speed to the audio system
+    public event Action<float> OnScrubVelocityChanged;
+    private Vector2 lastMousePos;
+    private int lastLoggedProgress = -1;
+    private float lastVisualProgress = -1f;
+
+    void Start()
+    {
+        itemRenderer = GetComponent<Renderer>();
+        if (toolManager == null) 
+        {
+            toolManager = FindFirstObjectByType<ToolManager>();
+        }
+
+        if (matDirty != null && itemRenderer != null)
+        {
+            itemRenderer.material = matDirty;
+        }
+    }
+
+    void Update()
+    {
+        if (cleanProgress != lastVisualProgress)
+        {
+            if (itemRenderer != null && matDirty != null && matClean != null)
+            {
+                 itemRenderer.material.Lerp(matDirty, matClean, cleanProgress);
+            }
+            lastVisualProgress = cleanProgress;
+        }
+
+        if (isClean || toolManager == null || toolManager.activeToolID != 1)
+            return;
+
+        if (Input.GetMouseButtonDown(0))
+        {
+            lastMousePos = Input.mousePosition;
+        }
+        else if (Input.GetMouseButton(0))
+        {
+            Vector2 currentMousePos = Input.mousePosition;
+            float dragDistance = Vector2.Distance(currentMousePos, lastMousePos);
+            if (dragDistance > 0.1f)
+            {
+                Ray ray = Camera.main.ScreenPointToRay(currentMousePos);
+                if (Physics.Raycast(ray, out RaycastHit hit))
+                {
+                    if (hit.collider.gameObject == this.gameObject)
+                    {
+                        PerformScrubbing(dragDistance);
+                    }
+                }
+            }
+            lastMousePos = currentMousePos;
+        }
+    }
+
+    private void PerformScrubbing(float dragAmount)
+    {
+        cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
+        cleanProgress = Mathf.Clamp01(cleanProgress);
+        
+        // BROADCAST AUDIO EVENT
+        OnScrubVelocityChanged?.Invoke(dragAmount);
+        int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
+        if (currentProgressInt > lastLoggedProgress)
+        {
+            Debug.Log($"Scrubbing Progress: {currentProgressInt}%");
+            lastLoggedProgress = currentProgressInt;
+        }
+
+        if (cleanProgress >= 1f && !isClean)
+        {
+            isClean = true;
+            Debug.Log("Surface Cleaning Complete!");
+        }
+    }
+}
+
+
+--------------------------------------------------
+FILE: ToolManager.cs
+PATH: Assets/Scripts\Hazim v2\ToolManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class ToolManager : MonoBehaviour
+{
+    [Header("References")]
+    public WorkshopViewManager viewManager;
+    public ItemPickupController itemController;
+    public ItemStateManager stateManager;
+
+    [Header("State")]
+    public bool isToolModeActive = false;
+    public int activeToolID = 0; // 0 = No Tool, 1 = Cleaning Sponge, 2 = Spray Paint
+
+    void Start()
+    {
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (itemController == null) itemController = FindFirstObjectByType<ItemPickupController>();
+        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+    }
+
+    void Update()
+    {
+        if (viewManager == null || !viewManager.IsInWorkshopMode)
+            return;
+
+        if (Input.GetKeyDown(KeyCode.Alpha1))
+        {
+            ToggleTool(1, ItemState.SurfacePrep);
+        }
+        
+        if (Input.GetKeyDown(KeyCode.Alpha2))
+        {
+             ToggleTool(2, ItemState.Finishing);
+        }
+    }
+
+    private void ToggleTool(int toolID, ItemState requiredState)
+    {
+        if (itemController == null || !itemController.isPickedUp)
+        {
+            Debug.LogWarning($"Cannot equip Tool {toolID}: Pick up item first!");
+            return;
+        }
+
+        if (stateManager != null && !stateManager.IsInState(requiredState))
+        {
+            Debug.LogWarning($"Cannot equip Tool {toolID}: Item is currently in {stateManager.currentState} phase. Requires {requiredState} phase.");
+            return;
+        }
+
+        if (activeToolID == toolID)
+        {
+            UnequipTool();
+        }
+        else
+        {
+            if (isToolModeActive)
+            {
+                UnequipTool();
+            }
+            EquipTool(toolID);
+        }
+    }
+
+    private void EquipTool(int toolID)
+    {
+        activeToolID = toolID;
+        isToolModeActive = true;
+        itemController.SetToolModeState(true);
+        string toolName = toolID == 1 ? "Cleaning Sponge" : "Spray Paint";
+        Debug.Log($"{toolName} Equipped!");
+    }
+
+    public void UnequipTool()
+    {
+        if (!isToolModeActive) return;
+        activeToolID = 0;
+        isToolModeActive = false;
+        itemController.SetToolModeState(false);
+        Debug.Log("Tool Unequipped. Hands are free.");
+    }
+}
+
+
+--------------------------------------------------
+FILE: WorkshopViewManager.cs
+PATH: Assets/Scripts\Hazim v2\WorkshopViewManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class WorkshopViewManager : MonoBehaviour
+{
+    [Header("Component References")]
+    public FirstPersonController fpc;
+    public Camera playerCamera;
+    public Camera workbenchCamera;
+    public GameObject interactPromptUI;
+
+    [Header("Phase 2 State Check")]
+    public bool isItemOnTable = true; 
+    public bool IsInWorkshopMode { get; private set; }
+    private bool isLookingAtWorkbench = false;
+
+    void Start()
+    {
+        IsInWorkshopMode = false;
+        workbenchCamera.gameObject.SetActive(false);
+        interactPromptUI.SetActive(false);
+    }
+
+    public void SetLookingAtWorkbench(bool isLooking)
+    {
+        if (isLookingAtWorkbench != isLooking)
+        {
+            isLookingAtWorkbench = isLooking;
+            if (!IsInWorkshopMode)
+            {
+                interactPromptUI.SetActive(isLookingAtWorkbench);
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (isLookingAtWorkbench && !IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
+        {
+            EnterWorkshopMode();
+        }
+        else if (IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
+        {
+            if (isItemOnTable)
+            {
+                ExitWorkshopMode();
+            }
+            else
+            {
+                Debug.Log("Cannot exit: Put the item back on the table first");
+            }
+        }
+    }
+
+    private void EnterWorkshopMode()
+    {
+        IsInWorkshopMode = true;
+        interactPromptUI.SetActive(false);
+        fpc.canMove = false;
+        fpc.LockCursor(false);
+        playerCamera.gameObject.SetActive(false);
+        workbenchCamera.gameObject.SetActive(true);
+        Debug.Log("Entered Workshop Mode. FPC Locked. Cursor Freed.");
+    }
+
+    private void ExitWorkshopMode()
+    {
+        IsInWorkshopMode = false;
+        fpc.canMove = true;
+        fpc.LockCursor(true);
+        workbenchCamera.gameObject.SetActive(false);
+        playerCamera.gameObject.SetActive(true);
+        interactPromptUI.SetActive(isLookingAtWorkbench);
+        Debug.Log("Exited Workshop Mode. FPC Restored.");
+    }
+}
+
+
+--------------------------------------------------
+FILE: BrokenPartData.cs
+PATH: Assets/Scripts\Hazim v2\Data\BrokenPartData.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+public class BrokenPartData : MonoBehaviour
+{
+    [Tooltip("Name of the part for the UI logs")]
+    public string partName = "Fried Motherboard";
+
+    [Tooltip("Weight in KG used for calculating E-Waste prevented.")]
+    public float weightKg = 0.25f;
+
+    [Tooltip("Material type for the Eco-Ledger categories.")]
+    public string materialType = "Circuitry";
+}
+
+
+--------------------------------------------------
+FILE: ItemData.cs
+PATH: Assets/Scripts\Hazim v2\Data\ItemData.cs
+--------------------------------------------------
+
+using UnityEngine;
+
+[CreateAssetMenu(fileName = "New Repair Item", menuName = "FYP/Repair Item Data")]
+public class ItemData : ScriptableObject
+{
+    [Header("Basic Info")]
+    public string itemName = "Generic Electronic";
+    [TextArea(2, 4)]
+    public string itemDescription = "An item in need of repair.";
+    
+    [Header("Restoration Settings")]
+    [Tooltip("Starting dirt value (0 = clean, 1 = filthy). PCG script can randomize this.")]
+    [Range(0f, 1f)]
+    public float startingDirtLevel = 1.0f;
+    
+    [Tooltip("How many bolts should spawn (The prototype currently supports up to whatever is manually placed as children).")]
+    public int boltCount = 4;
+
+    [Header("Internal Repair Data (Phase 6)")]
+    [Tooltip("Name of the part that the PCG algorithm determined is broken.")]
+    public string brokenPartID = "Capacitor_A";
+
+    [Tooltip("Amount of Eco-Points rewarded for successfully replacing this part.")]
+    public int ecoPointsReward = 50;
 }
 
 
