@@ -22,12 +22,10 @@ public class ToolManager : MonoBehaviour
     {
         if (viewManager == null || !viewManager.IsInWorkshopMode)
             return;
-
         if (Input.GetKeyDown(KeyCode.Alpha1))
         {
             ToggleTool(1, ItemState.SurfacePrep);
         }
-        
         if (Input.GetKeyDown(KeyCode.Alpha2))
         {
              ToggleTool(2, ItemState.Finishing);
@@ -41,25 +39,21 @@ public class ToolManager : MonoBehaviour
             Debug.LogWarning($"Cannot equip Tool {toolID}: Pick up item first!");
             return;
         }
-
+        if (activeToolID == toolID)
+        {
+            UnequipTool();
+            return;
+        }
         if (stateManager != null && !stateManager.IsInState(requiredState))
         {
             Debug.LogWarning($"Cannot equip Tool {toolID}: Item is currently in {stateManager.currentState} phase. Requires {requiredState} phase.");
             return;
         }
-
-        if (activeToolID == toolID)
+        if (isToolModeActive)
         {
             UnequipTool();
         }
-        else
-        {
-            if (isToolModeActive)
-            {
-                UnequipTool();
-            }
-            EquipTool(toolID);
-        }
+        EquipTool(toolID);
     }
 
     private void EquipTool(int toolID)

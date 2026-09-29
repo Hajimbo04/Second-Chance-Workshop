@@ -20,8 +20,6 @@ public class SurfaceCleaning : MonoBehaviour
     public float cleanProgress = 0f;
     public bool isClean = false;
 
-    // Audio Events Broadcasters
-    // broadcasts the drag speed to the audio system
     public event Action<float> OnScrubVelocityChanged;
     private Vector2 lastMousePos;
     private int lastLoggedProgress = -1;
@@ -82,9 +80,6 @@ public class SurfaceCleaning : MonoBehaviour
     {
         cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
-        
-        // BROADCAST AUDIO EVENT
-        OnScrubVelocityChanged?.Invoke(dragAmount);
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
         if (currentProgressInt > lastLoggedProgress)
         {
@@ -96,6 +91,16 @@ public class SurfaceCleaning : MonoBehaviour
         {
             isClean = true;
             Debug.Log("Surface Cleaning Complete!");
+            ItemStateManager stateManager = FindFirstObjectByType<ItemStateManager>();
+            if (stateManager != null)
+            {
+                stateManager.ChangeState(ItemState.Finishing);
+                Debug.Log("State updated to Finishing. Can now equip Spray Paint!");
+            }
+            if (toolManager != null)
+            {
+                toolManager.UnequipTool();
+            }
         }
     }
 }

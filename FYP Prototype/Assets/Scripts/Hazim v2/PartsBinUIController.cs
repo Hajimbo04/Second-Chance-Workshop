@@ -27,7 +27,6 @@ public class PartsBinUIController : MonoBehaviour
         {
             stateManager = FindFirstObjectByType<ItemStateManager>();
         }
-
         if (partsBinPanel != null)
         {
             partsBinPanel.SetActive(false);
@@ -45,14 +44,28 @@ public class PartsBinUIController : MonoBehaviour
     void Update()
     {
         if (stateManager == null || partsBinPanel == null) return;
-        bool shouldBeVisible = stateManager.currentState == ItemState.Reassembly;
-        if (partsBinPanel.activeSelf != shouldBeVisible)
+        bool isValidPhase = stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
+        if (Input.GetKeyDown(KeyCode.Alpha3))
         {
-            partsBinPanel.SetActive(shouldBeVisible);
-            if (!shouldBeVisible)
+            if (isValidPhase)
             {
-                ClearSelection();
+                bool isCurrentlyOpen = partsBinPanel.activeSelf;
+                partsBinPanel.SetActive(!isCurrentlyOpen);
+                if (isCurrentlyOpen)
+                {
+                    ClearSelection();
+                }
             }
+            else
+            {
+                Debug.Log("Parts Bin can only be accessed during the InternalRepair or Reassembly phases.");
+            }
+        }
+
+        if (!isValidPhase && partsBinPanel.activeSelf)
+        {
+            partsBinPanel.SetActive(false);
+            ClearSelection();
         }
     }
 
@@ -65,7 +78,6 @@ public class PartsBinUIController : MonoBehaviour
                 btn.GetComponent<Image>().color = defaultButtonColors[btn];
             }
         }
-
         clickedButton.GetComponent<Image>().color = highlightColor;
         selectedPartName = clickedButton.gameObject.name;
         isPartSelected = true;
@@ -76,7 +88,6 @@ public class PartsBinUIController : MonoBehaviour
     {
         isPartSelected = false;
         selectedPartName = "";
-        
         foreach (Button btn in partButtons)
         {
             if (btn != null)

@@ -911,6 +911,7 @@ GameObject:
   - component: {fileID: 766558461}
   - component: {fileID: 766558462}
   - component: {fileID: 766558463}
+  - component: {fileID: 766558464}
   m_Layer: 0
   m_Name: TestItem_Cube
   m_TagString: Untagged
@@ -1154,6 +1155,24 @@ MonoBehaviour:
   ghostSocketTag: GhostSocket
   requiredPartID: NewCircuitBoard
   cleanPartObject: {fileID: 102090932}
+--- !u!114 &766558464
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 766558451}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3782b494ceecda043ac48e86718f74bb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurfacePainting
+  toolManager: {fileID: 309191744}
+  matPrimed: {fileID: 2100000, guid: 02a16cbd2fbc50e4f9dd45168539ba8d, type: 2}
+  matGlossy: {fileID: 2100000, guid: f0e648f05619bfb489612502e33bc239, type: 2}
+  paintSpeed: 0.5
+  paintProgress: 0
+  isPainted: 0
 --- !u!1 &841681767
 GameObject:
   m_ObjectHideFlags: 0
