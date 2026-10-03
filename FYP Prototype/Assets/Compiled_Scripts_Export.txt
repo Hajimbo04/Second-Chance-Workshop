@@ -1,75 +1,8 @@
 ﻿==================================================
 PROJECT SCRIPTS EXPORT
-Generated on: 25/9/2026 8:37:16 PM
-Total Scripts: 51
+Generated on: 3/10/2026 3:08:55 PM
+Total Scripts: 57
 ==================================================
-
---------------------------------------------------
-FILE: AudioHintSystem.cs
-PATH: Assets/Scripts\AudioHintSystem.cs
---------------------------------------------------
-
-using UnityEngine;
-using UnityEngine.InputSystem;
-
-public class AudioHintSystem : MonoBehaviour
-{
-    public AudioSource proximityLoopSource;
-    public Camera mainCamera;
-    public float hintActivationRadius = 1.0f;
-
-    [HideInInspector] public bool isTemporarilyMuted = false;
-
-    void Start()
-    {
-        if (mainCamera == null)
-        {
-            GameObject inspectCam = GameObject.Find("Inspect_Camera");
-
-            if (inspectCam != null)
-            {
-                mainCamera = inspectCam.GetComponent<Camera>();
-            }
-            else
-            {
-                mainCamera = Camera.main; // Failsafe
-            }
-        }
-
-        if (proximityLoopSource && !proximityLoopSource.isPlaying)
-        {
-            proximityLoopSource.loop = true;
-            proximityLoopSource.Play();
-        }
-    }
-
-    void Update()
-    {
-        if (Mouse.current == null || mainCamera == null) return;
-
-        // NEW: If muted (being dragged), kill the volume and skip the math
-        if (isTemporarilyMuted)
-        {
-            proximityLoopSource.volume = 0f;
-            return;
-        }
-
-        Vector2 mousePos = Mouse.current.position.ReadValue();
-        Ray cursorRay = mainCamera.ScreenPointToRay(mousePos);
-        Vector3 pointToRayOrigin = transform.position - cursorRay.origin;
-        float distanceToCursorRay = Vector3.Cross(cursorRay.direction, pointToRayOrigin).magnitude;
-
-        if (distanceToCursorRay <= hintActivationRadius)
-        {
-            proximityLoopSource.volume = Mathf.Clamp01(1.0f - (distanceToCursorRay / hintActivationRadius));
-        }
-        else
-        {
-            proximityLoopSource.volume = 0f;
-        }
-    }
-}
-
 
 --------------------------------------------------
 FILE: CleanableSurface.cs
@@ -78,9 +11,21 @@ PATH: Assets/Scripts\CleanableSurface.cs
 
 using UnityEngine;
 using System;
+public enum SurfaceMaterial
+{
+    Metal = 0,
+    Wood = 1,
+    Glass = 2
+}
 
 public class CleanableSurface : MonoBehaviour
 {
+    [Header("Acoustic Material Definition")]
+    [Tooltip("The physical material type of this surface, sent to FMOD as Material_ID.")]
+    public SurfaceMaterial surfaceMaterial = SurfaceMaterial.Metal;
+
+    public int MaterialID => (int)surfaceMaterial;
+
     [Header("Dirt Settings")]
 
     [Tooltip("How much dirt/rust this object starts with. Higher values make it harder to clean.")]
@@ -3961,6 +3906,73 @@ private void ResetCleaningStroke()
 
 
 --------------------------------------------------
+FILE: AudioHintSystem.cs
+PATH: Assets/Scripts\FMOD Audio\AudioHintSystem.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+public class AudioHintSystem : MonoBehaviour
+{
+    public AudioSource proximityLoopSource;
+    public Camera mainCamera;
+    public float hintActivationRadius = 1.0f;
+
+    [HideInInspector] public bool isTemporarilyMuted = false;
+
+    void Start()
+    {
+        if (mainCamera == null)
+        {
+            GameObject inspectCam = GameObject.Find("Inspect_Camera");
+
+            if (inspectCam != null)
+            {
+                mainCamera = inspectCam.GetComponent<Camera>();
+            }
+            else
+            {
+                mainCamera = Camera.main; // Failsafe
+            }
+        }
+
+        if (proximityLoopSource && !proximityLoopSource.isPlaying)
+        {
+            proximityLoopSource.loop = true;
+            proximityLoopSource.Play();
+        }
+    }
+
+    void Update()
+    {
+        if (Mouse.current == null || mainCamera == null) return;
+
+        // NEW: If muted (being dragged), kill the volume and skip the math
+        if (isTemporarilyMuted)
+        {
+            proximityLoopSource.volume = 0f;
+            return;
+        }
+
+        Vector2 mousePos = Mouse.current.position.ReadValue();
+        Ray cursorRay = mainCamera.ScreenPointToRay(mousePos);
+        Vector3 pointToRayOrigin = transform.position - cursorRay.origin;
+        float distanceToCursorRay = Vector3.Cross(cursorRay.direction, pointToRayOrigin).magnitude;
+
+        if (distanceToCursorRay <= hintActivationRadius)
+        {
+            proximityLoopSource.volume = Mathf.Clamp01(1.0f - (distanceToCursorRay / hintActivationRadius));
+        }
+        else
+        {
+            proximityLoopSource.volume = 0f;
+        }
+    }
+}
+
+
+--------------------------------------------------
 FILE: FMODCleaningAudio.cs
 PATH: Assets/Scripts\FMOD Audio\FMODCleaningAudio.cs
 --------------------------------------------------
@@ -4012,12 +4024,13 @@ public class WorkbenchCleaningAudio : MonoBehaviour
 
     void Update()
     {
+        // 1. Safety Guard Checks First
         if (!useFMOD || !isInstanceValid || Mouse.current == null)
             return;
 
         Vector2 currentMousePos = Mouse.current.position.ReadValue();
 
-        // Check if player is holding Left Click and moving
+        // 2. Check if player is holding Left Click and moving
         if (Mouse.current.leftButton.isPressed)
         {
             DetectCleaningTarget(currentMousePos);
@@ -4037,9 +4050,10 @@ public class WorkbenchCleaningAudio : MonoBehaviour
                     StartScrubbingAudio();
                 }
 
-                // Push continuous parameters to FMOD DSP
+                // Push continuous parameters safely to FMOD DSP
                 scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
                 scrubbingInstance.setParameterByName("Rust_Level", activeSurface.DirtPercentage);
+                scrubbingInstance.setParameterByName("Material_ID", activeSurface.MaterialID);
             }
             else
             {
@@ -4976,6 +4990,206 @@ public class DisassemblyController : MonoBehaviour
 
 
 --------------------------------------------------
+FILE: EcoLedgerManager.cs
+PATH: Assets/Scripts\Hazim v2\EcoLedgerManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using TMPro;
+using System.Reflection;
+
+public class EcoLedgerManager : MonoBehaviour
+{
+    [Header("System References")]
+    public JobManager jobManager;
+
+    [Header("UI Text References (TextMeshPro)")]
+    [Tooltip("Displays total kg of E-Waste prevented from entering landfills.")]
+    public TMP_Text eWasteText;
+    [Tooltip("Displays estimated kg of CO2 emissions saved by repairing instead of manufacturing new.")]
+    public TMP_Text carbonSavedText;
+    [Tooltip("Displays the ratio of Reused/Saved sub-components vs Trashed broken parts.")]
+    public TMP_Text partsRatioText;
+
+    [Header("Real-Time Sustainability Metrics")]
+    public float totalEWastePreventedKg = 0f;
+    public float totalCarbonSavedKg = 0f;
+    public int partsReusedCount = 0;
+    public int partsTrashedCount = 0;
+
+    [Header("Environmental Impact Constants")]
+    [Tooltip("Average base weight (in kg) of a full appliance/item saved when restoration finishes.")]
+    public float baseItemWeightKg = 2.5f;
+    [Tooltip("Estimated kg of CO2 saved per 1 kg of E-Waste prevented (lifecycle manufacturing offset).")]
+    public float carbonMultiplierPerKg = 4.2f;
+
+    private GameObject trackedItem;
+    private ItemStateManager trackedStateManager;
+    private DisassemblyController trackedDisassembly;
+    
+    private int initialBoltsOnCurrentItem = 0;
+    private float brokenPartWeightKg = 0.25f;
+    private string brokenPartMaterial = "Electronic Component";
+
+    private bool hasCountedBrokenPartExtraction = false;
+    private bool hasCountedPartReplacement = false;
+    private bool hasCountedFinalRestoration = false;
+
+    void Start()
+    {
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        UpdateLedgerUI();
+    }
+
+    void Update()
+    {
+        if (jobManager == null) return;
+
+        // 1. Detect if a newly spawned item has been placed on the workbench
+        if (jobManager.currentActiveItem != trackedItem)
+        {
+            BindToNewItem(jobManager.currentActiveItem);
+        }
+
+        // 2. Monitor state milestones on the active item
+        if (trackedStateManager != null)
+        {
+            CheckRepairMilestones();
+        }
+    }
+
+    private void BindToNewItem(GameObject newItem)
+    {
+        trackedItem = newItem;
+        hasCountedBrokenPartExtraction = false;
+        hasCountedPartReplacement = false;
+        hasCountedFinalRestoration = false;
+
+        if (trackedItem != null)
+        {
+            trackedStateManager = trackedItem.GetComponent<ItemStateManager>();
+            trackedDisassembly = trackedItem.GetComponent<DisassemblyController>();
+
+            // Record how many bolts/sub-parts this item has so we can count them as reused!
+            if (trackedDisassembly != null)
+            {
+                initialBoltsOnCurrentItem = Mathf.Max(3, trackedDisassembly.remainingParts);
+            }
+            else
+            {
+                initialBoltsOnCurrentItem = 3;
+            }
+
+            // Safely read BrokenPartData without hardcoding field names
+            ExtractBrokenPartMetadata(trackedItem);
+        }
+        else
+        {
+            trackedStateManager = null;
+            trackedDisassembly = null;
+        }
+    }
+
+    private void ExtractBrokenPartMetadata(GameObject item)
+    {
+        brokenPartWeightKg = 0.25f;
+        brokenPartMaterial = "Electronic Component";
+
+        BrokenPartData partData = item.GetComponentInChildren<BrokenPartData>(true);
+        if (partData == null) return;
+
+        // Dynamically inspect fields on BrokenPartData so any variable naming convention compiles & works
+        FieldInfo[] fields = partData.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
+        foreach (FieldInfo field in fields)
+        {
+            if (field.FieldType == typeof(float))
+            {
+                float val = (float)field.GetValue(partData);
+                if (val > 0f) brokenPartWeightKg = val;
+            }
+            else if (field.FieldType == typeof(string))
+            {
+                string val = (string)field.GetValue(partData);
+                if (!string.IsNullOrEmpty(val)) brokenPartMaterial = val;
+            }
+        }
+    }
+
+    private void CheckRepairMilestones()
+    {
+        // Milestone 1: Player extracted the broken part (State moves from InternalRepair -> Reassembly)
+        if (!hasCountedBrokenPartExtraction && trackedStateManager.currentState == ItemState.Reassembly)
+        {
+            hasCountedBrokenPartExtraction = true;
+            partsTrashedCount++;
+            
+            // Diverting the broken component for proper e-waste recycling saves a fraction of carbon
+            totalCarbonSavedKg += (brokenPartWeightKg * 0.5f);
+
+            Debug.Log($"[Eco-Ledger] Broken {brokenPartMaterial} ({brokenPartWeightKg}kg) extracted & logged as Trashed/Recycled.");
+            UpdateLedgerUI();
+        }
+
+        // Milestone 2: Player installed the new part into the Ghost Socket (State moves to SurfacePrep)
+        if (!hasCountedPartReplacement && trackedStateManager.currentState == ItemState.SurfacePrep)
+        {
+            // Ensure Milestone 1 was counted even if state jumped directly
+            if (!hasCountedBrokenPartExtraction)
+            {
+                hasCountedBrokenPartExtraction = true;
+                partsTrashedCount++;
+            }
+
+            hasCountedPartReplacement = true;
+            
+            // The main chassis and all original bolts are saved/reused!
+            partsReusedCount += initialBoltsOnCurrentItem + 1; 
+            totalEWastePreventedKg += 0.4f; // Weight of salvaging the internal board assembly
+            totalCarbonSavedKg += 0.4f * carbonMultiplierPerKg;
+
+            Debug.Log("[Eco-Ledger] Internal Repair Complete! Salvaged housing & hardware.");
+            UpdateLedgerUI();
+        }
+
+        // Milestone 3: Player finished Spray Painting (State moves from Finishing -> Inspection or Reassembly)
+        if (hasCountedPartReplacement && !hasCountedFinalRestoration)
+        {
+            if (trackedStateManager.currentState == ItemState.Inspection || 
+                trackedStateManager.currentState == ItemState.Reassembly)
+            {
+                hasCountedFinalRestoration = true;
+
+                // Full appliance prevented from going to landfill!
+                totalEWastePreventedKg += baseItemWeightKg;
+                totalCarbonSavedKg += baseItemWeightKg * carbonMultiplierPerKg;
+
+                Debug.Log("[Eco-Ledger] Full Item Restoration Complete! Major Eco-Metrics awarded.");
+                UpdateLedgerUI();
+            }
+        }
+    }
+
+    public void UpdateLedgerUI()
+    {
+        if (eWasteText != null)
+        {
+            eWasteText.text = $"E-Waste Prevented: {totalEWastePreventedKg:F2} kg";
+        }
+
+        if (carbonSavedText != null)
+        {
+            carbonSavedText.text = $"Carbon Saved: {totalCarbonSavedKg:F2} kg CO2";
+        }
+
+        if (partsRatioText != null)
+        {
+            partsRatioText.text = $"Parts Reused: {partsReusedCount} | Trashed: {partsTrashedCount}";
+        }
+    }
+}
+
+
+--------------------------------------------------
 FILE: FirstPersonController.cs
 PATH: Assets/Scripts\Hazim v2\FirstPersonController.cs
 --------------------------------------------------
@@ -5340,6 +5554,17 @@ public class ItemPickupController : MonoBehaviour
     public float rotationSpeed = 5f;
     public float rotationDamping = 10f;
 
+    [Header("Drag Settings")]
+    public float dragHoldThreshold = 0.2f;
+    public float dragSpeed = 15f; 
+    public bool isDraggingOnTable = false;
+    private float mousePressTime = 0f;
+    private Vector3 dragTargetPosition;
+    private Plane tablePlane;
+
+    [Header("Table Boundary Limits")]
+    public Collider tableCollider;
+
     [Header("State Tracking")]
     public bool isPickedUp = false;
     public bool isToolModeActive = false;
@@ -5352,7 +5577,6 @@ public class ItemPickupController : MonoBehaviour
     private Vector3 targetPos;
     private Quaternion targetRot;
     private bool isRotating = false;
-    private Quaternion currentRotation;
     private Vector3 currentAngularVelocity = Vector3.zero;
     private Vector3 targetAngularVelocity = Vector3.zero;
     private bool justClickedBolt = false;
@@ -5361,6 +5585,7 @@ public class ItemPickupController : MonoBehaviour
     {
         originalTablePosition = transform.position;
         originalTableRotation = transform.rotation;
+        tablePlane = new Plane(Vector3.up, originalTablePosition);
         if (hoverHandler == null) hoverHandler = GetComponent<ItemHoverHandler>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
     }
@@ -5373,36 +5598,70 @@ public class ItemPickupController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(0))
         {
+            mousePressTime = Time.time;
+        }
+
+        if (Input.GetMouseButton(0))
+        {
             if (!isPickedUp && hoverHandler.IsHovered)
             {
-                StartPickup();
-            }
-            else if (isPickedUp && !isToolModeActive)
-            {
-                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-                bool hitItemItself = false;
-                if (Physics.Raycast(ray, out RaycastHit hit))
+                float holdDuration = Time.time - mousePressTime;
+                if (holdDuration >= dragHoldThreshold && !isDraggingOnTable)
                 {
-                    if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart") || hit.collider.CompareTag("GhostSocket"))
-                    {
-                        justClickedBolt = true;
-                        return;
-                    }
-                    if (hit.collider.gameObject == this.gameObject)
-                    {
-                        hitItemItself = true;
-                    }
-                }
-                if (!justClickedBolt && !hitItemItself)
-                {
-                    StartPutDown();
+                    isDraggingOnTable = true;
+                    dragTargetPosition = transform.position;
+                    Debug.Log("Table Drag Mode Activated!");
                 }
             }
-            else if (isPickedUp && isToolModeActive)
+            if (isDraggingOnTable)
             {
-                Debug.Log("Cannot put item down while a Tool is active");
+                HandleTableDragging();
             }
         }
+
+        if (Input.GetMouseButtonUp(0))
+        {
+            float holdDuration = Time.time - mousePressTime;
+            if (isDraggingOnTable)
+            {
+                isDraggingOnTable = false;
+                originalTablePosition = transform.position;
+                Debug.Log("Table Drag Mode Ended. New origin point saved.");
+            }
+            else if (holdDuration < dragHoldThreshold)
+            {
+                if (!isPickedUp && hoverHandler.IsHovered)
+                {
+                    StartPickup();
+                }
+                else if (isPickedUp && !isToolModeActive)
+                {
+                    Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                    bool hitItemItself = false;
+                    if (Physics.Raycast(ray, out RaycastHit hit))
+                    {
+                        if (hit.collider.CompareTag("Bolt") || hit.collider.CompareTag("BrokenPart") || hit.collider.CompareTag("GhostSocket"))
+                        {
+                            justClickedBolt = true;
+                            return;
+                        }
+                        if (hit.collider.gameObject == this.gameObject)
+                        {
+                            hitItemItself = true;
+                        }
+                    }
+                    if (!justClickedBolt && !hitItemItself)
+                    {
+                        StartPutDown();
+                    }
+                }
+                else if (isPickedUp && isToolModeActive)
+                {
+                    Debug.Log("Cannot put item down while a Tool is active");
+                }
+            }
+        }
+
         if (isPickedUp && !isToolModeActive)
         {
             HandleRotationInput();
@@ -5418,7 +5677,6 @@ public class ItemPickupController : MonoBehaviour
             float smoothT = t * t * (3f - 2f * t);
             transform.position = Vector3.Lerp(startPos, targetPos, smoothT);
             transform.rotation = Quaternion.Lerp(startRot, targetRot, smoothT);
-
             if (t >= 1f)
             {
                 isTransitioning = false;
@@ -5436,6 +5694,28 @@ public class ItemPickupController : MonoBehaviour
         isToolModeActive = isActive;
     }
 
+    private void HandleTableDragging()
+    {
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        if (tablePlane.Raycast(ray, out float enterDistance))
+        {
+            Vector3 hitPoint = ray.GetPoint(enterDistance);
+
+            float clampedX = hitPoint.x;
+            float clampedZ = hitPoint.z;
+            if (tableCollider != null)
+            {
+                clampedX = Mathf.Clamp(hitPoint.x, tableCollider.bounds.min.x, tableCollider.bounds.max.x);
+                clampedZ = Mathf.Clamp(hitPoint.z, tableCollider.bounds.min.z, tableCollider.bounds.max.z);
+            }
+            else
+            {
+                Debug.LogWarning("Table Collider is missing!");
+            }
+            dragTargetPosition = new Vector3(clampedX, originalTablePosition.y, clampedZ);
+        }
+        transform.position = Vector3.Lerp(transform.position, dragTargetPosition, Time.deltaTime * dragSpeed);
+    }
     private void HandleRotationInput()
     {
         if (Input.GetMouseButtonDown(1))
@@ -5540,6 +5820,237 @@ public class ItemStateManager : MonoBehaviour
     public bool IsInState(ItemState stateToCheck)
     {
         return currentState == stateToCheck;
+    }
+}
+
+
+--------------------------------------------------
+FILE: JobManager.cs
+PATH: Assets/Scripts\Hazim v2\JobManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System.Collections.Generic;
+using System.Reflection; // Added to safely handle field names
+
+public class JobManager : MonoBehaviour
+{
+    [Header("PCG Job Data (From Algorithm Team)")]
+    [Tooltip("Drag your different ItemData ScriptableObjects here.")]
+    public List<ItemData> jobDatabase; 
+    private List<ItemData> currentJobs = new List<ItemData>();
+
+    [Header("Spawning Setup")]
+    [Tooltip("Drag your TestItem_Cube PREFAB here, not the one in the scene.")]
+    public GameObject itemPrefab;
+    [Tooltip("Create an empty GameObject on your table and drag it here to mark the spawn location.")]
+    public Transform workbenchSpawnPoint;
+
+    [Header("Scene References for Spawned Item")]
+    [Tooltip("Drag the InspectionPoint (child of your Workbench Camera) here.")]
+    public Transform sceneInspectionPoint;
+    [Tooltip("Drag your Workbench Table (with the BoxCollider) here.")]
+    public Collider workbenchTableCollider;
+    
+    [HideInInspector]
+    public GameObject currentActiveItem;
+
+    [Header("System References")]
+    public ToolManager toolManager;
+    public PartsBinUIController partsBinUI;
+    public WorkshopViewManager viewManager;
+
+    void Start()
+    {
+        // Auto-find references if empty
+        if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
+        if (partsBinUI == null) partsBinUI = FindFirstObjectByType<PartsBinUIController>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
+        GenerateNewJobs();
+    }
+
+    public void GenerateNewJobs()
+    {
+        currentJobs.Clear();
+        // For the prototype, we just grab up to 3 jobs from the database
+        for(int i = 0; i < 3; i++)
+        {
+            if(i < jobDatabase.Count)
+            {
+                currentJobs.Add(jobDatabase[i]);
+            }
+        }
+    }
+
+    public List<ItemData> GetCurrentJobs()
+    {
+        return currentJobs;
+    }
+
+    public void AcceptJob(int index)
+    {
+        if (index < 0 || index >= currentJobs.Count) return;
+
+        // 1. Clean up the old item on the table
+        if (currentActiveItem != null)
+        {
+            Destroy(currentActiveItem);
+        }
+
+        // 2. Spawn the new item
+        currentActiveItem = Instantiate(itemPrefab, workbenchSpawnPoint.position, workbenchSpawnPoint.rotation);
+
+        // 3. Inject the PCG Data into the new item safely
+        ItemDataHandler dataHandler = currentActiveItem.GetComponent<ItemDataHandler>();
+        if(dataHandler != null) 
+        {
+            // Attempt standard assignment first if possible, otherwise use reflection fallback
+            FieldInfo dataField = dataHandler.GetType().GetField("itemData", BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
+            
+        // 4. Re-wire Global Managers to look at the NEW item, and inject Scene references into the item!
+        ItemPickupController pickupCtrl = currentActiveItem.GetComponent<ItemPickupController>();
+        ItemStateManager stateMgr = currentActiveItem.GetComponent<ItemStateManager>();
+
+        if (pickupCtrl != null)
+        {
+            pickupCtrl.inspectionPoint = sceneInspectionPoint;
+            pickupCtrl.tableCollider = workbenchTableCollider;
+        }
+
+        if (toolManager != null) 
+        {
+            toolManager.UnequipTool(); // Safety reset in case a tool was active
+            toolManager.itemController = pickupCtrl;
+            toolManager.stateManager = stateMgr;
+        }
+
+        if (partsBinUI != null) 
+        {
+            partsBinUI.stateManager = stateMgr;
+        }
+
+        // Tell the view manager an item is safely on the table
+        if (viewManager != null)
+        {
+            viewManager.isItemOnTable = true;
+        }
+
+        Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. New item spawned!");
+    }
+}
+}
+
+
+--------------------------------------------------
+FILE: JobQueueUIController.cs
+PATH: Assets/Scripts\Hazim v2\JobQueueUIController.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+using System.Collections.Generic;
+
+public class JobQueueUIController : MonoBehaviour
+{
+    [Header("References")]
+    public JobManager jobManager;
+    public GameObject clipboardPanel;
+    
+    [System.Serializable]
+    public struct JobUIEntry 
+    {
+        public TMP_Text titleText; 
+        public TMP_Text detailsText;
+        public Button acceptButton;
+    }
+
+    [Header("UI Elements")]
+    public JobUIEntry[] jobEntries = new JobUIEntry[3];
+    
+    private bool isClipboardOpen = false;
+
+    void Start()
+    {
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        
+        if (clipboardPanel != null)
+        {
+            clipboardPanel.SetActive(false);
+        }
+
+        // Assign listeners to the buttons dynamically
+        for(int i = 0; i < jobEntries.Length; i++)
+        {
+            int index = i; // Capture variable for closure
+            if (jobEntries[i].acceptButton != null)
+            {
+                jobEntries[i].acceptButton.onClick.AddListener(() => OnJobAccepted(index));
+            }
+        }
+    }
+
+    void Update()
+    {
+        // Toggle the Clipboard with the Tab key
+        if (Input.GetKeyDown(KeyCode.Tab))
+        {
+            ToggleClipboard();
+        }
+    }
+
+    public void ToggleClipboard()
+    {
+        isClipboardOpen = !isClipboardOpen;
+        clipboardPanel.SetActive(isClipboardOpen);
+
+        if (isClipboardOpen)
+        {
+            // Unlock mouse so player can click buttons
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            RefreshUI();
+        }
+        else
+        {
+            // Re-lock mouse when closed
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+    }
+
+    private void RefreshUI()
+    {
+        List<ItemData> jobs = jobManager.GetCurrentJobs();
+        
+        for(int i = 0; i < jobEntries.Length; i++)
+        {
+            if (i < jobs.Count && jobs[i] != null)
+            {
+                jobEntries[i].acceptButton.gameObject.SetActive(true);
+                jobEntries[i].titleText.text = jobs[i].itemName;
+                
+                // Read from the ScriptableObject to populate details
+                jobEntries[i].detailsText.text = $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%"; 
+            }
+            else
+            {
+                // Hide button if no job exists for this slot
+                jobEntries[i].acceptButton.gameObject.SetActive(false);
+                jobEntries[i].titleText.text = "No Job Available";
+                jobEntries[i].detailsText.text = "Waiting for new requests...";
+            }
+        }
+    }
+
+    private void OnJobAccepted(int index)
+    {
+        jobManager.AcceptJob(index);
+        ToggleClipboard(); // Auto-close the clipboard
+        
+        // Optional: Regenerate jobs immediately or leave slot empty
+        // jobManager.GenerateNewJobs(); 
     }
 }
 
@@ -5756,7 +6267,6 @@ public class PartsBinUIController : MonoBehaviour
         {
             stateManager = FindFirstObjectByType<ItemStateManager>();
         }
-
         if (partsBinPanel != null)
         {
             partsBinPanel.SetActive(false);
@@ -5774,14 +6284,28 @@ public class PartsBinUIController : MonoBehaviour
     void Update()
     {
         if (stateManager == null || partsBinPanel == null) return;
-        bool shouldBeVisible = stateManager.currentState == ItemState.Reassembly;
-        if (partsBinPanel.activeSelf != shouldBeVisible)
+        bool isValidPhase = stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
+        if (Input.GetKeyDown(KeyCode.Alpha3))
         {
-            partsBinPanel.SetActive(shouldBeVisible);
-            if (!shouldBeVisible)
+            if (isValidPhase)
             {
-                ClearSelection();
+                bool isCurrentlyOpen = partsBinPanel.activeSelf;
+                partsBinPanel.SetActive(!isCurrentlyOpen);
+                if (isCurrentlyOpen)
+                {
+                    ClearSelection();
+                }
             }
+            else
+            {
+                Debug.Log("Parts Bin can only be accessed during the InternalRepair or Reassembly phases.");
+            }
+        }
+
+        if (!isValidPhase && partsBinPanel.activeSelf)
+        {
+            partsBinPanel.SetActive(false);
+            ClearSelection();
         }
     }
 
@@ -5794,7 +6318,6 @@ public class PartsBinUIController : MonoBehaviour
                 btn.GetComponent<Image>().color = defaultButtonColors[btn];
             }
         }
-
         clickedButton.GetComponent<Image>().color = highlightColor;
         selectedPartName = clickedButton.gameObject.name;
         isPartSelected = true;
@@ -5805,7 +6328,6 @@ public class PartsBinUIController : MonoBehaviour
     {
         isPartSelected = false;
         selectedPartName = "";
-        
         foreach (Button btn in partButtons)
         {
             if (btn != null)
@@ -5813,6 +6335,545 @@ public class PartsBinUIController : MonoBehaviour
                 btn.GetComponent<Image>().color = defaultButtonColors[btn];
             }
         }
+    }
+}
+
+
+--------------------------------------------------
+FILE: RepairSummaryUIController.cs
+PATH: Assets/Scripts\Hazim v2\RepairSummaryUIController.cs
+--------------------------------------------------
+
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+public class RepairSummaryUIController : MonoBehaviour
+{
+    [Header("System References")]
+    public JobManager jobManager;
+    public EcoLedgerManager ecoLedger;
+    public SaveManager saveManager;
+
+    [Header("Summary UI References")]
+    [Tooltip("The main Summary Screen UI Panel (kept hidden until a repair finishes).")]
+    public GameObject summaryPanel;
+    public TMP_Text itemNameText;
+    public TMP_Text repairQualityText;
+    public TMP_Text timeTakenText;
+    public TMP_Text ecoPointsText;
+    public Button completeButton;
+
+    [Header("Progression & Accreditation Settings (Phase 9.2)")]
+    [Tooltip("How much XP is granted at the end of each successful repair.")]
+    public int xpRewardPerRepair = 100;
+    public int totalEcoPoints = 0;
+    public int lastEarnedEcoPoints = 0;
+
+    private GameObject trackedItem;
+    private ItemStateManager trackedState;
+    private ItemPickupController trackedPickup;
+    private SurfaceCleaning trackedCleaning;
+    private SurfacePainting trackedPainting;
+
+    private float jobStartTime;
+    private bool hasEnteredFinishing = false;
+    private bool isRestorationFinished = false;
+    private bool hasShownSummaryForCurrentItem = false;
+
+    void Start()
+    {
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+
+        if (summaryPanel != null)
+        {
+            summaryPanel.SetActive(false);
+        }
+
+        if (completeButton != null)
+        {
+            completeButton.onClick.AddListener(OnCompleteJobClicked);
+        }
+    }
+
+    void Update()
+    {
+        if (jobManager == null) return;
+
+        // 1. Detect when a new item is spawned on the workbench
+        if (jobManager.currentActiveItem != trackedItem)
+        {
+            BindToNewItem(jobManager.currentActiveItem);
+        }
+
+        // 2. Monitor the active item for full restoration + placement back on the table
+        if (trackedItem != null && !hasShownSummaryForCurrentItem)
+        {
+            CheckForCompletion();
+        }
+    }
+
+    private void BindToNewItem(GameObject newItem)
+    {
+        trackedItem = newItem;
+        hasEnteredFinishing = false;
+        isRestorationFinished = false;
+        hasShownSummaryForCurrentItem = false;
+
+        if (summaryPanel != null)
+        {
+            summaryPanel.SetActive(false);
+        }
+
+        if (trackedItem != null)
+        {
+            jobStartTime = Time.time; // Start the repair stopwatch!
+            trackedState = trackedItem.GetComponent<ItemStateManager>();
+            trackedPickup = trackedItem.GetComponent<ItemPickupController>();
+            trackedCleaning = trackedItem.GetComponent<SurfaceCleaning>();
+            trackedPainting = trackedItem.GetComponent<SurfacePainting>();
+        }
+        else
+        {
+            trackedState = null;
+            trackedPickup = null;
+            trackedCleaning = null;
+            trackedPainting = null;
+        }
+    }
+
+    private void CheckForCompletion()
+    {
+        if (trackedState == null) return;
+
+        // Track when the item enters the Finishing (Spray Paint) phase (which happens right after Cleaning reaches 100%)
+        if (trackedState.currentState == ItemState.Finishing)
+        {
+            hasEnteredFinishing = true;
+        }
+
+        // Check if Spray Paint (Tool 2) is unlocked yet
+        bool isSprayPaintUnlocked = (saveManager == null) || saveManager.IsToolUnlocked(2);
+
+        if (!isRestorationFinished)
+        {
+            if (!isSprayPaintUnlocked)
+            {
+                // LEVEL 1 MODE: Spray Paint is locked! Job finishes as soon as Cleaning completes (enters Finishing state).
+                if (hasEnteredFinishing || (trackedCleaning != null && trackedCleaning.isClean))
+                {
+                    isRestorationFinished = true;
+                }
+            }
+            else
+            {
+                // LEVEL 2+ MODE: Spray Paint is unlocked! Require full painting completion.
+                if (trackedPainting != null && trackedPainting.isPainted)
+                {
+                    isRestorationFinished = true;
+                }
+                else if (hasEnteredFinishing && 
+                        (trackedState.currentState == ItemState.Inspection || trackedState.currentState == ItemState.Reassembly))
+                {
+                    isRestorationFinished = true;
+                }
+            }
+        }
+
+        // Trigger the Summary Screen once the restored item is placed back down on the table!
+        if (isRestorationFinished)
+        {
+            bool isPlacedOnTable = (trackedPickup == null) || !trackedPickup.isPickedUp;
+            if (isPlacedOnTable)
+            {
+                hasShownSummaryForCurrentItem = true;
+                ShowSummaryScreen(isSprayPaintUnlocked);
+            }
+        }
+    }
+
+    public void ShowSummaryScreen(bool usedSprayPaint = true)
+    {
+        float duration = Time.time - jobStartTime;
+        int minutes = Mathf.FloorToInt(duration / 60f);
+        int seconds = Mathf.FloorToInt(duration % 60f);
+
+        // Calculate Repair Quality
+        float cleanScore = (trackedCleaning != null) ? trackedCleaning.cleanProgress : 1f;
+        float paintScore = usedSprayPaint ? ((trackedPainting != null) ? trackedPainting.paintProgress : 1f) : cleanScore;
+        float qualityPercent = Mathf.Clamp(((cleanScore + paintScore) / 2f) * 100f, 0f, 100f);
+
+        string grade = "A+ (Master Restorer)";
+        if (qualityPercent < 95f) grade = "A (Excellent)";
+        if (qualityPercent < 80f) grade = "B (Good)";
+
+        // Calculate Eco-Points (Base 100 + Speed Bonus up to 50 + Sustainability Bonus)
+        int basePoints = 100;
+        int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 10, 50);
+        int sustainabilityBonus = 50;
+        lastEarnedEcoPoints = basePoints + speedBonus + sustainabilityBonus;
+        totalEcoPoints += lastEarnedEcoPoints;
+
+        // PHASE 9.2: Grant XP and check for Level Up!
+        bool leveledUp = false;
+        int currentLevel = 1;
+        if (saveManager != null)
+        {
+            // Also award the final Eco-Ledger appliance weight if completing at Level 1 without Spray Paint
+            if (!usedSprayPaint && ecoLedger != null)
+            {
+                ecoLedger.totalEWastePreventedKg += ecoLedger.baseItemWeightKg;
+                ecoLedger.totalCarbonSavedKg += ecoLedger.baseItemWeightKg * ecoLedger.carbonMultiplierPerKg;
+                ecoLedger.UpdateLedgerUI();
+            }
+
+            leveledUp = saveManager.AddXP(xpRewardPerRepair);
+            currentLevel = saveManager.currentData.playerLevel;
+            saveManager.SaveGame();
+        }
+
+        // Populate UI Texts
+        if (itemNameText != null)
+        {
+            itemNameText.text = leveledUp 
+                ? $"LEVEL UP! Workshop Level {currentLevel}!" 
+                : "Restoration Complete!";
+        }
+
+        if (repairQualityText != null)
+        {
+            repairQualityText.text = $"Repair Quality: {qualityPercent:F0}% — {grade}";
+        }
+
+        if (timeTakenText != null)
+        {
+            timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
+        }
+
+        if (ecoPointsText != null)
+        {
+            string xpLine = $"+{lastEarnedEcoPoints} EP | +{xpRewardPerRepair} XP (Level {currentLevel})";
+            if (leveledUp && currentLevel == 2)
+            {
+                xpLine += "\nUNLOCKED: Tool '2' (Spray Paint)!";
+            }
+            ecoPointsText.text = xpLine;
+        }
+
+        if (summaryPanel != null)
+        {
+            summaryPanel.SetActive(true);
+        }
+
+        // Unlock mouse cursor so the player can click the Complete button
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+
+        Debug.Log($"[Repair Summary] Job Completed in {minutes:00}:{seconds:00}! Earned +{lastEarnedEcoPoints} EP & +{xpRewardPerRepair} XP.");
+    }
+
+    private void OnCompleteJobClicked()
+    {
+        if (summaryPanel != null)
+        {
+            summaryPanel.SetActive(false);
+        }
+
+        // Clear the finished item from the workbench so the player can accept the next job
+        if (jobManager != null && jobManager.currentActiveItem != null)
+        {
+            Destroy(jobManager.currentActiveItem);
+            jobManager.currentActiveItem = null;
+        }
+
+        if (saveManager != null)
+        {
+            saveManager.SaveGame();
+        }
+
+        Debug.Log("[Repair Summary] Workbench cleared! Press [Tab] to accept your next repair job.");
+    }
+}
+
+
+--------------------------------------------------
+FILE: SaveManager.cs
+PATH: Assets/Scripts\Hazim v2\SaveManager.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System.Collections.Generic;
+using System.IO;
+using TMPro;
+
+[System.Serializable]
+public class WorkshopSaveData
+{
+    public int playerLevel = 1;
+    public int currentXP = 0;
+    public int totalEcoPoints = 0;
+    public List<int> unlockedToolIDs = new List<int>() { 1 }; // Tool 1 (Sponge) unlocked by default
+    public List<string> currentJobQueueNames = new List<string>();
+
+    // Bonus persistence for Eco-Ledger metrics
+    public float savedEWasteKg = 0f;
+    public float savedCarbonKg = 0f;
+    public int savedPartsReused = 0;
+    public int savedPartsTrashed = 0;
+}
+
+[DefaultExecutionOrder(50)] // Runs slightly after other scripts' Start() so it can safely overwrite loaded data
+public class SaveManager : MonoBehaviour
+{
+    [Header("System References")]
+    public JobManager jobManager;
+    public EcoLedgerManager ecoLedger;
+    public RepairSummaryUIController summaryController;
+
+    [Header("Optional Accreditation HUD (Phase 9.2)")]
+    [Tooltip("Optional TextMeshPro object on your HUD to display current Workshop Level & XP.")]
+    public TMP_Text accreditationHudText;
+
+    [Header("Progression Settings (Phase 9.2)")]
+    [Tooltip("How much XP is required per level (e.g., 100 XP = Level up after 1st repair!).")]
+    public int xpPerLevel = 100;
+
+    [Header("Current Loaded Save Data (Visible in Inspector)")]
+    public WorkshopSaveData currentData = new WorkshopSaveData();
+
+    private string saveFilePath;
+
+    void Awake()
+    {
+        saveFilePath = Path.Combine(Application.persistentDataPath, "workshop_save.json");
+    }
+
+    void Start()
+    {
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
+        if (summaryController == null) summaryController = FindFirstObjectByType<RepairSummaryUIController>();
+
+        LoadGame();
+        UpdateAccreditationHUD();
+    }
+
+    void Update()
+    {
+        // Debug Hotkeys for quick testing!
+        if (Input.GetKeyDown(KeyCode.F5))
+        {
+            SaveGame();
+        }
+        if (Input.GetKeyDown(KeyCode.F9))
+        {
+            DeleteSaveFile();
+        }
+    }
+
+    // --- PHASE 9.2: WORKSHOP ACCREDITATION & LEVELING LOGIC ---
+
+    public bool IsToolUnlocked(int toolID)
+    {
+        // Tool 2 (Spray Paint) requires Level 2 or explicit presence in unlockedToolIDs
+        if (toolID == 2 && currentData.playerLevel < 2)
+        {
+            return false;
+        }
+
+        if (currentData.unlockedToolIDs == null)
+        {
+            currentData.unlockedToolIDs = new List<int>() { 1 };
+        }
+
+        return currentData.unlockedToolIDs.Contains(toolID);
+    }
+
+    public bool AddXP(int xpToAdd)
+    {
+        bool leveledUp = false;
+        currentData.currentXP += xpToAdd;
+
+        // Check if XP crosses the threshold for the next level
+        while (currentData.currentXP >= GetRequiredXPForNextLevel())
+        {
+            currentData.currentXP -= GetRequiredXPForNextLevel();
+            currentData.playerLevel++;
+            leveledUp = true;
+            Debug.Log($"[Workshop Accreditation] LEVEL UP! Reached Workshop Level {currentData.playerLevel}!");
+        }
+
+        CheckToolUnlocks();
+        UpdateAccreditationHUD();
+        return leveledUp;
+    }
+
+    public int GetRequiredXPForNextLevel()
+    {
+        return Mathf.Max(50, currentData.playerLevel * xpPerLevel);
+    }
+
+    private void CheckToolUnlocks()
+    {
+        if (currentData.unlockedToolIDs == null)
+        {
+            currentData.unlockedToolIDs = new List<int>();
+        }
+
+        if (!currentData.unlockedToolIDs.Contains(1))
+        {
+            currentData.unlockedToolIDs.Add(1);
+        }
+
+        // Unlock Tool 2 (Spray Paint) upon reaching Level 2!
+        if (currentData.playerLevel >= 2 && !currentData.unlockedToolIDs.Contains(2))
+        {
+            currentData.unlockedToolIDs.Add(2);
+            Debug.Log("[Workshop Accreditation] Accredited for Level 2! Tool '2' (Spray Paint) is now UNLOCKED!");
+        }
+    }
+
+    public void UpdateAccreditationHUD()
+    {
+        if (accreditationHudText != null)
+        {
+            string toolStatus = IsToolUnlocked(2) ? "Spray Paint: UNLOCKED" : "Spray Paint: LOCKED (Req. Lvl 2)";
+            accreditationHudText.text = $"Workshop Level: {currentData.playerLevel} ({currentData.currentXP}/{GetRequiredXPForNextLevel()} XP)\n{toolStatus}";
+        }
+    }
+
+    // --- PHASE 9.1: SAVE & LOAD LOGIC ---
+
+    public void SaveGame()
+    {
+        CheckToolUnlocks();
+
+        // 1. Pull latest Eco-Points from RepairSummaryUIController
+        if (summaryController != null)
+        {
+            currentData.totalEcoPoints = summaryController.totalEcoPoints;
+        }
+
+        // 2. Pull latest Sustainability Metrics from EcoLedgerManager
+        if (ecoLedger != null)
+        {
+            currentData.savedEWasteKg = ecoLedger.totalEWastePreventedKg;
+            currentData.savedCarbonKg = ecoLedger.totalCarbonSavedKg;
+            currentData.savedPartsReused = ecoLedger.partsReusedCount;
+            currentData.savedPartsTrashed = ecoLedger.partsTrashedCount;
+        }
+
+        // 3. Pull current Job Queue names from JobManager
+        if (jobManager != null)
+        {
+            currentData.currentJobQueueNames.Clear();
+            List<ItemData> activeJobs = jobManager.GetCurrentJobs();
+            foreach (ItemData job in activeJobs)
+            {
+                if (job != null)
+                {
+                    currentData.currentJobQueueNames.Add(job.itemName);
+                }
+            }
+        }
+
+        // 4. Serialize to JSON and write to disk
+        string json = JsonUtility.ToJson(currentData, true);
+        File.WriteAllText(saveFilePath, json);
+
+        UpdateAccreditationHUD();
+        Debug.Log($"[SaveManager] Game Saved to: {saveFilePath}");
+    }
+
+    public void LoadGame()
+    {
+        if (!File.Exists(saveFilePath))
+        {
+            Debug.Log("[SaveManager] No existing save file found. Starting fresh Level 1 session and creating initial save.");
+            CheckToolUnlocks();
+            SaveGame();
+            return;
+        }
+
+        try
+        {
+            string json = File.ReadAllText(saveFilePath);
+            currentData = JsonUtility.FromJson<WorkshopSaveData>(json);
+            CheckToolUnlocks();
+
+            // 1. Restore Eco-Points
+            if (summaryController != null)
+            {
+                summaryController.totalEcoPoints = currentData.totalEcoPoints;
+            }
+
+            // 2. Restore Eco-Ledger Metrics & Refresh HUD
+            if (ecoLedger != null)
+            {
+                ecoLedger.totalEWastePreventedKg = currentData.savedEWasteKg;
+                ecoLedger.totalCarbonSavedKg = currentData.savedCarbonKg;
+                ecoLedger.partsReusedCount = currentData.savedPartsReused;
+                ecoLedger.partsTrashedCount = currentData.savedPartsTrashed;
+                ecoLedger.UpdateLedgerUI();
+            }
+
+            // 3. Restore Job Queue from saved names
+            if (jobManager != null && currentData.currentJobQueueNames != null && currentData.currentJobQueueNames.Count > 0)
+            {
+                List<ItemData> restoredJobs = new List<ItemData>();
+                foreach (string jobName in currentData.currentJobQueueNames)
+                {
+                    ItemData matchedJob = jobManager.jobDatabase.Find(j => j != null && j.itemName == jobName);
+                    if (matchedJob != null)
+                    {
+                        restoredJobs.Add(matchedJob);
+                    }
+                }
+
+                if (restoredJobs.Count > 0)
+                {
+                    List<ItemData> currentQueue = jobManager.GetCurrentJobs();
+                    currentQueue.Clear();
+                    currentQueue.AddRange(restoredJobs);
+                }
+            }
+
+            UpdateAccreditationHUD();
+            Debug.Log($"[SaveManager] Save Loaded! Level: {currentData.playerLevel} ({currentData.currentXP} XP) | Eco-Points: {currentData.totalEcoPoints} EP");
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogError($"[SaveManager] Failed to load save file: {e.Message}");
+        }
+    }
+
+    public void DeleteSaveFile()
+    {
+        if (File.Exists(saveFilePath))
+        {
+            File.Delete(saveFilePath);
+        }
+
+        // Immediately reset runtime state back to Level 1 for instant testing!
+        currentData = new WorkshopSaveData();
+        if (summaryController != null) summaryController.totalEcoPoints = 0;
+        if (ecoLedger != null)
+        {
+            ecoLedger.totalEWastePreventedKg = 0f;
+            ecoLedger.totalCarbonSavedKg = 0f;
+            ecoLedger.partsReusedCount = 0;
+            ecoLedger.partsTrashedCount = 0;
+            ecoLedger.UpdateLedgerUI();
+        }
+        UpdateAccreditationHUD();
+        Debug.Log("[SaveManager] Save file deleted and runtime data reset to Level 1! Tool 2 is now LOCKED.");
+    }
+
+    private void OnApplicationQuit()
+    {
+        SaveGame();
     }
 }
 
@@ -5844,8 +6905,6 @@ public class SurfaceCleaning : MonoBehaviour
     public float cleanProgress = 0f;
     public bool isClean = false;
 
-    // Audio Events Broadcasters
-    // broadcasts the drag speed to the audio system
     public event Action<float> OnScrubVelocityChanged;
     private Vector2 lastMousePos;
     private int lastLoggedProgress = -1;
@@ -5906,9 +6965,6 @@ public class SurfaceCleaning : MonoBehaviour
     {
         cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
-        
-        // BROADCAST AUDIO EVENT
-        OnScrubVelocityChanged?.Invoke(dragAmount);
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
         if (currentProgressInt > lastLoggedProgress)
         {
@@ -5920,7 +6976,149 @@ public class SurfaceCleaning : MonoBehaviour
         {
             isClean = true;
             Debug.Log("Surface Cleaning Complete!");
+            ItemStateManager stateManager = FindFirstObjectByType<ItemStateManager>();
+            if (stateManager != null)
+            {
+                stateManager.ChangeState(ItemState.Finishing);
+                Debug.Log("State updated to Finishing. Can now equip Spray Paint!");
+            }
+            if (toolManager != null)
+            {
+                toolManager.UnequipTool();
+            }
         }
+    }
+}
+
+
+--------------------------------------------------
+FILE: SurfacePainting.cs
+PATH: Assets/Scripts\Hazim v2\SurfacePainting.cs
+--------------------------------------------------
+
+using UnityEngine;
+using System;
+
+public class SurfacePainting : MonoBehaviour
+{
+    [Header("Component References")]
+    public ToolManager toolManager;
+    private Renderer itemRenderer;
+
+    [Header("Materials")]
+    public Material matPrimed;
+    public Material matGlossy;
+
+    [Header("Painting Settings")]
+    [Tooltip("How fast the object gets painted while holding left click. 1 = 1 second to fully paint.")]
+    public float paintSpeed = 0.5f;
+
+    [Header("State Tracking")]
+    [Range(0f, 1f)]
+    public float paintProgress = 0f;
+    public bool isPainted = false;
+
+    private int lastLoggedProgress = -1;
+    private float lastVisualProgress = -1f;
+    private bool isCurrentlySpraying = false;
+    public static event Action OnSprayStart;
+    public static event Action OnSprayStop;
+
+    void Start()
+    {
+        itemRenderer = GetComponent<Renderer>();
+        if (toolManager == null) 
+        {
+            toolManager = FindFirstObjectByType<ToolManager>();
+        }
+        if (matPrimed != null && itemRenderer != null)
+        {
+            itemRenderer.material = matPrimed;
+        }
+    }
+
+    void Update()
+    {
+        if (paintProgress != lastVisualProgress)
+        {
+            if (itemRenderer != null && matPrimed != null && matGlossy != null)
+            {
+                 itemRenderer.material.Lerp(matPrimed, matGlossy, paintProgress);
+            }
+            lastVisualProgress = paintProgress;
+        }
+
+        if (isPainted || toolManager == null || toolManager.activeToolID != 2)
+        {
+            if (isCurrentlySpraying) StopSpraying();
+            return;
+        }
+
+        if (Input.GetMouseButton(0))
+        {
+            Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+            if (Physics.Raycast(ray, out RaycastHit hit))
+            {
+                if (hit.collider.gameObject == this.gameObject)
+                {
+                    PerformPainting();
+                }
+                else
+                {
+                    if (isCurrentlySpraying) StopSpraying();
+                }
+            }
+            else
+            {
+                if (isCurrentlySpraying) StopSpraying();
+            }
+        }
+        else if (Input.GetMouseButtonUp(0))
+        {
+            if (isCurrentlySpraying) StopSpraying();
+        }
+    }
+
+    private void PerformPainting()
+    {
+        if (!isCurrentlySpraying)
+        {
+            isCurrentlySpraying = true;
+            OnSprayStart?.Invoke();
+            Debug.Log("Audio Hook: OnSprayStart Fired!");
+        }
+        paintProgress += paintSpeed * Time.deltaTime;
+        paintProgress = Mathf.Clamp01(paintProgress);
+        int currentProgressInt = Mathf.FloorToInt(paintProgress * 100f);
+        if (currentProgressInt > lastLoggedProgress)
+        {
+            Debug.Log($"Painting Progress: {currentProgressInt}%");
+            lastLoggedProgress = currentProgressInt;
+        }
+
+        if (paintProgress >= 1f && !isPainted)
+        {
+            isPainted = true;
+            StopSpraying();
+            Debug.Log("Surface Painting Complete! Item Fully Restored!");
+            ItemStateManager stateManager = FindFirstObjectByType<ItemStateManager>();
+            if (stateManager != null)
+            {
+                stateManager.ChangeState(ItemState.Inspection);
+                Debug.Log("State updated to Inspection. Item is ready to be reviewed!");
+            }
+            if (toolManager != null)
+            {
+                toolManager.UnequipTool();
+            }
+        }
+    }
+
+    private void StopSpraying()
+    {
+        isCurrentlySpraying = false;
+        OnSprayStop?.Invoke();
+        Debug.Log("Audio Hook: OnSprayStop Fired!");
     }
 }
 
@@ -5934,9 +7132,14 @@ using UnityEngine;
 
 public class ToolManager : MonoBehaviour
 {
-    [Header("References")]
+    [Header("Scene References")]
     public WorkshopViewManager viewManager;
+    public SaveManager saveManager;
+
+    [Header("Dynamic Item References (Auto-Assigned by JobManager)")]
+    [Tooltip("Leave empty! JobManager will fill this when a job is accepted.")]
     public ItemPickupController itemController;
+    [Tooltip("Leave empty! JobManager will fill this when a job is accepted.")]
     public ItemStateManager stateManager;
 
     [Header("State")]
@@ -5946,8 +7149,7 @@ public class ToolManager : MonoBehaviour
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-        if (itemController == null) itemController = FindFirstObjectByType<ItemPickupController>();
-        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
     }
 
     void Update()
@@ -5959,15 +7161,29 @@ public class ToolManager : MonoBehaviour
         {
             ToggleTool(1, ItemState.SurfacePrep);
         }
-        
+
         if (Input.GetKeyDown(KeyCode.Alpha2))
         {
-             ToggleTool(2, ItemState.Finishing);
+            ToggleTool(2, ItemState.Finishing);
         }
     }
 
     private void ToggleTool(int toolID, ItemState requiredState)
     {
+        // Allow unequipping the currently active tool regardless of locks or state
+        if (activeToolID == toolID)
+        {
+            UnequipTool();
+            return;
+        }
+
+        // PHASE 9.2 GUARD: Check if the player has unlocked this tool via Workshop Accreditation!
+        if (saveManager != null && !saveManager.IsToolUnlocked(toolID))
+        {
+            Debug.LogWarning($"[Workshop Accreditation] Cannot equip Tool {toolID} (Spray Paint): Locked! Complete repairs to reach Workshop Level 2.");
+            return;
+        }
+
         if (itemController == null || !itemController.isPickedUp)
         {
             Debug.LogWarning($"Cannot equip Tool {toolID}: Pick up item first!");
@@ -5980,25 +7196,19 @@ public class ToolManager : MonoBehaviour
             return;
         }
 
-        if (activeToolID == toolID)
+        if (isToolModeActive)
         {
             UnequipTool();
         }
-        else
-        {
-            if (isToolModeActive)
-            {
-                UnequipTool();
-            }
-            EquipTool(toolID);
-        }
+
+        EquipTool(toolID);
     }
 
     private void EquipTool(int toolID)
     {
         activeToolID = toolID;
         isToolModeActive = true;
-        itemController.SetToolModeState(true);
+        if (itemController != null) itemController.SetToolModeState(true);
         string toolName = toolID == 1 ? "Cleaning Sponge" : "Spray Paint";
         Debug.Log($"{toolName} Equipped!");
     }
@@ -6008,7 +7218,7 @@ public class ToolManager : MonoBehaviour
         if (!isToolModeActive) return;
         activeToolID = 0;
         isToolModeActive = false;
-        itemController.SetToolModeState(false);
+        if (itemController != null) itemController.SetToolModeState(false);
         Debug.Log("Tool Unequipped. Hands are free.");
     }
 }

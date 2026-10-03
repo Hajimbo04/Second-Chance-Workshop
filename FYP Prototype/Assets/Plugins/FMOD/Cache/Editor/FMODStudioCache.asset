@@ -1,5 +1,33 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-8731670096889618741
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_Footsteps
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_Footsteps
+  Guid:
+    Data1: 78305872
+    Data2: 1177403825
+    Data3: 1281728918
+    Data4: 1796727319
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 4937915995606302892}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-6657038084917785579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -101,13 +129,14 @@ MonoBehaviour:
   - {fileID: -6657038084917785579}
   - {fileID: -5143574851938520600}
   - {fileID: 4020463336281133041}
+  - {fileID: -8731670096889618741}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639260755634127529
+  cacheTime: 639266397890700594
   SerializableEventsDict:
   - key: event:/SFX_BoxInteract
     index: 0
@@ -213,10 +242,35 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639260755633997049
+  lastModified: 639266397890679259
   FileSizes:
   - Name: Desktop
-    Value: 139776
+    Value: 156864
+  Exists: 1
+--- !u!114 &4937915995606302892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/SFX_Footsteps/Footstep_Material_ID
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Footstep_Material_ID
+  StudioPath: 
+  Min: 0
+  Max: 0
+  Default: 0
+  ID:
+    data1: 3468628215
+    data2: 4142071241
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Concrete
   Exists: 1
 --- !u!114 &6141092873028648604
 MonoBehaviour:
@@ -233,10 +287,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639260755634127529
+  lastModified: 639266397890700594
   FileSizes:
   - Name: Desktop
-    Value: 1068
+    Value: 1158
   Exists: 1
 --- !u!114 &8100383760451784508
 MonoBehaviour:

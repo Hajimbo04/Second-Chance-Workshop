@@ -2785,6 +2785,7 @@ GameObject:
   - component: {fileID: 1046094902}
   - component: {fileID: 1046094901}
   - component: {fileID: 1046094900}
+  - component: {fileID: 1046094906}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -2931,6 +2932,31 @@ Transform:
   - {fileID: 538008274}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1046094906
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1046094899}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6a69059c3f1e27b4a9212f01b3f10101, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerFootstepAudio
+  footstepEvent:
+    Guid:
+      Data1: 78305872
+      Data2: 1177403825
+      Data3: 1281728918
+      Data4: 1796727319
+    Path: event:/SFX_Footsteps
+  stepDistance: 3
+  groundLayers:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  groundCheckDistance: 1.2
+  useFMOD: 1
 --- !u!1 &1090997537
 GameObject:
   m_ObjectHideFlags: 0
