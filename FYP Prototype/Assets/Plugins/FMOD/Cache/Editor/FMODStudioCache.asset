@@ -82,6 +82,34 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6035262185084407011
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_BoxSlide
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_BoxSlide
+  Guid:
+    Data1: -1774463721
+    Data2: 1302576280
+    Data3: -1550664787
+    Data4: 2045510616
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 0
+  Parameters:
+  - {fileID: -3879080949713367883}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-5143574851938520600
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -100,6 +128,84 @@ MonoBehaviour:
     Data2: 1234331182
     Data3: 1792131739
     Data4: 1027777706
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-4605273295866460830
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_BoxPickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_BoxPickup
+  Guid:
+    Data1: -872574261
+    Data2: 1176395539
+    Data3: 1862183838
+    Data4: 1527816299
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-3879080949713367883
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/SFX_BoxSlide/Slide_Speed
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Slide_Speed
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 156466035
+    data2: 3102274284
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
+--- !u!114 &-2672226059281382738
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_Unscrew
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_Unscrew
+  Guid:
+    Data1: 672999368
+    Data2: 1210138899
+    Data3: -2060335460
+    Data4: -838750058
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -130,13 +236,18 @@ MonoBehaviour:
   - {fileID: -5143574851938520600}
   - {fileID: 4020463336281133041}
   - {fileID: -8731670096889618741}
+  - {fileID: -2672226059281382738}
+  - {fileID: 445339405885795021}
+  - {fileID: -4605273295866460830}
+  - {fileID: 6256424477606923945}
+  - {fileID: -6035262185084407011}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639266397890700594
+  cacheTime: 639266442608947735
   SerializableEventsDict:
   - key: event:/SFX_BoxInteract
     index: 0
@@ -146,6 +257,43 @@ MonoBehaviour:
     index: 2
   - key: event:/Tool_Scrubbing
     index: 3
+  - key: event:/SFX_Footsteps
+    index: 4
+  - key: event:/SFX_Unscrew
+    index: 5
+  - key: event:/SFX_BoxHover
+    index: 6
+  - key: event:/SFX_BoxPickup
+    index: 7
+  - key: event:/SFX_BoxPutDown
+    index: 8
+--- !u!114 &445339405885795021
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_BoxHover
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_BoxHover
+  Guid:
+    Data1: -325481716
+    Data2: 1125948290
+    Data3: -2039917942
+    Data4: 1951425930
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1562060118237866033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -242,10 +390,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639266397890679259
+  lastModified: 639266442608932094
   FileSizes:
   - Name: Desktop
-    Value: 156864
+    Value: 231648
   Exists: 1
 --- !u!114 &4937915995606302892
 MonoBehaviour:
@@ -287,11 +435,38 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639266397890700594
+  lastModified: 639266442608947735
   FileSizes:
   - Name: Desktop
-    Value: 1158
+    Value: 1408
   Exists: 1
+--- !u!114 &6256424477606923945
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_BoxPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_BoxPutDown
+  Guid:
+    Data1: -539972549
+    Data2: 1163072472
+    Data3: 2094312114
+    Data4: 519129814
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &8100383760451784508
 MonoBehaviour:
   m_ObjectHideFlags: 0
