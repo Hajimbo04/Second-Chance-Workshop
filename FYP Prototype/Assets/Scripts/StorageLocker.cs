@@ -119,7 +119,7 @@ public class StorageLocker : MonoBehaviour
             availablePoints.RemoveAt(randomIndex);
 
             // Request a dynamic weighted assignment from the central factory generator
-            GameObject chosenPrefab = StorageGenerator.Instance.RollLootItem(lockerConfiguration, activeLuck, activeDebuff);
+            GameObject chosenPrefab = StorageGenerator.Instance.RollLootItem(lockerConfiguration, activeLuck, activeDebuff, out RarityWeight selectedTier);
 
             if (chosenPrefab != null)
             {
@@ -135,7 +135,7 @@ public class StorageLocker : MonoBehaviour
                 if (deviceScript != null)
                 {
                     // Execute dynamic defect randomization based on item tier thresholds
-                    StorageGenerator.Instance.ApplyDefectDistribution(deviceScript);
+                    StorageGenerator.Instance.ApplyDefectDistribution(deviceScript, selectedTier);
                     Debug.Log($"[Locker PCG] Successfully populated slot with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
                 }
                 else
@@ -175,55 +175,21 @@ public class StorageLocker : MonoBehaviour
             return "No Loot Configuration Found";
         }
 
-        // 1. Fetch live simulation player attributes
         float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
-        // A scaling modifier combining your player's luck stat and the locker's native level
-        float luckBonus = activeLuck + (lockerConfiguration.lockerLevel * 0.5f);
+        int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
+        double totalWeight = 0;
+        foreach (RarityWeight tier in lockerConfiguration.weightPool)
+            if (tier != null) totalWeight += tier.GetEffectiveWeight(activeLuck, activeDebuff);
 
-        // 2. Process dynamic scaling weights through a tracking matrix
-        List<float> modifiedWeights = new List<float>();
-        float totalModifiedWeight = 0f;
-        int tierCount = lockerConfiguration.weightPool.Count;
+        if (totalWeight <= 0) return "No Spawnable Loot";
 
-        for (int i = 0; i < tierCount; i++)
-        {
-            RarityWeight tier = lockerConfiguration.weightPool[i];
-            
-            // Progression Factor: Assumes your list climbs from low tier (index 0) to high tier (last index).
-            // This calculates a value from 0.0 (lowest rarity) to 1.0 (highest rarity).
-            float tierRarityFactor = tierCount > 1 ? (float)i / (tierCount - 1) : 0f;
-            
-            // Dynamic scaling formula: Higher tiers receive a progressively stronger multiplier from your luck stat.
-            // By increasing higher tier weights, the relative drop rate of lower tiers naturally drops during normalization!
-            float modifiedWeight = tier.baseWeight * (1f + (luckBonus * tierRarityFactor * 1.5f));
-            
-            modifiedWeights.Add(modifiedWeight);
-            totalModifiedWeight += modifiedWeight;
-        }
-
-        // 3. Construct your UI display text using your exact string configurations
         string previewTextText = "";
-
-        for (int i = 0; i < tierCount; i++)
+        foreach (RarityWeight tier in lockerConfiguration.weightPool)
         {
-            RarityWeight tier = lockerConfiguration.weightPool[i];
-            
-            // Normalize the individual weight back into an exact, true 100% calculation
-            float finalPercentage = (modifiedWeights[i] / totalModifiedWeight) * 100f;
-
-            // Automatically pick a clean text color mesh hex-code based on your script string names
-            string colorHex = "#FFFFFF"; // Default fallback: White
-            string groupKey = tier.rarityGroup.ToLower().Trim();
-
-            if (groupKey.Contains("junk")) colorHex = "#A0A0A0";       // Gray
-            else if (groupKey.Contains("common")) colorHex = "#FFFFFF"; // White
-            else if (groupKey.Contains("uncommon")) colorHex = "#22FF22"; // Neon Green
-            else if (groupKey.Contains("rare")) colorHex = "#0077FF";   // Vibrant Blue
-            else if (groupKey.Contains("epic")) colorHex = "#AA00FF";   // Purple
-            else if (groupKey.Contains("legendary")) colorHex = "#FFAA00"; // Amber Gold
-
-            // Build the string line by line using your exact asset names
-            previewTextText += $"<color={colorHex}>{tier.rarityGroup}: {finalPercentage:F1}%</color>\n";
+            if (tier == null) continue;
+            double percentage = tier.GetEffectiveWeight(activeLuck, activeDebuff) / totalWeight * 100.0;
+            string colorHex = ColorUtility.ToHtmlStringRGB(tier.previewColor);
+            previewTextText += $"<color=#{colorHex}>{tier.rarityGroup}: {percentage:F1}%</color>\n";
         }
 
         return previewTextText;
