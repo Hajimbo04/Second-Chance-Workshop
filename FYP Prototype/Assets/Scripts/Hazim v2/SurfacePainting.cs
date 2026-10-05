@@ -1,10 +1,13 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using System;
 
 public class SurfacePainting : MonoBehaviour
 {
     [Header("Component References")]
     public ToolManager toolManager;
+    public ItemStateManager stateManager;
+    public DisassemblyController disassemblyController;
     private Renderer itemRenderer;
 
     [Header("Materials")]
@@ -29,11 +32,13 @@ public class SurfacePainting : MonoBehaviour
     void Start()
     {
         itemRenderer = GetComponent<Renderer>();
-        if (toolManager == null) 
-        {
-            toolManager = FindFirstObjectByType<ToolManager>();
-        }
-        if (matPrimed != null && itemRenderer != null)
+        if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
+        if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
+        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+        if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
+
+        // Only overwrite the material at Start if matPrimed is explicitly assigned AND we don't have a SurfaceCleaning script managing dirty->clean first
+        if (matPrimed != null && itemRenderer != null && GetComponent<SurfaceCleaning>() == null)
         {
             itemRenderer.material = matPrimed;
         }
@@ -41,11 +46,12 @@ public class SurfacePainting : MonoBehaviour
 
     void Update()
     {
-        if (paintProgress != lastVisualProgress)
+        // Only interpolate paint materials once painting has begun (or during the Finishing phase) so we don't overwrite the dirty/clean material early
+        if (paintProgress > 0f && paintProgress != lastVisualProgress)
         {
             if (itemRenderer != null && matPrimed != null && matGlossy != null)
             {
-                 itemRenderer.material.Lerp(matPrimed, matGlossy, paintProgress);
+                itemRenderer.material.Lerp(matPrimed, matGlossy, paintProgress);
             }
             lastVisualProgress = paintProgress;
         }
@@ -56,12 +62,18 @@ public class SurfacePainting : MonoBehaviour
             return;
         }
 
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
+        {
+            if (isCurrentlySpraying) StopSpraying();
+            return;
+        }
+
         if (Input.GetMouseButton(0))
         {
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
             if (Physics.Raycast(ray, out RaycastHit hit))
             {
-                if (hit.collider.gameObject == this.gameObject)
+                if (hit.collider.gameObject == this.gameObject || hit.collider.transform.IsChildOf(this.transform))
                 {
                     PerformPainting();
                 }
@@ -89,10 +101,12 @@ public class SurfacePainting : MonoBehaviour
             OnSprayStart?.Invoke();
             Debug.Log("Audio Hook: OnSprayStart Fired!");
         }
+
         paintProgress += paintSpeed * Time.deltaTime;
         paintProgress = Mathf.Clamp01(paintProgress);
         int currentProgressInt = Mathf.FloorToInt(paintProgress * 100f);
-        if (currentProgressInt > lastLoggedProgress)
+
+        if (currentProgressInt > lastLoggedProgress && currentProgressInt < 100)
         {
             Debug.Log($"Painting Progress: {currentProgressInt}%");
             lastLoggedProgress = currentProgressInt;
@@ -100,18 +114,57 @@ public class SurfacePainting : MonoBehaviour
 
         if (paintProgress >= 1f && !isPainted)
         {
+            paintProgress = 1f;
             isPainted = true;
-            StopSpraying();
-            Debug.Log("Surface Painting Complete! Item Fully Restored!");
-            ItemStateManager stateManager = FindFirstObjectByType<ItemStateManager>();
-            if (stateManager != null)
+            if (itemRenderer != null && matPrimed != null && matGlossy != null)
             {
-                stateManager.ChangeState(ItemState.Inspection);
-                Debug.Log("State updated to Inspection. Item is ready to be reviewed!");
+                itemRenderer.material.Lerp(matPrimed, matGlossy, 1f);
             }
-            if (toolManager != null)
+            lastVisualProgress = 1f;
+
+            if (lastLoggedProgress < 100)
+            {
+                Debug.Log("Painting Progress: 100%");
+                lastLoggedProgress = 100;
+            }
+
+            StopSpraying();
+            Debug.Log("Surface Painting Complete!");
+
+            if (toolManager != null && toolManager.activeToolID == 2)
             {
                 toolManager.UnequipTool();
+            }
+
+            if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
+            if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
+
+            // PHASE 10.3: Check if the player already screwed the bolts back in right after installing the part!
+            bool areAllBoltsTightened = (disassemblyController != null) &&
+                                        !disassemblyController.isReassemblingBolts &&
+                                        (disassemblyController.remainingParts >= disassemblyController.totalBolts);
+
+            if (areAllBoltsTightened)
+            {
+                if (stateManager != null)
+                {
+                    stateManager.ChangeState(ItemState.Completed);
+                }
+                Debug.Log("Surface Painting Complete and all bolts are tightened! Item restoration is 100% Completed!");
+            }
+            else
+            {
+                if (stateManager != null)
+                {
+                    stateManager.ChangeState(ItemState.Reassembly);
+                }
+
+                if (disassemblyController != null && !disassemblyController.isReassemblingBolts)
+                {
+                    disassemblyController.BeginBoltReassembly();
+                }
+
+                Debug.Log("State updated to Reassembly! Click each bolt 3 times to screw the item back together.");
             }
         }
     }

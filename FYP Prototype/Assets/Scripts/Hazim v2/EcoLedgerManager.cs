@@ -30,7 +30,7 @@ public class EcoLedgerManager : MonoBehaviour
     private GameObject trackedItem;
     private ItemStateManager trackedStateManager;
     private DisassemblyController trackedDisassembly;
-    
+
     private int initialBoltsOnCurrentItem = 0;
     private float brokenPartWeightKg = 0.25f;
     private string brokenPartMaterial = "Electronic Component";
@@ -74,7 +74,6 @@ public class EcoLedgerManager : MonoBehaviour
             trackedStateManager = trackedItem.GetComponent<ItemStateManager>();
             trackedDisassembly = trackedItem.GetComponent<DisassemblyController>();
 
-            // Record how many bolts/sub-parts this item has so we can count them as reused!
             if (trackedDisassembly != null)
             {
                 initialBoltsOnCurrentItem = Mathf.Max(3, trackedDisassembly.remainingParts);
@@ -84,7 +83,6 @@ public class EcoLedgerManager : MonoBehaviour
                 initialBoltsOnCurrentItem = 3;
             }
 
-            // Safely read BrokenPartData without hardcoding field names
             ExtractBrokenPartMetadata(trackedItem);
         }
         else
@@ -102,7 +100,6 @@ public class EcoLedgerManager : MonoBehaviour
         BrokenPartData partData = item.GetComponentInChildren<BrokenPartData>(true);
         if (partData == null) return;
 
-        // Dynamically inspect fields on BrokenPartData so any variable naming convention compiles & works
         FieldInfo[] fields = partData.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
         foreach (FieldInfo field in fields)
         {
@@ -121,13 +118,13 @@ public class EcoLedgerManager : MonoBehaviour
 
     private void CheckRepairMilestones()
     {
-        // Milestone 1: Player extracted the broken part (State moves from InternalRepair -> Reassembly)
-        if (!hasCountedBrokenPartExtraction && trackedStateManager.currentState == ItemState.Reassembly)
+        // Milestone 1: Player extracted the broken part
+        if (!hasCountedBrokenPartExtraction &&
+            (trackedStateManager.currentState == ItemState.Reassembly || trackedStateManager.currentState == ItemState.SurfacePrep))
         {
             hasCountedBrokenPartExtraction = true;
             partsTrashedCount++;
-            
-            // Diverting the broken component for proper e-waste recycling saves a fraction of carbon
+
             totalCarbonSavedKg += (brokenPartWeightKg * 0.5f);
 
             Debug.Log($"[Eco-Ledger] Broken {brokenPartMaterial} ({brokenPartWeightKg}kg) extracted & logged as Trashed/Recycled.");
@@ -137,37 +134,27 @@ public class EcoLedgerManager : MonoBehaviour
         // Milestone 2: Player installed the new part into the Ghost Socket (State moves to SurfacePrep)
         if (!hasCountedPartReplacement && trackedStateManager.currentState == ItemState.SurfacePrep)
         {
-            // Ensure Milestone 1 was counted even if state jumped directly
-            if (!hasCountedBrokenPartExtraction)
-            {
-                hasCountedBrokenPartExtraction = true;
-                partsTrashedCount++;
-            }
-
             hasCountedPartReplacement = true;
-            
-            // The main chassis and all original bolts are saved/reused!
-            partsReusedCount += initialBoltsOnCurrentItem + 1; 
-            totalEWastePreventedKg += 0.4f; // Weight of salvaging the internal board assembly
+
+            partsReusedCount += initialBoltsOnCurrentItem + 1;
+            totalEWastePreventedKg += 0.4f;
             totalCarbonSavedKg += 0.4f * carbonMultiplierPerKg;
 
             Debug.Log("[Eco-Ledger] Internal Repair Complete! Salvaged housing & hardware.");
             UpdateLedgerUI();
         }
 
-        // Milestone 3: Player finished Spray Painting (State moves from Finishing -> Inspection or Reassembly)
+        // Milestone 3 (Phase 10.3 - Bug #8 Fix): Full appliance restoration is awarded once all bolts are screwed back in (ItemState.Completed)!
         if (hasCountedPartReplacement && !hasCountedFinalRestoration)
         {
-            if (trackedStateManager.currentState == ItemState.Inspection || 
-                trackedStateManager.currentState == ItemState.Reassembly)
+            if (trackedStateManager.currentState == ItemState.Completed)
             {
                 hasCountedFinalRestoration = true;
 
-                // Full appliance prevented from going to landfill!
                 totalEWastePreventedKg += baseItemWeightKg;
                 totalCarbonSavedKg += baseItemWeightKg * carbonMultiplierPerKg;
 
-                Debug.Log("[Eco-Ledger] Full Item Restoration Complete! Major Eco-Metrics awarded.");
+                Debug.Log("[Eco-Ledger] Full Item Reassembly & Restoration Complete! Major Eco-Metrics awarded.");
                 UpdateLedgerUI();
             }
         }

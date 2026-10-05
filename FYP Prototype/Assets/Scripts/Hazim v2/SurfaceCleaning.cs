@@ -7,6 +7,8 @@ public class SurfaceCleaning : MonoBehaviour
     [Header("References")]
     public ToolManager toolManager;
     public ItemStateManager stateManager;
+    public DisassemblyController disassemblyController;
+    public SaveManager saveManager;
     private Renderer itemRenderer;
 
     [Header("Materials")]
@@ -32,14 +34,15 @@ public class SurfaceCleaning : MonoBehaviour
         itemRenderer = GetComponent<Renderer>();
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+        if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
         if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
 
         if (matDirty != null && itemRenderer != null)
         {
             itemRenderer.material = matDirty;
         }
 
-        // Sync initial visual state if ItemDataHandler already set cleanProgress before Start()
         UpdateSurfaceMaterialVisuals();
         lastLoggedProgress = Mathf.FloorToInt(cleanProgress * 100f);
     }
@@ -62,7 +65,6 @@ public class SurfaceCleaning : MonoBehaviour
         if (isClean || toolManager == null || toolManager.activeToolID != 1)
             return;
 
-        // Ignore scrubbing if clicking over a UI panel
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
 
@@ -79,7 +81,6 @@ public class SurfaceCleaning : MonoBehaviour
                 Ray ray = Camera.main.ScreenPointToRay(currentMousePos);
                 if (Physics.Raycast(ray, out RaycastHit hit))
                 {
-                    // Allow hitting the item root or any child collider on the item
                     if (hit.collider.gameObject == this.gameObject || hit.collider.transform.IsChildOf(this.transform))
                     {
                         PerformScrubbing(dragDistance);
@@ -100,7 +101,6 @@ public class SurfaceCleaning : MonoBehaviour
 
     private void PerformScrubbing(float dragAmount)
     {
-        // Broadcast scrub velocity for Yong Seng's procedural audio hook
         float velocity = dragAmount / Mathf.Max(Time.deltaTime, 0.0001f);
         OnScrubVelocityChanged?.Invoke(velocity);
 
@@ -109,14 +109,12 @@ public class SurfaceCleaning : MonoBehaviour
 
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
 
-        // Log intermediate progress percentages (up to 99%)
         if (currentProgressInt > lastLoggedProgress && currentProgressInt < 100)
         {
             Debug.Log($"Scrubbing Progress: {currentProgressInt}%");
             lastLoggedProgress = currentProgressInt;
         }
 
-        // PHASE 10.2 (Fixes Bug #7): Guarantee the explicit 100% log and material update when cleaning finishes!
         if (cleanProgress >= 1f)
         {
             CompleteCleaning();
@@ -139,18 +137,48 @@ public class SurfaceCleaning : MonoBehaviour
 
         Debug.Log("Surface Cleaning Complete!");
 
-        if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
-        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
-
-        if (stateManager != null && stateManager.currentState == ItemState.SurfacePrep)
-        {
-            stateManager.ChangeState(ItemState.Finishing);
-            Debug.Log("State updated to Finishing. Can now equip Spray Paint!");
-        }
-
         if (toolManager != null && toolManager.activeToolID == 1)
         {
             toolManager.UnequipTool();
+        }
+
+        if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
+        if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+
+        if (stateManager != null && (stateManager.currentState == ItemState.SurfacePrep || stateManager.currentState == ItemState.Reassembly))
+        {
+            bool isSprayPaintUnlocked = (saveManager != null) && saveManager.IsToolUnlocked(2);
+
+            if (isSprayPaintUnlocked)
+            {
+                stateManager.ChangeState(ItemState.Finishing);
+                Debug.Log("State updated to Finishing. Press '2' to equip Spray Paint!");
+            }
+            else
+            {
+                // Level 1 Mode (No Spray Paint):
+                // If the player ALREADY screwed all the bolts back in right after installing the part, mark Completed!
+                // Otherwise, enter Reassembly and make sure the bolts are ready to be screwed back in.
+                bool areAllBoltsTightened = (disassemblyController != null) &&
+                                            !disassemblyController.isReassemblingBolts &&
+                                            (disassemblyController.remainingParts >= disassemblyController.totalBolts);
+
+                if (areAllBoltsTightened)
+                {
+                    stateManager.ChangeState(ItemState.Completed);
+                    Debug.Log("Surface Cleaning Complete and all bolts are tightened! Item restoration is 100% Completed!");
+                }
+                else
+                {
+                    stateManager.ChangeState(ItemState.Reassembly);
+                    if (disassemblyController != null && !disassemblyController.isReassemblingBolts)
+                    {
+                        disassemblyController.BeginBoltReassembly();
+                    }
+                    Debug.Log("State updated to Reassembly (Level 1 Mode). Click all bolts 3 times to screw them back in!");
+                }
+            }
         }
     }
 

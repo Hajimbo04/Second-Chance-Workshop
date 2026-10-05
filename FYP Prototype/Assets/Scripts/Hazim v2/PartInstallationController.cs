@@ -35,9 +35,11 @@ public class PartInstallationController : MonoBehaviour
         // Guard 1: Must be holding the item
         if (pickupController == null || !pickupController.isPickedUp) return;
 
-        // Guard 2: Must be in the Reassembly phase (where the GhostSocket is active after broken part extraction)
-        // (Note: In Phase 10.3, we can also support PartInstallation before final bolt reassembly)
-        if (stateManager == null || stateManager.currentState != ItemState.Reassembly) return;
+        // Guard 2: Allow installing the replacement part while in InternalRepair (or Reassembly if PartExtractionController set it before bolt reassembly starts)
+        if (stateManager == null) return;
+        bool isValidInstallPhase = stateManager.currentState == ItemState.InternalRepair ||
+                                   stateManager.currentState == ItemState.Reassembly;
+        if (!isValidInstallPhase) return;
 
         // Guard 3: Ignore 3D socket clicks if the mouse pointer is currently clicking on a 2D UI button
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
@@ -64,7 +66,6 @@ public class PartInstallationController : MonoBehaviour
 
     private void TryInstallPart(GameObject clickedGhostSocket)
     {
-        // Auto-resolve partsBin if it was somehow still null on a dynamically spawned prefab
         if (partsBin == null)
         {
             partsBin = FindFirstObjectByType<PartsBinUIController>();
@@ -77,7 +78,6 @@ public class PartInstallationController : MonoBehaviour
             return;
         }
 
-        // Guard against an empty requiredPartID in the Inspector accidentally matching an empty string
         string trimmedRequiredID = requiredPartID != null ? requiredPartID.Trim() : "";
         string trimmedSelectedID = partsBin.selectedPartName.Trim();
 
@@ -98,14 +98,21 @@ public class PartInstallationController : MonoBehaviour
             cleanPartObject.SetActive(true);
         }
 
-        // 3. Reset the Parts Bin selection and close the '3' UI panel so it cannot be reused without selecting again
+        // 3. Reset the Parts Bin selection and close the '3' UI panel
         partsBin.CloseAndReset();
 
-        // 4. Advance the item's state machine to SurfacePrep (Cleaning)
+        // 4. Re-enable the bolts and back panel immediately after installing the new part into the GhostSocket!
+        DisassemblyController disassembly = GetComponent<DisassemblyController>();
+        if (disassembly != null)
+        {
+            disassembly.BeginBoltReassembly();
+        }
+
+        // 5. Advance the item's state machine to SurfacePrep (Cleaning) or Reassembly
         if (stateManager != null)
         {
             stateManager.ChangeState(ItemState.SurfacePrep);
-            Debug.Log("Part Installed! Phase updated to SurfacePrep. You can now press '1' to Clean.");
+            Debug.Log("Part Installed! Bolts and cover are ready to be screwed back in, and you can press '1' to Clean!");
         }
     }
 }

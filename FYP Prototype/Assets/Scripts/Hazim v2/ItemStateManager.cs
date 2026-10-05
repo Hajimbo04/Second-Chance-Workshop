@@ -7,13 +7,15 @@ public enum ItemState
     InternalRepair,
     SurfacePrep,
     Finishing,
-    Reassembly
+    Reassembly,
+    Completed // Phase 10.3: Added so items only finish after all bolts are screwed back in!
 }
 
 public class ItemStateManager : MonoBehaviour
 {
     [Header("Current Phase")]
-    public ItemState currentState = ItemState.Disassembly; 
+    public ItemState currentState = ItemState.Disassembly;
+
     public void ChangeState(ItemState newState)
     {
         currentState = newState;
