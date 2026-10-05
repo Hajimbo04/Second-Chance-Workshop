@@ -1,12 +1,12 @@
 using UnityEngine;
 using System.Collections.Generic;
-using System.Reflection; // Added to safely handle field names
+using System.Reflection;
 
 public class JobManager : MonoBehaviour
 {
     [Header("PCG Job Data (From Algorithm Team)")]
     [Tooltip("Drag your different ItemData ScriptableObjects here.")]
-    public List<ItemData> jobDatabase; 
+    public List<ItemData> jobDatabase;
     private List<ItemData> currentJobs = new List<ItemData>();
 
     [Header("Spawning Setup")]
@@ -20,7 +20,7 @@ public class JobManager : MonoBehaviour
     public Transform sceneInspectionPoint;
     [Tooltip("Drag your Workbench Table (with the BoxCollider) here.")]
     public Collider workbenchTableCollider;
-    
+
     [HideInInspector]
     public GameObject currentActiveItem;
 
@@ -43,9 +43,9 @@ public class JobManager : MonoBehaviour
     {
         currentJobs.Clear();
         // For the prototype, we just grab up to 3 jobs from the database
-        for(int i = 0; i < 3; i++)
+        for (int i = 0; i < 3; i++)
         {
-            if(i < jobDatabase.Count)
+            if (i < jobDatabase.Count)
             {
                 currentJobs.Add(jobDatabase[i]);
             }
@@ -59,9 +59,9 @@ public class JobManager : MonoBehaviour
 
     public void AcceptJob(int index)
     {
-        if (index < 0 || index >= currentJobs.Count) return;
+        if (index < 0 || index >= currentJobs.Count || currentJobs[index] == null) return;
 
-        // 1. Clean up the old item on the table
+        // 1. Clean up the old item on the table (Note: Phase 11.3 will upgrade this to non-destructive tray spawning)
         if (currentActiveItem != null)
         {
             Destroy(currentActiveItem);
@@ -70,33 +70,68 @@ public class JobManager : MonoBehaviour
         // 2. Spawn the new item
         currentActiveItem = Instantiate(itemPrefab, workbenchSpawnPoint.position, workbenchSpawnPoint.rotation);
 
-        // 3. Inject the PCG Data into the new item safely
+        // 3. Inject the PCG Data into the new item safely BEFORE Start() runs!
+        ItemData selectedJobData = currentJobs[index];
         ItemDataHandler dataHandler = currentActiveItem.GetComponent<ItemDataHandler>();
-        if(dataHandler != null) 
+        if (dataHandler != null)
         {
-            // Attempt standard assignment first if possible, otherwise use reflection fallback
+            dataHandler.loadedData = selectedJobData;
+
+            // Also support any alternate field name via reflection just in case
             FieldInfo dataField = dataHandler.GetType().GetField("itemData", BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
-            
+            if (dataField != null && dataField.FieldType == typeof(ItemData))
+            {
+                dataField.SetValue(dataHandler, selectedJobData);
+            }
+
+            dataHandler.ApplyDataToItem();
+        }
+
         // 4. Re-wire Global Managers to look at the NEW item, and inject Scene references into the item!
         ItemPickupController pickupCtrl = currentActiveItem.GetComponent<ItemPickupController>();
         ItemStateManager stateMgr = currentActiveItem.GetComponent<ItemStateManager>();
+        PartInstallationController installCtrl = currentActiveItem.GetComponent<PartInstallationController>();
+        SurfaceCleaning cleaningCtrl = currentActiveItem.GetComponent<SurfaceCleaning>();
+        SurfacePainting paintingCtrl = currentActiveItem.GetComponent<SurfacePainting>();
 
         if (pickupCtrl != null)
         {
+            pickupCtrl.viewManager = viewManager;
             pickupCtrl.inspectionPoint = sceneInspectionPoint;
             pickupCtrl.tableCollider = workbenchTableCollider;
         }
 
-        if (toolManager != null) 
+        if (cleaningCtrl != null)
+        {
+            cleaningCtrl.toolManager = toolManager;
+            cleaningCtrl.stateManager = stateMgr;
+        }
+
+        if (paintingCtrl != null)
+        {
+            paintingCtrl.toolManager = toolManager;
+        }
+
+        if (toolManager != null)
         {
             toolManager.UnequipTool(); // Safety reset in case a tool was active
             toolManager.itemController = pickupCtrl;
             toolManager.stateManager = stateMgr;
         }
 
-        if (partsBinUI != null) 
+        // PHASE 10.2 (Fixes Bug #6): Inject PartsBinUIController into PartInstallationController
+        // AND reset the Parts Bin UI so no stale selection carries over!
+        if (partsBinUI != null)
         {
             partsBinUI.stateManager = stateMgr;
+            partsBinUI.CloseAndReset();
+        }
+
+        if (installCtrl != null)
+        {
+            installCtrl.pickupController = pickupCtrl;
+            installCtrl.stateManager = stateMgr;
+            installCtrl.partsBin = partsBinUI;
         }
 
         // Tell the view manager an item is safely on the table
@@ -105,7 +140,6 @@ public class JobManager : MonoBehaviour
             viewManager.isItemOnTable = true;
         }
 
-        Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. New item spawned!");
+        Debug.Log($"[Job Manager] Job Accepted: {selectedJobData.itemName}. New item spawned and wired!");
     }
-}
 }

@@ -1,10 +1,12 @@
 using UnityEngine;
+using UnityEngine.EventSystems;
 using System;
 
 public class SurfaceCleaning : MonoBehaviour
 {
     [Header("References")]
     public ToolManager toolManager;
+    public ItemStateManager stateManager;
     private Renderer itemRenderer;
 
     [Header("Materials")]
@@ -28,29 +30,40 @@ public class SurfaceCleaning : MonoBehaviour
     void Start()
     {
         itemRenderer = GetComponent<Renderer>();
-        if (toolManager == null) 
-        {
-            toolManager = FindFirstObjectByType<ToolManager>();
-        }
+        if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
+        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+        if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
 
         if (matDirty != null && itemRenderer != null)
         {
             itemRenderer.material = matDirty;
         }
+
+        // Sync initial visual state if ItemDataHandler already set cleanProgress before Start()
+        UpdateSurfaceMaterialVisuals();
+        lastLoggedProgress = Mathf.FloorToInt(cleanProgress * 100f);
     }
 
     void Update()
     {
         if (cleanProgress != lastVisualProgress)
         {
-            if (itemRenderer != null && matDirty != null && matClean != null)
-            {
-                 itemRenderer.material.Lerp(matDirty, matClean, cleanProgress);
-            }
-            lastVisualProgress = cleanProgress;
+            UpdateSurfaceMaterialVisuals();
+        }
+
+        // Edge-case safeguard (Bug #7): If an ItemData ScriptableObject had startingDirtLevel == 0 (already 100% clean)
+        // when the item enters SurfacePrep, complete cleaning immediately and log 100%!
+        if (stateManager != null && stateManager.currentState == ItemState.SurfacePrep && cleanProgress >= 1f)
+        {
+            CompleteCleaning();
+            return;
         }
 
         if (isClean || toolManager == null || toolManager.activeToolID != 1)
+            return;
+
+        // Ignore scrubbing if clicking over a UI panel
+        if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
 
         if (Input.GetMouseButtonDown(0))
@@ -66,41 +79,87 @@ public class SurfaceCleaning : MonoBehaviour
                 Ray ray = Camera.main.ScreenPointToRay(currentMousePos);
                 if (Physics.Raycast(ray, out RaycastHit hit))
                 {
-                    if (hit.collider.gameObject == this.gameObject)
+                    // Allow hitting the item root or any child collider on the item
+                    if (hit.collider.gameObject == this.gameObject || hit.collider.transform.IsChildOf(this.transform))
                     {
                         PerformScrubbing(dragDistance);
                     }
                 }
             }
+            else
+            {
+                OnScrubVelocityChanged?.Invoke(0f);
+            }
             lastMousePos = currentMousePos;
+        }
+        else if (Input.GetMouseButtonUp(0))
+        {
+            OnScrubVelocityChanged?.Invoke(0f);
         }
     }
 
     private void PerformScrubbing(float dragAmount)
     {
+        // Broadcast scrub velocity for Yong Seng's procedural audio hook
+        float velocity = dragAmount / Mathf.Max(Time.deltaTime, 0.0001f);
+        OnScrubVelocityChanged?.Invoke(velocity);
+
         cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
+
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
-        if (currentProgressInt > lastLoggedProgress)
+
+        // Log intermediate progress percentages (up to 99%)
+        if (currentProgressInt > lastLoggedProgress && currentProgressInt < 100)
         {
             Debug.Log($"Scrubbing Progress: {currentProgressInt}%");
             lastLoggedProgress = currentProgressInt;
         }
 
-        if (cleanProgress >= 1f && !isClean)
+        // PHASE 10.2 (Fixes Bug #7): Guarantee the explicit 100% log and material update when cleaning finishes!
+        if (cleanProgress >= 1f)
         {
-            isClean = true;
-            Debug.Log("Surface Cleaning Complete!");
-            ItemStateManager stateManager = FindFirstObjectByType<ItemStateManager>();
-            if (stateManager != null)
-            {
-                stateManager.ChangeState(ItemState.Finishing);
-                Debug.Log("State updated to Finishing. Can now equip Spray Paint!");
-            }
-            if (toolManager != null)
-            {
-                toolManager.UnequipTool();
-            }
+            CompleteCleaning();
         }
+    }
+
+    private void CompleteCleaning()
+    {
+        cleanProgress = 1f;
+        isClean = true;
+        UpdateSurfaceMaterialVisuals();
+        OnScrubVelocityChanged?.Invoke(0f);
+
+        // Explicitly guarantee the 100% progress log before transitioning state (Fixes Bug #7)
+        if (lastLoggedProgress < 100)
+        {
+            Debug.Log("Scrubbing Progress: 100%");
+            lastLoggedProgress = 100;
+        }
+
+        Debug.Log("Surface Cleaning Complete!");
+
+        if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
+        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+
+        if (stateManager != null && stateManager.currentState == ItemState.SurfacePrep)
+        {
+            stateManager.ChangeState(ItemState.Finishing);
+            Debug.Log("State updated to Finishing. Can now equip Spray Paint!");
+        }
+
+        if (toolManager != null && toolManager.activeToolID == 1)
+        {
+            toolManager.UnequipTool();
+        }
+    }
+
+    private void UpdateSurfaceMaterialVisuals()
+    {
+        if (itemRenderer != null && matDirty != null && matClean != null)
+        {
+            itemRenderer.material.Lerp(matDirty, matClean, cleanProgress);
+        }
+        lastVisualProgress = cleanProgress;
     }
 }

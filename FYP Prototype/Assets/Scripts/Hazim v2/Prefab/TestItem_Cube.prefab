@@ -864,6 +864,8 @@ MonoBehaviour:
   dragHoldThreshold: 0.2
   dragSpeed: 15
   isDraggingOnTable: 0
+  putDownKey: 32
+  allowRightClickTapToPutDown: 0
   tableCollider: {fileID: 0}
   isPickedUp: 0
   isToolModeActive: 0
@@ -880,6 +882,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceCleaning
   toolManager: {fileID: 0}
+  stateManager: {fileID: 0}
   matDirty: {fileID: 2100000, guid: 8a9654f5346b4174ba2ede2eac7499a4, type: 2}
   matClean: {fileID: 2100000, guid: 323e64803f6bae94088f29f3df2a619f, type: 2}
   scrubSensitivity: 0.5
