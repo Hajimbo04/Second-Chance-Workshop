@@ -7,32 +7,34 @@ public class JobQueueUIController : MonoBehaviour
 {
     [Header("References")]
     public JobManager jobManager;
+    public WorkshopViewManager viewManager;
     public GameObject clipboardPanel;
-    
+
     [System.Serializable]
-    public struct JobUIEntry 
+    public struct JobUIEntry
     {
-        public TMP_Text titleText; 
+        public TMP_Text titleText;
         public TMP_Text detailsText;
         public Button acceptButton;
     }
 
     [Header("UI Elements")]
     public JobUIEntry[] jobEntries = new JobUIEntry[3];
-    
+
     private bool isClipboardOpen = false;
 
     void Start()
     {
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
-        
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
         if (clipboardPanel != null)
         {
             clipboardPanel.SetActive(false);
         }
 
         // Assign listeners to the buttons dynamically
-        for(int i = 0; i < jobEntries.Length; i++)
+        for (int i = 0; i < jobEntries.Length; i++)
         {
             int index = i; // Capture variable for closure
             if (jobEntries[i].acceptButton != null)
@@ -54,36 +56,44 @@ public class JobQueueUIController : MonoBehaviour
     public void ToggleClipboard()
     {
         isClipboardOpen = !isClipboardOpen;
-        clipboardPanel.SetActive(isClipboardOpen);
+        if (clipboardPanel != null)
+        {
+            clipboardPanel.SetActive(isClipboardOpen);
+        }
 
         if (isClipboardOpen)
         {
-            // Unlock mouse so player can click buttons
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
             RefreshUI();
+        }
+
+        // PHASE 10.1 (Fixes Bug #1): Delegate cursor & movement state to WorkshopViewManager
+        // so closing the Clipboard inside Workshop Mode never locks/hides the mouse cursor!
+        if (viewManager != null)
+        {
+            viewManager.RefreshCursorState();
         }
         else
         {
-            // Re-lock mouse when closed
-            Cursor.lockState = CursorLockMode.Locked;
-            Cursor.visible = false;
+            Cursor.lockState = isClipboardOpen ? CursorLockMode.None : CursorLockMode.Locked;
+            Cursor.visible = isClipboardOpen;
         }
     }
 
     private void RefreshUI()
     {
+        if (jobManager == null) return;
+
         List<ItemData> jobs = jobManager.GetCurrentJobs();
-        
-        for(int i = 0; i < jobEntries.Length; i++)
+
+        for (int i = 0; i < jobEntries.Length; i++)
         {
             if (i < jobs.Count && jobs[i] != null)
             {
                 jobEntries[i].acceptButton.gameObject.SetActive(true);
                 jobEntries[i].titleText.text = jobs[i].itemName;
-                
+
                 // Read from the ScriptableObject to populate details
-                jobEntries[i].detailsText.text = $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%"; 
+                jobEntries[i].detailsText.text = $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%";
             }
             else
             {
@@ -97,10 +107,15 @@ public class JobQueueUIController : MonoBehaviour
 
     private void OnJobAccepted(int index)
     {
-        jobManager.AcceptJob(index);
-        ToggleClipboard(); // Auto-close the clipboard
-        
-        // Optional: Regenerate jobs immediately or leave slot empty
-        // jobManager.GenerateNewJobs(); 
+        if (jobManager != null)
+        {
+            jobManager.AcceptJob(index);
+        }
+
+        // Auto-close the clipboard and let RefreshCursorState() keep the cursor free if in Workshop Mode
+        if (isClipboardOpen)
+        {
+            ToggleClipboard();
+        }
     }
 }

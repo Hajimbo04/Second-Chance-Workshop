@@ -1081,6 +1081,10 @@ MonoBehaviour:
   playerCamera: {fileID: 538008277}
   workbenchCamera: {fileID: 1396220433}
   interactPromptUI: {fileID: 1659015524}
+  clipboardPanel: {fileID: 2028291387}
+  partsBinPanel: {fileID: 751311585}
+  summaryPanel: {fileID: 513369401}
+  shopPanel: {fileID: 0}
   isItemOnTable: 1
 --- !u!114 &309191744
 MonoBehaviour:
@@ -1149,6 +1153,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::JobQueueUIController
   jobManager: {fileID: 309191746}
+  viewManager: {fileID: 0}
   clipboardPanel: {fileID: 2028291387}
   jobEntries:
   - titleText: {fileID: 1907648353}
