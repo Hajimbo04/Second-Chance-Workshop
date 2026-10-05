@@ -28,6 +28,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-7152493045643795126
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_PartReplace
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_PartReplace
+  Guid:
+    Data1: -35013207
+    Data2: 1091916102
+    Data3: -1996717159
+    Data4: -1984080109
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-6657038084917785579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -107,6 +134,33 @@ MonoBehaviour:
   IsOneShot: 0
   Parameters:
   - {fileID: -3879080949713367883}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-5669287460121670689
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_Painting
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_Painting
+  Guid:
+    Data1: 1425922730
+    Data2: 1227714287
+    Data3: -1056961918
+    Data4: 2107594850
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
   MinDistance: 1
   MaxDistance: 20
   Length: 0
@@ -215,6 +269,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-303716568906326851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_PartExtract
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_PartExtract
+  Guid:
+    Data1: 179988459
+    Data2: 1148538928
+    Data3: -1525546096
+    Data4: 1792646200
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -241,13 +322,17 @@ MonoBehaviour:
   - {fileID: -4605273295866460830}
   - {fileID: 6256424477606923945}
   - {fileID: -6035262185084407011}
+  - {fileID: 8425159958707922819}
+  - {fileID: -5669287460121670689}
+  - {fileID: -7152493045643795126}
+  - {fileID: -303716568906326851}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639267249777389065
+  cacheTime: 639268261394787553
   SerializableEventsDict:
   - key: event:/SFX_BoxInteract
     index: 0
@@ -269,6 +354,14 @@ MonoBehaviour:
     index: 8
   - key: event:/SFX_BoxSlide
     index: 9
+  - key: event:/SFX_CleanDone
+    index: 10
+  - key: event:/SFX_Painting
+    index: 11
+  - key: event:/SFX_PartReplace
+    index: 12
+  - key: event:/SFX_PartExtract
+    index: 13
 --- !u!114 &445339405885795021
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -392,10 +485,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639267249777389065
+  lastModified: 639268261394760853
   FileSizes:
   - Name: Desktop
-    Value: 231648
+    Value: 283104
   Exists: 1
 --- !u!114 &4937915995606302892
 MonoBehaviour:
@@ -437,10 +530,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639267249777389065
+  lastModified: 639268261394787553
   FileSizes:
   - Name: Desktop
-    Value: 1408
+    Value: 1590
   Exists: 1
 --- !u!114 &6256424477606923945
 MonoBehaviour:
@@ -493,3 +586,30 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &8425159958707922819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_CleanDone
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_CleanDone
+  Guid:
+    Data1: 716472110
+    Data2: 1144757627
+    Data3: -1334248773
+    Data4: -390591833
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0

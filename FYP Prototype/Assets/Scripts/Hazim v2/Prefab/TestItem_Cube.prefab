@@ -718,6 +718,10 @@ GameObject:
   - component: {fileID: -8555526489922909916}
   - component: {fileID: 8145461302139230636}
   - component: {fileID: 6100693823272333743}
+  - component: {fileID: 4739343115133775360}
+  - component: {fileID: -2083935569682536544}
+  - component: {fileID: -3538219153808449161}
+  - component: {fileID: 1580451493402581339}
   m_Layer: 0
   m_Name: TestItem_Cube
   m_TagString: Untagged
@@ -1062,6 +1066,110 @@ MonoBehaviour:
     Path: event:/SFX_BoxSlide
   maxSlideSpeed: 5
   slideFadeThreshold: 0.05
+  useFMOD: 1
+--- !u!114 &4739343115133775360
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3750550585398485894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da8b9795dc439ab46b42722f691b8938, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SurfaceCleaningAudioBridge
+  scrubbingEvent:
+    Guid:
+      Data1: 730043034
+      Data2: 1099309665
+      Data3: 1764873088
+      Data4: 667605790
+    Path: event:/Tool_Scrubbing
+  completionChimeEvent:
+    Guid:
+      Data1: 716472110
+      Data2: 1144757627
+      Data3: -1334248773
+      Data4: -390591833
+    Path: event:/SFX_CleanDone
+  velocitySmoothing: 10
+  maxScreenDelta: 1200
+  stopInactivityTimeout: 0.12
+  useFMOD: 1
+--- !u!114 &-2083935569682536544
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3750550585398485894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cdd03c8aa9049349ab9f063ea3f08ba, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  sprayLoopEvent:
+    Guid:
+      Data1: 1425922730
+      Data2: 1227714287
+      Data3: -1056961918
+      Data4: 2107594850
+    Path: event:/SFX_Painting
+  finishChimeEvent:
+    Guid:
+      Data1: 716472110
+      Data2: 1144757627
+      Data3: -1334248773
+      Data4: -390591833
+    Path: event:/SFX_CleanDone
+  useFMOD: 1
+--- !u!114 &-3538219153808449161
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3750550585398485894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c678572ace23f3c47bf0653829a770f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: '::'
+  extractionEvent:
+    Guid:
+      Data1: 179988459
+      Data2: 1148538928
+      Data3: -1525546096
+      Data4: 1792646200
+    Path: event:/SFX_PartExtract
+  useFMOD: 1
+--- !u!114 &1580451493402581339
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3750550585398485894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0ff968d8e61370e4cb483207e243cbd7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PartInstallationAudioBridge
+  installSuccessEvent:
+    Guid:
+      Data1: -35013207
+      Data2: 1091916102
+      Data3: -1996717159
+      Data4: -1984080109
+    Path: event:/SFX_PartReplace
+  installRejectEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
   useFMOD: 1
 --- !u!1 &3814303779059921655
 GameObject:
