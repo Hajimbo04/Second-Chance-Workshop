@@ -1,4 +1,5 @@
 using UnityEngine;
+using TMPro;
 
 public class FPCRaycaster : MonoBehaviour
 {
@@ -8,18 +9,21 @@ public class FPCRaycaster : MonoBehaviour
 
     [Header("References")]
     public WorkshopViewManager viewManager;
+    public PlayerCarryController carryController;
     private Camera cam;
 
-    // Tracks the currently hovered 3D Salvage Button (Phase 11.1)
+    [Header("Optional UI Prompts")]
+    [Tooltip("Text element to display 'Pick Up [F]', 'Place [F]', etc.")]
+    public TMP_Text interactionPromptText;
+
+    // Phase 11.1 Hover Tracking
     private SalvageSpawnerButton currentHoveredButton;
 
     void Start()
     {
         cam = GetComponent<Camera>();
-        if (viewManager == null)
-        {
-            viewManager = FindFirstObjectByType<WorkshopViewManager>();
-        }
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (carryController == null) carryController = FindFirstObjectByType<PlayerCarryController>();
     }
 
     void Update()
@@ -27,63 +31,125 @@ public class FPCRaycaster : MonoBehaviour
         if (viewManager != null && viewManager.IsInWorkshopMode)
         {
             ClearHoveredButton();
+            if (interactionPromptText != null) interactionPromptText.text = "";
             return;
         }
 
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
-        bool isLookingAtTable = false;
+        bool isLookingAtWorkbench = false;
+        string currentPrompt = "";
+
         SalvageSpawnerButton hitSalvageButton = null;
+        ItemPickupController hitCarryableItem = null;
+        WorkshopDropZone hitDropZone = null;
 
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
-        float closestButtonDist = float.MaxValue;
+        float closestDist = float.MaxValue;
 
         foreach (RaycastHit hit in hits)
         {
-            // 1. Check if looking at the Workbench Table
+            // 1. Detect Workbench View Trigger (Press E)
             if (hit.collider.CompareTag(workbenchTag))
             {
-                isLookingAtTable = true;
+                isLookingAtWorkbench = true;
             }
 
-            // 2. Phase 11.1: Check if looking at the physical 3D Salvage Spawner Button
-            SalvageSpawnerButton btn = hit.collider.GetComponentInParent<SalvageSpawnerButton>();
-            if (btn != null && hit.distance < closestButtonDist)
+            // Phase 11 logic prioritizes the closest interactable
+            if (hit.distance < closestDist)
             {
-                closestButtonDist = hit.distance;
-                hitSalvageButton = btn;
+                // 2. Detect Salvage Spawner Button (Phase 11.1)
+                SalvageSpawnerButton btn = hit.collider.GetComponentInParent<SalvageSpawnerButton>();
+                if (btn != null)
+                {
+                    closestDist = hit.distance;
+                    hitSalvageButton = btn;
+                }
+
+                // 3. Detect Carryable Items (Phase 11.2) - Ignore if we are already carrying something
+                if (carryController != null && !carryController.isCarrying)
+                {
+                    ItemPickupController item = hit.collider.GetComponentInParent<ItemPickupController>();
+                    if (item != null)
+                    {
+                        closestDist = hit.distance;
+                        hitCarryableItem = item;
+                    }
+                }
+
+                // 4. Detect Empty Drop Zones (Phase 11.2) - Only active if we ARE carrying something
+                if (carryController != null && carryController.isCarrying)
+                {
+                    WorkshopDropZone zone = hit.collider.GetComponent<WorkshopDropZone>();
+                    if (zone != null && !zone.IsOccupied)
+                    {
+                        closestDist = hit.distance;
+                        hitDropZone = zone;
+                    }
+                }
             }
         }
 
-        // Update Salvage Button hover state
+        // --- Execute Actions based on Raycast Priority ---
+
+        // A. Handle Salvage Button Hover (Phase 11.1)
         if (hitSalvageButton != currentHoveredButton)
         {
             ClearHoveredButton();
             currentHoveredButton = hitSalvageButton;
-            if (currentHoveredButton != null)
+            if (currentHoveredButton != null) currentHoveredButton.SetPlayerLooking(true);
+        }
+
+        // B. Handle Physical Carry Logic (Phase 11.2)
+        if (hitCarryableItem != null)
+        {
+            isLookingAtWorkbench = false; // Override E prompt
+            currentPrompt = "Press [F] to Pick Up Item";
+            if (Input.GetKeyDown(KeyCode.F))
             {
-                currentHoveredButton.SetPlayerLooking(true);
+                carryController.PickUpItem(hitCarryableItem);
+                
+                // Tell the drop zone it was sitting on that it's now empty
+                WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
+                if (zone != null) zone.ClearOccupancy();
+            }
+        }
+        else if (hitDropZone != null)
+        {
+            isLookingAtWorkbench = false; // Override E prompt
+            string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
+            currentPrompt = $"Press [F] to Place on {targetName}";
+            
+            // Block placing on workbench if the job manager says there's already a customer job active!
+            JobManager jm = FindFirstObjectByType<JobManager>();
+            if (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null)
+            {
+                currentPrompt = "Workbench Occupied!";
+            }
+            else if (Input.GetKeyDown(KeyCode.F))
+            {
+                carryController.DropItem(hitDropZone);
             }
         }
 
-        // If looking directly at the Salvage Button, prioritize its prompt over the Workbench prompt
-        if (currentHoveredButton != null)
-        {
-            isLookingAtTable = false;
-            Debug.DrawRay(ray.origin, ray.direction * closestButtonDist, Color.cyan);
-        }
-        else if (isLookingAtTable)
-        {
-            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.green);
-        }
-        else
-        {
-            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.red);
-        }
-
+        // C. Update the E to Inspect Prompt via ViewManager
         if (viewManager != null)
         {
-            viewManager.SetLookingAtWorkbench(isLookingAtTable);
+            viewManager.SetLookingAtWorkbench(isLookingAtWorkbench);
         }
+
+        // D. Update on-screen generic text
+        if (interactionPromptText != null)
+        {
+            interactionPromptText.text = currentPrompt;
+        }
+
+        // Debug drawing
+        if (hitCarryableItem != null || hitDropZone != null || currentHoveredButton != null)
+            Debug.DrawRay(ray.origin, ray.direction * closestDist, Color.cyan);
+        else if (isLookingAtWorkbench)
+            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.green);
+        else
+            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.red);
     }
 
     private void ClearHoveredButton()

@@ -60,6 +60,13 @@ public class ItemPickupController : MonoBehaviour
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
     }
 
+    public void UpdateBaseTablePosition(Vector3 newPos, Quaternion newRot)
+    {
+        originalTablePosition = newPos;
+        originalTableRotation = newRot;
+        tablePlane = new Plane(Vector3.up, originalTablePosition);
+    }
+
     void Update()
     {
         if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
