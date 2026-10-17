@@ -4,6 +4,10 @@ using UnityEngine.EventSystems;
 [DefaultExecutionOrder(-10)]
 public class ItemPickupController : MonoBehaviour
 {
+    [Header("Job Identity (Phase 11.3)")]
+    [Tooltip("If true, this is a paying customer's item. If false, this is a Donor Husk for salvaging parts.")]
+    public bool isCustomerItem = false;
+
     [Header("Component References")]
     public WorkshopViewManager viewManager;
     public ItemHoverHandler hoverHandler;
@@ -25,10 +29,8 @@ public class ItemPickupController : MonoBehaviour
     private Vector3 dragTargetPosition;
     private Plane tablePlane;
 
-    [Header("Put Down Controls (Phase 10.1 - Fixes Bugs #2, #3, #4)")]
-    [Tooltip("Dedicated key to put the held item back down on the table so misclicking screws or UI never drops it.")]
+    [Header("Put Down Controls")]
     public KeyCode putDownKey = KeyCode.Space;
-    [Tooltip("Optional: If true, quickly tapping Right-Click (without dragging) also puts the item down.")]
     public bool allowRightClickTapToPutDown = false;
     private float rightClickPressTime = 0f;
     private float rightClickDragDistance = 0f;
@@ -72,14 +74,12 @@ public class ItemPickupController : MonoBehaviour
         if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
             return;
 
-        // PHASE 10.1: Dedicated Put-Down Key (e.g., Spacebar) while holding the item
         if (isPickedUp && Input.GetKeyDown(putDownKey))
         {
             TryPutDownItem();
             return;
         }
 
-        // Check if the mouse pointer is currently hovering over any 2D UI element (Parts Bin, Clipboard, Buttons)
         bool isPointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
 
         if (Input.GetMouseButtonDown(0))
@@ -105,7 +105,6 @@ public class ItemPickupController : MonoBehaviour
                 {
                     isDraggingOnTable = true;
                     dragTargetPosition = transform.position;
-                    Debug.Log("Table Drag Mode Activated!");
                 }
             }
             if (isDraggingOnTable)
@@ -116,7 +115,6 @@ public class ItemPickupController : MonoBehaviour
 
         if (Input.GetMouseButtonUp(0))
         {
-            // If this click started on a UI button or ended over a UI button, ignore 3D table actions completely (Fixes Bug #3)
             if (clickedOnUIFlag || isPointerOverUI)
             {
                 clickedOnUIFlag = false;
@@ -129,17 +127,13 @@ public class ItemPickupController : MonoBehaviour
             {
                 isDraggingOnTable = false;
                 originalTablePosition = transform.position;
-                Debug.Log("Table Drag Mode Ended. New origin point saved.");
             }
             else if (holdDuration < dragHoldThreshold)
             {
-                // Pick up the item when clicking it on the table
                 if (!isPickedUp && hoverHandler != null && hoverHandler.IsHovered)
                 {
                     StartPickup();
                 }
-                // NOTE (Fixes Bugs #2 & #4): We intentionally no longer call StartPutDown() on background left-clicks!
-                // This prevents edge-screw misses and GhostSocket collider disabling from ever dropping the item.
             }
         }
 
@@ -170,10 +164,6 @@ public class ItemPickupController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Public method to safely put the item back on the table.
-    /// Can be triggered by the Put-Down Key (Space) or a UI Button.
-    /// </summary>
     public void TryPutDownItem()
     {
         if (!isPickedUp || isTransitioning) return;
@@ -184,7 +174,6 @@ public class ItemPickupController : MonoBehaviour
             return;
         }
 
-        // Ensure rotation cursor lock is cleanly released if the player puts the item down mid-rotation
         if (isRotating)
         {
             isRotating = false;
@@ -214,10 +203,6 @@ public class ItemPickupController : MonoBehaviour
                 clampedX = Mathf.Clamp(hitPoint.x, tableCollider.bounds.min.x, tableCollider.bounds.max.x);
                 clampedZ = Mathf.Clamp(hitPoint.z, tableCollider.bounds.min.z, tableCollider.bounds.max.z);
             }
-            else
-            {
-                Debug.LogWarning("Table Collider is missing!");
-            }
             dragTargetPosition = new Vector3(clampedX, originalTablePosition.y, clampedZ);
         }
         transform.position = Vector3.Lerp(transform.position, dragTargetPosition, Time.deltaTime * dragSpeed);
@@ -227,7 +212,6 @@ public class ItemPickupController : MonoBehaviour
     {
         if (Input.GetMouseButtonDown(1))
         {
-            // Ignore right-click orbit if clicking on a UI panel
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
 
@@ -251,7 +235,6 @@ public class ItemPickupController : MonoBehaviour
                 Cursor.visible = true;
             }
 
-            // Optional convenience: Quick Right-Click tap (without dragging) puts the item down
             if (allowRightClickTapToPutDown &&
                 (Time.time - rightClickPressTime) < 0.2f &&
                 rightClickDragDistance < 0.5f)

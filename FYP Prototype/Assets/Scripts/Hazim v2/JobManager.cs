@@ -9,11 +9,12 @@ public class JobManager : MonoBehaviour
     public List<ItemData> jobDatabase;
     private List<ItemData> currentJobs = new List<ItemData>();
 
-    [Header("Spawning Setup")]
+    [Header("Spawning Setup (Phase 11.3)")]
     [Tooltip("Drag your TestItem_Cube PREFAB here, not the one in the scene.")]
     public GameObject itemPrefab;
-    [Tooltip("Create an empty GameObject on your table and drag it here to mark the spawn location.")]
-    public Transform workbenchSpawnPoint;
+    
+    [Tooltip("The drop zone configured as the Customer Inbox Tray.")]
+    public WorkshopDropZone customerInboxZone;
 
     [Header("Scene References for Spawned Item")]
     [Tooltip("Drag the InspectionPoint (child of your Workbench Camera) here.")]
@@ -25,24 +26,17 @@ public class JobManager : MonoBehaviour
     public GameObject currentActiveItem;
 
     [Header("System References")]
-    public ToolManager toolManager;
-    public PartsBinUIController partsBinUI;
     public WorkshopViewManager viewManager;
 
     void Start()
     {
-        // Auto-find references if empty
-        if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
-        if (partsBinUI == null) partsBinUI = FindFirstObjectByType<PartsBinUIController>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-
         GenerateNewJobs();
     }
 
     public void GenerateNewJobs()
     {
         currentJobs.Clear();
-        // For the prototype, we just grab up to 3 jobs from the database
         for (int i = 0; i < 3; i++)
         {
             if (i < jobDatabase.Count)
@@ -61,85 +55,38 @@ public class JobManager : MonoBehaviour
     {
         if (index < 0 || index >= currentJobs.Count || currentJobs[index] == null) return;
 
-        // 1. Clean up the old item on the table (Note: Phase 11.3 will upgrade this to non-destructive tray spawning)
-        if (currentActiveItem != null)
+        if (customerInboxZone != null && customerInboxZone.IsOccupied)
         {
-            Destroy(currentActiveItem);
+            Debug.LogWarning("[Job Manager] Inbox is full! Move the current item off the tray first.");
+            return;
         }
 
-        // 2. Spawn the new item
-        currentActiveItem = Instantiate(itemPrefab, workbenchSpawnPoint.position, workbenchSpawnPoint.rotation);
+        Transform spawnPoint = customerInboxZone != null ? customerInboxZone.dropPoint : this.transform;
+        currentActiveItem = Instantiate(itemPrefab, spawnPoint.position, spawnPoint.rotation);
+        currentActiveItem.transform.SetParent(spawnPoint);
 
-        // 3. Inject the PCG Data into the new item safely BEFORE Start() runs!
-        ItemData selectedJobData = currentJobs[index];
         ItemDataHandler dataHandler = currentActiveItem.GetComponent<ItemDataHandler>();
-        if (dataHandler != null)
+        if (dataHandler != null) 
         {
-            dataHandler.loadedData = selectedJobData;
-
-            // Also support any alternate field name via reflection just in case
-            FieldInfo dataField = dataHandler.GetType().GetField("itemData", BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase);
-            if (dataField != null && dataField.FieldType == typeof(ItemData))
-            {
-                dataField.SetValue(dataHandler, selectedJobData);
-            }
-
+            dataHandler.loadedData = currentJobs[index];
             dataHandler.ApplyDataToItem();
-        }
-
-        // 4. Re-wire Global Managers to look at the NEW item, and inject Scene references into the item!
+        } 
+        
         ItemPickupController pickupCtrl = currentActiveItem.GetComponent<ItemPickupController>();
-        ItemStateManager stateMgr = currentActiveItem.GetComponent<ItemStateManager>();
-        PartInstallationController installCtrl = currentActiveItem.GetComponent<PartInstallationController>();
-        SurfaceCleaning cleaningCtrl = currentActiveItem.GetComponent<SurfaceCleaning>();
-        SurfacePainting paintingCtrl = currentActiveItem.GetComponent<SurfacePainting>();
-
         if (pickupCtrl != null)
         {
+            pickupCtrl.isCustomerItem = true; 
+            pickupCtrl.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
             pickupCtrl.viewManager = viewManager;
             pickupCtrl.inspectionPoint = sceneInspectionPoint;
             pickupCtrl.tableCollider = workbenchTableCollider;
+
+            if (customerInboxZone != null)
+            {
+                customerInboxZone.SetOccupied(pickupCtrl);
+            }
         }
 
-        if (cleaningCtrl != null)
-        {
-            cleaningCtrl.toolManager = toolManager;
-            cleaningCtrl.stateManager = stateMgr;
-        }
-
-        if (paintingCtrl != null)
-        {
-            paintingCtrl.toolManager = toolManager;
-        }
-
-        if (toolManager != null)
-        {
-            toolManager.UnequipTool(); // Safety reset in case a tool was active
-            toolManager.itemController = pickupCtrl;
-            toolManager.stateManager = stateMgr;
-        }
-
-        // PHASE 10.2 (Fixes Bug #6): Inject PartsBinUIController into PartInstallationController
-        // AND reset the Parts Bin UI so no stale selection carries over!
-        if (partsBinUI != null)
-        {
-            partsBinUI.stateManager = stateMgr;
-            partsBinUI.CloseAndReset();
-        }
-
-        if (installCtrl != null)
-        {
-            installCtrl.pickupController = pickupCtrl;
-            installCtrl.stateManager = stateMgr;
-            installCtrl.partsBin = partsBinUI;
-        }
-
-        // Tell the view manager an item is safely on the table
-        if (viewManager != null)
-        {
-            viewManager.isItemOnTable = true;
-        }
-
-        Debug.Log($"[Job Manager] Job Accepted: {selectedJobData.itemName}. New item spawned and wired!");
+        Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. Spawned on Customer Inbox Tray!");
     }
 }

@@ -8,11 +8,8 @@ public class EcoLedgerManager : MonoBehaviour
     public JobManager jobManager;
 
     [Header("UI Text References (TextMeshPro)")]
-    [Tooltip("Displays total kg of E-Waste prevented from entering landfills.")]
     public TMP_Text eWasteText;
-    [Tooltip("Displays estimated kg of CO2 emissions saved by repairing instead of manufacturing new.")]
     public TMP_Text carbonSavedText;
-    [Tooltip("Displays the ratio of Reused/Saved sub-components vs Trashed broken parts.")]
     public TMP_Text partsRatioText;
 
     [Header("Real-Time Sustainability Metrics")]
@@ -22,9 +19,6 @@ public class EcoLedgerManager : MonoBehaviour
     public int partsTrashedCount = 0;
 
     [Header("Environmental Impact Constants")]
-    [Tooltip("Average base weight (in kg) of a full appliance/item saved when restoration finishes.")]
-    public float baseItemWeightKg = 2.5f;
-    [Tooltip("Estimated kg of CO2 saved per 1 kg of E-Waste prevented (lifecycle manufacturing offset).")]
     public float carbonMultiplierPerKg = 4.2f;
 
     private GameObject trackedItem;
@@ -49,13 +43,11 @@ public class EcoLedgerManager : MonoBehaviour
     {
         if (jobManager == null) return;
 
-        // 1. Detect if a newly spawned item has been placed on the workbench
         if (jobManager.currentActiveItem != trackedItem)
         {
             BindToNewItem(jobManager.currentActiveItem);
         }
 
-        // 2. Monitor state milestones on the active item
         if (trackedStateManager != null)
         {
             CheckRepairMilestones();
@@ -73,15 +65,7 @@ public class EcoLedgerManager : MonoBehaviour
         {
             trackedStateManager = trackedItem.GetComponent<ItemStateManager>();
             trackedDisassembly = trackedItem.GetComponent<DisassemblyController>();
-
-            if (trackedDisassembly != null)
-            {
-                initialBoltsOnCurrentItem = Mathf.Max(3, trackedDisassembly.remainingParts);
-            }
-            else
-            {
-                initialBoltsOnCurrentItem = 3;
-            }
+            initialBoltsOnCurrentItem = trackedDisassembly != null ? Mathf.Max(3, trackedDisassembly.remainingParts) : 3;
 
             ExtractBrokenPartMetadata(trackedItem);
         }
@@ -118,24 +102,20 @@ public class EcoLedgerManager : MonoBehaviour
 
     private void CheckRepairMilestones()
     {
-        // Milestone 1: Player extracted the broken part
         if (!hasCountedBrokenPartExtraction &&
             (trackedStateManager.currentState == ItemState.Reassembly || trackedStateManager.currentState == ItemState.SurfacePrep))
         {
             hasCountedBrokenPartExtraction = true;
             partsTrashedCount++;
-
             totalCarbonSavedKg += (brokenPartWeightKg * 0.5f);
 
             Debug.Log($"[Eco-Ledger] Broken {brokenPartMaterial} ({brokenPartWeightKg}kg) extracted & logged as Trashed/Recycled.");
             UpdateLedgerUI();
         }
 
-        // Milestone 2: Player installed the new part into the Ghost Socket (State moves to SurfacePrep)
         if (!hasCountedPartReplacement && trackedStateManager.currentState == ItemState.SurfacePrep)
         {
             hasCountedPartReplacement = true;
-
             partsReusedCount += initialBoltsOnCurrentItem + 1;
             totalEWastePreventedKg += 0.4f;
             totalCarbonSavedKg += 0.4f * carbonMultiplierPerKg;
@@ -143,38 +123,36 @@ public class EcoLedgerManager : MonoBehaviour
             Debug.Log("[Eco-Ledger] Internal Repair Complete! Salvaged housing & hardware.");
             UpdateLedgerUI();
         }
+    }
 
-        // Milestone 3 (Phase 10.3 - Bug #8 Fix): Full appliance restoration is awarded once all bolts are screwed back in (ItemState.Completed)!
-        if (hasCountedPartReplacement && !hasCountedFinalRestoration)
-        {
-            if (trackedStateManager.currentState == ItemState.Completed)
-            {
-                hasCountedFinalRestoration = true;
+    /// <summary>
+    /// Phase 13.1: Called by RepairSummaryUIController at the exact moment of delivery
+    /// to award the model-specific full weight to the ledger!
+    /// </summary>
+    public void TriggerFinalApplianceSave(GameObject deliveredItem)
+    {
+        if (hasCountedFinalRestoration || deliveredItem == null) return;
+        hasCountedFinalRestoration = true;
 
-                totalEWastePreventedKg += baseItemWeightKg;
-                totalCarbonSavedKg += baseItemWeightKg * carbonMultiplierPerKg;
+        float finalApplianceWeight = 2.5f; // Default fallback
 
-                Debug.Log("[Eco-Ledger] Full Item Reassembly & Restoration Complete! Major Eco-Metrics awarded.");
-                UpdateLedgerUI();
-            }
-        }
+        // Dynamically detect which model is being delivered
+        string itemName = deliveredItem.name.ToLower();
+        if (itemName.Contains("radio")) finalApplianceWeight = 1.8f;
+        else if (itemName.Contains("walkman")) finalApplianceWeight = 0.6f;
+        else if (itemName.Contains("toaster")) finalApplianceWeight = 2.4f;
+
+        totalEWastePreventedKg += finalApplianceWeight;
+        totalCarbonSavedKg += finalApplianceWeight * carbonMultiplierPerKg;
+
+        Debug.Log($"[Eco-Ledger] Delivered! Logged full appliance restoration weight: {finalApplianceWeight}kg.");
+        UpdateLedgerUI();
     }
 
     public void UpdateLedgerUI()
     {
-        if (eWasteText != null)
-        {
-            eWasteText.text = $"E-Waste Prevented: {totalEWastePreventedKg:F2} kg";
-        }
-
-        if (carbonSavedText != null)
-        {
-            carbonSavedText.text = $"Carbon Saved: {totalCarbonSavedKg:F2} kg CO2";
-        }
-
-        if (partsRatioText != null)
-        {
-            partsRatioText.text = $"Parts Reused: {partsReusedCount} | Trashed: {partsTrashedCount}";
-        }
+        if (eWasteText != null) eWasteText.text = $"E-Waste Prevented: {totalEWastePreventedKg:F2} kg";
+        if (carbonSavedText != null) carbonSavedText.text = $"Carbon Saved: {totalCarbonSavedKg:F2} kg CO2";
+        if (partsRatioText != null) partsRatioText.text = $"Parts Reused: {partsReusedCount} | Trashed: {partsTrashedCount}";
     }
 }

@@ -73,7 +73,20 @@ public class WorkshopViewManager : MonoBehaviour
         }
         else if (IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
         {
-            if (isItemOnTable)
+            // --- BUG FIX: Bulletproof Exit Check ---
+            // Explicitly check if an item is floating in inspection mode!
+            bool isHoldingItemInWorkshop = false;
+            JobManager jm = FindFirstObjectByType<JobManager>();
+            if (jm != null && jm.currentActiveItem != null)
+            {
+                ItemPickupController pickup = jm.currentActiveItem.GetComponent<ItemPickupController>();
+                if (pickup != null && pickup.isPickedUp) 
+                {
+                    isHoldingItemInWorkshop = true;
+                }
+            }
+
+            if (!isHoldingItemInWorkshop)
             {
                 ExitWorkshopMode();
             }

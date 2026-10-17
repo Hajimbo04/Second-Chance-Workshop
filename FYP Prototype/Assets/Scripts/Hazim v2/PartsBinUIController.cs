@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 using System.Collections.Generic;
 
 public class PartsBinUIController : MonoBehaviour
@@ -9,52 +10,50 @@ public class PartsBinUIController : MonoBehaviour
     public WorkshopViewManager viewManager;
 
     [Header("UI Elements")]
-    [Tooltip("The main UI Panel containing the parts bin. Should be hidden until needed.")]
     public GameObject partsBinPanel;
-
-    [Tooltip("List of buttons representing the replacement parts.")]
     public List<Button> partButtons;
 
-    [Header("Selected Part State (Phase 10.2 - Bug #6 Fix)")]
+    [Header("Selected Part State")]
     public string selectedPartName = "";
     public bool isPartSelected = false;
+
+    // --- PHASE 12.1: Dynamic Inventory Tracking ---
+    public Dictionary<string, int> inventoryCounts = new Dictionary<string, int>();
 
     private Dictionary<Button, Color> defaultButtonColors = new Dictionary<Button, Color>();
     private Color highlightColor = Color.green;
 
     void Start()
     {
-        if (stateManager == null)
+        if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
+        if (partsBinPanel != null)
         {
-            stateManager = FindFirstObjectByType<ItemStateManager>();
-        }
-        if (viewManager == null)
-        {
-            viewManager = FindFirstObjectByType<WorkshopViewManager>();
+            partsBinPanel.SetActive(false);
         }
 
         foreach (Button btn in partButtons)
         {
             if (btn != null)
             {
-                Image img = btn.GetComponent<Image>();
-                if (img != null)
-                {
-                    defaultButtonColors[btn] = img.color;
-                }
+                defaultButtonColors[btn] = btn.GetComponent<Image>().color;
+                
+                // Initialize inventory at 0 using the exact GameObject name of the button
+                inventoryCounts[btn.gameObject.name] = 0; 
+                
                 btn.onClick.AddListener(() => SelectPart(btn));
             }
         }
 
+        UpdateButtonVisuals();
         CloseAndReset();
     }
 
     void Update()
     {
         if (stateManager == null || partsBinPanel == null) return;
-
-        bool isValidPhase = stateManager.currentState == ItemState.InternalRepair ||
-                            stateManager.currentState == ItemState.Reassembly;
+        bool isValidPhase = stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
 
         if (Input.GetKeyDown(KeyCode.Alpha3))
         {
@@ -62,17 +61,11 @@ public class PartsBinUIController : MonoBehaviour
             {
                 bool isCurrentlyOpen = partsBinPanel.activeSelf;
                 partsBinPanel.SetActive(!isCurrentlyOpen);
-
-                // If the player closes the panel manually, clear the selection
                 if (isCurrentlyOpen)
                 {
                     ClearSelection();
                 }
-
-                if (viewManager != null)
-                {
-                    viewManager.RefreshCursorState();
-                }
+                if (viewManager != null) viewManager.RefreshCursorState();
             }
             else
             {
@@ -80,18 +73,71 @@ public class PartsBinUIController : MonoBehaviour
             }
         }
 
-        // Automatically close and clear selection if the item moves out of the valid phase
         if (!isValidPhase && (partsBinPanel.activeSelf || isPartSelected))
         {
             CloseAndReset();
         }
     }
 
+    // --- PHASE 12.1 INVENTORY MANAGEMENT METHODS ---
+
+    public void AddPart(string partID)
+    {
+        partID = partID.Trim();
+        if (inventoryCounts.ContainsKey(partID))
+        {
+            inventoryCounts[partID]++;
+            UpdateButtonVisuals();
+        }
+        else
+        {
+            Debug.LogWarning($"[Parts Bin] Harvested part '{partID}', but no matching UI Button name was found in the Parts Bin!");
+        }
+    }
+
+    public void ConsumePart(string partID)
+    {
+        partID = partID.Trim();
+        if (inventoryCounts.ContainsKey(partID) && inventoryCounts[partID] > 0)
+        {
+            inventoryCounts[partID]--;
+            UpdateButtonVisuals();
+        }
+    }
+
+    private void UpdateButtonVisuals()
+    {
+        foreach (Button btn in partButtons)
+        {
+            if (btn != null)
+            {
+                string id = btn.gameObject.name;
+                int count = inventoryCounts.ContainsKey(id) ? inventoryCounts[id] : 0;
+                
+                // Disable clicking if we have 0 in stock!
+                btn.interactable = (count > 0); 
+                
+                // Dynamically append (xCount) to the button's text
+                TMP_Text txt = btn.GetComponentInChildren<TMP_Text>();
+                if (txt != null)
+                {
+                    string baseName = txt.text.Split(" (x")[0]; // Strip old count if it exists
+                    txt.text = $"{baseName} (x{count})";
+                }
+            }
+        }
+    }
+
     private void SelectPart(Button clickedButton)
     {
-        // Guard: Only allow selecting a part when the Parts Bin UI panel is actually open!
-        if (partsBinPanel != null && !partsBinPanel.activeSelf)
+        if (partsBinPanel != null && !partsBinPanel.activeSelf) return;
+
+        string id = clickedButton.gameObject.name;
+        if (inventoryCounts.ContainsKey(id) && inventoryCounts[id] <= 0)
+        {
+            Debug.LogWarning("You have 0 of this part! Roll a Salvage Locker or buy one from the Shop.");
             return;
+        }
 
         foreach (Button btn in partButtons)
         {
@@ -102,19 +148,13 @@ public class PartsBinUIController : MonoBehaviour
         }
 
         Image clickedImage = clickedButton.GetComponent<Image>();
-        if (clickedImage != null)
-        {
-            clickedImage.color = highlightColor;
-        }
+        if (clickedImage != null) clickedImage.color = highlightColor;
 
-        selectedPartName = clickedButton.gameObject.name;
+        selectedPartName = id;
         isPartSelected = true;
-        Debug.Log($"[Parts Bin] Selected Replacement Part: {selectedPartName}. Now click the green GhostSocket on the item!");
+        Debug.Log($"[Parts Bin] Selected Replacement Part: {selectedPartName}. Click the green GhostSocket on the item!");
     }
 
-    /// <summary>
-    /// Phase 10.2 (Fixes Bug #6): Returns true ONLY if the player has actively clicked a valid part button in the UI.
-    /// </summary>
     public bool HasValidPartSelected()
     {
         return isPartSelected && !string.IsNullOrEmpty(selectedPartName);
@@ -124,7 +164,6 @@ public class PartsBinUIController : MonoBehaviour
     {
         isPartSelected = false;
         selectedPartName = "";
-
         foreach (Button btn in partButtons)
         {
             if (btn != null && defaultButtonColors.ContainsKey(btn))
@@ -137,13 +176,7 @@ public class PartsBinUIController : MonoBehaviour
     public void CloseAndReset()
     {
         ClearSelection();
-        if (partsBinPanel != null && partsBinPanel.activeSelf)
-        {
-            partsBinPanel.SetActive(false);
-        }
-        if (viewManager != null)
-        {
-            viewManager.RefreshCursorState();
-        }
+        if (partsBinPanel != null && partsBinPanel.activeSelf) partsBinPanel.SetActive(false);
+        if (viewManager != null) viewManager.RefreshCursorState();
     }
 }

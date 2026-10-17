@@ -1,5 +1,5 @@
 using UnityEngine;
-using TMPro;
+using TMPro; // Needed if you want to update on-screen UI text for the F-prompts
 
 public class FPCRaycaster : MonoBehaviour
 {
@@ -106,18 +106,27 @@ public class FPCRaycaster : MonoBehaviour
             currentPrompt = "Press [F] to Pick Up Item";
             if (Input.GetKeyDown(KeyCode.F))
             {
-                carryController.PickUpItem(hitCarryableItem);
-                
-                // Tell the drop zone it was sitting on that it's now empty
+                // BUG FIX: Tell the drop zone it was sitting on that it's now empty BEFORE unparenting!
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
                 if (zone != null) zone.ClearOccupancy();
+                
+                carryController.PickUpItem(hitCarryableItem);
             }
         }
         else if (hitDropZone != null)
         {
             isLookingAtWorkbench = false; // Override E prompt
-            string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
-            currentPrompt = $"Press [F] to Place on {targetName}";
+            
+            // BUG FIX: Check if it's the Recycling Bin for the correct UI prompt!
+            if (hitDropZone.isTrashBin)
+            {
+                currentPrompt = "Press [F] to Recycle Item";
+            }
+            else
+            {
+                string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
+                currentPrompt = $"Press [F] to Place on {targetName}";
+            }
             
             // Block placing on workbench if the job manager says there's already a customer job active!
             JobManager jm = FindFirstObjectByType<JobManager>();

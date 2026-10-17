@@ -9,6 +9,7 @@ public class WorkshopSaveData
     public int playerLevel = 1;
     public int currentXP = 0;
     public int totalEcoPoints = 0;
+    public int playerCash = 0; // PHASE 12.2: Cash Economy
     public List<int> unlockedToolIDs = new List<int>() { 1 }; // Tool 1 (Sponge) unlocked by default
     public List<string> currentJobQueueNames = new List<string>();
 

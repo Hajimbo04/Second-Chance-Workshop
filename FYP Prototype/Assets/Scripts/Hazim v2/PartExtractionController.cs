@@ -66,6 +66,31 @@ public class PartExtractionController : MonoBehaviour
 
     private void ExtractPart(GameObject part)
     {
+        bool isCustomer = (pickupController != null && pickupController.isCustomerItem);
+        ReplaceableComponent pcgComponent = part.GetComponent<ReplaceableComponent>();
+        
+        // --- PHASE 12.1: SCAVENGING FROM DONOR DEVICES ---
+        if (!isCustomer)
+        {
+            if (pcgComponent != null && pcgComponent.currentState == ReplaceableComponent.ComponentState.Repaired)
+            {
+                // It's a working part! Add it to inventory!
+                string partID = pcgComponent.componentName;
+                PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+                if (partsBin != null) partsBin.AddPart(partID);
+                
+                Debug.Log($"[Scavenging] Harvested working {partID}! Added to Parts Bin inventory.");
+            }
+            else
+            {
+                Debug.Log("[Scavenging] Trashed broken/useless part. No inventory gained.");
+            }
+            
+            part.SetActive(false);
+            return; // STOP HERE! Donor devices do not get new parts installed, so we skip the Ghost Socket.
+        }
+
+        // --- PHASE 12.1: NORMAL CUSTOMER JOB EXTRACTION ---
         BrokenPartData data = part.GetComponent<BrokenPartData>();
 
         string pName = data != null ? data.partName : "Unknown Part";
@@ -75,17 +100,13 @@ public class PartExtractionController : MonoBehaviour
         OnBrokenPartExtracted?.Invoke(pName, pWeight, pMat);
         Debug.Log($"Extracted: {pName}. Sent {pWeight}kg of {pMat} to Waste Tracker.");
 
-        // 1. Hide the broken part
         part.SetActive(false);
 
-        // 2. Show the green GhostSocket so the player can install the replacement part
         if (ghostSocket != null)
         {
             ghostSocket.SetActive(true);
         }
 
-        // BUG FIX: Stay in ItemState.InternalRepair instead of jumping to ItemState.Reassembly!
-        // Jumping to Reassembly here caused DisassemblyController to prematurely pop the bolts and back panel back on!
         if (stateManager != null)
         {
             stateManager.ChangeState(ItemState.InternalRepair);

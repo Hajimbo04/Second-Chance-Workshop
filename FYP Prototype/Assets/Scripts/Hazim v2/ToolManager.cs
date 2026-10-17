@@ -6,10 +6,8 @@ public class ToolManager : MonoBehaviour
     public WorkshopViewManager viewManager;
     public SaveManager saveManager;
 
-    [Header("Dynamic Item References (Auto-Assigned by JobManager)")]
-    [Tooltip("Leave empty! JobManager will fill this when a job is accepted.")]
+    [Header("Dynamic Item References (Auto-Assigned)")]
     public ItemPickupController itemController;
-    [Tooltip("Leave empty! JobManager will fill this when a job is accepted.")]
     public ItemStateManager stateManager;
 
     [Header("State")]
@@ -40,14 +38,12 @@ public class ToolManager : MonoBehaviour
 
     private void ToggleTool(int toolID, ItemState requiredState)
     {
-        // Allow unequipping the currently active tool regardless of locks or state
         if (activeToolID == toolID)
         {
             UnequipTool();
             return;
         }
 
-        // PHASE 9.2 GUARD: Check if the player has unlocked this tool via Workshop Accreditation!
         if (saveManager != null && !saveManager.IsToolUnlocked(toolID))
         {
             Debug.LogWarning($"[Workshop Accreditation] Cannot equip Tool {toolID} (Spray Paint): Locked! Complete repairs to reach Workshop Level 2.");
@@ -59,6 +55,14 @@ public class ToolManager : MonoBehaviour
             Debug.LogWarning($"Cannot equip Tool {toolID}: Pick up item first!");
             return;
         }
+
+        // --- PHASE 11.3: PREVENT TOOL USAGE ON DONOR HUSKS ---
+        if (!itemController.isCustomerItem)
+        {
+            Debug.LogWarning($"[Tool Manager] Cannot use Tools on Donor Items! Unbolt and extract parts only.");
+            return;
+        }
+        // -----------------------------------------------------
 
         if (stateManager != null && !stateManager.IsInState(requiredState))
         {

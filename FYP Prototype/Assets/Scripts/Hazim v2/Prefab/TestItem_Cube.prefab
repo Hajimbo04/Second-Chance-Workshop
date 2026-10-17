@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 7674172254685985371}
   - component: {fileID: 6198324096948320822}
   - component: {fileID: 8839030288364684187}
+  - component: {fileID: 5846246321185633037}
   m_Layer: 0
   m_Name: Broken Part
   m_TagString: BrokenPart
@@ -128,6 +129,26 @@ MonoBehaviour:
   partName: Fried Motherboard
   weightKg: 0.25
   materialType: Circuitry
+--- !u!114 &5846246321185633037
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1607513934649688464}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: NewCircuitBoard
+  currentState: 1
+  eWasteWeightKg: 0.04
+  autoInvertTarget: {fileID: 0}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 0}
+  damagedMaterial: {fileID: 0}
+  perfectMaterial: {fileID: 0}
 --- !u!1 &1873958313275371594
 GameObject:
   m_ObjectHideFlags: 0
@@ -857,6 +878,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc467324fcfde2e45a020b04bb99caa0, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemPickupController
+  isCustomerItem: 0
   viewManager: {fileID: 0}
   hoverHandler: {fileID: 7321842518240766754}
   inspectionPoint: {fileID: 0}
