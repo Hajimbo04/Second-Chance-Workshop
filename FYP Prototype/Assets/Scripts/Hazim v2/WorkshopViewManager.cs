@@ -1,4 +1,5 @@
 using UnityEngine;
+using System.Collections; // Required for Coroutines
 
 public class WorkshopViewManager : MonoBehaviour
 {
@@ -8,12 +9,11 @@ public class WorkshopViewManager : MonoBehaviour
     public Camera workbenchCamera;
     public GameObject interactPromptUI;
 
-    [Header("UI Overlay Panels (Phase 10.1 - Bug #1 Fix)")]
-    [Tooltip("Auto-populated at Start if left empty. Used to keep cursor unlocked whenever any UI is open.")]
+    [Header("UI Overlay Panels (Bug Fixes)")]
     public GameObject clipboardPanel;
     public GameObject partsBinPanel;
     public GameObject summaryPanel;
-    public GameObject shopPanel; // Reserved for Phase 12.2 Shop UI
+    public GameObject shopPanel; 
 
     [Header("Phase 2 State Check")]
     public bool isItemOnTable = true;
@@ -23,6 +23,11 @@ public class WorkshopViewManager : MonoBehaviour
     void Start()
     {
         IsInWorkshopMode = false;
+
+        // Auto-find the Player and Camera so you never have to drag them in again!
+        if (fpc == null) fpc = FindFirstObjectByType<FirstPersonController>();
+        if (playerCamera == null && fpc != null) playerCamera = fpc.playerCamera;
+
         if (workbenchCamera != null) workbenchCamera.gameObject.SetActive(false);
         if (interactPromptUI != null) interactPromptUI.SetActive(false);
 
@@ -44,6 +49,21 @@ public class WorkshopViewManager : MonoBehaviour
             RepairSummaryUIController summaryUI = FindFirstObjectByType<RepairSummaryUIController>();
             if (summaryUI != null) summaryPanel = summaryUI.summaryPanel;
         }
+        
+        if (shopPanel == null)
+        {
+            ShopUIController shopUI = FindFirstObjectByType<ShopUIController>();
+            if (shopUI != null) shopPanel = shopUI.shopPanel;
+        }
+        
+        // BULLETPROOF FIX: Wait 1 frame before locking the player so UI scripts have time to hide themselves!
+        StartCoroutine(DelayedCursorRefresh());
+    }
+
+    private IEnumerator DelayedCursorRefresh()
+    {
+        yield return null; // Wait exactly 1 frame
+        RefreshCursorState();
     }
 
     public void SetLookingAtWorkbench(bool isLooking)
@@ -60,9 +80,9 @@ public class WorkshopViewManager : MonoBehaviour
 
     void Update()
     {
-        // Prevent pressing 'E' to toggle the workbench while the Clipboard or Summary overlay is open
         if ((clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
-            (summaryPanel != null && summaryPanel.activeInHierarchy))
+            (summaryPanel != null && summaryPanel.activeInHierarchy) ||
+            (shopPanel != null && shopPanel.activeInHierarchy))
         {
             return;
         }
@@ -73,8 +93,6 @@ public class WorkshopViewManager : MonoBehaviour
         }
         else if (IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
         {
-            // --- BUG FIX: Bulletproof Exit Check ---
-            // Explicitly check if an item is floating in inspection mode!
             bool isHoldingItemInWorkshop = false;
             JobManager jm = FindFirstObjectByType<JobManager>();
             if (jm != null && jm.currentActiveItem != null)
@@ -112,7 +130,6 @@ public class WorkshopViewManager : MonoBehaviour
     {
         IsInWorkshopMode = false;
 
-        // Close the Parts Bin panel if the player exits the workbench while it is open
         if (partsBinPanel != null && partsBinPanel.activeSelf)
         {
             partsBinPanel.SetActive(false);
@@ -126,11 +143,6 @@ public class WorkshopViewManager : MonoBehaviour
         Debug.Log("Exited Workshop Mode. FPC Restored.");
     }
 
-    /// <summary>
-    /// Phase 10.1 (Fixes Bug #1): Centralizes cursor and FPC movement lock logic.
-    /// Ensures the mouse cursor stays unlocked and visible if the player is in Workshop Mode
-    /// OR if any UI panel (Clipboard, Parts Bin, Summary, Shop) is currently open.
-    /// </summary>
     public void RefreshCursorState()
     {
         bool isAnyUIPanelOpen =
@@ -143,7 +155,6 @@ public class WorkshopViewManager : MonoBehaviour
 
         if (fpc != null)
         {
-            // Only allow walking & mouse-look when NOT in Workshop Mode and NO UI panel is open
             fpc.canMove = !shouldFreeCursor;
             fpc.LockCursor(!shouldFreeCursor);
         }
