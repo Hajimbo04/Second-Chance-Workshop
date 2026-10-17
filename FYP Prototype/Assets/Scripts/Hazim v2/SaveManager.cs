@@ -4,6 +4,13 @@ using System.IO;
 using TMPro;
 
 [System.Serializable]
+public struct SavedPartCount
+{
+    public string partID;
+    public int amount;
+}
+
+[System.Serializable]
 public class WorkshopSaveData
 {
     public int playerLevel = 1;
@@ -12,6 +19,10 @@ public class WorkshopSaveData
     public int playerCash = 0; // PHASE 12.2: Cash Economy
     public List<int> unlockedToolIDs = new List<int>() { 1 }; // Tool 1 (Sponge) unlocked by default
     public List<string> currentJobQueueNames = new List<string>();
+
+    // PHASE 13.2: Advanced Inventory & Physical Storage
+    public List<SavedPartCount> savedInventory = new List<SavedPartCount>();
+    public List<string> savedShelfItemNames = new List<string>();
 
     // Bonus persistence for Eco-Ledger metrics
     public float savedEWasteKg = 0f;
@@ -73,7 +84,6 @@ public class SaveManager : MonoBehaviour
 
     public bool IsToolUnlocked(int toolID)
     {
-        // Tool 2 (Spray Paint) requires Level 2 or explicit presence in unlockedToolIDs
         if (toolID == 2 && currentData.playerLevel < 2)
         {
             return false;
@@ -92,7 +102,6 @@ public class SaveManager : MonoBehaviour
         bool leveledUp = false;
         currentData.currentXP += xpToAdd;
 
-        // Check if XP crosses the threshold for the next level
         while (currentData.currentXP >= GetRequiredXPForNextLevel())
         {
             currentData.currentXP -= GetRequiredXPForNextLevel();
@@ -123,7 +132,6 @@ public class SaveManager : MonoBehaviour
             currentData.unlockedToolIDs.Add(1);
         }
 
-        // Unlock Tool 2 (Spray Paint) upon reaching Level 2!
         if (currentData.playerLevel >= 2 && !currentData.unlockedToolIDs.Contains(2))
         {
             currentData.unlockedToolIDs.Add(2);
@@ -136,23 +144,18 @@ public class SaveManager : MonoBehaviour
         if (accreditationHudText != null)
         {
             string toolStatus = IsToolUnlocked(2) ? "Spray Paint: UNLOCKED" : "Spray Paint: LOCKED (Req. Lvl 2)";
-            accreditationHudText.text = $"Workshop Level: {currentData.playerLevel} ({currentData.currentXP}/{GetRequiredXPForNextLevel()} XP)\n{toolStatus}";
+            accreditationHudText.text = $"Workshop Level: {currentData.playerLevel} ({currentData.currentXP}/{GetRequiredXPForNextLevel()} XP)\n{toolStatus}\nCash: ${currentData.playerCash}";
         }
     }
 
-    // --- PHASE 9.1: SAVE & LOAD LOGIC ---
+    // --- PHASE 9.1 & 13.2: SAVE & LOAD LOGIC ---
 
     public void SaveGame()
     {
         CheckToolUnlocks();
 
-        // 1. Pull latest Eco-Points from RepairSummaryUIController
-        if (summaryController != null)
-        {
-            currentData.totalEcoPoints = summaryController.totalEcoPoints;
-        }
+        if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
 
-        // 2. Pull latest Sustainability Metrics from EcoLedgerManager
         if (ecoLedger != null)
         {
             currentData.savedEWasteKg = ecoLedger.totalEWastePreventedKg;
@@ -161,21 +164,42 @@ public class SaveManager : MonoBehaviour
             currentData.savedPartsTrashed = ecoLedger.partsTrashedCount;
         }
 
-        // 3. Pull current Job Queue names from JobManager
         if (jobManager != null)
         {
             currentData.currentJobQueueNames.Clear();
             List<ItemData> activeJobs = jobManager.GetCurrentJobs();
             foreach (ItemData job in activeJobs)
             {
-                if (job != null)
+                if (job != null) currentData.currentJobQueueNames.Add(job.itemName);
+            }
+        }
+
+        // PHASE 13.2: Serialize Parts Bin Dictionary into a List of Structs (JsonUtility limitation workaround)
+        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+        if (partsBin != null)
+        {
+            currentData.savedInventory.Clear();
+            foreach (var kvp in partsBin.inventoryCounts)
+            {
+                currentData.savedInventory.Add(new SavedPartCount { partID = kvp.Key, amount = kvp.Value });
+            }
+        }
+
+        // PHASE 13.2: Track what Customer Items are physically sitting on 3D Workshop Shelves
+        currentData.savedShelfItemNames.Clear();
+        WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
+        foreach (WorkshopDropZone zone in dropZones)
+        {
+            if (!zone.isWorkbenchZone && !zone.isTrashBin && zone.IsOccupied && zone.currentItem != null)
+            {
+                ItemDataHandler handler = zone.currentItem.GetComponent<ItemDataHandler>();
+                if (handler != null && handler.loadedData != null && zone.currentItem.isCustomerItem)
                 {
-                    currentData.currentJobQueueNames.Add(job.itemName);
+                    currentData.savedShelfItemNames.Add(handler.loadedData.itemName);
                 }
             }
         }
 
-        // 4. Serialize to JSON and write to disk
         string json = JsonUtility.ToJson(currentData, true);
         File.WriteAllText(saveFilePath, json);
 
@@ -187,7 +211,7 @@ public class SaveManager : MonoBehaviour
     {
         if (!File.Exists(saveFilePath))
         {
-            Debug.Log("[SaveManager] No existing save file found. Starting fresh Level 1 session and creating initial save.");
+            Debug.Log("[SaveManager] No existing save file found. Starting fresh Level 1 session.");
             CheckToolUnlocks();
             SaveGame();
             return;
@@ -199,13 +223,8 @@ public class SaveManager : MonoBehaviour
             currentData = JsonUtility.FromJson<WorkshopSaveData>(json);
             CheckToolUnlocks();
 
-            // 1. Restore Eco-Points
-            if (summaryController != null)
-            {
-                summaryController.totalEcoPoints = currentData.totalEcoPoints;
-            }
+            if (summaryController != null) summaryController.totalEcoPoints = currentData.totalEcoPoints;
 
-            // 2. Restore Eco-Ledger Metrics & Refresh HUD
             if (ecoLedger != null)
             {
                 ecoLedger.totalEWastePreventedKg = currentData.savedEWasteKg;
@@ -215,19 +234,14 @@ public class SaveManager : MonoBehaviour
                 ecoLedger.UpdateLedgerUI();
             }
 
-            // 3. Restore Job Queue from saved names
-            if (jobManager != null && currentData.currentJobQueueNames != null && currentData.currentJobQueueNames.Count > 0)
+            if (jobManager != null && currentData.currentJobQueueNames != null)
             {
                 List<ItemData> restoredJobs = new List<ItemData>();
                 foreach (string jobName in currentData.currentJobQueueNames)
                 {
                     ItemData matchedJob = jobManager.jobDatabase.Find(j => j != null && j.itemName == jobName);
-                    if (matchedJob != null)
-                    {
-                        restoredJobs.Add(matchedJob);
-                    }
+                    if (matchedJob != null) restoredJobs.Add(matchedJob);
                 }
-
                 if (restoredJobs.Count > 0)
                 {
                     List<ItemData> currentQueue = jobManager.GetCurrentJobs();
@@ -236,8 +250,65 @@ public class SaveManager : MonoBehaviour
                 }
             }
 
+            // PHASE 13.2: Restore Parts Bin Inventory
+            PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+            if (partsBin != null && currentData.savedInventory != null)
+            {
+                foreach (SavedPartCount savedPart in currentData.savedInventory)
+                {
+                    if (partsBin.inventoryCounts.ContainsKey(savedPart.partID))
+                    {
+                        partsBin.inventoryCounts[savedPart.partID] = savedPart.amount;
+                    }
+                }
+                partsBin.UpdateButtonVisuals(); // Refresh UI text dynamically
+            }
+
+            // PHASE 13.2: Physically Restore Customer Items to Shelves
+            if (jobManager != null && currentData.savedShelfItemNames != null && currentData.savedShelfItemNames.Count > 0)
+            {
+                WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
+                int itemIndex = 0;
+                
+                foreach (WorkshopDropZone zone in dropZones)
+                {
+                    if (!zone.isWorkbenchZone && !zone.isTrashBin && !zone.IsOccupied && itemIndex < currentData.savedShelfItemNames.Count)
+                    {
+                        string itemNameToSpawn = currentData.savedShelfItemNames[itemIndex];
+                        ItemData jobData = jobManager.jobDatabase.Find(j => j != null && j.itemName == itemNameToSpawn);
+                        
+                        if (jobData != null && jobManager.itemPrefab != null)
+                        {
+                            Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
+                            GameObject restoredItem = Instantiate(jobManager.itemPrefab, spawnPoint.position, spawnPoint.rotation);
+                            restoredItem.transform.SetParent(spawnPoint);
+                            
+                            ItemDataHandler dataHandler = restoredItem.GetComponent<ItemDataHandler>();
+                            if (dataHandler != null) 
+                            {
+                                dataHandler.loadedData = jobData;
+                                dataHandler.ApplyDataToItem();
+                            } 
+                            
+                            ItemPickupController pickupCtrl = restoredItem.GetComponent<ItemPickupController>();
+                            if (pickupCtrl != null)
+                            {
+                                pickupCtrl.isCustomerItem = true; 
+                                pickupCtrl.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
+                                pickupCtrl.viewManager = jobManager.viewManager;
+                                pickupCtrl.inspectionPoint = jobManager.sceneInspectionPoint;
+                                pickupCtrl.tableCollider = jobManager.workbenchTableCollider;
+                                zone.SetOccupied(pickupCtrl);
+                            }
+                        }
+                        itemIndex++;
+                    }
+                }
+                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
+            }
+
             UpdateAccreditationHUD();
-            Debug.Log($"[SaveManager] Save Loaded! Level: {currentData.playerLevel} ({currentData.currentXP} XP) | Eco-Points: {currentData.totalEcoPoints} EP");
+            Debug.Log($"[SaveManager] Save Loaded! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash} | Eco-Points: {currentData.totalEcoPoints} EP");
         }
         catch (System.Exception e)
         {
@@ -247,12 +318,7 @@ public class SaveManager : MonoBehaviour
 
     public void DeleteSaveFile()
     {
-        if (File.Exists(saveFilePath))
-        {
-            File.Delete(saveFilePath);
-        }
-
-        // Immediately reset runtime state back to Level 1 for instant testing!
+        if (File.Exists(saveFilePath)) File.Delete(saveFilePath);
         currentData = new WorkshopSaveData();
         if (summaryController != null) summaryController.totalEcoPoints = 0;
         if (ecoLedger != null)
@@ -263,8 +329,16 @@ public class SaveManager : MonoBehaviour
             ecoLedger.partsTrashedCount = 0;
             ecoLedger.UpdateLedgerUI();
         }
+        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+        if (partsBin != null)
+        {
+            var keys = new List<string>(partsBin.inventoryCounts.Keys);
+            foreach (string key in keys) partsBin.inventoryCounts[key] = 0;
+            partsBin.UpdateButtonVisuals();
+        }
+
         UpdateAccreditationHUD();
-        Debug.Log("[SaveManager] Save file deleted and runtime data reset to Level 1! Tool 2 is now LOCKED.");
+        Debug.Log("[SaveManager] Save file deleted! Reset to Level 1, $0 Cash, and Empty Inventory.");
     }
 
     private void OnApplicationQuit()

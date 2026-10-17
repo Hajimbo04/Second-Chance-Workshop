@@ -79,8 +79,6 @@ public class PartsBinUIController : MonoBehaviour
         }
     }
 
-    // --- PHASE 12.1 INVENTORY MANAGEMENT METHODS ---
-
     public void AddPart(string partID)
     {
         partID = partID.Trim();
@@ -105,7 +103,8 @@ public class PartsBinUIController : MonoBehaviour
         }
     }
 
-    private void UpdateButtonVisuals()
+    // PHASE 13.2: Made public so SaveManager can trigger a visual refresh after loading JSON data!
+    public void UpdateButtonVisuals()
     {
         foreach (Button btn in partButtons)
         {
