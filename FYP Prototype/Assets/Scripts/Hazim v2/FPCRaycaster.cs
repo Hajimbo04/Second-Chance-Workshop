@@ -10,6 +10,10 @@ public class FPCRaycaster : MonoBehaviour
     [Header("References")]
     public WorkshopViewManager viewManager;
     public PlayerCarryController carryController;
+    
+    [Header("Phase 14: Ghost Reference")]
+    public GhostPlacementController ghostController;
+    
     private Camera cam;
 
     [Header("Optional UI Prompts")]
@@ -24,6 +28,9 @@ public class FPCRaycaster : MonoBehaviour
         cam = GetComponent<Camera>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (carryController == null) carryController = FindFirstObjectByType<PlayerCarryController>();
+        
+        // Auto-assign Ghost controller
+        if (ghostController == null) ghostController = FindFirstObjectByType<GhostPlacementController>();
     }
 
     void Update()
@@ -54,10 +61,10 @@ public class FPCRaycaster : MonoBehaviour
                 isLookingAtWorkbench = true;
             }
 
-            // Phase 11 logic prioritizes the closest interactable
+            // Phase 11 & 14 logic prioritizes the closest interactable
             if (hit.distance < closestDist)
             {
-                // 2. Detect Salvage Spawner Button (Phase 11.1)
+                // 2. Detect Salvage Spawner Button
                 SalvageSpawnerButton btn = hit.collider.GetComponentInParent<SalvageSpawnerButton>();
                 if (btn != null)
                 {
@@ -65,7 +72,7 @@ public class FPCRaycaster : MonoBehaviour
                     hitSalvageButton = btn;
                 }
 
-                // 3. Detect Carryable Items (Phase 11.2) - Ignore if we are already carrying something
+                // 3. Detect Carryable Items - Ignore if we are already carrying something
                 if (carryController != null && !carryController.isCarrying)
                 {
                     ItemPickupController item = hit.collider.GetComponentInParent<ItemPickupController>();
@@ -76,11 +83,12 @@ public class FPCRaycaster : MonoBehaviour
                     }
                 }
 
-                // 4. Detect Empty Drop Zones (Phase 11.2) - Only active if we ARE carrying something
+                // 4. Detect Drop Zones - Active if we ARE carrying something
                 if (carryController != null && carryController.isCarrying)
                 {
                     WorkshopDropZone zone = hit.collider.GetComponent<WorkshopDropZone>();
-                    if (zone != null && !zone.IsOccupied)
+                    // PHASE 14.3 FIX: We now detect occupied zones too, so we can show the RED ghost!
+                    if (zone != null)
                     {
                         closestDist = hit.distance;
                         hitDropZone = zone;
@@ -91,7 +99,7 @@ public class FPCRaycaster : MonoBehaviour
 
         // --- Execute Actions based on Raycast Priority ---
 
-        // A. Handle Salvage Button Hover (Phase 11.1)
+        // A. Handle Salvage Button Hover
         if (hitSalvageButton != currentHoveredButton)
         {
             ClearHoveredButton();
@@ -99,44 +107,68 @@ public class FPCRaycaster : MonoBehaviour
             if (currentHoveredButton != null) currentHoveredButton.SetPlayerLooking(true);
         }
 
-        // B. Handle Physical Carry Logic (Phase 11.2)
+        // B. Handle Physical Carry Logic
         if (hitCarryableItem != null)
         {
             isLookingAtWorkbench = false; // Override E prompt
             currentPrompt = "Press [F] to Pick Up Item";
+            
+            // Safety: Hide ghost if we are looking at an item to pick up
+            if (ghostController != null) ghostController.HideGhost();
+
             if (Input.GetKeyDown(KeyCode.F))
             {
-                // BUG FIX: Tell the drop zone it was sitting on that it's now empty BEFORE unparenting!
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
                 if (zone != null) zone.ClearOccupancy();
                 
                 carryController.PickUpItem(hitCarryableItem);
             }
         }
-        else if (hitDropZone != null)
+        else if (hitDropZone != null && carryController != null && carryController.isCarrying)
         {
             isLookingAtWorkbench = false; // Override E prompt
             
-            // BUG FIX: Check if it's the Recycling Bin for the correct UI prompt!
+            JobManager jm = FindFirstObjectByType<JobManager>();
+            bool isWorkbenchBlocked = (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null);
+            bool isValidPlacement = !hitDropZone.IsOccupied && !isWorkbenchBlocked;
+
+            // --- PHASE 14.3: HOLOGRAPHIC GHOST LOGIC ---
             if (hitDropZone.isTrashBin)
             {
                 currentPrompt = "Press [F] to Recycle Item";
+                isValidPlacement = true; // Trash bins are always valid
             }
             else
             {
                 string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
-                currentPrompt = $"Press [F] to Place on {targetName}";
+                
+                if (hitDropZone.IsOccupied) 
+                    currentPrompt = "Slot Occupied!";
+                else if (isWorkbenchBlocked) 
+                    currentPrompt = "Workbench Occupied!";
+                else 
+                    currentPrompt = $"Press [F] to Place on {targetName}";
             }
-            
-            // Block placing on workbench if the job manager says there's already a customer job active!
-            JobManager jm = FindFirstObjectByType<JobManager>();
-            if (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null)
+
+            if (ghostController != null)
             {
-                currentPrompt = "Workbench Occupied!";
+                Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
+                ghostController.UpdateGhostTransform(targetTransform.position, targetTransform.rotation);
+                ghostController.SetGhostValidity(isValidPlacement);
             }
-            else if (Input.GetKeyDown(KeyCode.F))
+            // -------------------------------------------
+            
+            if (Input.GetKeyDown(KeyCode.F) && isValidPlacement)
             {
                 carryController.DropItem(hitDropZone);
+            }
+        }
+        else
+        {
+            // --- PHASE 14.3: HIDE GHOST ON LOOK-AWAY ---
+            if (carryController != null && carryController.isCarrying && ghostController != null)
+            {
+                ghostController.HideGhost();
             }
         }
 
