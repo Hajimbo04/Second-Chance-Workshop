@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// Phase 11.2 & 11.3: Allows the FPC player to physically pick up items (Donor Devices or Customer Jobs) 
+/// Phase 11.2 & 11.3: Allows the FPC player to physically pick up items
 /// and route them between Inbox Trays, Workbench, Shelves, and the Trash Bin.
 /// </summary>
 public class PlayerCarryController : MonoBehaviour
@@ -14,6 +14,9 @@ public class PlayerCarryController : MonoBehaviour
     [Header("System Links")]
     public WorkshopViewManager viewManager;
     public JobManager jobManager;
+    
+    [Header("Phase 14: QoL Links")]
+    public GhostPlacementController ghostController;
 
     [HideInInspector] public bool isCarrying = false;
     private ItemPickupController heldItem;
@@ -23,6 +26,9 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        
+        // Auto-assign the new Ghost controller!
+        if (ghostController == null) ghostController = FindFirstObjectByType<GhostPlacementController>();
     }
 
     void Update()
@@ -45,7 +51,6 @@ public class PlayerCarryController : MonoBehaviour
         if (jobManager != null && jobManager.currentActiveItem == heldItem.gameObject)
         {
             jobManager.currentActiveItem = null;
-            // BUG FIX: The bench is now empty, so it IS safe to exit Workshop Mode.
             if (viewManager != null) viewManager.isItemOnTable = true; 
         }
 
@@ -57,12 +62,24 @@ public class PlayerCarryController : MonoBehaviour
             if (!col.isTrigger) col.enabled = false;
         }
 
+        // --- PHASE 14.2: GHOST SPAWNING ---
+        if (ghostController != null)
+        {
+            ghostController.CreateGhost(heldItem.gameObject);
+        }
+
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name}");
     }
 
     public void DropItem(WorkshopDropZone dropZone)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
+
+        // --- PHASE 14.2: GHOST CLEANUP ---
+        if (ghostController != null)
+        {
+            ghostController.DestroyGhost();
+        }
 
         // --- PHASE 11.3: TRASH BIN / RECYCLING LOGIC ---
         if (dropZone.isTrashBin)
@@ -72,7 +89,7 @@ public class PlayerCarryController : MonoBehaviour
             EcoLedgerManager eco = FindFirstObjectByType<EcoLedgerManager>();
             if (eco != null) 
             { 
-                eco.totalEWastePreventedKg += 0.5f; // Small recycling bonus for trashing the husk
+                eco.totalEWastePreventedKg += 0.5f; 
                 eco.UpdateLedgerUI(); 
             }
             
@@ -129,7 +146,7 @@ public class PlayerCarryController : MonoBehaviour
                 if (partsUI != null)
                 {
                     partsUI.stateManager = stateMgr;
-                    partsUI.CloseAndReset(); // Ensure clean slate when dropping a new item on table
+                    partsUI.CloseAndReset(); 
                 }
             }
             
