@@ -147,8 +147,8 @@ MonoBehaviour:
   autoInvertTarget: {fileID: 0}
   repairSkillPointsReward: 15
   componentRenderer: {fileID: 0}
-  damagedMaterial: {fileID: 0}
-  perfectMaterial: {fileID: 0}
+  damagedMaterial: {fileID: 2100000, guid: 167cc3705d90e88428571ad57b57cd02, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 239094fe566187b4abc56031b2b77c5f, type: 2}
 --- !u!1 &1873958313275371594
 GameObject:
   m_ObjectHideFlags: 0
@@ -1220,7 +1220,8 @@ MonoBehaviour:
   deviceName: TestItem_Cube
   rarityGroup: Common
   isChassisUnbolted: 0
-  internalComponents: []
+  internalComponents:
+  - {fileID: 5846246321185633037}
 --- !u!1 &3814303779059921655
 GameObject:
   m_ObjectHideFlags: 0
