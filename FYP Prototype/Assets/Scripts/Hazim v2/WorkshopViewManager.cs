@@ -128,15 +128,23 @@ public class WorkshopViewManager : MonoBehaviour
 
     private void ExitWorkshopMode()
     {
-        IsInWorkshopMode = false;
+    IsInWorkshopMode = false;
 
-        if (partsBinPanel != null && partsBinPanel.activeSelf)
-        {
-            partsBinPanel.SetActive(false);
-        }
+    if (partsBinPanel != null && partsBinPanel.activeSelf)
+    {
+        partsBinPanel.SetActive(false);
+    }
+    
+    // --- PHASE 16.3: SAFEGUARD TOOL CURSOR ---
+    // Force unequip any active tools so the giant UI cursor doesn't follow the player around!
+    ToolManager tm = FindFirstObjectByType<ToolManager>();
+    if (tm != null && tm.isToolModeActive)
+    {
+        tm.UnequipTool();
+    }
 
-        if (workbenchCamera != null) workbenchCamera.gameObject.SetActive(false);
-        if (playerCamera != null) playerCamera.gameObject.SetActive(true);
+    if (workbenchCamera != null) workbenchCamera.gameObject.SetActive(false);
+    if (playerCamera != null) playerCamera.gameObject.SetActive(true);
         if (interactPromptUI != null) interactPromptUI.SetActive(isLookingAtWorkbench);
 
         RefreshCursorState();

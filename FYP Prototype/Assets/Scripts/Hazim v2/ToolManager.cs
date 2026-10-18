@@ -10,6 +10,11 @@ public class ToolManager : MonoBehaviour
     public ItemPickupController itemController;
     public ItemStateManager stateManager;
 
+    [Header("Cursor UI (Phase 16)")]
+    public ToolCursorController cursorController;
+    public Sprite spongeSprite;
+    public Sprite spraySprite;
+
     [Header("State")]
     public bool isToolModeActive = false;
     public int activeToolID = 0; // 0 = No Tool, 1 = Cleaning Sponge, 2 = Spray Paint
@@ -83,6 +88,14 @@ public class ToolManager : MonoBehaviour
         activeToolID = toolID;
         isToolModeActive = true;
         if (itemController != null) itemController.SetToolModeState(true);
+        
+        // --- PHASE 16.3: SHOW UI CURSOR ---
+        if (cursorController != null)
+        {
+            Sprite cursorSprite = (toolID == 1) ? spongeSprite : spraySprite;
+            cursorController.ShowCursor(cursorSprite);
+        }
+        
         string toolName = toolID == 1 ? "Cleaning Sponge" : "Spray Paint";
         Debug.Log($"{toolName} Equipped!");
     }
@@ -93,6 +106,13 @@ public class ToolManager : MonoBehaviour
         activeToolID = 0;
         isToolModeActive = false;
         if (itemController != null) itemController.SetToolModeState(false);
+        
+        // --- PHASE 16.3: HIDE UI CURSOR ---
+        if (cursorController != null)
+        {
+            cursorController.HideCursor();
+        }
+        
         Debug.Log("Tool Unequipped. Hands are free.");
     }
 }
