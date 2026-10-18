@@ -49,6 +49,8 @@ public class FPCRaycaster : MonoBehaviour
         SalvageSpawnerButton hitSalvageButton = null;
         ItemPickupController hitCarryableItem = null;
         WorkshopDropZone hitDropZone = null;
+        
+        Vector3 exactHitPoint = Vector3.zero; 
 
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
         float closestDist = float.MaxValue;
@@ -92,6 +94,8 @@ public class FPCRaycaster : MonoBehaviour
                     {
                         closestDist = hit.distance;
                         hitDropZone = zone;
+                        
+                        exactHitPoint = hit.point; 
                     }
                 }
             }
@@ -153,7 +157,10 @@ public class FPCRaycaster : MonoBehaviour
             if (ghostController != null)
             {
                 Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
-                ghostController.UpdateGhostTransform(targetTransform.position, targetTransform.rotation);
+                
+                Vector3 ghostPos = hitDropZone.isWorkbenchZone ? exactHitPoint : targetTransform.position;
+                
+                ghostController.UpdateGhostTransform(ghostPos, targetTransform.rotation);
                 ghostController.SetGhostValidity(isValidPlacement);
             }
             // -------------------------------------------
