@@ -46,6 +46,13 @@ public class PartExtractionController : MonoBehaviour
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
 
+        // --- NEW FIX: STRICT ORDER OF OPERATIONS ---
+        // Guard Check 4: If the player has already selected a replacement part, 
+        // block extraction. They must extract the broken part FIRST!
+        PartsBinUIController pBin = FindFirstObjectByType<PartsBinUIController>();
+        if (pBin != null && pBin.isPartSelected) 
+            return;
+
         if (Input.GetMouseButtonDown(0))
         {
             HandleExtractionRaycast();
@@ -90,7 +97,7 @@ public class PartExtractionController : MonoBehaviour
             return; // STOP HERE! Donor devices do not get new parts installed, so we skip the Ghost Socket.
         }
 
-        // --- PHASE 12.1: NORMAL CUSTOMER JOB EXTRACTION ---
+        // --- NORMAL CUSTOMER JOB EXTRACTION ---
         BrokenPartData data = part.GetComponent<BrokenPartData>();
 
         string pName = data != null ? data.partName : "Unknown Part";
