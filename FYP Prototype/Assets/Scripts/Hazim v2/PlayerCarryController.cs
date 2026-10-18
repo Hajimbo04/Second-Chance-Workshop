@@ -71,7 +71,7 @@ public class PlayerCarryController : MonoBehaviour
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name}");
     }
 
-    public void DropItem(WorkshopDropZone dropZone)
+    public void DropItem(WorkshopDropZone dropZone, Vector3 exactDropPosition = default)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
 
@@ -116,13 +116,18 @@ public class PlayerCarryController : MonoBehaviour
             }
         }
 
-        // 2. Snap to drop zone
+        // 2. Snap to drop zone (Phase 15.2 Dynamic Drop Logic)
         Transform targetTransform = dropZone.dropPoint != null ? dropZone.dropPoint : dropZone.transform;
-        heldItem.transform.position = targetTransform.position;
+        
+        // If it's the workbench and we have a valid raycast hit, use the dynamic spot!
+        Vector3 finalPos = (dropZone.isWorkbenchZone && exactDropPosition != Vector3.zero) ? exactDropPosition : targetTransform.position;
+
+        heldItem.transform.position = finalPos;
         heldItem.transform.rotation = targetTransform.rotation;
         heldItem.transform.SetParent(targetTransform);
 
-        heldItem.UpdateBaseTablePosition(targetTransform.position, targetTransform.rotation);
+        // Update the item's home base so the inspection camera still knows where to return it!
+        heldItem.UpdateBaseTablePosition(finalPos, targetTransform.rotation);
 
         // 3. If dropping onto the Workbench, wire up the tools!
         if (dropZone.isWorkbenchZone)

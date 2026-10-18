@@ -167,7 +167,7 @@ public class FPCRaycaster : MonoBehaviour
             
             if (Input.GetKeyDown(KeyCode.F) && isValidPlacement)
             {
-                carryController.DropItem(hitDropZone);
+                carryController.DropItem(hitDropZone, exactHitPoint);
             }
         }
         else
