@@ -14,11 +14,15 @@ public class PlayerCarryController : MonoBehaviour
     [Header("System Links")]
     public WorkshopViewManager viewManager;
     public JobManager jobManager;
-    
+
     [Header("Phase 14: QoL Links")]
     public GhostPlacementController ghostController;
 
     [HideInInspector] public bool isCarrying = false;
+
+    // --- PHASE 15.3: DYNAMIC PIVOT OFFSET ---
+    [HideInInspector] public float currentItemYOffset = 0f;
+
     private ItemPickupController heldItem;
     private Collider[] heldItemColliders;
 
@@ -27,7 +31,6 @@ public class PlayerCarryController : MonoBehaviour
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
         
-        // Auto-assign the new Ghost controller!
         if (ghostController == null) ghostController = FindFirstObjectByType<GhostPlacementController>();
     }
 
@@ -47,7 +50,6 @@ public class PlayerCarryController : MonoBehaviour
         isCarrying = true;
         heldItem = item;
 
-        // If taking from the workbench, clear the workbench tracking
         if (jobManager != null && jobManager.currentActiveItem == heldItem.gameObject)
         {
             jobManager.currentActiveItem = null;
@@ -57,31 +59,52 @@ public class PlayerCarryController : MonoBehaviour
         heldItem.transform.SetParent(null);
         
         heldItemColliders = heldItem.GetComponentsInChildren<Collider>();
+
+        // --- PHASE 15.3: MEASURE ITEM HEIGHT DYNAMICALLY ---
+        currentItemYOffset = 0f;
+        float lowestBoundY = float.MaxValue;
+        
+        foreach (Collider col in heldItemColliders)
+        {
+            // Ignore triggers (like interaction zones) so we only measure solid physics boundaries
+            if (col != null && !col.isTrigger)
+            {
+                if (col.bounds.min.y < lowestBoundY)
+                {
+                    lowestBoundY = col.bounds.min.y;
+                }
+            }
+        }
+        
+        if (lowestBoundY != float.MaxValue)
+        {
+            // Calculate distance from the object's pivot to its absolute physical bottom
+            currentItemYOffset = heldItem.transform.position.y - lowestBoundY;
+        }
+        // ---------------------------------------------------
+
         foreach (Collider col in heldItemColliders)
         {
             if (!col.isTrigger) col.enabled = false;
         }
 
-        // --- PHASE 14.2: GHOST SPAWNING ---
         if (ghostController != null)
         {
             ghostController.CreateGhost(heldItem.gameObject);
         }
 
-        Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name}");
+        Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name} (Calculated Y-Offset: {currentItemYOffset})");
     }
 
     public void DropItem(WorkshopDropZone dropZone, Vector3 exactDropPosition = default)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
 
-        // --- PHASE 14.2: GHOST CLEANUP ---
         if (ghostController != null)
         {
             ghostController.DestroyGhost();
         }
 
-        // --- PHASE 11.3: TRASH BIN / RECYCLING LOGIC ---
         if (dropZone.isTrashBin)
         {
             Debug.Log($"[Recycling] Trashed {heldItem.gameObject.name}. Gained +10 Eco-Points!");
@@ -105,9 +128,7 @@ public class PlayerCarryController : MonoBehaviour
             heldItem = null;
             return;
         }
-        // -----------------------------------------------
 
-        // 1. Re-enable colliders for normal placement
         if (heldItemColliders != null)
         {
             foreach (Collider col in heldItemColliders)
@@ -116,20 +137,19 @@ public class PlayerCarryController : MonoBehaviour
             }
         }
 
-        // 2. Snap to drop zone (Phase 15.2 Dynamic Drop Logic)
         Transform targetTransform = dropZone.dropPoint != null ? dropZone.dropPoint : dropZone.transform;
         
-        // If it's the workbench and we have a valid raycast hit, use the dynamic spot!
         Vector3 finalPos = (dropZone.isWorkbenchZone && exactDropPosition != Vector3.zero) ? exactDropPosition : targetTransform.position;
+
+        // --- PHASE 15.3: APPLY HEIGHT OFFSET TO PERFECTLY ALIGN WITH SURFACE ---
+        finalPos.y += currentItemYOffset;
 
         heldItem.transform.position = finalPos;
         heldItem.transform.rotation = targetTransform.rotation;
         heldItem.transform.SetParent(targetTransform);
 
-        // Update the item's home base so the inspection camera still knows where to return it!
         heldItem.UpdateBaseTablePosition(finalPos, targetTransform.rotation);
 
-        // 3. If dropping onto the Workbench, wire up the tools!
         if (dropZone.isWorkbenchZone)
         {
             if (jobManager != null)
