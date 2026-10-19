@@ -744,6 +744,7 @@ GameObject:
   - component: {fileID: -3538219153808449161}
   - component: {fileID: 1580451493402581339}
   - component: {fileID: 8308804915626755053}
+  - component: {fileID: 8886934895153919577}
   m_Layer: 0
   m_Name: TestItem_Cube
   m_TagString: Untagged
@@ -1222,6 +1223,24 @@ MonoBehaviour:
   isChassisUnbolted: 0
   internalComponents:
   - {fileID: 5846246321185633037}
+--- !u!114 &8886934895153919577
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3750550585398485894}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8094c9e30bc59cb4589f309301f85c53, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReassemblyController
+  stateManager: {fileID: 7254784314728353400}
+  disassemblyController: {fileID: 665554853715441573}
+  ghostMaterial: {fileID: 2100000, guid: bb284ff83c3795f4ab41dd6ad75ce512, type: 2}
+  backPanelGhost: {fileID: 0}
+  boltGhosts: []
+  isBackPanelInstalled: 0
 --- !u!1 &3814303779059921655
 GameObject:
   m_ObjectHideFlags: 0
