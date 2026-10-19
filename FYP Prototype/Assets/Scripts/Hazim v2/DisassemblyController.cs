@@ -372,35 +372,35 @@ public class DisassemblyController : MonoBehaviour
     /// </summary>
     public void BeginBoltReassembly()
     {
-        isReassemblingBolts = true;
-        remainingParts = 0;
+        // isReassemblingBolts = true;
+        // remainingParts = 0;
 
-        if (accessCoverMesh != null)
-        {
-            accessCoverMesh.SetActive(true);
-            accessCoverMesh.transform.SetParent(originalPanelParent);
-            accessCoverMesh.transform.localPosition = originalPanelLocalPos;
-            accessCoverMesh.transform.localRotation = originalPanelLocalRot;
-        }
+        // if (accessCoverMesh != null)
+        // {
+        //     accessCoverMesh.SetActive(true);
+        //     accessCoverMesh.transform.SetParent(originalPanelParent);
+        //     accessCoverMesh.transform.localPosition = originalPanelLocalPos;
+        //     accessCoverMesh.transform.localRotation = originalPanelLocalRot;
+        // }
 
-        foreach (GameObject bolt in boltObjects)
-        {
-            if (bolt != null)
-            {
-                bolt.SetActive(true);
-                boltClickCounts[bolt] = clicksToRemove;
+        // foreach (GameObject bolt in boltObjects)
+        // {
+        //     if (bolt != null)
+        //     {
+        //         bolt.SetActive(true);
+        //         boltClickCounts[bolt] = clicksToRemove;
                 
-                // --- PHASE 17.2: SNAP BACK FROM TRAY FOR REASSEMBLY ---
-                if (boltOriginals.TryGetValue(bolt, out BoltData orig))
-                {
-                    bolt.transform.SetParent(orig.parent);
-                    // Position it perfectly at the "backed-out" distance
-                    bolt.transform.localPosition = orig.localPos + (Vector3.up * movePerClick * clicksToRemove);
-                    bolt.transform.localRotation = orig.localRot;
-                }
-            }
-        }
+        //         // --- PHASE 17.2: SNAP BACK FROM TRAY FOR REASSEMBLY ---
+        //         if (boltOriginals.TryGetValue(bolt, out BoltData orig))
+        //         {
+        //             bolt.transform.SetParent(orig.parent);
+        //             // Position it perfectly at the "backed-out" distance
+        //             bolt.transform.localPosition = orig.localPos + (Vector3.up * movePerClick * clicksToRemove);
+        //             bolt.transform.localRotation = orig.localRot;
+        //         }
+        //     }
+        // }
 
-        Debug.Log($"[Disassembly] Bolts & Back Cover placed back in position! Click each of the {totalBolts} bolts {clicksToRemove} times to screw them in.");
+        // Debug.Log($"[Disassembly] Bolts & Back Cover placed back in position! Click each of the {totalBolts} bolts {clicksToRemove} times to screw them in.");
     }
 }
