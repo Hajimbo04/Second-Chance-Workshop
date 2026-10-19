@@ -32,7 +32,7 @@ public class DisassemblyController : MonoBehaviour
     private List<GameObject> boltObjects = new List<GameObject>();
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
 
-    // --- PHASE 17.2: ORIGINAL TRANSFORM MEMORY ---
+    // --- PHASE 17.2 & 17.3: ORIGINAL TRANSFORM MEMORY ---
     private class BoltData
     {
         public Transform parent;
@@ -40,6 +40,12 @@ public class DisassemblyController : MonoBehaviour
         public Quaternion localRot;
     }
     private Dictionary<GameObject, BoltData> boltOriginals = new Dictionary<GameObject, BoltData>();
+
+    // Memory for the Back Panel
+    private Transform originalPanelParent;
+    private Vector3 originalPanelLocalPos;
+    private Quaternion originalPanelLocalRot;
+    private bool isBackPanelReadyToRemove = false;
 
     void Start()
     {
@@ -65,6 +71,15 @@ public class DisassemblyController : MonoBehaviour
         boltClickCounts.Clear();
         boltOriginals.Clear();
         remainingParts = 0;
+        isBackPanelReadyToRemove = false;
+
+        // Store original back panel transform for Reassembly
+        if (accessCoverMesh != null)
+        {
+            originalPanelParent = accessCoverMesh.transform.parent;
+            originalPanelLocalPos = accessCoverMesh.transform.localPosition;
+            originalPanelLocalRot = accessCoverMesh.transform.localRotation;
+        }
 
         foreach (Transform child in GetComponentsInChildren<Transform>(true))
         {
@@ -118,6 +133,11 @@ public class DisassemblyController : MonoBehaviour
             {
                 ProcessBoltClick(hit.collider.gameObject);
             }
+            // --- PHASE 17.3: CLICKING THE BACK PANEL ---
+            else if (accessCoverMesh != null && hit.collider.gameObject == accessCoverMesh && isBackPanelReadyToRemove)
+            {
+                ExtractBackPanel();
+            }
         }
     }
 
@@ -164,13 +184,17 @@ public class DisassemblyController : MonoBehaviour
                 {
                     if (accessCoverMesh != null)
                     {
-                        accessCoverMesh.SetActive(false);
+                        isBackPanelReadyToRemove = true;
+                        Debug.Log("All bolts removed! Click the Back Panel to remove it.");
                     }
-
-                    if (stateManager != null)
+                    else
                     {
-                        stateManager.ChangeState(ItemState.InternalRepair);
-                        Debug.Log("All bolts removed! Phase updated to InternalRepair.");
+                        // Fallback if item has no back panel
+                        if (stateManager != null)
+                        {
+                            stateManager.ChangeState(ItemState.InternalRepair);
+                            Debug.Log("All bolts removed! Phase updated to InternalRepair.");
+                        }
                     }
                 }
             }
@@ -242,6 +266,65 @@ public class DisassemblyController : MonoBehaviour
         }
     }
 
+    // --- PHASE 17.3: PANEL EXTRACTION ---
+    private void ExtractBackPanel()
+    {
+        isBackPanelReadyToRemove = false; // Prevent double-clicking
+        
+        WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
+        if (holders != null && accessCoverMesh != null)
+        {
+            accessCoverMesh.transform.SetParent(null);
+            StartCoroutine(FlyPanelToTable(accessCoverMesh, holders));
+        }
+        else if (accessCoverMesh != null)
+        {
+            accessCoverMesh.SetActive(false); // Fallback
+            if (stateManager != null) stateManager.ChangeState(ItemState.InternalRepair);
+        }
+    }
+
+    private IEnumerator FlyPanelToTable(GameObject panel, WorkbenchPartHolders holders)
+    {
+        Vector3 startPos = panel.transform.position;
+        Quaternion startRot = panel.transform.rotation;
+        
+        Vector3 targetPos = holders.GetBackPanelPosition();
+        Quaternion targetRot = holders.GetBackPanelRotation();
+
+        Collider col = panel.GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+
+        float duration = 0.5f; // Slightly slower than bolts because it's heavier
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+            float smoothT = Mathf.SmoothStep(0, 1, t);
+
+            Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
+            currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.2f; // Slight arc
+
+            panel.transform.position = currentPos;
+            panel.transform.rotation = Quaternion.Slerp(startRot, targetRot, smoothT);
+
+            yield return null;
+        }
+
+        panel.transform.position = targetPos;
+        panel.transform.rotation = targetRot;
+        
+        if (col != null) col.enabled = true;
+
+        if (stateManager != null)
+        {
+            stateManager.ChangeState(ItemState.InternalRepair);
+            Debug.Log("Back Panel removed! Phase updated to InternalRepair.");
+        }
+    }
+
     // --- PHASE 17.2: PHYSICAL FLIGHT COROUTINE ---
     private IEnumerator FlyBoltToTray(GameObject bolt, WorkbenchPartHolders holders)
     {
@@ -295,6 +378,9 @@ public class DisassemblyController : MonoBehaviour
         if (accessCoverMesh != null)
         {
             accessCoverMesh.SetActive(true);
+            accessCoverMesh.transform.SetParent(originalPanelParent);
+            accessCoverMesh.transform.localPosition = originalPanelLocalPos;
+            accessCoverMesh.transform.localRotation = originalPanelLocalRot;
         }
 
         foreach (GameObject bolt in boltObjects)
