@@ -18,17 +18,18 @@ public class ReassemblyController : MonoBehaviour
 
     [HideInInspector] public bool isBackPanelInstalled = false;
     private bool hasGeneratedGhosts = false;
-    private int boltsInstalledCount = 0;
 
     // --- PHASE 18.3: STRICT SOCKET VERIFICATION ---
-    // This dictionary maps the fake Ghost object to the real physical object it belongs to.
     private Dictionary<GameObject, GameObject> ghostToOriginalMap = new Dictionary<GameObject, GameObject>();
 
     [Header("Phase 18.2: 3D Tweezers")]
     public float followSpeed = 20f;
     public float rotationSpeed = 15f;
-    [Tooltip("How high the part hovers above the surface it's dragged across.")]
     public float hoverHeight = 0.05f;
+    
+    [Header("Phase 19.2: Proximity Snapping")]
+    [Tooltip("How close the held part needs to be to the ghost socket to snap into place.")]
+    public float magneticSnapRadius = 0.15f;
 
     private GameObject heldPart = null;
     private Collider heldPartCollider = null;
@@ -38,7 +39,6 @@ public class ReassemblyController : MonoBehaviour
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
 
-        // Delay generation by 0.1s to allow DisassemblyController to fully cache its original transforms
         Invoke("GenerateGhosts", 0.1f);
     }
 
@@ -49,13 +49,11 @@ public class ReassemblyController : MonoBehaviour
 
         if (disassemblyController == null) return;
 
-        // 1. Clone the Back Panel
         if (disassemblyController.accessCoverMesh != null)
         {
             backPanelGhost = CreateGhost(disassemblyController.accessCoverMesh, "Ghost_BackPanel");
         }
 
-        // 2. Clone all Bolts found on the object
         foreach (Transform child in GetComponentsInChildren<Transform>(true))
         {
             if (child.CompareTag(disassemblyController.boltTag) && !child.name.Contains("Ghost"))
@@ -77,24 +75,22 @@ public class ReassemblyController : MonoBehaviour
         ghost.transform.localRotation = original.transform.localRotation;
         ghost.transform.localScale = original.transform.localScale;
 
-        // --- PHASE 18.3: INTERACTIVE TRIGGERS ---
-        // Instead of destroying the collider, we turn it into a trigger.
-        // This allows physics raycasts to click the ghost without it blocking solid physical objects!
-        Collider col = ghost.GetComponent<Collider>();
-        if (col != null)
-        {
-            col.isTrigger = true;
-            ghost.gameObject.tag = "GhostSocket"; // Re-use our tag from Phase 6
-        }
+        // Strip ALL microscopic colliders that came with the original 3D model
+        Collider[] oldColliders = ghost.GetComponentsInChildren<Collider>();
+        foreach (Collider oldCol in oldColliders) Destroy(oldCol);
+
+        // Add one massive, generous SphereCollider so the player doesn't have to pixel-hunt!
+        SphereCollider fatTrigger = ghost.AddComponent<SphereCollider>();
+        fatTrigger.radius = 0.08f; 
+        fatTrigger.isTrigger = true;
         
-        // Map the ghost so we can verify correct installation later
+        ghost.gameObject.tag = "GhostSocket"; 
+        
         ghostToOriginalMap[ghost] = original;
 
-        // Strip out all gameplay scripts
         MonoBehaviour[] scripts = ghost.GetComponentsInChildren<MonoBehaviour>();
         foreach(MonoBehaviour script in scripts) Destroy(script);
 
-        // Swap every material slot to the translucent green material
         if (ghostMaterial != null)
         {
             Renderer[] renderers = ghost.GetComponentsInChildren<Renderer>();
@@ -116,12 +112,10 @@ public class ReassemblyController : MonoBehaviour
 
         if (stateManager.currentState == ItemState.Reassembly)
         {
-            // Phase 18.3: Enforce strict ordering (Show panel first, bolts later)
             if (backPanelGhost != null && !isBackPanelInstalled && !backPanelGhost.activeSelf)
             {
                 backPanelGhost.SetActive(true);
             }
-            // Fallback: If this specific 3D model doesn't have a back panel, just show the bolts immediately
             else if (backPanelGhost == null && !isBackPanelInstalled)
             {
                 isBackPanelInstalled = true;
@@ -147,7 +141,7 @@ public class ReassemblyController : MonoBehaviour
 
         if (Input.GetMouseButtonDown(1) && heldPart != null)
         {
-            ReturnPartToTray(); // Safely put it back in the bowl instead of dropping it in thin air!
+            ReturnPartToTray(); 
         }
 
         if (heldPart != null)
@@ -163,11 +157,7 @@ public class ReassemblyController : MonoBehaviour
         {
             GameObject clickedObj = hit.collider.gameObject;
 
-            // BUG FIX #3: Prevent picking up parts that are already attached to the main item!
-            if (clickedObj.transform.IsChildOf(this.transform))
-            {
-                return; 
-            }
+            if (clickedObj.transform.IsChildOf(this.transform)) return; 
 
             if (disassemblyController != null && disassemblyController.accessCoverMesh == clickedObj)
             {
@@ -180,38 +170,43 @@ public class ReassemblyController : MonoBehaviour
         }
     }
 
+    // --- PHASE 19.2: 3D PROXIMITY SNAPPING ---
     private void TryInstallPart()
     {
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        
-        // BUG FIX #1: Use RaycastAll! 
-        // This shoots a laser completely THROUGH the item. If you click from the side, 
-        // it won't get blocked by the solid outer casing anymore!
-        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
-        
-        foreach (RaycastHit hit in hits)
+        GameObject targetGhost = null;
+
+        // 1. Figure out which specific socket this held part belongs to
+        foreach (var kvp in ghostToOriginalMap)
         {
-            GameObject clickedObj = hit.collider.gameObject;
-
-            // Did the player click a valid Ghost Socket?
-            if (ghostToOriginalMap.ContainsKey(clickedObj))
+            if (kvp.Value == heldPart)
             {
-                GameObject requiredPart = ghostToOriginalMap[clickedObj];
-
-                // Does the part in the Tweezers perfectly match the socket they clicked?
-                if (heldPart == requiredPart)
-                {
-                    InstallPart(clickedObj);
-                    return; // Success!
-                }
-                else
-                {
-                    Debug.LogWarning("Wrong part! That piece doesn't fit in this specific socket.");
-                }
+                targetGhost = kvp.Key;
+                break;
             }
         }
+
+        // 2. Is that socket currently visible and active?
+        if (targetGhost != null && targetGhost.activeInHierarchy)
+        {
+            // 3. Measure the physical 3D distance between your tweezers and the socket!
+            float distance = Vector3.Distance(heldPart.transform.position, targetGhost.transform.position);
+            
+            if (distance <= magneticSnapRadius)
+            {
+                InstallPart(targetGhost);
+                return; // Success!
+            }
+            else
+            {
+                Debug.Log($"Too far away to install! Distance was {distance:F2} (Needs to be < {magneticSnapRadius})");
+            }
+        }
+        else
+        {
+            Debug.LogWarning("That part cannot be installed right now. (Check ordering!)");
+        }
         
-        // BUG FIX #2: If we missed the socket or clicked the wrong one, safely return the part to the tray
+        // If we missed or it's the wrong time, safely return it to the tray
         ReturnPartToTray();
     }
 
@@ -239,23 +234,19 @@ public class ReassemblyController : MonoBehaviour
 
     private void InstallPart(GameObject ghostSocket)
     {
-        // 1. Snap the physical part exactly to the ghost's location
         heldPart.transform.SetParent(ghostSocket.transform.parent);
         heldPart.transform.localPosition = ghostSocket.transform.localPosition;
         heldPart.transform.localRotation = ghostSocket.transform.localRotation;
 
-        Debug.Log($"[Reassembly] Installed {heldPart.name}!");
+        Debug.Log($"[Reassembly] Placed {heldPart.name} in position!");
 
-        // 2. Hide the filled ghost socket
         ghostSocket.SetActive(false);
 
-        // 3. Strict Ordering & Completion Triggers
         if (disassemblyController != null && heldPart == disassemblyController.accessCoverMesh)
         {
             isBackPanelInstalled = true;
             Debug.Log("[Reassembly] Back Panel secured! Bolt ghost sockets are now visible.");
             
-            // Now that the panel is on, reveal the bolt sockets!
             foreach (GameObject boltGhost in boltGhosts)
             {
                 if (boltGhost != null) boltGhost.SetActive(true);
@@ -263,18 +254,16 @@ public class ReassemblyController : MonoBehaviour
         }
         else if (disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag))
         {
-            boltsInstalledCount++;
-            Debug.Log($"[Reassembly] Bolts Secured: {boltsInstalledCount}/{boltGhosts.Count}");
-
-            if (boltsInstalledCount >= boltGhosts.Count)
-            {
-                // The item is fully rebuilt!
-                stateManager.ChangeState(ItemState.Completed);
-                Debug.Log("[Reassembly] Item is fully reassembled! Put it on the table to deliver.");
-            }
+            // --- PHASE 19.3: MANUAL TIGHTENING HANDOFF ---
+            // 1. Physically pull the bolt out slightly so it sticks up!
+            heldPart.transform.Translate(Vector3.up * disassemblyController.movePerClick * disassemblyController.clicksToRemove, Space.Self);
+            
+            // 2. Tell DisassemblyController this bolt is ready to be clicked
+            disassemblyController.PrepareBoltForReassembly(heldPart);
+            
+            // NOTE: We no longer trigger ItemState.Completed here! DisassemblyController handles it when fully tightened.
         }
 
-        // 4. Free the player's hands
         if (heldPartCollider != null) heldPartCollider.enabled = true;
         heldPart = null;
         heldPartCollider = null;
@@ -292,7 +281,6 @@ public class ReassemblyController : MonoBehaviour
     private void DropPart()
     {
         if (heldPartCollider != null) heldPartCollider.enabled = true;
-        Debug.Log($"[Tweezers] Dropped {heldPart.name}");
         heldPart = null;
         heldPartCollider = null;
     }
@@ -301,8 +289,6 @@ public class ReassemblyController : MonoBehaviour
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         
-        // We use QueryTriggerInteraction.Ignore here so the held part glides across the solid table/radio, 
-        // rather than accidentally floating on top of the invisible trigger bounding boxes!
         if (Physics.Raycast(ray, out RaycastHit hit, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             Vector3 targetPosition = hit.point + (hit.normal * hoverHeight);
