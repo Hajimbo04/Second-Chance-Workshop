@@ -142,12 +142,12 @@ public class ReassemblyController : MonoBehaviour
         if (Input.GetMouseButtonDown(0))
         {
             if (heldPart == null) TryPickUpPart();
-            else TryInstallPart(); // Phase 18.3 Hook
+            else TryInstallPart(); 
         }
 
         if (Input.GetMouseButtonDown(1) && heldPart != null)
         {
-            DropPart();
+            ReturnPartToTray(); // Safely put it back in the bowl instead of dropping it in thin air!
         }
 
         if (heldPart != null)
@@ -162,6 +162,12 @@ public class ReassemblyController : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
             GameObject clickedObj = hit.collider.gameObject;
+
+            // BUG FIX #3: Prevent picking up parts that are already attached to the main item!
+            if (clickedObj.transform.IsChildOf(this.transform))
+            {
+                return; 
+            }
 
             if (disassemblyController != null && disassemblyController.accessCoverMesh == clickedObj)
             {
@@ -178,8 +184,12 @@ public class ReassemblyController : MonoBehaviour
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         
-        // CRITICAL: We must include QueryTriggerInteraction.Collide because our Ghost Sockets are triggers!
-        if (Physics.Raycast(ray, out RaycastHit hit, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
+        // BUG FIX #1: Use RaycastAll! 
+        // This shoots a laser completely THROUGH the item. If you click from the side, 
+        // it won't get blocked by the solid outer casing anymore!
+        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        
+        foreach (RaycastHit hit in hits)
         {
             GameObject clickedObj = hit.collider.gameObject;
 
@@ -201,7 +211,29 @@ public class ReassemblyController : MonoBehaviour
             }
         }
         
-        // If we missed the socket or clicked the wrong one, safely drop the part
+        // BUG FIX #2: If we missed the socket or clicked the wrong one, safely return the part to the tray
+        ReturnPartToTray();
+    }
+
+    private void ReturnPartToTray()
+    {
+        if (heldPart == null) return;
+        
+        WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
+        if (holders != null)
+        {
+            if (disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag))
+            {
+                heldPart.transform.position = holders.GetRandomScrewPosition();
+                heldPart.transform.rotation = holders.GetRandomScrewRotation();
+            }
+            else
+            {
+                heldPart.transform.position = holders.GetBackPanelPosition();
+                heldPart.transform.rotation = holders.GetBackPanelRotation();
+            }
+        }
+        
         DropPart();
     }
 
@@ -269,7 +301,7 @@ public class ReassemblyController : MonoBehaviour
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         
-        // CRITICAL: We use QueryTriggerInteraction.Ignore here so the held part glides across the solid table/radio, 
+        // We use QueryTriggerInteraction.Ignore here so the held part glides across the solid table/radio, 
         // rather than accidentally floating on top of the invisible trigger bounding boxes!
         if (Physics.Raycast(ray, out RaycastHit hit, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
