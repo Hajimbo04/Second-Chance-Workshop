@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using System.Collections.Generic;
 using System;
+using System.Collections;
 
 public class DisassemblyController : MonoBehaviour
 {
@@ -31,6 +32,15 @@ public class DisassemblyController : MonoBehaviour
     private List<GameObject> boltObjects = new List<GameObject>();
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
 
+    // --- PHASE 17.2: ORIGINAL TRANSFORM MEMORY ---
+    private class BoltData
+    {
+        public Transform parent;
+        public Vector3 localPos;
+        public Quaternion localRot;
+    }
+    private Dictionary<GameObject, BoltData> boltOriginals = new Dictionary<GameObject, BoltData>();
+
     void Start()
     {
         if (itemController == null)
@@ -53,6 +63,7 @@ public class DisassemblyController : MonoBehaviour
     {
         boltObjects.Clear();
         boltClickCounts.Clear();
+        boltOriginals.Clear();
         remainingParts = 0;
 
         foreach (Transform child in GetComponentsInChildren<Transform>(true))
@@ -62,6 +73,15 @@ public class DisassemblyController : MonoBehaviour
                 GameObject boltObj = child.gameObject;
                 boltObjects.Add(boltObj);
                 boltClickCounts[boltObj] = 0;
+                
+                // Store original transforms so they can snap back for Reassembly
+                boltOriginals[boltObj] = new BoltData
+                {
+                    parent = boltObj.transform.parent,
+                    localPos = boltObj.transform.localPosition,
+                    localRot = boltObj.transform.localRotation
+                };
+                
                 remainingParts++;
             }
         }
@@ -122,12 +142,23 @@ public class DisassemblyController : MonoBehaviour
 
             if (boltClickCounts[bolt] >= clicksToRemove)
             {
-                bolt.SetActive(false);
                 remainingParts = Mathf.Max(0, remainingParts - 1);
                 Debug.Log($"Bolt removed. Remaining parts: {remainingParts}");
 
                 // BROADCAST AUDIO EVENT: Bolt Removed
                 OnBoltRemoved?.Invoke();
+
+                // --- PHASE 17.2: PHYSICAL BOLT FLIGHT ---
+                WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
+                if (holders != null)
+                {
+                    bolt.transform.SetParent(null);
+                    StartCoroutine(FlyBoltToTray(bolt, holders));
+                }
+                else
+                {
+                    bolt.SetActive(false); // Fallback if no table is found
+                }
 
                 if (remainingParts <= 0)
                 {
@@ -211,10 +242,50 @@ public class DisassemblyController : MonoBehaviour
         }
     }
 
+    // --- PHASE 17.2: PHYSICAL FLIGHT COROUTINE ---
+    private IEnumerator FlyBoltToTray(GameObject bolt, WorkbenchPartHolders holders)
+    {
+        Vector3 startPos = bolt.transform.position;
+        Quaternion startRot = bolt.transform.rotation;
+        
+        Vector3 targetPos = holders.GetRandomScrewPosition();
+        Quaternion targetRot = holders.GetRandomScrewRotation();
+
+        // Disable collider so it doesn't block raycasts while sitting in the tray
+        Collider col = bolt.GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+
+        float duration = 0.4f; // Takes 0.4 seconds to fly to the table
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+            float smoothT = Mathf.SmoothStep(0, 1, t);
+
+            Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
+            
+            // Add a small physical arc to the toss so it looks like it's thrown!
+            currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.15f;
+
+            bolt.transform.position = currentPos;
+            bolt.transform.rotation = Quaternion.Slerp(startRot, targetRot, smoothT);
+
+            yield return null;
+        }
+
+        bolt.transform.position = targetPos;
+        bolt.transform.rotation = targetRot;
+        
+        // Re-enable collider for Phase 18 (Tweezers) later
+        if (col != null) col.enabled = true;
+    }
+
     /// <summary>
     /// Phase 10.3 (Fixes Bug #8): Re-enables all bolts in their backed-out position
     /// so the player must click each bolt 3 times to screw it back in.
-    /// Can also be called when closing up a Donor Device!
+    /// Phase 17.2 Update: Snaps them back from the table to their original backed-out positions!
     /// </summary>
     public void BeginBoltReassembly()
     {
@@ -232,6 +303,15 @@ public class DisassemblyController : MonoBehaviour
             {
                 bolt.SetActive(true);
                 boltClickCounts[bolt] = clicksToRemove;
+                
+                // --- PHASE 17.2: SNAP BACK FROM TRAY FOR REASSEMBLY ---
+                if (boltOriginals.TryGetValue(bolt, out BoltData orig))
+                {
+                    bolt.transform.SetParent(orig.parent);
+                    // Position it perfectly at the "backed-out" distance
+                    bolt.transform.localPosition = orig.localPos + (Vector3.up * movePerClick * clicksToRemove);
+                    bolt.transform.localRotation = orig.localRot;
+                }
             }
         }
 
