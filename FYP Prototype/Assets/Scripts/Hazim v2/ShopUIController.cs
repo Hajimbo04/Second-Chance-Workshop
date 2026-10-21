@@ -3,27 +3,30 @@ using UnityEngine.UI;
 using TMPro;
 
 [System.Serializable]
-public class ShopItemEntry
-{
-    public string partID;
-    public int price;
-    public Button buyButton;
-    public TMP_Text priceText;
+public class ShopItemEntry 
+{ 
+    public string partID; 
+    public int price; 
+    public Button buyButton; 
+    public TMP_Text priceText; 
+    [Tooltip("The physical 3D prefab spawned in the world when purchased.")]
+    public GameObject physicalPrefab;
 }
 
-public class ShopUIController : MonoBehaviour
-{
-    [Header("System References")]
-    public SaveManager saveManager;
-    public PartsBinUIController partsBin;
+public class ShopUIController : MonoBehaviour 
+{ 
+    [Header("System References")] 
+    public SaveManager saveManager; 
+    public PartsBinUIController partsBin; 
     public WorkshopViewManager viewManager;
+    public ShopDeliveryChute deliveryChute;
 
     [Header("UI Elements")]
     public GameObject shopPanel;
     public TMP_Text currentCashText;
     public Button closeShopButton;
 
-    [Header("Shop Inventory (Phase 12.2)")]
+    [Header("Shop Inventory")]
     public ShopItemEntry[] shopItems;
     private bool isShopOpen = false;
 
@@ -32,6 +35,8 @@ public class ShopUIController : MonoBehaviour
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (partsBin == null) partsBin = FindFirstObjectByType<PartsBinUIController>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (deliveryChute == null) deliveryChute = FindFirstObjectByType<ShopDeliveryChute>();
+
         if (shopPanel != null)
         {
             shopPanel.SetActive(false);
@@ -46,7 +51,8 @@ public class ShopUIController : MonoBehaviour
             {
                 string id = item.partID;
                 int cost = item.price;
-                item.buyButton.onClick.AddListener(() => TryBuyPart(id, cost));
+                GameObject prefab = item.physicalPrefab;
+                item.buyButton.onClick.AddListener(() => TryBuyPart(id, cost, prefab));
                 if (item.priceText != null)
                 {
                     item.priceText.text = $"${cost}";
@@ -55,58 +61,47 @@ public class ShopUIController : MonoBehaviour
         }
     }
 
-    void Update()
-    {
-        // F8 Removed the [4] hotkey. 
-        // The Shop is now exclusively opened via the ComputerOSController on the 3D Monitor.
-    }
-
+    // Retaining your Phase 3 OS Logic hooks
     public void OpenPanel()
     {
         isShopOpen = true;
         if (shopPanel != null) shopPanel.SetActive(true);
         RefreshUI();
-        if (viewManager != null) viewManager.RefreshCursorState();
     }
 
     public void ClosePanel()
     {
         isShopOpen = false;
         if (shopPanel != null) shopPanel.SetActive(false);
-        if (viewManager != null) viewManager.RefreshCursorState();
     }
 
     public void ToggleShop()
     {
         isShopOpen = !isShopOpen;
-        if (shopPanel != null)
-        {
-            shopPanel.SetActive(isShopOpen);
-        }
-        if (isShopOpen)
-        {
-            RefreshUI();
-        }
-        if (viewManager != null)
-        {
-            viewManager.RefreshCursorState();
-        }
-        else
-        {
-            Cursor.lockState = isShopOpen ? CursorLockMode.None : CursorLockMode.Locked;
-            Cursor.visible = isShopOpen;
-        }
+        if (shopPanel != null) shopPanel.SetActive(isShopOpen);
+        if (isShopOpen) RefreshUI();
     }
 
-    private void TryBuyPart(string partID, int cost)
+    private void TryBuyPart(string partID, int cost, GameObject physicalPrefab)
     {
-        if (saveManager == null || partsBin == null) return;
+        if (saveManager == null || deliveryChute == null) return;
+
+        // Check if Delivery Bay is full (Solution A Queue System)
+        if (!deliveryChute.CanReceiveItem())
+        {
+            Debug.LogWarning("[Shop] Delivery Bay is full! Clear the current item off the delivery tray before buying another.");
+            return;
+        }
+
         if (saveManager.currentData.playerCash >= cost)
         {
             saveManager.currentData.playerCash -= cost;
             saveManager.SaveGame();
-            partsBin.AddPart(partID);
-            Debug.Log($"[Shop] Successfully purchased {partID} for ${cost}. Added to Parts Bin!");
+            
+            // Spawn physical item on the delivery tray instead of instantly adding to inventory
+            deliveryChute.SpawnPurchasedItem(physicalPrefab);
+            
+            Debug.Log($"[Shop] Successfully purchased {partID} for ${cost}. Item delivered to the tray!");
             RefreshUI();
         }
         else
@@ -121,14 +116,17 @@ public class ShopUIController : MonoBehaviour
         {
             currentCashText.text = $"Cash: ${saveManager.currentData.playerCash}";
         }
-        if (saveManager != null)
+        if (saveManager != null && deliveryChute != null)
         {
             int currentCash = saveManager.currentData.playerCash;
+            bool isBayFree = deliveryChute.CanReceiveItem();
+
             foreach (ShopItemEntry item in shopItems)
             {
                 if (item.buyButton != null)
                 {
-                    item.buyButton.interactable = (currentCash >= item.price);
+                    // Disable buy buttons if player lacks funds OR if the delivery bay is currently occupied
+                    item.buyButton.interactable = (currentCash >= item.price && isBayFree);
                 }
             }
         }
