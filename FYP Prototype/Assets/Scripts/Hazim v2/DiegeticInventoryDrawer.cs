@@ -19,7 +19,8 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     [Tooltip("How long the drawer stays open after catching a part.")]
     public float openWaitTime = 1.0f;
 
-    private Coroutine drawerCoroutine;
+    private Coroutine activeCoroutine;
+    private bool isOpen = false;
 
     void Start()
     {
@@ -29,13 +30,37 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         }
     }
 
-    public void OpenDrawer()
+    void Update()
     {
-        if (drawerCoroutine != null) StopCoroutine(drawerCoroutine);
-        drawerCoroutine = StartCoroutine(DrawerSequence());
+        if (Input.GetKeyDown(KeyCode.Alpha5))
+        {
+            ToggleDrawer();
+        }
     }
 
-    private IEnumerator DrawerSequence()
+    public void ToggleDrawer()
+    {
+        isOpen = !isOpen;
+        if (activeCoroutine != null) StopCoroutine(activeCoroutine);
+        activeCoroutine = StartCoroutine(SlideDrawer(isOpen ? openLocalPosition : closedLocalPosition));
+    }
+
+    public void OpenDrawer()
+    {
+        if (activeCoroutine != null) StopCoroutine(activeCoroutine);
+        activeCoroutine = StartCoroutine(AutoCatchSequence());
+    }
+
+    private IEnumerator AutoCatchSequence()
+    {
+        isOpen = true;
+        yield return StartCoroutine(SlideDrawer(openLocalPosition));
+        yield return new WaitForSeconds(openWaitTime);
+        isOpen = false;
+        yield return StartCoroutine(SlideDrawer(closedLocalPosition));
+    }
+
+    private IEnumerator SlideDrawer(Vector3 targetPos)
     {
         if (drawerTransform == null) yield break;
         Vector3 startPos = drawerTransform.localPosition;
@@ -43,19 +68,9 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         while (t < 1f)
         {
             t += Time.deltaTime * slideSpeed;
-            drawerTransform.localPosition = Vector3.Lerp(startPos, openLocalPosition, Mathf.SmoothStep(0, 1, t));
+            drawerTransform.localPosition = Vector3.Lerp(startPos, targetPos, Mathf.SmoothStep(0, 1, t));
             yield return null;
         }
-        drawerTransform.localPosition = openLocalPosition;
-        yield return new WaitForSeconds(openWaitTime);
-        startPos = drawerTransform.localPosition;
-        t = 0;
-        while (t < 1f)
-        {
-            t += Time.deltaTime * slideSpeed;
-            drawerTransform.localPosition = Vector3.Lerp(startPos, closedLocalPosition, Mathf.SmoothStep(0, 1, t));
-            yield return null;
-        }
-        drawerTransform.localPosition = closedLocalPosition;
+        drawerTransform.localPosition = targetPos;
     }
 }
