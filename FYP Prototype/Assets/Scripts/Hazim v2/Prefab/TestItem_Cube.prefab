@@ -981,6 +981,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PartExtractionController
   stateManager: {fileID: 7254784314728353400}
   pickupController: {fileID: 5143559416946714895}
+  partsDrawer: {fileID: 0}
   brokenPartTag: BrokenPart
   ghostSocket: {fileID: 2370596394914683516}
 --- !u!114 &2467696816589571116
@@ -995,11 +996,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 230bca8a1606ec04e850687f26c25022, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartInstallationController
-  pickupController: {fileID: 5143559416946714895}
   stateManager: {fileID: 7254784314728353400}
-  partsBin: {fileID: 0}
   ghostSocketTag: GhostSocket
+  partsBin: {fileID: 0}
   requiredPartID: NewCircuitBoard
+  ghostSocketRef: {fileID: 2370596394914683516}
   cleanPartObject: {fileID: 2597042310460227578}
 --- !u!114 &1193246358800564317
 MonoBehaviour:

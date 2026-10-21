@@ -98,6 +98,13 @@ public class ReassemblyController : MonoBehaviour
     void Update()
     {
         if (stateManager == null) return;
+        
+        // F13 Upgrade: Allow Tweezers to be used in BOTH phases!
+        if (stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly)
+        {
+            HandleTweezerInput();
+        }
+
         if (stateManager.currentState == ItemState.Reassembly)
         {
             if (backPanelGhost != null && !isBackPanelInstalled && !backPanelGhost.activeSelf)
@@ -112,7 +119,6 @@ public class ReassemblyController : MonoBehaviour
                     if (boltGhost != null) boltGhost.SetActive(true);
                 }
             }
-            HandleTweezerInput();
         }
     }
 
@@ -141,6 +147,13 @@ public class ReassemblyController : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
             GameObject clickedObj = hit.collider.gameObject;
+            // F13: Intercept physical replacement parts from the drawer!
+            PhysicalReplacementPart repPart = clickedObj.GetComponent<PhysicalReplacementPart>();
+            if (repPart != null)
+            {
+                PickUp(clickedObj);
+                return;
+            }
             if (clickedObj.transform.IsChildOf(this.transform)) return; 
             
             if (disassemblyController != null && disassemblyController.accessCoverMesh == clickedObj)
@@ -159,9 +172,58 @@ public class ReassemblyController : MonoBehaviour
         GameObject targetGhost = null;
         bool isBolt = disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag);
 
+        // --- 1. F13 DRAWER PART LOGIC ---
+        PhysicalReplacementPart repPart = heldPart.GetComponent<PhysicalReplacementPart>();
+        if (repPart != null)
+        {
+            PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
+            PartInstallationController targetInstaller = null;
+            float closestDist = float.MaxValue;
+            
+            foreach (var installer in installers)
+            {
+                if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
+                {
+                    if (installer.requiredPartID.Trim() == repPart.partID.Trim())
+                    {
+                        float dist = Vector3.Distance(heldPart.transform.position, installer.ghostSocketRef.transform.position);
+                        if (dist <= magneticSnapRadius && dist < closestDist)
+                        {
+                            closestDist = dist;
+                            targetInstaller = installer;
+                        }
+                    }
+                }
+            }
+
+            if (targetInstaller != null)
+            {
+                PartsBinUIController bin = FindFirstObjectByType<PartsBinUIController>();
+                if (bin != null) bin.ConsumePart(repPart.partID);
+                
+                targetInstaller.CompleteInstallation();
+                
+                Destroy(heldPart);
+                heldPart = null;
+                heldPartCollider = null;
+                
+                DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+                if (drawer != null) drawer.SyncPhysicalInventory();
+                
+                return;
+            }
+            else
+            {
+                Debug.LogWarning("No matching active Ghost Socket in range for: " + repPart.partID);
+            }
+            
+            ReturnPartToTray();
+            return;
+        }
+
+        // --- 2. BOLT LOGIC ---
         if (isBolt)
         {
-            // Bolt Logic: Find the closest active bolt hole within snap radius
             float closestDist = float.MaxValue;
             foreach (GameObject boltGhost in boltGhosts)
             {
@@ -176,9 +238,9 @@ public class ReassemblyController : MonoBehaviour
                 }
             }
         }
+        // --- 3. BACK PANEL LOGIC ---
         else
         {
-            // Unique Part Logic (Back Panel): Must match 1-to-1
             foreach (var kvp in ghostToOriginalMap)
             {
                 if (kvp.Value == heldPart)
@@ -199,7 +261,7 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // Apply installation if a valid, in-range target was found
+        // --- APPLY INSTALLATION ---
         if (targetGhost != null && targetGhost.activeInHierarchy)
         {
             InstallPart(targetGhost);
@@ -219,6 +281,17 @@ public class ReassemblyController : MonoBehaviour
     private void ReturnPartToTray()
     {
         if (heldPart == null) return;
+        
+        PhysicalReplacementPart repPart = heldPart.GetComponent<PhysicalReplacementPart>();
+        if (repPart != null)
+        {
+            Destroy(heldPart);
+            DropPart();
+            DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+            if (drawer != null) drawer.SyncPhysicalInventory();
+            return;
+        }
+
         WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
         if (holders != null)
         {
