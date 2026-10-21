@@ -1,11 +1,12 @@
-using UnityEngine;
+using UnityEngine; 
 using TMPro;
 
-public class FPCRaycaster : MonoBehaviour
-{
-    [Header("Raycast Settings")]
-    public float interactionDistance = 3f;
+public class FPCRaycaster : MonoBehaviour 
+{ 
+    [Header("Raycast Settings")] 
+    public float interactionDistance = 3f; 
     public string workbenchTag = "Workbench";
+    public string computerTag = "Computer"; // F8: Tag for the PC Monitor
 
     [Header("References")]
     public WorkshopViewManager viewManager;
@@ -27,27 +28,37 @@ public class FPCRaycaster : MonoBehaviour
 
     void Update()
     {
-        if (viewManager != null && viewManager.IsInWorkshopMode)
+        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode))
         {
             ClearHoveredButton();
             if (interactionPromptText != null) interactionPromptText.text = "";
             return;
         }
+        
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         bool isLookingAtWorkbench = false;
+        bool isLookingAtComputer = false; // F8 State
         string currentPrompt = "";
+        
         SalvageSpawnerButton hitSalvageButton = null;
         ItemPickupController hitCarryableItem = null;
         WorkshopDropZone hitDropZone = null;
         Vector3 exactHitPoint = Vector3.zero; 
+        
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
         float closestDist = float.MaxValue;
+        
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider.CompareTag(workbenchTag))
             {
                 isLookingAtWorkbench = true;
             }
+            if (hit.collider.CompareTag(computerTag))
+            {
+                isLookingAtComputer = true;
+            }
+            
             if (hit.distance < closestDist)
             {
                 SalvageSpawnerButton btn = hit.collider.GetComponentInParent<SalvageSpawnerButton>();
@@ -78,7 +89,7 @@ public class FPCRaycaster : MonoBehaviour
             }
         }
 
-    if (hitSalvageButton != currentHoveredButton)
+        if (hitSalvageButton != currentHoveredButton)
         {
             ClearHoveredButton();
             currentHoveredButton = hitSalvageButton;
@@ -88,7 +99,9 @@ public class FPCRaycaster : MonoBehaviour
         if (hitCarryableItem != null)
         {
             isLookingAtWorkbench = false; 
+            isLookingAtComputer = false;
             
+            // F15 QoL: UI Prompt reflecting the Lockdown state
             bool isLockedDown = false;
             if (hitCarryableItem.isCustomerItem)
             {
@@ -121,6 +134,8 @@ public class FPCRaycaster : MonoBehaviour
         else if (hitDropZone != null && carryController != null && carryController.isCarrying)
         {
             isLookingAtWorkbench = false; 
+            isLookingAtComputer = false;
+            
             JobManager jm = FindFirstObjectByType<JobManager>();
             bool isWorkbenchBlocked = (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null);
             bool isValidPlacement = !hitDropZone.IsOccupied && !isWorkbenchBlocked;
@@ -188,20 +203,18 @@ public class FPCRaycaster : MonoBehaviour
                 ghostController.HideGhost();
             }
         }
+
+        // Send look state to the View Manager
         if (viewManager != null)
         {
             viewManager.SetLookingAtWorkbench(isLookingAtWorkbench);
+            viewManager.SetLookingAtComputer(isLookingAtComputer); // F8 Hook
         }
+        
         if (interactionPromptText != null)
         {
             interactionPromptText.text = currentPrompt;
         }
-        if (hitCarryableItem != null || hitDropZone != null || currentHoveredButton != null)
-            Debug.DrawRay(ray.origin, ray.direction * closestDist, Color.cyan);
-        else if (isLookingAtWorkbench)
-            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.green);
-        else
-            Debug.DrawRay(ray.origin, ray.direction * interactionDistance, Color.red);
     }
 
     private void ClearHoveredButton()
