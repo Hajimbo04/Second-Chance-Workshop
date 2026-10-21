@@ -38,7 +38,7 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (isCarrying || item == null) return;
         
-        // The Workbench Lockdown Edge Case
+        // Feature 15: The "Workbench Lockdown" Edge Case
         if (item.isCustomerItem)
         {
             DisassemblyController disasm = item.GetComponent<DisassemblyController>();
@@ -85,7 +85,7 @@ public class PlayerCarryController : MonoBehaviour
             if (!col.isTrigger) col.enabled = false;
         }
 
-        // Auto-Sweep loose junk parts when a Donor Item is picked up!
+        // Feature 12: Auto-Sweep loose junk parts when a Donor Item is picked up!
         if (!heldItem.isCustomerItem)
         {
             DisassemblyController disassembly = heldItem.GetComponent<DisassemblyController>();
@@ -129,6 +129,25 @@ public class PlayerCarryController : MonoBehaviour
             }
             Destroy(heldItem.gameObject);
             dropZone.ClearOccupancy();
+            isCarrying = false;
+            heldItem = null;
+            return;
+        }
+
+        // Feature 9: Restocking Deposit Logic
+        if (dropZone.isInventoryDeposit)
+        {
+            Debug.Log($"[Restocking] Depositing {heldItem.gameObject.name} into the Parts Drawer!");
+            
+            PhysicalReplacementPart repPart = heldItem.GetComponent<PhysicalReplacementPart>();
+            string partID = repPart != null ? repPart.partID : heldItem.gameObject.name.Replace("(Clone)", "").Trim();
+
+            DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+            if (drawer != null) drawer.OpenDrawer();
+
+            dropZone.SetOccupied(heldItem);
+            StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, dropZone));
+            
             isCarrying = false;
             heldItem = null;
             return;
@@ -191,6 +210,7 @@ public class PlayerCarryController : MonoBehaviour
         // Finalize Placement
         dropZone.SetOccupied(heldItem);
 
+        // Feature 6: Delivery Tray Physical Check
         if (dropZone.isDeliveryTray)
         {
             ItemStateManager state = heldItem.GetComponent<ItemStateManager>();
@@ -207,5 +227,35 @@ public class PlayerCarryController : MonoBehaviour
         // Clean up carry state
         isCarrying = false;
         heldItem = null;
+    }
+
+    private System.Collections.IEnumerator AnimateRestockToDrawer(GameObject item, string partID, WorkshopDropZone dropZone)
+    {
+        DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+        Vector3 startPos = item.transform.position;
+        Vector3 startScale = item.transform.localScale;
+        Vector3 targetPos = (drawer != null && drawer.dropPoint != null) ? drawer.dropPoint.position : startPos + (Vector3.down * 0.5f);
+
+        float duration = 0.5f;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0, 1, elapsed / duration);
+            item.transform.position = Vector3.Lerp(startPos, targetPos, t);
+            item.transform.localScale = Vector3.Lerp(startScale, Vector3.zero, t);
+            yield return null;
+        }
+
+        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+        if (partsBin != null) partsBin.AddPart(partID);
+
+        Debug.Log($"[Restock] Successfully deposited {partID} into UI inventory!");
+        
+        dropZone.ClearOccupancy();
+        Destroy(item);
+        
+        if (drawer != null) drawer.SyncPhysicalInventory();
     }
 }

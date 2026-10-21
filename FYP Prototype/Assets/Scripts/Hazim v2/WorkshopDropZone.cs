@@ -11,6 +11,9 @@ public class WorkshopDropZone : MonoBehaviour
     [Tooltip("Check this to make this zone the Delivery Outbox for finished customer jobs.")]
     public bool isDeliveryTray = false;
 
+    [Tooltip("Check this to make this zone the Restocking Deposit Tray for new shop parts.")]
+    public bool isInventoryDeposit = false;
+
     [Tooltip("The exact transform where the item should snap to. (Defaults to this transform).")]
     public Transform dropPoint;
 

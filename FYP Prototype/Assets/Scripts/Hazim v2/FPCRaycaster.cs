@@ -150,6 +150,12 @@ public class FPCRaycaster : MonoBehaviour
                 isValidPlacement = true; 
                 if (ghostController != null) ghostController.HideGhost();
             }
+            else if (hitDropZone.isInventoryDeposit)
+            {
+                currentPrompt = "Press [F] to Deposit into Drawer";
+                isValidPlacement = !hitDropZone.IsOccupied;
+                if (ghostController != null) ghostController.HideGhost();
+            }
             else if (hitDropZone.isDeliveryTray)
             {
                 ItemStateManager state = carryController.HeldItem != null ? carryController.HeldItem.GetComponent<ItemStateManager>() : null;
@@ -178,10 +184,20 @@ public class FPCRaycaster : MonoBehaviour
             else
             {
                 string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
+                
+                // Identify if the player is holding a raw shop part instead of a device
+                bool isHoldingRawPart = carryController.HeldItem != null && carryController.HeldItem.GetComponent<PhysicalReplacementPart>() != null;
+
                 if (hitDropZone.IsOccupied) 
                     currentPrompt = "Slot Occupied!";
                 else if (isWorkbenchBlocked) 
                     currentPrompt = "Workbench Occupied!";
+                else if (isHoldingRawPart && hitDropZone.isWorkbenchZone)
+                {
+                    // Block placement on the main table
+                    currentPrompt = "Deposit shop parts in the Drawer!";
+                    isValidPlacement = false;
+                }
                 else 
                     currentPrompt = $"Press [F] to Place on {targetName}";
                     
