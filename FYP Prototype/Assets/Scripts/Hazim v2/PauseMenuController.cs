@@ -1,0 +1,153 @@
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.SceneManagement;
+
+/// <summary>
+/// Handles in-game Pause Menu navigation: open/close with Escape, panel switching,
+/// saving, returning to the Main Menu, and exiting.
+/// Attach to PauseMenuCanvas (or an empty GameObject) and drag panels/buttons in the Inspector.
+/// Buttons are wired in code, no OnClick setup needed.
+/// </summary>
+public class PauseMenuController : MonoBehaviour
+{
+    [Header("Panels")]
+    [SerializeField] private GameObject pauseMenuPanel;
+    [SerializeField] private GameObject saveSlotPanel;
+    [SerializeField] private GameObject settingsPanel;
+
+    [Header("Pause Menu Panel Buttons")]
+    [SerializeField] private Button resumeButton;
+    [SerializeField] private Button saveSlotButton;
+    [SerializeField] private Button settingsButton;
+    [SerializeField] private Button mainMenuButton;
+    [SerializeField] private Button exitButton;
+
+    [Header("Save Slot Panel Buttons")]
+    [SerializeField] private Button[] saveSlotButtons;   // Save button 1, 2, 3 (in order)
+    [SerializeField] private Button saveSlotReturnButton;
+    // AutoSave button is display-only, so it doesn't need to be assigned.
+
+    [Header("Settings Panel Buttons")]
+    [SerializeField] private Button settingsReturnButton;
+
+    [Header("Dependencies")]
+    [SerializeField] private SaveManager saveManager;
+
+    [Header("Settings")]
+    [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
+    [SerializeField] private string mainMenuSceneName = "Main_Menu";
+
+    public const int AutoSaveSlot = 0;
+
+    private bool isPaused;
+
+    private void Awake()
+    {
+        if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
+        if (saveSlotButton != null) saveSlotButton.onClick.AddListener(() => ShowPanel(saveSlotPanel));
+        if (settingsButton != null) settingsButton.onClick.AddListener(() => ShowPanel(settingsPanel));
+        if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
+        if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
+
+        for (int i = 0; i < saveSlotButtons.Length; i++)
+        {
+            if (saveSlotButtons[i] == null) continue;
+            int slot = i + 1; // capture per-iteration copy
+            saveSlotButtons[i].onClick.AddListener(() => SaveToSlot(slot));
+        }
+
+        if (saveSlotReturnButton != null) saveSlotReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
+        if (settingsReturnButton != null) settingsReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
+    }
+
+    private void Start()
+    {
+        SetPausedState(false);
+    }
+
+    private void Update()
+    {
+        if (!Input.GetKeyDown(pauseKey)) return;
+
+        if (!isPaused)
+        {
+            Pause();
+        }
+        else if (pauseMenuPanel != null && pauseMenuPanel.activeSelf)
+        {
+            Resume();
+        }
+        else
+        {
+            // Escape from a sub-panel goes back to the main pause panel.
+            ShowPanel(pauseMenuPanel);
+        }
+    }
+
+    // ---- Pause / Resume ----
+    public void Pause()
+    {
+        SetPausedState(true);
+    }
+
+    public void Resume()
+    {
+        SetPausedState(false);
+    }
+
+    private void SetPausedState(bool paused)
+    {
+        isPaused = paused;
+        Time.timeScale = paused ? 0f : 1f;
+
+        Cursor.visible = paused;
+        Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+
+        if (paused)
+        {
+            ShowPanel(pauseMenuPanel);
+        }
+        else
+        {
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+            if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
+            if (settingsPanel != null) settingsPanel.SetActive(false);
+        }
+    }
+
+    // ---- Save ----
+    private void SaveToSlot(int slot)
+    {
+        // TODO: SaveManager currently has a single save file. Add slot support there
+        // (e.g. SaveGame(int slot)) and call it here. Slot 0 = AutoSave.
+        if (saveManager != null) saveManager.SaveGame();
+        Debug.Log($"[PauseMenu] Saved to slot {slot}.");
+    }
+
+    // ---- Main Menu / Exit ----
+    private void OnMainMenuClicked()
+    {
+        SaveToSlot(AutoSaveSlot);   // auto-save before leaving
+        Time.timeScale = 1f;        // always restore time before changing scenes
+        SceneManager.LoadScene(mainMenuSceneName);
+    }
+
+    private void OnExitClicked()
+    {
+        Time.timeScale = 1f;
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
+    }
+
+    // ---- Helpers ----
+    private void ShowPanel(GameObject target)
+    {
+        if (pauseMenuPanel != null) pauseMenuPanel.SetActive(pauseMenuPanel == target);
+        if (saveSlotPanel != null) saveSlotPanel.SetActive(saveSlotPanel == target);
+        if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == target);
+    }
+}
+
