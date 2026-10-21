@@ -108,6 +108,7 @@ public class FPCRaycaster : MonoBehaviour
             {
                 currentPrompt = "Press [F] to Recycle Item";
                 isValidPlacement = true; 
+                if (ghostController != null) ghostController.HideGhost();
             }
             else
             {
@@ -118,14 +119,14 @@ public class FPCRaycaster : MonoBehaviour
                     currentPrompt = "Workbench Occupied!";
                 else 
                     currentPrompt = $"Press [F] to Place on {targetName}";
-            }
-            if (ghostController != null)
-            {
-                Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
-                Vector3 ghostPos = hitDropZone.isWorkbenchZone ? exactHitPoint : targetTransform.position;
-                ghostPos.y += carryController.currentItemYOffset;
-                ghostController.UpdateGhostTransform(ghostPos, targetTransform.rotation);
-                ghostController.SetGhostValidity(isValidPlacement);
+                if (ghostController != null)
+                {
+                    Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
+                    Vector3 ghostPos = hitDropZone.isWorkbenchZone ? exactHitPoint : targetTransform.position;
+                    ghostPos.y += carryController.currentItemYOffset;
+                    ghostController.UpdateGhostTransform(ghostPos, targetTransform.rotation);
+                    ghostController.SetGhostValidity(isValidPlacement);
+                }
             }
             if (Input.GetKeyDown(KeyCode.F) && isValidPlacement)
             {
