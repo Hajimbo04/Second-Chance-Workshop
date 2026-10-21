@@ -68,6 +68,12 @@ public class JobManager : MonoBehaviour
             dataHandler.loadedData = currentJobs[index];
             dataHandler.ApplyDataToItem();
         } 
+        ReplaceableComponent[] components = currentActiveItem.GetComponentsInChildren<ReplaceableComponent>(true);
+        foreach (ReplaceableComponent comp in components)
+        {
+            comp.InitializeState(ReplaceableComponent.ComponentState.Damaged);
+        }
+
         ItemPickupController pickupCtrl = currentActiveItem.GetComponent<ItemPickupController>();
         if (pickupCtrl != null)
         {
