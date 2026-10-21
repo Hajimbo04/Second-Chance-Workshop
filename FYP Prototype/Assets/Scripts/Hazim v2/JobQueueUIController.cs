@@ -20,7 +20,6 @@ public class JobQueueUIController : MonoBehaviour
 
     [Header("UI Elements")]
     public JobUIEntry[] jobEntries = new JobUIEntry[3];
-
     private bool isClipboardOpen = false;
 
     void Start()
@@ -32,7 +31,6 @@ public class JobQueueUIController : MonoBehaviour
         {
             clipboardPanel.SetActive(false);
         }
-
         for (int i = 0; i < jobEntries.Length; i++)
         {
             int index = i; 
@@ -58,12 +56,10 @@ public class JobQueueUIController : MonoBehaviour
         {
             clipboardPanel.SetActive(isClipboardOpen);
         }
-
         if (isClipboardOpen)
         {
             RefreshUI();
         }
-
         if (viewManager != null)
         {
             viewManager.RefreshCursorState();
@@ -78,9 +74,7 @@ public class JobQueueUIController : MonoBehaviour
     private void RefreshUI()
     {
         if (jobManager == null) return;
-
         List<ItemData> jobs = jobManager.GetCurrentJobs();
-
         for (int i = 0; i < jobEntries.Length; i++)
         {
             if (i < jobs.Count && jobs[i] != null)
@@ -104,7 +98,6 @@ public class JobQueueUIController : MonoBehaviour
         {
             jobManager.AcceptJob(index);
         }
-
         if (isClipboardOpen)
         {
             ToggleClipboard();

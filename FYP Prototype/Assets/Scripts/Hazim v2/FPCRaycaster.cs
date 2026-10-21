@@ -11,13 +11,10 @@ public class FPCRaycaster : MonoBehaviour
     public WorkshopViewManager viewManager;
     public PlayerCarryController carryController;
     public GhostPlacementController ghostController;
-
     private Camera cam;
 
     [Header("Optional UI Prompts")]
-    [Tooltip("Text element to display 'Pick Up [F]', 'Place [F]', etc.")]
     public TMP_Text interactionPromptText;
-
     private SalvageSpawnerButton currentHoveredButton;
 
     void Start()
@@ -36,27 +33,21 @@ public class FPCRaycaster : MonoBehaviour
             if (interactionPromptText != null) interactionPromptText.text = "";
             return;
         }
-
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         bool isLookingAtWorkbench = false;
         string currentPrompt = "";
-
         SalvageSpawnerButton hitSalvageButton = null;
         ItemPickupController hitCarryableItem = null;
         WorkshopDropZone hitDropZone = null;
-
         Vector3 exactHitPoint = Vector3.zero; 
-
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
         float closestDist = float.MaxValue;
-
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider.CompareTag(workbenchTag))
             {
                 isLookingAtWorkbench = true;
             }
-
             if (hit.distance < closestDist)
             {
                 SalvageSpawnerButton btn = hit.collider.GetComponentInParent<SalvageSpawnerButton>();
@@ -65,7 +56,6 @@ public class FPCRaycaster : MonoBehaviour
                     closestDist = hit.distance;
                     hitSalvageButton = btn;
                 }
-
                 if (carryController != null && !carryController.isCarrying)
                 {
                     ItemPickupController item = hit.collider.GetComponentInParent<ItemPickupController>();
@@ -75,7 +65,6 @@ public class FPCRaycaster : MonoBehaviour
                         hitCarryableItem = item;
                     }
                 }
-
                 if (carryController != null && carryController.isCarrying)
                 {
                     WorkshopDropZone zone = hit.collider.GetComponent<WorkshopDropZone>();
@@ -100,9 +89,7 @@ public class FPCRaycaster : MonoBehaviour
         {
             isLookingAtWorkbench = false; 
             currentPrompt = "Press [F] to Pick Up Item";
-
             if (ghostController != null) ghostController.HideGhost();
-
             if (Input.GetKeyDown(KeyCode.F))
             {
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
@@ -114,11 +101,9 @@ public class FPCRaycaster : MonoBehaviour
         else if (hitDropZone != null && carryController != null && carryController.isCarrying)
         {
             isLookingAtWorkbench = false; 
-
             JobManager jm = FindFirstObjectByType<JobManager>();
             bool isWorkbenchBlocked = (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null);
             bool isValidPlacement = !hitDropZone.IsOccupied && !isWorkbenchBlocked;
-
             if (hitDropZone.isTrashBin)
             {
                 currentPrompt = "Press [F] to Recycle Item";
@@ -127,7 +112,6 @@ public class FPCRaycaster : MonoBehaviour
             else
             {
                 string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
-
                 if (hitDropZone.IsOccupied) 
                     currentPrompt = "Slot Occupied!";
                 else if (isWorkbenchBlocked) 
@@ -135,20 +119,14 @@ public class FPCRaycaster : MonoBehaviour
                 else 
                     currentPrompt = $"Press [F] to Place on {targetName}";
             }
-
             if (ghostController != null)
             {
                 Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
-
                 Vector3 ghostPos = hitDropZone.isWorkbenchZone ? exactHitPoint : targetTransform.position;
-
-                // --- PHASE 15.3: APPLY CALCULATED OFFSET SO GHOST DOESN'T SINK ---
                 ghostPos.y += carryController.currentItemYOffset;
-
                 ghostController.UpdateGhostTransform(ghostPos, targetTransform.rotation);
                 ghostController.SetGhostValidity(isValidPlacement);
             }
-
             if (Input.GetKeyDown(KeyCode.F) && isValidPlacement)
             {
                 carryController.DropItem(hitDropZone, exactHitPoint);
@@ -161,17 +139,14 @@ public class FPCRaycaster : MonoBehaviour
                 ghostController.HideGhost();
             }
         }
-
         if (viewManager != null)
         {
             viewManager.SetLookingAtWorkbench(isLookingAtWorkbench);
         }
-
         if (interactionPromptText != null)
         {
             interactionPromptText.text = currentPrompt;
         }
-
         if (hitCarryableItem != null || hitDropZone != null || currentHoveredButton != null)
             Debug.DrawRay(ray.origin, ray.direction * closestDist, Color.cyan);
         else if (isLookingAtWorkbench)

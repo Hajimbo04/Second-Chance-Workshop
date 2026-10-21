@@ -17,9 +17,7 @@ public class PartsBinUIController : MonoBehaviour
     public string selectedPartName = "";
     public bool isPartSelected = false;
 
-    // --- PHASE 12.1: Dynamic Inventory Tracking ---
     public Dictionary<string, int> inventoryCounts = new Dictionary<string, int>();
-
     private Dictionary<Button, Color> defaultButtonColors = new Dictionary<Button, Color>();
     private Color highlightColor = Color.green;
 
@@ -27,25 +25,19 @@ public class PartsBinUIController : MonoBehaviour
     {
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-
         if (partsBinPanel != null)
         {
             partsBinPanel.SetActive(false);
         }
-
         foreach (Button btn in partButtons)
         {
             if (btn != null)
             {
                 defaultButtonColors[btn] = btn.GetComponent<Image>().color;
-                
-                // Initialize inventory at 0 using the exact GameObject name of the button
                 inventoryCounts[btn.gameObject.name] = 0; 
-                
                 btn.onClick.AddListener(() => SelectPart(btn));
             }
         }
-
         UpdateButtonVisuals();
         CloseAndReset();
     }
@@ -54,7 +46,6 @@ public class PartsBinUIController : MonoBehaviour
     {
         if (stateManager == null || partsBinPanel == null) return;
         bool isValidPhase = stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
-
         if (Input.GetKeyDown(KeyCode.Alpha3))
         {
             if (isValidPhase)
@@ -72,7 +63,6 @@ public class PartsBinUIController : MonoBehaviour
                 Debug.Log("Parts Bin [3] can only be accessed during InternalRepair or Part Installation.");
             }
         }
-
         if (!isValidPhase && (partsBinPanel.activeSelf || isPartSelected))
         {
             CloseAndReset();
@@ -103,7 +93,6 @@ public class PartsBinUIController : MonoBehaviour
         }
     }
 
-    // PHASE 13.2: Made public so SaveManager can trigger a visual refresh after loading JSON data!
     public void UpdateButtonVisuals()
     {
         foreach (Button btn in partButtons)
@@ -112,15 +101,11 @@ public class PartsBinUIController : MonoBehaviour
             {
                 string id = btn.gameObject.name;
                 int count = inventoryCounts.ContainsKey(id) ? inventoryCounts[id] : 0;
-                
-                // Disable clicking if we have 0 in stock!
                 btn.interactable = (count > 0); 
-                
-                // Dynamically append (xCount) to the button's text
                 TMP_Text txt = btn.GetComponentInChildren<TMP_Text>();
                 if (txt != null)
                 {
-                    string baseName = txt.text.Split(" (x")[0]; // Strip old count if it exists
+                    string baseName = txt.text.Split(" (x")[0];
                     txt.text = $"{baseName} (x{count})";
                 }
             }
@@ -130,14 +115,12 @@ public class PartsBinUIController : MonoBehaviour
     private void SelectPart(Button clickedButton)
     {
         if (partsBinPanel != null && !partsBinPanel.activeSelf) return;
-
         string id = clickedButton.gameObject.name;
         if (inventoryCounts.ContainsKey(id) && inventoryCounts[id] <= 0)
         {
             Debug.LogWarning("You have 0 of this part! Roll a Salvage Locker or buy one from the Shop.");
             return;
         }
-
         foreach (Button btn in partButtons)
         {
             if (btn != null && defaultButtonColors.ContainsKey(btn))
@@ -145,10 +128,8 @@ public class PartsBinUIController : MonoBehaviour
                 btn.GetComponent<Image>().color = defaultButtonColors[btn];
             }
         }
-
         Image clickedImage = clickedButton.GetComponent<Image>();
         if (clickedImage != null) clickedImage.color = highlightColor;
-
         selectedPartName = id;
         isPartSelected = true;
         Debug.Log($"[Parts Bin] Selected Replacement Part: {selectedPartName}. Click the green GhostSocket on the item!");

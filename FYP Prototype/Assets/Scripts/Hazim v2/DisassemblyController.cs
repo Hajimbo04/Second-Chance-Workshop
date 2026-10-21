@@ -24,15 +24,10 @@ public class DisassemblyController : MonoBehaviour
     public int totalBolts = 0;
     public int remainingParts = 0;
     public bool isReassemblingBolts = false;
-
-    // --- Audio Events Broadcasters ---
     public event Action OnBoltTurned;
     public event Action OnBoltRemoved;
-
     private List<GameObject> boltObjects = new List<GameObject>();
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
-
-    // --- PHASE 17.2 & 17.3: ORIGINAL TRANSFORM MEMORY ---
     private class BoltData
     {
         public Transform parent;
@@ -40,8 +35,6 @@ public class DisassemblyController : MonoBehaviour
         public Quaternion localRot;
     }
     private Dictionary<GameObject, BoltData> boltOriginals = new Dictionary<GameObject, BoltData>();
-
-    // Memory for the Back Panel
     private Transform originalPanelParent;
     private Vector3 originalPanelLocalPos;
     private Quaternion originalPanelLocalRot;
@@ -52,7 +45,6 @@ public class DisassemblyController : MonoBehaviour
         if (itemController == null) itemController = GetComponent<ItemPickupController>();
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
-
         InitializeBolts();
     }
 
@@ -63,14 +55,12 @@ public class DisassemblyController : MonoBehaviour
         boltOriginals.Clear();
         remainingParts = 0;
         isBackPanelReadyToRemove = false;
-
         if (accessCoverMesh != null)
         {
             originalPanelParent = accessCoverMesh.transform.parent;
             originalPanelLocalPos = accessCoverMesh.transform.localPosition;
             originalPanelLocalRot = accessCoverMesh.transform.localRotation;
         }
-
         foreach (Transform child in GetComponentsInChildren<Transform>(true))
         {
             if (child.CompareTag(boltTag))
@@ -78,20 +68,16 @@ public class DisassemblyController : MonoBehaviour
                 GameObject boltObj = child.gameObject;
                 boltObjects.Add(boltObj);
                 boltClickCounts[boltObj] = 0;
-                
                 boltOriginals[boltObj] = new BoltData
                 {
                     parent = boltObj.transform.parent,
                     localPos = boltObj.transform.localPosition,
                     localRot = boltObj.transform.localRotation
                 };
-                
                 remainingParts++;
             }
         }
-
         totalBolts = remainingParts;
-
         if (totalBolts > 0)
         {
             Debug.Log($"Initialization: Found {totalBolts} bolts attached to the item.");
@@ -102,10 +88,8 @@ public class DisassemblyController : MonoBehaviour
     {
         if (itemController == null || !itemController.isPickedUp)
             return;
-
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
-
         if (Input.GetMouseButtonDown(0))
         {
             HandleClickRaycast();
@@ -134,25 +118,18 @@ public class DisassemblyController : MonoBehaviour
         {
             boltClickCounts[bolt] = isReassemblingBolts ? clicksToRemove : 0;
         }
-
-        // --- MODE A: UNBOLTING (Disassembly Phase) ---
         if (!isReassemblingBolts)
         {
             if (stateManager != null && stateManager.currentState != ItemState.Disassembly && stateManager.currentState != ItemState.Inspection)
                 return;
-
             boltClickCounts[bolt]++;
             bolt.transform.Translate(Vector3.up * movePerClick, Space.Self);
-
             OnBoltTurned?.Invoke();
-
             if (boltClickCounts[bolt] >= clicksToRemove)
             {
                 remainingParts = Mathf.Max(0, remainingParts - 1);
                 Debug.Log($"Bolt removed. Remaining parts: {remainingParts}");
-
                 OnBoltRemoved?.Invoke();
-
                 WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
                 if (holders != null)
                 {
@@ -163,7 +140,6 @@ public class DisassemblyController : MonoBehaviour
                 {
                     bolt.SetActive(false); 
                 }
-
                 if (remainingParts <= 0)
                 {
                     if (accessCoverMesh != null)
@@ -182,7 +158,6 @@ public class DisassemblyController : MonoBehaviour
                 }
             }
         }
-        // --- MODE B: REVERSE-BOLTING (Reassembly Phase) ---
         else
         {
             if (boltClickCounts[bolt] <= 0)
@@ -190,32 +165,25 @@ public class DisassemblyController : MonoBehaviour
                 Debug.Log("This bolt is already fully tightened!");
                 return;
             }
-
             boltClickCounts[bolt]--;
             bolt.transform.Translate(-Vector3.up * movePerClick, Space.Self);
-
             OnBoltTurned?.Invoke();
-
             if (boltClickCounts[bolt] <= 0)
             {
                 remainingParts++;
                 int boltsLeftToTighten = Mathf.Max(0, totalBolts - remainingParts);
                 Debug.Log($"Bolt tightened! ({remainingParts}/{totalBolts} bolts secured, {boltsLeftToTighten} remaining).");
-
                 if (remainingParts >= totalBolts)
                 {
                     isReassemblingBolts = false;
-
                     PartInstallationController installCtrl = GetComponent<PartInstallationController>();
                     SurfaceCleaning cleanCtrl = GetComponent<SurfaceCleaning>();
                     SurfacePainting paintCtrl = GetComponent<SurfacePainting>();
                     SaveManager saveMgr = FindFirstObjectByType<SaveManager>();
-
                     bool isPartInstalled = (installCtrl == null || installCtrl.cleanPartObject == null || installCtrl.cleanPartObject.activeSelf);
                     bool isSurfaceCleaned = (cleanCtrl == null || cleanCtrl.isClean);
                     bool isSprayUnlocked = (saveMgr != null) && saveMgr.IsToolUnlocked(2);
                     bool isSurfacePainted = !isSprayUnlocked || (paintCtrl == null || paintCtrl.isPainted);
-
                     if (stateManager != null)
                     {
                         if (isPartInstalled && isSurfaceCleaned && isSurfacePainted)
@@ -247,7 +215,6 @@ public class DisassemblyController : MonoBehaviour
     private void ExtractBackPanel()
     {
         isBackPanelReadyToRemove = false; 
-        
         WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
         if (holders != null && accessCoverMesh != null)
         {
@@ -265,36 +232,26 @@ public class DisassemblyController : MonoBehaviour
     {
         Vector3 startPos = panel.transform.position;
         Quaternion startRot = panel.transform.rotation;
-        
         Vector3 targetPos = holders.GetBackPanelPosition();
         Quaternion targetRot = holders.GetBackPanelRotation();
-
         Collider col = panel.GetComponent<Collider>();
         if (col != null) col.enabled = false;
-
         float duration = 0.5f; 
         float elapsed = 0f;
-
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
             float smoothT = Mathf.SmoothStep(0, 1, t);
-
             Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
             currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.2f; 
-
             panel.transform.position = currentPos;
             panel.transform.rotation = Quaternion.Slerp(startRot, targetRot, smoothT);
-
             yield return null;
         }
-
         panel.transform.position = targetPos;
         panel.transform.rotation = targetRot;
-        
         if (col != null) col.enabled = true;
-
         if (stateManager != null)
         {
             stateManager.ChangeState(ItemState.InternalRepair);
@@ -306,41 +263,28 @@ public class DisassemblyController : MonoBehaviour
     {
         Vector3 startPos = bolt.transform.position;
         Quaternion startRot = bolt.transform.rotation;
-        
         Vector3 targetPos = holders.GetRandomScrewPosition();
         Quaternion targetRot = holders.GetRandomScrewRotation();
-
         Collider col = bolt.GetComponent<Collider>();
         if (col != null) col.enabled = false;
-
         float duration = 0.4f; 
         float elapsed = 0f;
-
         while (elapsed < duration)
         {
             elapsed += Time.deltaTime;
             float t = elapsed / duration;
             float smoothT = Mathf.SmoothStep(0, 1, t);
-
             Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
             currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.15f;
-
             bolt.transform.position = currentPos;
             bolt.transform.rotation = Quaternion.Slerp(startRot, targetRot, smoothT);
-
             yield return null;
         }
-
         bolt.transform.position = targetPos;
         bolt.transform.rotation = targetRot;
-        
         if (col != null) col.enabled = true;
     }
 
-    /// <summary>
-    /// PHASE 19.3: Called individually by ReassemblyController when a bolt is placed into its ghost socket.
-    /// Flags this specific bolt as ready to be tightened by the player.
-    /// </summary>
     public void PrepareBoltForReassembly(GameObject bolt)
     {
         isReassemblingBolts = true;
@@ -348,9 +292,5 @@ public class DisassemblyController : MonoBehaviour
         Debug.Log($"[Disassembly] {bolt.name} loosely placed! Left-Click it {clicksToRemove} times to tighten it down.");
     }
     
-    // We intentionally leave the old BeginBoltReassembly() empty so we don't break PartInstallationController's reference!
-    public void BeginBoltReassembly()
-    {
-        // Phased out in 18.3 & 19.3! Player uses 3D Tweezers to put bolts back manually now.
-    }
+    public void BeginBoltReassembly() { }
 }

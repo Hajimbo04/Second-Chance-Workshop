@@ -20,18 +20,15 @@ public class StorageGenerator : MonoBehaviour
         return RollLootItem(config, playerLuckMultiplier, activeDebuffModifier, out _);
     }
 
-    // Return the selected tier as well: one prefab may belong to several tiers.
     public GameObject RollLootItem(LockerData config, float playerLuckMultiplier,
         int activeDebuffModifier, out RarityWeight selectedTier)
     {
         selectedTier = null;
         if (config == null || config.weightPool == null) return null;
-
         double totalWeight = 0;
         foreach (RarityWeight tier in config.weightPool)
             if (tier != null)
                 totalWeight += tier.GetEffectiveWeight(playerLuckMultiplier, activeDebuffModifier);
-
         if (totalWeight <= 0)
         {
             Debug.LogWarning("[Generator] No positive-weight tiers with valid prefabs.");
@@ -49,7 +46,6 @@ public class StorageGenerator : MonoBehaviour
             remaining -= weight;
         }
 
-        // Random.value can equal 1; selectedTier then remains the last eligible tier.
         int index = Random.Range(0, selectedTier.ValidPrefabCount());
         foreach (GameObject prefab in selectedTier.itemPrefabs)
         {

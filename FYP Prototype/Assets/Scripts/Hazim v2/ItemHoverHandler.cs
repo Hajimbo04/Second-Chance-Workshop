@@ -7,7 +7,6 @@ public class ItemHoverHandler : MonoBehaviour
 
     [Header("Hover Visuals (Placeholder)")]
     public Color hoverTint = new Color(0.7f, 0.9f, 1f);
-    
     private Color originalColor;
     private Renderer itemRenderer;
     public bool IsHovered { get; private set; } = false;
@@ -34,7 +33,6 @@ public class ItemHoverHandler : MonoBehaviour
             
             return;
         }
-
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         bool hittingThisObject = false;
         if (Physics.Raycast(ray, out RaycastHit hit))
@@ -44,7 +42,6 @@ public class ItemHoverHandler : MonoBehaviour
                 hittingThisObject = true;
             }
         }
-
         if (hittingThisObject && !IsHovered)
         {
             SetOutlineState(true);

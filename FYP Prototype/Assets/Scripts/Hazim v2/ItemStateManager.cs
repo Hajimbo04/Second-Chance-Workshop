@@ -8,7 +8,7 @@ public enum ItemState
     SurfacePrep,
     Finishing,
     Reassembly,
-    Completed // Phase 10.3: Added so items only finish after all bolts are screwed back in!
+    Completed
 }
 
 public class ItemStateManager : MonoBehaviour

@@ -1,7 +1,7 @@
 using UnityEngine;
 
 /// <summary>
-/// REFACTORED FOR HAZIM'S SYSTEM (Phase 12 Ready): 
+/// REFACTORED FOR HAZIM'S SYSTEM: 
 /// Stripped of old PrototypeManager/Minigame clicks. 
 /// Now acts as a pure Data Container & Visual State controller for Li Xuan's PCG.
 /// PartExtractionController.cs will handle the actual clicking and removing
@@ -29,7 +29,6 @@ public class ReplaceableComponent : MonoBehaviour
 
     void Start()
     {
-        // Apply the correct visual state the moment the PCG locker spawns the object!
         InitializeState(currentState);
     }
 
@@ -41,32 +40,23 @@ public class ReplaceableComponent : MonoBehaviour
     public void SetState(ComponentState newState)
     {
         currentState = newState;
-        
-        // Let Li Xuan's PCG logger output the state
-        // Debug.Log($"[Component Initialization] {componentName} spawned as: {currentState}");
-
         switch (currentState)
         {
             case ComponentState.Damaged:
                 if (componentRenderer != null && damagedMaterial != null)
                     componentRenderer.material = damagedMaterial;
                 break;
-
             case ComponentState.Repaired:
                 if (componentRenderer != null && perfectMaterial != null)
                     componentRenderer.material = perfectMaterial;
                 break;
-
             case ComponentState.Harvested:
                 gameObject.SetActive(false);
                 break;
         }
-
-        // Handle Li Xuan's inverted spawning logic
         if (autoInvertTarget != null && newState != ComponentState.Harvested)
         {
             ComponentState oppositeState = (newState == ComponentState.Damaged) ? ComponentState.Repaired : ComponentState.Damaged;
-
             if (autoInvertTarget.currentState != oppositeState)
             {
                 autoInvertTarget.SetState(oppositeState);

@@ -24,11 +24,9 @@ public class EcoLedgerManager : MonoBehaviour
     private GameObject trackedItem;
     private ItemStateManager trackedStateManager;
     private DisassemblyController trackedDisassembly;
-
     private int initialBoltsOnCurrentItem = 0;
     private float brokenPartWeightKg = 0.25f;
     private string brokenPartMaterial = "Electronic Component";
-
     private bool hasCountedBrokenPartExtraction = false;
     private bool hasCountedPartReplacement = false;
     private bool hasCountedFinalRestoration = false;
@@ -42,12 +40,10 @@ public class EcoLedgerManager : MonoBehaviour
     void Update()
     {
         if (jobManager == null) return;
-
         if (jobManager.currentActiveItem != trackedItem)
         {
             BindToNewItem(jobManager.currentActiveItem);
         }
-
         if (trackedStateManager != null)
         {
             CheckRepairMilestones();
@@ -60,7 +56,6 @@ public class EcoLedgerManager : MonoBehaviour
         hasCountedBrokenPartExtraction = false;
         hasCountedPartReplacement = false;
         hasCountedFinalRestoration = false;
-
         if (trackedItem != null)
         {
             trackedStateManager = trackedItem.GetComponent<ItemStateManager>();
@@ -80,10 +75,8 @@ public class EcoLedgerManager : MonoBehaviour
     {
         brokenPartWeightKg = 0.25f;
         brokenPartMaterial = "Electronic Component";
-
         BrokenPartData partData = item.GetComponentInChildren<BrokenPartData>(true);
         if (partData == null) return;
-
         FieldInfo[] fields = partData.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance);
         foreach (FieldInfo field in fields)
         {
@@ -108,43 +101,31 @@ public class EcoLedgerManager : MonoBehaviour
             hasCountedBrokenPartExtraction = true;
             partsTrashedCount++;
             totalCarbonSavedKg += (brokenPartWeightKg * 0.5f);
-
             Debug.Log($"[Eco-Ledger] Broken {brokenPartMaterial} ({brokenPartWeightKg}kg) extracted & logged as Trashed/Recycled.");
             UpdateLedgerUI();
         }
-
         if (!hasCountedPartReplacement && trackedStateManager.currentState == ItemState.SurfacePrep)
         {
             hasCountedPartReplacement = true;
             partsReusedCount += initialBoltsOnCurrentItem + 1;
             totalEWastePreventedKg += 0.4f;
             totalCarbonSavedKg += 0.4f * carbonMultiplierPerKg;
-
             Debug.Log("[Eco-Ledger] Internal Repair Complete! Salvaged housing & hardware.");
             UpdateLedgerUI();
         }
     }
 
-    /// <summary>
-    /// Phase 13.1: Called by RepairSummaryUIController at the exact moment of delivery
-    /// to award the model-specific full weight to the ledger!
-    /// </summary>
     public void TriggerFinalApplianceSave(GameObject deliveredItem)
     {
         if (hasCountedFinalRestoration || deliveredItem == null) return;
         hasCountedFinalRestoration = true;
-
-        float finalApplianceWeight = 2.5f; // Default fallback
-
-        // Dynamically detect which model is being delivered
+        float finalApplianceWeight = 2.5f;
         string itemName = deliveredItem.name.ToLower();
         if (itemName.Contains("radio")) finalApplianceWeight = 1.8f;
         else if (itemName.Contains("walkman")) finalApplianceWeight = 0.6f;
         else if (itemName.Contains("toaster")) finalApplianceWeight = 2.4f;
-
         totalEWastePreventedKg += finalApplianceWeight;
         totalCarbonSavedKg += finalApplianceWeight * carbonMultiplierPerKg;
-
         Debug.Log($"[Eco-Ledger] Delivered! Logged full appliance restoration weight: {finalApplianceWeight}kg.");
         UpdateLedgerUI();
     }

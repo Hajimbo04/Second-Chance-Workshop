@@ -18,9 +18,6 @@ public class ItemDataHandler : MonoBehaviour
         ApplyDataToItem();
     }
 
-    /// <summary>
-    /// Reads the ScriptableObject and configures the item's starting state.
-    /// </summary>
     public void ApplyDataToItem()
     {
         if (loadedData == null)
@@ -28,26 +25,17 @@ public class ItemDataHandler : MonoBehaviour
             Debug.LogWarning("[Data Handler] No ItemData ScriptableObject assigned. Using default values.");
             return;
         }
-
         Debug.Log($"[Data Handler] Loading Data for: {loadedData.itemName}");
-
-        // Dirt Level
         if (surfaceCleaningScript != null)
         {
-            // If the PCG data says it starts at 0.5 dirt, set clean progress to 0.5 (50% clean)
             surfaceCleaningScript.cleanProgress = 1.0f - loadedData.startingDirtLevel;
             if (surfaceCleaningScript.cleanProgress >= 1f)
             {
                 surfaceCleaningScript.isClean = true;
             }
         }
-
-        // Apply Bolt Constraints 
         if (disassemblyScript != null)
         {
-            // Note: True PCG would physically spawn the bolts. For prototype slice, 
-            // just verify the count matches, or disable some child bolts 
-            // if loadedData.boltCount is less than the total children.
             Debug.Log($"[Data Handler] Expecting {loadedData.boltCount} bolts based on PCG data.");
         }
     }

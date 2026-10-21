@@ -20,7 +20,6 @@ public class DonorDevice : MonoBehaviour
 
     private void Start()
     {
-        // If the array is empty, auto-populate it to help Li Xuan's PCG run smoothly
         if (internalComponents.Count == 0)
         {
             internalComponents.AddRange(GetComponentsInChildren<ReplaceableComponent>(true));

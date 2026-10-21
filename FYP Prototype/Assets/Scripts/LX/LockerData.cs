@@ -23,7 +23,6 @@ public class RarityWeight
         return count;
     }
 
-    // Shared by actual generation and the UI. Empty tiers cannot be rolled.
     public float GetEffectiveWeight(float luckMultiplier, int debuffModifier)
     {
         if (ValidPrefabCount() == 0) return 0f;

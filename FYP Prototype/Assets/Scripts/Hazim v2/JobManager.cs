@@ -54,24 +54,20 @@ public class JobManager : MonoBehaviour
     public void AcceptJob(int index)
     {
         if (index < 0 || index >= currentJobs.Count || currentJobs[index] == null) return;
-
         if (customerInboxZone != null && customerInboxZone.IsOccupied)
         {
             Debug.LogWarning("[Job Manager] Inbox is full! Move the current item off the tray first.");
             return;
         }
-
         Transform spawnPoint = customerInboxZone != null ? customerInboxZone.dropPoint : this.transform;
         currentActiveItem = Instantiate(itemPrefab, spawnPoint.position, spawnPoint.rotation);
         currentActiveItem.transform.SetParent(spawnPoint);
-
         ItemDataHandler dataHandler = currentActiveItem.GetComponent<ItemDataHandler>();
         if (dataHandler != null) 
         {
             dataHandler.loadedData = currentJobs[index];
             dataHandler.ApplyDataToItem();
         } 
-        
         ItemPickupController pickupCtrl = currentActiveItem.GetComponent<ItemPickupController>();
         if (pickupCtrl != null)
         {
@@ -86,7 +82,6 @@ public class JobManager : MonoBehaviour
                 customerInboxZone.SetOccupied(pickupCtrl);
             }
         }
-
         Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. Spawned on Customer Inbox Tray!");
     }
 }

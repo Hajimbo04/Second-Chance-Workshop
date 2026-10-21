@@ -79,9 +79,7 @@ public class ItemPickupController : MonoBehaviour
             TryPutDownItem();
             return;
         }
-
         bool isPointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
-
         if (Input.GetMouseButtonDown(0))
         {
             if (isPointerOverUI)
@@ -89,15 +87,12 @@ public class ItemPickupController : MonoBehaviour
                 clickedOnUIFlag = true;
                 return;
             }
-
             clickedOnUIFlag = false;
             mousePressTime = Time.time;
         }
-
         if (Input.GetMouseButton(0))
         {
             if (clickedOnUIFlag) return;
-
             if (!isPickedUp && hoverHandler != null && hoverHandler.IsHovered)
             {
                 float holdDuration = Time.time - mousePressTime;
@@ -112,7 +107,6 @@ public class ItemPickupController : MonoBehaviour
                 HandleTableDragging();
             }
         }
-
         if (Input.GetMouseButtonUp(0))
         {
             if (clickedOnUIFlag || isPointerOverUI)
@@ -121,7 +115,6 @@ public class ItemPickupController : MonoBehaviour
                 isDraggingOnTable = false;
                 return;
             }
-
             float holdDuration = Time.time - mousePressTime;
             if (isDraggingOnTable)
             {
@@ -136,7 +129,6 @@ public class ItemPickupController : MonoBehaviour
                 }
             }
         }
-
         if (isPickedUp && !isToolModeActive)
         {
             HandleRotationInput();
@@ -167,20 +159,17 @@ public class ItemPickupController : MonoBehaviour
     public void TryPutDownItem()
     {
         if (!isPickedUp || isTransitioning) return;
-
         if (isToolModeActive)
         {
             Debug.Log("Cannot put item down while a Tool is active! Unequip the tool first.");
             return;
         }
-
         if (isRotating)
         {
             isRotating = false;
             targetAngularVelocity = Vector3.zero;
             if (viewManager != null) viewManager.RefreshCursorState();
         }
-
         StartPutDown();
     }
 
@@ -195,7 +184,6 @@ public class ItemPickupController : MonoBehaviour
         if (tablePlane.Raycast(ray, out float enterDistance))
         {
             Vector3 hitPoint = ray.GetPoint(enterDistance);
-
             float clampedX = hitPoint.x;
             float clampedZ = hitPoint.z;
             if (tableCollider != null)
@@ -214,14 +202,12 @@ public class ItemPickupController : MonoBehaviour
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
                 return;
-
             isRotating = true;
             rightClickPressTime = Time.time;
             rightClickDragDistance = 0f;
             Cursor.lockState = CursorLockMode.Locked;
             Cursor.visible = false;
         }
-
         if (Input.GetMouseButtonUp(1) && isRotating)
         {
             isRotating = false;
@@ -234,7 +220,6 @@ public class ItemPickupController : MonoBehaviour
                 Cursor.lockState = CursorLockMode.None;
                 Cursor.visible = true;
             }
-
             if (allowRightClickTapToPutDown &&
                 (Time.time - rightClickPressTime) < 0.2f &&
                 rightClickDragDistance < 0.5f)
@@ -243,7 +228,6 @@ public class ItemPickupController : MonoBehaviour
                 return;
             }
         }
-
         if (isRotating)
         {
             float mouseX = Input.GetAxisRaw("Mouse X");

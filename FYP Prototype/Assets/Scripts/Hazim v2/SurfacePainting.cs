@@ -22,7 +22,6 @@ public class SurfacePainting : MonoBehaviour
     [Range(0f, 1f)]
     public float paintProgress = 0f;
     public bool isPainted = false;
-
     private int lastLoggedProgress = -1;
     private float lastVisualProgress = -1f;
     private bool isCurrentlySpraying = false;
@@ -36,8 +35,6 @@ public class SurfacePainting : MonoBehaviour
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
-
-        // Only overwrite the material at Start if matPrimed is explicitly assigned AND we don't have a SurfaceCleaning script managing dirty->clean first
         if (matPrimed != null && itemRenderer != null && GetComponent<SurfaceCleaning>() == null)
         {
             itemRenderer.material = matPrimed;
@@ -46,7 +43,6 @@ public class SurfacePainting : MonoBehaviour
 
     void Update()
     {
-        // Only interpolate paint materials once painting has begun (or during the Finishing phase) so we don't overwrite the dirty/clean material early
         if (paintProgress > 0f && paintProgress != lastVisualProgress)
         {
             if (itemRenderer != null && matPrimed != null && matGlossy != null)
@@ -55,19 +51,16 @@ public class SurfacePainting : MonoBehaviour
             }
             lastVisualProgress = paintProgress;
         }
-
         if (isPainted || toolManager == null || toolManager.activeToolID != 2)
         {
             if (isCurrentlySpraying) StopSpraying();
             return;
         }
-
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
         {
             if (isCurrentlySpraying) StopSpraying();
             return;
         }
-
         if (Input.GetMouseButton(0))
         {
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -101,17 +94,14 @@ public class SurfacePainting : MonoBehaviour
             OnSprayStart?.Invoke();
             Debug.Log("Audio Hook: OnSprayStart Fired!");
         }
-
         paintProgress += paintSpeed * Time.deltaTime;
         paintProgress = Mathf.Clamp01(paintProgress);
         int currentProgressInt = Mathf.FloorToInt(paintProgress * 100f);
-
         if (currentProgressInt > lastLoggedProgress && currentProgressInt < 100)
         {
             Debug.Log($"Painting Progress: {currentProgressInt}%");
             lastLoggedProgress = currentProgressInt;
         }
-
         if (paintProgress >= 1f && !isPainted)
         {
             paintProgress = 1f;
@@ -121,29 +111,22 @@ public class SurfacePainting : MonoBehaviour
                 itemRenderer.material.Lerp(matPrimed, matGlossy, 1f);
             }
             lastVisualProgress = 1f;
-
             if (lastLoggedProgress < 100)
             {
                 Debug.Log("Painting Progress: 100%");
                 lastLoggedProgress = 100;
             }
-
             StopSpraying();
             Debug.Log("Surface Painting Complete!");
-
             if (toolManager != null && toolManager.activeToolID == 2)
             {
                 toolManager.UnequipTool();
             }
-
             if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
             if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
-
-            // PHASE 10.3: Check if the player already screwed the bolts back in right after installing the part!
             bool areAllBoltsTightened = (disassemblyController != null) &&
                                         !disassemblyController.isReassemblingBolts &&
                                         (disassemblyController.remainingParts >= disassemblyController.totalBolts);
-
             if (areAllBoltsTightened)
             {
                 if (stateManager != null)
@@ -163,7 +146,6 @@ public class SurfacePainting : MonoBehaviour
                 {
                     disassemblyController.BeginBoltReassembly();
                 }
-
                 Debug.Log("State updated to Reassembly! Click each bolt 3 times to screw the item back together.");
             }
         }

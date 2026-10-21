@@ -2,10 +2,6 @@ using UnityEngine;
 using TMPro;
 using System.Collections;
 
-/// <summary>
-/// Phase 11.1 (VV-11.1): Physical 3D Button in the Workshop that hooks directly
-/// into Li Xuan's StorageLocker.ResetLockerState() and StorageLocker.OpenLocker().
-/// </summary>
 public class SalvageSpawnerButton : MonoBehaviour
 {
     [Header("Li Xuan PCG Locker Reference")]
@@ -50,28 +46,22 @@ public class SalvageSpawnerButton : MonoBehaviour
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
         }
-
-        // Safety net: Li Xuan's StorageLocker.OpenLocker() requires StorageGenerator.Instance in the scene.
-        // If none exists yet, automatically create one so OpenLocker() never fails!
         if (StorageGenerator.Instance == null)
         {
             GameObject genObj = new GameObject("StorageGenerator_AutoCreated");
             genObj.AddComponent<StorageGenerator>();
             Debug.Log("[SalvageSpawnerButton] Auto-created StorageGenerator singleton instance in scene.");
         }
-
         if (buttonPlungerTransform == null)
         {
             buttonPlungerTransform = this.transform;
         }
         initialLocalPos = buttonPlungerTransform.localPosition;
-
         buttonRenderer = GetComponentInChildren<Renderer>();
         if (buttonRenderer != null)
         {
             idleColor = buttonRenderer.material.color;
         }
-
         if (buttonPromptUI != null)
         {
             buttonPromptUI.SetActive(false);
@@ -82,36 +72,27 @@ public class SalvageSpawnerButton : MonoBehaviour
     {
         if (!isHoveredByPlayer || isCoolingDown)
             return;
-
         bool pressedKey = Input.GetKeyDown(interactKey);
         bool pressedMouse = allowLeftClick && Input.GetMouseButtonDown(0);
-
         if (pressedKey || pressedMouse)
         {
             PressButton();
         }
     }
 
-    /// <summary>
-    /// Called by FPCRaycaster each frame to tell the button whether the player is looking at it.
-    /// </summary>
     public void SetPlayerLooking(bool isLooking)
     {
         if (isHoveredByPlayer == isLooking)
             return;
-
         isHoveredByPlayer = isLooking;
-
         if (buttonRenderer != null)
         {
             buttonRenderer.material.color = isHoveredByPlayer ? hoverHighlightColor : idleColor;
         }
-
         if (buttonPromptUI != null)
         {
             buttonPromptUI.SetActive(isHoveredByPlayer);
         }
-
         if (isHoveredByPlayer && rarityPreviewText != null && targetLocker != null)
         {
             string rarityBreakdown = targetLocker.GetLiveRarityPreview();
@@ -126,7 +107,6 @@ public class SalvageSpawnerButton : MonoBehaviour
     public void PressButton()
     {
         if (isCoolingDown) return;
-
         if (targetLocker == null)
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
@@ -136,15 +116,9 @@ public class SalvageSpawnerButton : MonoBehaviour
                 return;
             }
         }
-
         StartCoroutine(AnimateButtonPressCoroutine());
-
-        // 1. Reset the locker state (clears previous unlooted children, resets isOpened = false, re-enables collider)
         targetLocker.ResetLockerState();
-
-        // 2. Open the locker and trigger Li Xuan's StorageGenerator.RollLootItem + ApplyDefectDistribution
         targetLocker.OpenLocker();
-
         string preview = targetLocker.GetLiveRarityPreview().Replace("\n", " | ");
         Debug.Log($"[SalvageSpawnerButton] Physical Button Pressed! Triggered ResetLockerState() -> OpenLocker() on '{targetLocker.name}'. Odds: {preview}");
     }
@@ -152,11 +126,8 @@ public class SalvageSpawnerButton : MonoBehaviour
     private IEnumerator AnimateButtonPressCoroutine()
     {
         isCoolingDown = true;
-
         Vector3 pressedPos = initialLocalPos + pressLocalOffset;
         float halfDuration = Mathf.Max(0.05f, pressAnimationDuration * 0.5f);
-
-        // Push button inward
         float elapsed = 0f;
         while (elapsed < halfDuration)
         {
@@ -164,8 +135,6 @@ public class SalvageSpawnerButton : MonoBehaviour
             buttonPlungerTransform.localPosition = Vector3.Lerp(initialLocalPos, pressedPos, elapsed / halfDuration);
             yield return null;
         }
-
-        // Spring button back out
         elapsed = 0f;
         while (elapsed < halfDuration)
         {
@@ -173,9 +142,7 @@ public class SalvageSpawnerButton : MonoBehaviour
             buttonPlungerTransform.localPosition = Vector3.Lerp(pressedPos, initialLocalPos, elapsed / halfDuration);
             yield return null;
         }
-
         buttonPlungerTransform.localPosition = initialLocalPos;
-
         yield return new WaitForSeconds(Mathf.Max(0f, pressCooldown - pressAnimationDuration));
         isCoolingDown = false;
     }

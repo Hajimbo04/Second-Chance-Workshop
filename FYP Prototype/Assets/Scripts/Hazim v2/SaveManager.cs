@@ -16,22 +16,18 @@ public class WorkshopSaveData
     public int playerLevel = 1;
     public int currentXP = 0;
     public int totalEcoPoints = 0;
-    public int playerCash = 0; // PHASE 12.2: Cash Economy
-    public List<int> unlockedToolIDs = new List<int>() { 1 }; // Tool 1 (Sponge) unlocked by default
+    public int playerCash = 0;
+    public List<int> unlockedToolIDs = new List<int>() { 1 };
     public List<string> currentJobQueueNames = new List<string>();
-
-    // PHASE 13.2: Advanced Inventory & Physical Storage
     public List<SavedPartCount> savedInventory = new List<SavedPartCount>();
     public List<string> savedShelfItemNames = new List<string>();
-
-    // Bonus persistence for Eco-Ledger metrics
     public float savedEWasteKg = 0f;
     public float savedCarbonKg = 0f;
     public int savedPartsReused = 0;
     public int savedPartsTrashed = 0;
 }
 
-[DefaultExecutionOrder(50)] // Runs slightly after other scripts' Start() so it can safely overwrite loaded data
+[DefaultExecutionOrder(50)]
 public class SaveManager : MonoBehaviour
 {
     [Header("System References")]
@@ -49,7 +45,6 @@ public class SaveManager : MonoBehaviour
 
     [Header("Current Loaded Save Data (Visible in Inspector)")]
     public WorkshopSaveData currentData = new WorkshopSaveData();
-
     private string saveFilePath;
 
     void Awake()
@@ -62,14 +57,12 @@ public class SaveManager : MonoBehaviour
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
         if (summaryController == null) summaryController = FindFirstObjectByType<RepairSummaryUIController>();
-
         LoadGame();
         UpdateAccreditationHUD();
     }
 
     void Update()
     {
-        // Debug Hotkeys for quick testing!
         if (Input.GetKeyDown(KeyCode.F5))
         {
             SaveGame();
@@ -80,20 +73,16 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    // --- PHASE 9.2: WORKSHOP ACCREDITATION & LEVELING LOGIC ---
-
     public bool IsToolUnlocked(int toolID)
     {
         if (toolID == 2 && currentData.playerLevel < 2)
         {
             return false;
         }
-
         if (currentData.unlockedToolIDs == null)
         {
             currentData.unlockedToolIDs = new List<int>() { 1 };
         }
-
         return currentData.unlockedToolIDs.Contains(toolID);
     }
 
@@ -101,7 +90,6 @@ public class SaveManager : MonoBehaviour
     {
         bool leveledUp = false;
         currentData.currentXP += xpToAdd;
-
         while (currentData.currentXP >= GetRequiredXPForNextLevel())
         {
             currentData.currentXP -= GetRequiredXPForNextLevel();
@@ -109,7 +97,6 @@ public class SaveManager : MonoBehaviour
             leveledUp = true;
             Debug.Log($"[Workshop Accreditation] LEVEL UP! Reached Workshop Level {currentData.playerLevel}!");
         }
-
         CheckToolUnlocks();
         UpdateAccreditationHUD();
         return leveledUp;
@@ -126,12 +113,10 @@ public class SaveManager : MonoBehaviour
         {
             currentData.unlockedToolIDs = new List<int>();
         }
-
         if (!currentData.unlockedToolIDs.Contains(1))
         {
             currentData.unlockedToolIDs.Add(1);
         }
-
         if (currentData.playerLevel >= 2 && !currentData.unlockedToolIDs.Contains(2))
         {
             currentData.unlockedToolIDs.Add(2);
@@ -148,14 +133,10 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    // --- PHASE 9.1 & 13.2: SAVE & LOAD LOGIC ---
-
     public void SaveGame()
     {
         CheckToolUnlocks();
-
         if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
-
         if (ecoLedger != null)
         {
             currentData.savedEWasteKg = ecoLedger.totalEWastePreventedKg;
@@ -163,7 +144,6 @@ public class SaveManager : MonoBehaviour
             currentData.savedPartsReused = ecoLedger.partsReusedCount;
             currentData.savedPartsTrashed = ecoLedger.partsTrashedCount;
         }
-
         if (jobManager != null)
         {
             currentData.currentJobQueueNames.Clear();
@@ -173,8 +153,6 @@ public class SaveManager : MonoBehaviour
                 if (job != null) currentData.currentJobQueueNames.Add(job.itemName);
             }
         }
-
-        // PHASE 13.2: Serialize Parts Bin Dictionary into a List of Structs (JsonUtility limitation workaround)
         PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
         if (partsBin != null)
         {
@@ -184,8 +162,6 @@ public class SaveManager : MonoBehaviour
                 currentData.savedInventory.Add(new SavedPartCount { partID = kvp.Key, amount = kvp.Value });
             }
         }
-
-        // PHASE 13.2: Track what Customer Items are physically sitting on 3D Workshop Shelves
         currentData.savedShelfItemNames.Clear();
         WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
         foreach (WorkshopDropZone zone in dropZones)
@@ -199,10 +175,8 @@ public class SaveManager : MonoBehaviour
                 }
             }
         }
-
         string json = JsonUtility.ToJson(currentData, true);
         File.WriteAllText(saveFilePath, json);
-
         UpdateAccreditationHUD();
         Debug.Log($"[SaveManager] Game Saved to: {saveFilePath}");
     }
@@ -216,15 +190,12 @@ public class SaveManager : MonoBehaviour
             SaveGame();
             return;
         }
-
         try
         {
             string json = File.ReadAllText(saveFilePath);
             currentData = JsonUtility.FromJson<WorkshopSaveData>(json);
             CheckToolUnlocks();
-
             if (summaryController != null) summaryController.totalEcoPoints = currentData.totalEcoPoints;
-
             if (ecoLedger != null)
             {
                 ecoLedger.totalEWastePreventedKg = currentData.savedEWasteKg;
@@ -233,7 +204,6 @@ public class SaveManager : MonoBehaviour
                 ecoLedger.partsTrashedCount = currentData.savedPartsTrashed;
                 ecoLedger.UpdateLedgerUI();
             }
-
             if (jobManager != null && currentData.currentJobQueueNames != null)
             {
                 List<ItemData> restoredJobs = new List<ItemData>();
@@ -249,8 +219,6 @@ public class SaveManager : MonoBehaviour
                     currentQueue.AddRange(restoredJobs);
                 }
             }
-
-            // PHASE 13.2: Restore Parts Bin Inventory
             PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
             if (partsBin != null && currentData.savedInventory != null)
             {
@@ -261,10 +229,8 @@ public class SaveManager : MonoBehaviour
                         partsBin.inventoryCounts[savedPart.partID] = savedPart.amount;
                     }
                 }
-                partsBin.UpdateButtonVisuals(); // Refresh UI text dynamically
+                partsBin.UpdateButtonVisuals();
             }
-
-            // PHASE 13.2: Physically Restore Customer Items to Shelves
             if (jobManager != null && currentData.savedShelfItemNames != null && currentData.savedShelfItemNames.Count > 0)
             {
                 WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
@@ -306,7 +272,6 @@ public class SaveManager : MonoBehaviour
                 }
                 Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
             }
-
             UpdateAccreditationHUD();
             Debug.Log($"[SaveManager] Save Loaded! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash} | Eco-Points: {currentData.totalEcoPoints} EP");
         }
@@ -336,7 +301,6 @@ public class SaveManager : MonoBehaviour
             foreach (string key in keys) partsBin.inventoryCounts[key] = 0;
             partsBin.UpdateButtonVisuals();
         }
-
         UpdateAccreditationHUD();
         Debug.Log("[SaveManager] Save file deleted! Reset to Level 1, $0 Cash, and Empty Inventory.");
     }

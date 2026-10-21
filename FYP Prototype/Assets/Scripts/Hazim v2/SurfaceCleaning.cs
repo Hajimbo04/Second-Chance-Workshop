@@ -23,7 +23,6 @@ public class SurfaceCleaning : MonoBehaviour
     [Range(0f, 1f)]
     public float cleanProgress = 0f;
     public bool isClean = false;
-
     public event Action<float> OnScrubVelocityChanged;
     private Vector2 lastMousePos;
     private int lastLoggedProgress = -1;
@@ -37,12 +36,10 @@ public class SurfaceCleaning : MonoBehaviour
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
         if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
-
         if (matDirty != null && itemRenderer != null)
         {
             itemRenderer.material = matDirty;
         }
-
         UpdateSurfaceMaterialVisuals();
         lastLoggedProgress = Mathf.FloorToInt(cleanProgress * 100f);
     }
@@ -53,15 +50,11 @@ public class SurfaceCleaning : MonoBehaviour
         {
             UpdateSurfaceMaterialVisuals();
         }
-
-        // Edge-case safeguard (Bug #7): If an ItemData ScriptableObject had startingDirtLevel == 0 (already 100% clean)
-        // when the item enters SurfacePrep, complete cleaning immediately and log 100%!
         if (stateManager != null && stateManager.currentState == ItemState.SurfacePrep && cleanProgress >= 1f)
         {
             CompleteCleaning();
             return;
         }
-
         if (isClean || toolManager == null || toolManager.activeToolID != 1)
             return;
 
@@ -103,18 +96,14 @@ public class SurfaceCleaning : MonoBehaviour
     {
         float velocity = dragAmount / Mathf.Max(Time.deltaTime, 0.0001f);
         OnScrubVelocityChanged?.Invoke(velocity);
-
         cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
-
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
-
         if (currentProgressInt > lastLoggedProgress && currentProgressInt < 100)
         {
             Debug.Log($"Scrubbing Progress: {currentProgressInt}%");
             lastLoggedProgress = currentProgressInt;
         }
-
         if (cleanProgress >= 1f)
         {
             CompleteCleaning();
@@ -127,29 +116,22 @@ public class SurfaceCleaning : MonoBehaviour
         isClean = true;
         UpdateSurfaceMaterialVisuals();
         OnScrubVelocityChanged?.Invoke(0f);
-
-        // Explicitly guarantee the 100% progress log before transitioning state (Fixes Bug #7)
         if (lastLoggedProgress < 100)
         {
             Debug.Log("Scrubbing Progress: 100%");
             lastLoggedProgress = 100;
         }
-
         Debug.Log("Surface Cleaning Complete!");
-
         if (toolManager != null && toolManager.activeToolID == 1)
         {
             toolManager.UnequipTool();
         }
-
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
-
         if (stateManager != null && (stateManager.currentState == ItemState.SurfacePrep || stateManager.currentState == ItemState.Reassembly))
         {
             bool isSprayPaintUnlocked = (saveManager != null) && saveManager.IsToolUnlocked(2);
-
             if (isSprayPaintUnlocked)
             {
                 stateManager.ChangeState(ItemState.Finishing);
@@ -157,9 +139,6 @@ public class SurfaceCleaning : MonoBehaviour
             }
             else
             {
-                // Level 1 Mode (No Spray Paint):
-                // If the player ALREADY screwed all the bolts back in right after installing the part, mark Completed!
-                // Otherwise, enter Reassembly and make sure the bolts are ready to be screwed back in.
                 bool areAllBoltsTightened = (disassemblyController != null) &&
                                             !disassemblyController.isReassemblingBolts &&
                                             (disassemblyController.remainingParts >= disassemblyController.totalBolts);

@@ -10,7 +10,7 @@ public class RepairSummaryUIController : MonoBehaviour
     public SaveManager saveManager;
     public WorkshopViewManager viewManager;
 
-    [Header("Delivery Trigger (Phase 13.1)")]
+    [Header("Delivery Trigger")]
     [Tooltip("UI Button to deliver the finished item. Appears when ItemState == Completed and item is on the table.")]
     public Button deliverJobButton;
     [Tooltip("Fallback hotkey to deliver a completed job on the table.")]
@@ -22,7 +22,7 @@ public class RepairSummaryUIController : MonoBehaviour
     public TMP_Text repairQualityText;
     public TMP_Text timeTakenText;
     public TMP_Text ecoPointsText;
-    public TMP_Text cashEarnedText; // NEW: Phase 13 Cash Tracker
+    public TMP_Text cashEarnedText;
     public Button completeButton;
 
     [Header("Progression Settings")]
@@ -35,7 +35,6 @@ public class RepairSummaryUIController : MonoBehaviour
     private ItemPickupController trackedPickup;
     private SurfaceCleaning trackedCleaning;
     private SurfacePainting trackedPainting;
-
     private float jobStartTime;
     private bool hasLoggedReadyToDeliver = false;
     private bool hasShownSummaryForCurrentItem = false;
@@ -46,15 +45,12 @@ public class RepairSummaryUIController : MonoBehaviour
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-
         if (summaryPanel != null) summaryPanel.SetActive(false);
-
         if (deliverJobButton != null)
         {
             deliverJobButton.gameObject.SetActive(false);
             deliverJobButton.onClick.AddListener(TriggerCompleteAndDeliverJob);
         }
-
         if (completeButton != null)
         {
             completeButton.onClick.AddListener(OnCompleteJobClicked);
@@ -64,12 +60,10 @@ public class RepairSummaryUIController : MonoBehaviour
     void Update()
     {
         if (jobManager == null) return;
-
         if (jobManager.currentActiveItem != trackedItem)
         {
             BindToNewItem(jobManager.currentActiveItem);
         }
-
         if (trackedItem != null && !hasShownSummaryForCurrentItem)
         {
             CheckForDeliveryReadiness();
@@ -81,10 +75,8 @@ public class RepairSummaryUIController : MonoBehaviour
         trackedItem = newItem;
         hasLoggedReadyToDeliver = false;
         hasShownSummaryForCurrentItem = false;
-
         if (summaryPanel != null) summaryPanel.SetActive(false);
         if (deliverJobButton != null) deliverJobButton.gameObject.SetActive(false);
-
         if (trackedItem != null)
         {
             jobStartTime = Time.time;
@@ -105,17 +97,13 @@ public class RepairSummaryUIController : MonoBehaviour
     private void CheckForDeliveryReadiness()
     {
         if (trackedState == null || trackedPickup == null) return;
-
-        // Strictly require the 100% finished state AND the item physically put down on the table
         bool isFullyReassembled = trackedState.currentState == ItemState.Completed;
         bool isPlacedOnTable = !trackedPickup.isPickedUp;
         bool isReadyToDeliver = isFullyReassembled && isPlacedOnTable && trackedPickup.isCustomerItem;
-
         if (deliverJobButton != null && deliverJobButton.gameObject.activeSelf != isReadyToDeliver)
         {
             deliverJobButton.gameObject.SetActive(isReadyToDeliver);
         }
-
         if (isReadyToDeliver)
         {
             if (!hasLoggedReadyToDeliver)
@@ -123,7 +111,6 @@ public class RepairSummaryUIController : MonoBehaviour
                 hasLoggedReadyToDeliver = true;
                 Debug.Log($"[Job Delivery] Item ready! Click 'Complete & Deliver Job' (or press [{deliverJobHotkey}]).");
             }
-
             if (Input.GetKeyDown(deliverJobHotkey))
             {
                 TriggerCompleteAndDeliverJob();
@@ -138,23 +125,18 @@ public class RepairSummaryUIController : MonoBehaviour
     public void TriggerCompleteAndDeliverJob()
     {
         if (hasShownSummaryForCurrentItem || trackedState == null) return;
-
         if (trackedState.currentState != ItemState.Completed)
         {
             Debug.LogWarning("[Job Delivery] Cannot deliver yet! Screw all bolts back in first.");
             return;
         }
-
         if (trackedPickup != null && trackedPickup.isPickedUp)
         {
             Debug.LogWarning("[Job Delivery] Put the item back on the table first before delivering!");
             return;
         }
-
         hasShownSummaryForCurrentItem = true;
-
         if (deliverJobButton != null) deliverJobButton.gameObject.SetActive(false);
-
         bool isSprayPaintUnlocked = (saveManager == null) || saveManager.IsToolUnlocked(2);
         ShowSummaryScreen(isSprayPaintUnlocked);
     }
@@ -164,56 +146,41 @@ public class RepairSummaryUIController : MonoBehaviour
         float duration = Time.time - jobStartTime;
         int minutes = Mathf.FloorToInt(duration / 60f);
         int seconds = Mathf.FloorToInt(duration % 60f);
-
-        // Quality Calculation
         float cleanScore = (trackedCleaning != null) ? trackedCleaning.cleanProgress : 1f;
         float paintScore = usedSprayPaint ? ((trackedPainting != null) ? trackedPainting.paintProgress : 1f) : cleanScore;
         float qualityPercent = Mathf.Clamp(((cleanScore + paintScore) / 2f) * 100f, 0f, 100f);
-
         string grade = "A+ (Master Restorer)";
         if (qualityPercent < 95f) grade = "A (Excellent)";
         if (qualityPercent < 80f) grade = "B (Good)";
-
-        // Eco-Points & Cash Calculation (Phase 13)
         int basePoints = 100;
         int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 10, 50);
         lastEarnedEcoPoints = basePoints + speedBonus + 50;
         totalEcoPoints += lastEarnedEcoPoints;
-
         int cashEarned = 50 + Mathf.FloorToInt(qualityPercent * 0.5f);
-
         bool leveledUp = false;
         int currentLevel = 1;
-
         if (saveManager != null)
         {
-            saveManager.currentData.playerCash += cashEarned; // Grant Cash!
+            saveManager.currentData.playerCash += cashEarned;
             leveledUp = saveManager.AddXP(xpRewardPerRepair);
             currentLevel = saveManager.currentData.playerLevel;
         }
-
-        // Trigger the final Eco-Ledger push for the full appliance weight
         if (ecoLedger != null)
         {
             ecoLedger.TriggerFinalApplianceSave(trackedItem);
         }
-
-        // Update UI Text
         if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
         if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}% — {grade}";
         if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
         if (cashEarnedText != null) cashEarnedText.text = $"Cash Earned: ${cashEarned}";
-
         if (ecoPointsText != null)
         {
             string xpLine = $"+{lastEarnedEcoPoints} EP | +{xpRewardPerRepair} XP (Level {currentLevel})";
             if (leveledUp && currentLevel == 2) xpLine += "\nUNLOCKED: Tool '2' (Spray Paint)!";
             ecoPointsText.text = xpLine;
         }
-
         if (summaryPanel != null) summaryPanel.SetActive(true);
         if (viewManager != null) viewManager.RefreshCursorState();
-
         Debug.Log($"[Repair Summary] Job Delivered! Earned ${cashEarned}, +{lastEarnedEcoPoints} EP & +{xpRewardPerRepair} XP.");
     }
 
@@ -221,20 +188,15 @@ public class RepairSummaryUIController : MonoBehaviour
     {
         if (summaryPanel != null) summaryPanel.SetActive(false);
         if (deliverJobButton != null) deliverJobButton.gameObject.SetActive(false);
-
         if (jobManager != null && jobManager.currentActiveItem != null)
         {
-            // Clear the DropZone memory before destroying!
             WorkshopDropZone zone = jobManager.currentActiveItem.GetComponentInParent<WorkshopDropZone>();
             if (zone != null) zone.ClearOccupancy();
-
             Destroy(jobManager.currentActiveItem);
             jobManager.currentActiveItem = null;
         }
-
         if (saveManager != null) saveManager.SaveGame();
         if (viewManager != null) viewManager.RefreshCursorState();
-
         Debug.Log("[Repair Summary] Workbench cleared! Press [Tab] to accept your next repair job.");
     }
 }

@@ -25,7 +25,6 @@ public class ShopUIController : MonoBehaviour
 
     [Header("Shop Inventory (Phase 12.2)")]
     public ShopItemEntry[] shopItems;
-
     private bool isShopOpen = false;
 
     void Start()
@@ -33,18 +32,14 @@ public class ShopUIController : MonoBehaviour
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (partsBin == null) partsBin = FindFirstObjectByType<PartsBinUIController>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-
         if (shopPanel != null)
         {
             shopPanel.SetActive(false);
         }
-
         if (closeShopButton != null)
         {
             closeShopButton.onClick.AddListener(ToggleShop);
         }
-
-        // Dynamically wire up all the buy buttons
         foreach (ShopItemEntry item in shopItems)
         {
             if (item.buyButton != null)
@@ -52,7 +47,6 @@ public class ShopUIController : MonoBehaviour
                 string id = item.partID;
                 int cost = item.price;
                 item.buyButton.onClick.AddListener(() => TryBuyPart(id, cost));
-                
                 if (item.priceText != null)
                 {
                     item.priceText.text = $"${cost}";
@@ -63,7 +57,6 @@ public class ShopUIController : MonoBehaviour
 
     void Update()
     {
-        // Press '4' to open the Parts Shop!
         if (Input.GetKeyDown(KeyCode.Alpha4))
         {
             ToggleShop();
@@ -77,13 +70,10 @@ public class ShopUIController : MonoBehaviour
         {
             shopPanel.SetActive(isShopOpen);
         }
-
         if (isShopOpen)
         {
             RefreshUI();
         }
-
-        // Let the ViewManager handle freeing the cursor!
         if (viewManager != null)
         {
             viewManager.RefreshCursorState();
@@ -98,16 +88,11 @@ public class ShopUIController : MonoBehaviour
     private void TryBuyPart(string partID, int cost)
     {
         if (saveManager == null || partsBin == null) return;
-
         if (saveManager.currentData.playerCash >= cost)
         {
-            // 1. Deduct Cash
             saveManager.currentData.playerCash -= cost;
             saveManager.SaveGame();
-
-            // 2. Add to Inventory
             partsBin.AddPart(partID);
-
             Debug.Log($"[Shop] Successfully purchased {partID} for ${cost}. Added to Parts Bin!");
             RefreshUI();
         }
@@ -123,8 +108,6 @@ public class ShopUIController : MonoBehaviour
         {
             currentCashText.text = $"Cash: ${saveManager.currentData.playerCash}";
         }
-
-        // Dynamically enable/disable buttons based on affordability
         if (saveManager != null)
         {
             int currentCash = saveManager.currentData.playerCash;
