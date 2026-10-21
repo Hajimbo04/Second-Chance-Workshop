@@ -15,6 +15,7 @@ public class PlayerCarryController : MonoBehaviour
     [HideInInspector] public bool isCarrying = false;
     [HideInInspector] public float currentItemYOffset = 0f;
     private ItemPickupController heldItem;
+    public ItemPickupController HeldItem => heldItem;
     private Collider[] heldItemColliders;
 
     void Start()
@@ -38,15 +39,18 @@ public class PlayerCarryController : MonoBehaviour
         if (isCarrying || item == null) return;
         isCarrying = true;
         heldItem = item;
+        
         if (jobManager != null && jobManager.currentActiveItem == heldItem.gameObject)
         {
             jobManager.currentActiveItem = null;
             if (viewManager != null) viewManager.isItemOnTable = true; 
         }
+        
         heldItem.transform.SetParent(null);
         heldItemColliders = heldItem.GetComponentsInChildren<Collider>();
         currentItemYOffset = 0f;
         float lowestBoundY = float.MaxValue;
+        
         foreach (Collider col in heldItemColliders)
         {
             if (col != null && !col.isTrigger)
@@ -57,28 +61,35 @@ public class PlayerCarryController : MonoBehaviour
                 }
             }
         }
+        
         if (lowestBoundY != float.MaxValue)
         {
             currentItemYOffset = heldItem.transform.position.y - lowestBoundY;
         }
+        
         foreach (Collider col in heldItemColliders)
         {
             if (!col.isTrigger) col.enabled = false;
         }
+        
         if (ghostController != null)
         {
             ghostController.CreateGhost(heldItem.gameObject);
         }
+        
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name} (Calculated Y-Offset: {currentItemYOffset})");
     }
 
     public void DropItem(WorkshopDropZone dropZone, Vector3 exactDropPosition = default)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
+        
         if (ghostController != null)
         {
             ghostController.DestroyGhost();
         }
+        
+        // Trash Bin Logic
         if (dropZone.isTrashBin)
         {
             Debug.Log($"[Recycling] Trashed {heldItem.gameObject.name}. Gained +10 Eco-Points!");
@@ -99,6 +110,8 @@ public class PlayerCarryController : MonoBehaviour
             heldItem = null;
             return;
         }
+        
+        // Re-enable colliders for placement
         if (heldItemColliders != null)
         {
             foreach (Collider col in heldItemColliders)
@@ -106,13 +119,17 @@ public class PlayerCarryController : MonoBehaviour
                 if (col != null && !col.isTrigger) col.enabled = true;
             }
         }
+        
         Transform targetTransform = dropZone.dropPoint != null ? dropZone.dropPoint : dropZone.transform;
         Vector3 finalPos = (dropZone.isWorkbenchZone && exactDropPosition != Vector3.zero) ? exactDropPosition : targetTransform.position;
         finalPos.y += currentItemYOffset;
+        
         heldItem.transform.position = finalPos;
         heldItem.transform.rotation = targetTransform.rotation;
         heldItem.transform.SetParent(targetTransform);
         heldItem.UpdateBaseTablePosition(finalPos, targetTransform.rotation);
+        
+        // Workbench specific setup
         if (dropZone.isWorkbenchZone)
         {
             if (jobManager != null)
@@ -120,6 +137,7 @@ public class PlayerCarryController : MonoBehaviour
                 jobManager.currentActiveItem = heldItem.gameObject;
                 heldItem.inspectionPoint = jobManager.sceneInspectionPoint;
                 heldItem.tableCollider = jobManager.workbenchTableCollider;
+                
                 ItemStateManager stateMgr = heldItem.GetComponent<ItemStateManager>();
                 ToolManager tm = FindFirstObjectByType<ToolManager>();
                 if (tm != null)
@@ -127,6 +145,7 @@ public class PlayerCarryController : MonoBehaviour
                     tm.itemController = heldItem;
                     tm.stateManager = stateMgr;
                 }
+                
                 PartsBinUIController partsUI = FindFirstObjectByType<PartsBinUIController>();
                 if (partsUI != null)
                 {
@@ -145,7 +164,25 @@ public class PlayerCarryController : MonoBehaviour
         {
             Debug.Log($"[Carry System] Placed {heldItem.gameObject.name} on Storage Shelf/Tray.");
         }
+        
+        // Finalize Placement
         dropZone.SetOccupied(heldItem);
+
+        // Feature 6: Delivery Tray Physical Check
+        if (dropZone.isDeliveryTray)
+        {
+            ItemStateManager state = heldItem.GetComponent<ItemStateManager>();
+            if (heldItem.isCustomerItem && state != null && state.currentState == ItemState.Completed)
+            {
+                RepairSummaryUIController summaryUI = FindFirstObjectByType<RepairSummaryUIController>();
+                if (summaryUI != null) 
+                {
+                    summaryUI.TriggerPhysicalDelivery(heldItem.gameObject);
+                }
+            }
+        }
+
+        // Clean up carry state
         isCarrying = false;
         heldItem = null;
     }

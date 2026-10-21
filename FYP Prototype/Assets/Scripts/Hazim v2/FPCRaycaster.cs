@@ -104,11 +104,37 @@ public class FPCRaycaster : MonoBehaviour
             JobManager jm = FindFirstObjectByType<JobManager>();
             bool isWorkbenchBlocked = (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null);
             bool isValidPlacement = !hitDropZone.IsOccupied && !isWorkbenchBlocked;
+            
             if (hitDropZone.isTrashBin)
             {
                 currentPrompt = "Press [F] to Recycle Item";
                 isValidPlacement = true; 
                 if (ghostController != null) ghostController.HideGhost();
+            }
+            else if (hitDropZone.isDeliveryTray)
+            {
+                ItemStateManager state = carryController.HeldItem != null ? carryController.HeldItem.GetComponent<ItemStateManager>() : null;
+                bool isReady = carryController.HeldItem != null && carryController.HeldItem.isCustomerItem && state != null && state.currentState == ItemState.Completed;
+                
+                if (isReady)
+                {
+                    currentPrompt = "Press [F] to Deliver Job";
+                    isValidPlacement = !hitDropZone.IsOccupied;
+                }
+                else
+                {
+                    currentPrompt = "Item not ready for delivery!";
+                    isValidPlacement = false;
+                }
+                
+                if (ghostController != null)
+                {
+                    Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
+                    Vector3 ghostPos = targetTransform.position;
+                    ghostPos.y += carryController.currentItemYOffset;
+                    ghostController.UpdateGhostTransform(ghostPos, targetTransform.rotation);
+                    ghostController.SetGhostValidity(isValidPlacement);
+                }
             }
             else
             {
@@ -119,6 +145,7 @@ public class FPCRaycaster : MonoBehaviour
                     currentPrompt = "Workbench Occupied!";
                 else 
                     currentPrompt = $"Press [F] to Place on {targetName}";
+                    
                 if (ghostController != null)
                 {
                     Transform targetTransform = hitDropZone.dropPoint != null ? hitDropZone.dropPoint : hitDropZone.transform;
@@ -128,6 +155,7 @@ public class FPCRaycaster : MonoBehaviour
                     ghostController.SetGhostValidity(isValidPlacement);
                 }
             }
+            
             if (Input.GetKeyDown(KeyCode.F) && isValidPlacement)
             {
                 carryController.DropItem(hitDropZone, exactHitPoint);
