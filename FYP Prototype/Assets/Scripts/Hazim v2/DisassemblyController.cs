@@ -1,13 +1,13 @@
-using UnityEngine;
-using UnityEngine.EventSystems;
-using System.Collections.Generic;
-using System;
-using System.Collections; 
+using UnityEngine; 
+using UnityEngine.EventSystems; 
+using System.Collections.Generic; 
+using System; 
+using System.Collections;
 
-public class DisassemblyController : MonoBehaviour
-{
-    [Header("References")]
-    public ItemPickupController itemController;
+public class DisassemblyController : MonoBehaviour 
+{ 
+    [Header("References")] 
+    public ItemPickupController itemController; 
     public ItemStateManager stateManager;
 
     [Header("Optional Removable Cover (Radio/Walkman/Toaster)")]
@@ -28,12 +28,14 @@ public class DisassemblyController : MonoBehaviour
     public event Action OnBoltRemoved;
     private List<GameObject> boltObjects = new List<GameObject>();
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
+    
     private class BoltData
     {
         public Transform parent;
         public Vector3 localPos;
         public Quaternion localRot;
     }
+    
     private Dictionary<GameObject, BoltData> boltOriginals = new Dictionary<GameObject, BoltData>();
     private Transform originalPanelParent;
     private Vector3 originalPanelLocalPos;
@@ -291,6 +293,25 @@ public class DisassemblyController : MonoBehaviour
         boltClickCounts[bolt] = clicksToRemove;
         Debug.Log($"[Disassembly] {bolt.name} loosely placed! Left-Click it {clicksToRemove} times to tighten it down.");
     }
-    
+
     public void BeginBoltReassembly() { }
+
+    public void SweepDetachedParts()
+    {
+        if (boltObjects != null)
+        {
+            foreach (GameObject bolt in boltObjects)
+            {
+                if (bolt != null && !bolt.transform.IsChildOf(this.transform))
+                {
+                    Destroy(bolt);
+                }
+            }
+        }
+        if (accessCoverMesh != null && !accessCoverMesh.transform.IsChildOf(this.transform))
+        {
+            Destroy(accessCoverMesh);
+        }
+        Debug.Log("[Auto-Sweep] Swept loose Donor screws and back panel off the table!");
+    }
 }
