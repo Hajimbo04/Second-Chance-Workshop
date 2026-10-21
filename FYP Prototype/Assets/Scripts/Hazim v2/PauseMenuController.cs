@@ -32,6 +32,7 @@ public class PauseMenuController : MonoBehaviour
 
     [Header("Dependencies")]
     [SerializeField] private SaveManager saveManager;
+    [SerializeField] private FirstPersonController playerController;
 
     [Header("Settings")]
     [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
@@ -40,6 +41,7 @@ public class PauseMenuController : MonoBehaviour
     public const int AutoSaveSlot = 0;
 
     private bool isPaused;
+    private bool canMoveBeforePause = true;
 
     private void Awake()
     {
@@ -97,11 +99,22 @@ public class PauseMenuController : MonoBehaviour
 
     private void SetPausedState(bool paused)
     {
+        if (paused && !isPaused && playerController != null)
+            canMoveBeforePause = playerController.canMove;
+
         isPaused = paused;
         Time.timeScale = paused ? 0f : 1f;
 
-        Cursor.visible = paused;
-        Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+        if (playerController != null)
+        {
+            playerController.canMove = paused ? false : canMoveBeforePause;
+            playerController.LockCursor(!paused);
+        }
+        else
+        {
+            Cursor.visible = paused;
+            Cursor.lockState = paused ? CursorLockMode.None : CursorLockMode.Locked;
+        }
 
         if (paused)
         {
