@@ -1,12 +1,12 @@
-using UnityEngine;
+using UnityEngine; 
 using System.Collections;
 
-public class WorkshopViewManager : MonoBehaviour
-{
-    [Header("Component References")]
-    public FirstPersonController fpc;
-    public Camera playerCamera;
-    public Camera workbenchCamera;
+public class WorkshopViewManager : MonoBehaviour 
+{ 
+    [Header("Component References")] 
+    public FirstPersonController fpc; 
+    public Camera playerCamera; 
+    public Camera workbenchCamera; 
     public GameObject interactPromptUI;
 
     [Header("UI Overlay Panels (Bug Fixes)")]
@@ -19,13 +19,24 @@ public class WorkshopViewManager : MonoBehaviour
     public bool isItemOnTable = true;
     public bool IsInWorkshopMode { get; private set; }
     private bool isLookingAtWorkbench = false;
+    
+    [HideInInspector] public bool isPlayerInWorkbenchZone = false;
+    private bool isTransitioning = false;
+    public float transitionSpeed = 3f;
+    private Vector3 benchCamTargetPos;
+    private Quaternion benchCamTargetRot;
 
     void Start()
     {
         IsInWorkshopMode = false;
         if (fpc == null) fpc = FindFirstObjectByType<FirstPersonController>();
         if (playerCamera == null && fpc != null) playerCamera = fpc.playerCamera;
-        if (workbenchCamera != null) workbenchCamera.gameObject.SetActive(false);
+        if (workbenchCamera != null) 
+        {
+            benchCamTargetPos = workbenchCamera.transform.position;
+            benchCamTargetRot = workbenchCamera.transform.rotation;
+            workbenchCamera.gameObject.SetActive(false);
+        }
         if (interactPromptUI != null) interactPromptUI.SetActive(false);
         if (clipboardPanel == null)
         {
@@ -56,27 +67,36 @@ public class WorkshopViewManager : MonoBehaviour
         RefreshCursorState();
     }
 
+    public void SetPlayerInZone(bool inZone)
+    {
+        isPlayerInWorkbenchZone = inZone;
+        UpdateInteractPrompt();
+    }
+
     public void SetLookingAtWorkbench(bool isLooking)
     {
-        if (isLookingAtWorkbench != isLooking)
+        isLookingAtWorkbench = isLooking;
+        UpdateInteractPrompt();
+    }
+
+    private void UpdateInteractPrompt()
+    {
+        if (!IsInWorkshopMode && interactPromptUI != null)
         {
-            isLookingAtWorkbench = isLooking;
-            if (!IsInWorkshopMode && interactPromptUI != null)
-            {
-                interactPromptUI.SetActive(isLookingAtWorkbench);
-            }
+            interactPromptUI.SetActive(isLookingAtWorkbench && isPlayerInWorkbenchZone);
         }
     }
 
     void Update()
     {
-        if ((clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
-            (summaryPanel != null && summaryPanel.activeInHierarchy) ||
-            (shopPanel != null && shopPanel.activeInHierarchy))
+        if (isTransitioning || 
+           (clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
+           (summaryPanel != null && summaryPanel.activeInHierarchy) ||
+           (shopPanel != null && shopPanel.activeInHierarchy))
         {
             return;
         }
-        if (isLookingAtWorkbench && !IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
+        if (isLookingAtWorkbench && isPlayerInWorkbenchZone && !IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
         {
             EnterWorkshopMode();
         }
@@ -107,10 +127,8 @@ public class WorkshopViewManager : MonoBehaviour
     {
         IsInWorkshopMode = true;
         if (interactPromptUI != null) interactPromptUI.SetActive(false);
-        if (playerCamera != null) playerCamera.gameObject.SetActive(false);
-        if (workbenchCamera != null) workbenchCamera.gameObject.SetActive(true);
-        RefreshCursorState();
-        Debug.Log("Entered Workshop Mode. FPC Locked. Cursor Freed.");
+        StartCoroutine(TransitionToWorkbench());
+        Debug.Log("Entering Workshop Mode...");
     }
 
     private void ExitWorkshopMode()
@@ -125,11 +143,51 @@ public class WorkshopViewManager : MonoBehaviour
         {
             tm.UnequipTool();
         }
-        if (workbenchCamera != null) workbenchCamera.gameObject.SetActive(false);
-        if (playerCamera != null) playerCamera.gameObject.SetActive(true);
-            if (interactPromptUI != null) interactPromptUI.SetActive(isLookingAtWorkbench);
-            RefreshCursorState();
-            Debug.Log("Exited Workshop Mode. FPC Restored.");
+        StartCoroutine(TransitionToPlayer());
+        Debug.Log("Exiting Workshop Mode...");
+    }
+
+    private IEnumerator TransitionToWorkbench()
+    {
+        isTransitioning = true;
+        RefreshCursorState();
+        workbenchCamera.transform.position = playerCamera.transform.position;
+        workbenchCamera.transform.rotation = playerCamera.transform.rotation;
+        playerCamera.gameObject.SetActive(false);
+        workbenchCamera.gameObject.SetActive(true);
+        float t = 0;
+        while (t < 1f)
+        {
+            t += Time.deltaTime * transitionSpeed;
+            float smoothT = Mathf.SmoothStep(0, 1, t);
+            workbenchCamera.transform.position = Vector3.Lerp(playerCamera.transform.position, benchCamTargetPos, smoothT);
+            workbenchCamera.transform.rotation = Quaternion.Lerp(playerCamera.transform.rotation, benchCamTargetRot, smoothT);
+            yield return null;
+        }
+        workbenchCamera.transform.position = benchCamTargetPos;
+        workbenchCamera.transform.rotation = benchCamTargetRot;
+        isTransitioning = false;
+        RefreshCursorState();
+    }
+
+    private IEnumerator TransitionToPlayer()
+    {
+        isTransitioning = true;
+        RefreshCursorState();
+        float t = 0;
+        while (t < 1f)
+        {
+            t += Time.deltaTime * transitionSpeed;
+            float smoothT = Mathf.SmoothStep(0, 1, t);
+            workbenchCamera.transform.position = Vector3.Lerp(benchCamTargetPos, playerCamera.transform.position, smoothT);
+            workbenchCamera.transform.rotation = Quaternion.Lerp(benchCamTargetRot, playerCamera.transform.rotation, smoothT);
+            yield return null;
+        }
+        workbenchCamera.gameObject.SetActive(false);
+        playerCamera.gameObject.SetActive(true);
+        UpdateInteractPrompt();
+        isTransitioning = false;
+        RefreshCursorState();
     }
 
     public void RefreshCursorState()
@@ -143,7 +201,7 @@ public class WorkshopViewManager : MonoBehaviour
         bool shouldFreeCursor = IsInWorkshopMode || isAnyUIPanelOpen;
         if (fpc != null)
         {
-            fpc.canMove = !shouldFreeCursor;
+            fpc.canMove = !shouldFreeCursor && !isTransitioning;
             fpc.LockCursor(!shouldFreeCursor);
         }
         else
