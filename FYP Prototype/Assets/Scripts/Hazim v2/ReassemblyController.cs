@@ -1,11 +1,11 @@
-using UnityEngine;
-using UnityEngine.EventSystems;
+using UnityEngine; 
+using UnityEngine.EventSystems; 
 using System.Collections.Generic;
 
-public class ReassemblyController : MonoBehaviour
-{
-    [Header("References")]
-    public ItemStateManager stateManager;
+public class ReassemblyController : MonoBehaviour 
+{ 
+    [Header("References")] 
+    public ItemStateManager stateManager; 
     public DisassemblyController disassemblyController;
 
     [Header("Ghost Visuals")]
@@ -24,7 +24,7 @@ public class ReassemblyController : MonoBehaviour
     public float followSpeed = 20f;
     public float rotationSpeed = 15f;
     public float hoverHeight = 0.05f;
-    
+
     [Header("Proximity Snapping")]
     [Tooltip("How close the held part needs to be to the ghost socket to snap into place.")]
     public float magneticSnapRadius = 0.15f;
@@ -44,6 +44,7 @@ public class ReassemblyController : MonoBehaviour
         if (hasGeneratedGhosts) return;
         hasGeneratedGhosts = true;
         if (disassemblyController == null) return;
+        
         if (disassemblyController.accessCoverMesh != null)
         {
             backPanelGhost = CreateGhost(disassemblyController.accessCoverMesh, "Ghost_BackPanel");
@@ -66,15 +67,20 @@ public class ReassemblyController : MonoBehaviour
         ghost.transform.localPosition = original.transform.localPosition;
         ghost.transform.localRotation = original.transform.localRotation;
         ghost.transform.localScale = original.transform.localScale;
+        
         Collider[] oldColliders = ghost.GetComponentsInChildren<Collider>();
         foreach (Collider oldCol in oldColliders) Destroy(oldCol);
+        
         SphereCollider fatTrigger = ghost.AddComponent<SphereCollider>();
         fatTrigger.radius = 0.08f; 
         fatTrigger.isTrigger = true;
+        
         ghost.gameObject.tag = "GhostSocket"; 
         ghostToOriginalMap[ghost] = original;
+        
         MonoBehaviour[] scripts = ghost.GetComponentsInChildren<MonoBehaviour>();
         foreach(MonoBehaviour script in scripts) Destroy(script);
+        
         if (ghostMaterial != null)
         {
             Renderer[] renderers = ghost.GetComponentsInChildren<Renderer>();
@@ -113,6 +119,7 @@ public class ReassemblyController : MonoBehaviour
     private void HandleTweezerInput()
     {
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject()) return;
+        
         if (Input.GetMouseButtonDown(0))
         {
             if (heldPart == null) TryPickUpPart();
@@ -135,6 +142,7 @@ public class ReassemblyController : MonoBehaviour
         {
             GameObject clickedObj = hit.collider.gameObject;
             if (clickedObj.transform.IsChildOf(this.transform)) return; 
+            
             if (disassemblyController != null && disassemblyController.accessCoverMesh == clickedObj)
             {
                 PickUp(clickedObj);
@@ -149,31 +157,62 @@ public class ReassemblyController : MonoBehaviour
     private void TryInstallPart()
     {
         GameObject targetGhost = null;
-        foreach (var kvp in ghostToOriginalMap)
+        bool isBolt = disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag);
+
+        if (isBolt)
         {
-            if (kvp.Value == heldPart)
+            // Bolt Logic: Find the closest active bolt hole within snap radius
+            float closestDist = float.MaxValue;
+            foreach (GameObject boltGhost in boltGhosts)
             {
-                targetGhost = kvp.Key;
-                break;
-            }
-        }
-        if (targetGhost != null && targetGhost.activeInHierarchy)
-        {
-            float distance = Vector3.Distance(heldPart.transform.position, targetGhost.transform.position);
-            if (distance <= magneticSnapRadius)
-            {
-                InstallPart(targetGhost);
-                return;
-            }
-            else
-            {
-                Debug.Log($"Too far away to install! Distance was {distance:F2} (Needs to be < {magneticSnapRadius})");
+                if (boltGhost.activeInHierarchy)
+                {
+                    float dist = Vector3.Distance(heldPart.transform.position, boltGhost.transform.position);
+                    if (dist <= magneticSnapRadius && dist < closestDist)
+                    {
+                        closestDist = dist;
+                        targetGhost = boltGhost;
+                    }
+                }
             }
         }
         else
         {
-            Debug.LogWarning("That part cannot be installed right now. (Check ordering!)");
+            // Unique Part Logic (Back Panel): Must match 1-to-1
+            foreach (var kvp in ghostToOriginalMap)
+            {
+                if (kvp.Value == heldPart)
+                {
+                    targetGhost = kvp.Key;
+                    break;
+                }
+            }
+
+            if (targetGhost != null && targetGhost.activeInHierarchy)
+            {
+                float distance = Vector3.Distance(heldPart.transform.position, targetGhost.transform.position);
+                if (distance > magneticSnapRadius)
+                {
+                    Debug.Log($"Too far away to install! Distance was {distance:F2} (Needs to be < {magneticSnapRadius})");
+                    targetGhost = null;
+                }
+            }
         }
+
+        // Apply installation if a valid, in-range target was found
+        if (targetGhost != null && targetGhost.activeInHierarchy)
+        {
+            InstallPart(targetGhost);
+            return;
+        }
+        else
+        {
+            if (isBolt)
+                Debug.LogWarning("Move the bolt closer to an empty bolt socket to snap it in!");
+            else
+                Debug.LogWarning("That part cannot be installed right now. (Check ordering or distance!)");
+        }
+        
         ReturnPartToTray();
     }
 
@@ -204,6 +243,7 @@ public class ReassemblyController : MonoBehaviour
         heldPart.transform.localRotation = ghostSocket.transform.localRotation;
         Debug.Log($"[Reassembly] Placed {heldPart.name} in position!");
         ghostSocket.SetActive(false);
+
         if (disassemblyController != null && heldPart == disassemblyController.accessCoverMesh)
         {
             isBackPanelInstalled = true;
@@ -218,6 +258,7 @@ public class ReassemblyController : MonoBehaviour
             heldPart.transform.Translate(Vector3.up * disassemblyController.movePerClick * disassemblyController.clicksToRemove, Space.Self);
             disassemblyController.PrepareBoltForReassembly(heldPart);
         }
+        
         if (heldPartCollider != null) heldPartCollider.enabled = true;
         heldPart = null;
         heldPartCollider = null;
