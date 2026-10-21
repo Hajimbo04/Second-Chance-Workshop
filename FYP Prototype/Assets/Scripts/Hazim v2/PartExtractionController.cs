@@ -4,9 +4,13 @@ using System;
 
 public class PartExtractionController : MonoBehaviour
 {
-    [Header("References")]
-    public ItemStateManager stateManager;
+    [Header("References")] 
+    public ItemStateManager stateManager; 
     public ItemPickupController pickupController;
+
+    [Header("Diegetic Animation (F10)")]
+    [Tooltip("Reference to the in-world physical drawer system.")]
+    public DiegeticInventoryDrawer partsDrawer;
 
     [Header("Settings")]
     public string brokenPartTag = "BrokenPart";
@@ -28,6 +32,11 @@ public class PartExtractionController : MonoBehaviour
         if (pickupController == null)
         {
             pickupController = GetComponent<ItemPickupController>();
+        }
+        
+        if (partsDrawer == null)
+        {
+            partsDrawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
         }
     }
 
@@ -67,16 +76,13 @@ public class PartExtractionController : MonoBehaviour
             if (pcgComponent != null && pcgComponent.currentState == ReplaceableComponent.ComponentState.Repaired)
             {
                 string partID = pcgComponent.componentName;
-                PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
-                if (partsBin != null) partsBin.AddPart(partID);
-                
-                Debug.Log($"[Scavenging] Harvested working {partID}! Added to Parts Bin inventory.");
+                StartCoroutine(AnimatePartToDrawer(part, partID));
             }
             else
             {
                 Debug.Log("[Scavenging] Trashed broken/useless part. No inventory gained.");
+                part.SetActive(false);
             }
-            part.SetActive(false);
             return;
         }
         BrokenPartData data = part.GetComponent<BrokenPartData>();
@@ -95,5 +101,35 @@ public class PartExtractionController : MonoBehaviour
             stateManager.ChangeState(ItemState.InternalRepair);
             Debug.Log("Broken part removed! Press [3] to open the Parts Bin UI, select a replacement part, and click the green GhostSocket.");
         }
+    }
+    private System.Collections.IEnumerator AnimatePartToDrawer(GameObject part, string partID)
+    {
+        Collider col = part.GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+        part.transform.SetParent(null);
+        if (partsDrawer != null)
+        {
+            partsDrawer.OpenDrawer();
+        }
+        Vector3 startPos = part.transform.position;
+        Vector3 startScale = part.transform.localScale;
+        Vector3 targetPos = (partsDrawer != null && partsDrawer.dropPoint != null) ? partsDrawer.dropPoint.position : startPos + (Vector3.down * 0.5f);
+        float duration = 0.5f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+            float smoothT = Mathf.SmoothStep(0, 1, t);
+            
+            part.transform.position = Vector3.Lerp(startPos, targetPos, smoothT);
+            part.transform.localScale = Vector3.Lerp(startScale, Vector3.zero, smoothT);
+            
+            yield return null;
+        }
+        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+        if (partsBin != null) partsBin.AddPart(partID);
+        Debug.Log($"[Scavenging] Harvested working {partID}! Added to Parts Bin inventory.");
+        part.SetActive(false);
     }
 }
