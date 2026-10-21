@@ -78,7 +78,7 @@ public class FPCRaycaster : MonoBehaviour
             }
         }
 
-        if (hitSalvageButton != currentHoveredButton)
+    if (hitSalvageButton != currentHoveredButton)
         {
             ClearHoveredButton();
             currentHoveredButton = hitSalvageButton;
@@ -88,9 +88,29 @@ public class FPCRaycaster : MonoBehaviour
         if (hitCarryableItem != null)
         {
             isLookingAtWorkbench = false; 
-            currentPrompt = "Press [F] to Pick Up Item";
+            
+            bool isLockedDown = false;
+            if (hitCarryableItem.isCustomerItem)
+            {
+                DisassemblyController disasm = hitCarryableItem.GetComponent<DisassemblyController>();
+                if (disasm != null && disasm.remainingParts < disasm.totalBolts)
+                {
+                    isLockedDown = true;
+                }
+            }
+
+            if (isLockedDown)
+            {
+                currentPrompt = "Finish reassembly before moving!";
+            }
+            else
+            {
+                currentPrompt = "Press [F] to Pick Up Item";
+            }
+            
             if (ghostController != null) ghostController.HideGhost();
-            if (Input.GetKeyDown(KeyCode.F))
+            
+            if (Input.GetKeyDown(KeyCode.F) && !isLockedDown)
             {
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
                 if (zone != null) zone.ClearOccupancy();
