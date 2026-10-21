@@ -26,7 +26,6 @@ public class JobQueueUIController : MonoBehaviour
     {
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-
         if (clipboardPanel != null)
         {
             clipboardPanel.SetActive(false);
@@ -43,10 +42,23 @@ public class JobQueueUIController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Tab))
-        {
-            ToggleClipboard();
-        }
+        // F8: Removed the [Tab] hotkey. 
+        // The Job Board is now exclusively opened via the ComputerOSController on the 3D Monitor.
+    }
+
+    public void OpenPanel()
+    {
+        isClipboardOpen = true;
+        if (clipboardPanel != null) clipboardPanel.SetActive(true);
+        RefreshUI();
+        if (viewManager != null) viewManager.RefreshCursorState();
+    }
+
+    public void ClosePanel()
+    {
+        isClipboardOpen = false;
+        if (clipboardPanel != null) clipboardPanel.SetActive(false);
+        if (viewManager != null) viewManager.RefreshCursorState();
     }
 
     public void ToggleClipboard()

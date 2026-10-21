@@ -57,10 +57,23 @@ public class ShopUIController : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha4))
-        {
-            ToggleShop();
-        }
+        // F8 Removed the [4] hotkey. 
+        // The Shop is now exclusively opened via the ComputerOSController on the 3D Monitor.
+    }
+
+    public void OpenPanel()
+    {
+        isShopOpen = true;
+        if (shopPanel != null) shopPanel.SetActive(true);
+        RefreshUI();
+        if (viewManager != null) viewManager.RefreshCursorState();
+    }
+
+    public void ClosePanel()
+    {
+        isShopOpen = false;
+        if (shopPanel != null) shopPanel.SetActive(false);
+        if (viewManager != null) viewManager.RefreshCursorState();
     }
 
     public void ToggleShop()
