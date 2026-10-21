@@ -15,6 +15,12 @@ public class ReplaceableComponent : MonoBehaviour
     public ComponentState currentState = ComponentState.Damaged;
     public float eWasteWeightKg = 0.04f;
 
+    [Header("Status Indicators")]
+    [Tooltip("Enable to tint the part red (damaged) or green (repaired) to help players identify good parts.")]
+    public bool applyStatusTint = true;
+    public Color damagedTint = new Color(1f, 0.3f, 0.3f, 1f); 
+    public Color repairedTint = new Color(0.3f, 1f, 0.3f, 1f);
+
     [Header("Dynamic Spawning Rules")]
     [Tooltip("Force target component to become the OPPOSITE state (e.g. Screen Damaged -> LED Repaired)")]
     public ReplaceableComponent autoInvertTarget;
@@ -44,11 +50,17 @@ public class ReplaceableComponent : MonoBehaviour
         {
             case ComponentState.Damaged:
                 if (componentRenderer != null && damagedMaterial != null)
+                {
                     componentRenderer.material = damagedMaterial;
+                    if (applyStatusTint) componentRenderer.material.color = damagedTint;
+                }
                 break;
             case ComponentState.Repaired:
                 if (componentRenderer != null && perfectMaterial != null)
+                {
                     componentRenderer.material = perfectMaterial;
+                    if (applyStatusTint) componentRenderer.material.color = repairedTint;
+                }
                 break;
             case ComponentState.Harvested:
                 gameObject.SetActive(false);
