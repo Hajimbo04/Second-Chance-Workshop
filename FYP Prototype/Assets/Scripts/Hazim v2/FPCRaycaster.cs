@@ -50,6 +50,9 @@ public class FPCRaycaster : MonoBehaviour
         
         foreach (RaycastHit hit in hits)
         {
+            // DEBUG: Print every single thing the crosshair touches
+            Debug.Log($"[Raycast Debug] Crosshair touching: {hit.collider.gameObject.name} | Tag: {hit.collider.tag}");
+
             if (hit.collider.CompareTag(workbenchTag))
             {
                 isLookingAtWorkbench = true;
@@ -57,6 +60,7 @@ public class FPCRaycaster : MonoBehaviour
             if (hit.collider.CompareTag(computerTag))
             {
                 isLookingAtComputer = true;
+                Debug.Log("[Raycast Debug] SUCCESS: Looking at the Computer!");
             }
             
             if (hit.distance < closestDist)
@@ -209,6 +213,25 @@ public class FPCRaycaster : MonoBehaviour
         {
             viewManager.SetLookingAtWorkbench(isLookingAtWorkbench);
             viewManager.SetLookingAtComputer(isLookingAtComputer); // F8 Hook
+            
+            // DEBUG: Check if the Trigger Zone is working
+            if (isLookingAtComputer)
+            {
+                Debug.Log($"[State Debug] Looking at PC = TRUE | Standing in Trigger Zone = {viewManager.isPlayerInComputerZone}");
+            }
+        }
+        
+        // --- ADD TEXT PROMPTS FOR [E] INTERACTIONS ---
+        if (string.IsNullOrEmpty(currentPrompt) && viewManager != null)
+        {
+            if (isLookingAtComputer && viewManager.isPlayerInComputerZone)
+            {
+                currentPrompt = "Press [E] to Use Computer";
+            }
+            else if (isLookingAtWorkbench && viewManager.isPlayerInWorkbenchZone)
+            {
+                currentPrompt = "Press [E] to Use Workbench";
+            }
         }
         
         if (interactionPromptText != null)
