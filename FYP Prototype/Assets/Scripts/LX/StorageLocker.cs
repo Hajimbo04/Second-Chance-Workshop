@@ -24,6 +24,16 @@ public class StorageLocker : MonoBehaviour
     [Header("Visual & Interaction Polish")]
     [SerializeField] private LockerVisuals visualSettings;
 
+    [Header("Door Animation (F7)")]
+    [Tooltip("Drag the LockerDoor 3D rectangle here.")]
+    [SerializeField] private Transform lockerDoorTransform;
+    [Tooltip("How far the door moves down to close/hide the spawn.")]
+    [SerializeField] private float doorMoveDistance = 2.5f;
+    [Tooltip("How fast the door moves up and down.")]
+    [SerializeField] private float doorMoveSpeed = 5f;
+    [Tooltip("How long the door stays down before revealing the items.")]
+    [SerializeField] private float doorWaitTime = 1.0f;
+
     [Header("Live Simulation Debugger")]
     [Tooltip("If checked, pressing Play will mock player attributes instead of searching for a global player state manager.")]
     [SerializeField] private bool useMockPlayerStats = true;
@@ -31,6 +41,48 @@ public class StorageLocker : MonoBehaviour
     [SerializeField] private int mockActiveDebuffModifier = 0;
 
     private bool isOpened = false;
+    private bool isCycling = false;
+
+    public void CycleLocker()
+    {
+        if (isCycling) return;
+        StartCoroutine(CycleLockerRoutine());
+    }
+
+    private System.Collections.IEnumerator CycleLockerRoutine()
+    {
+        isCycling = true;
+        if (lockerDoorTransform != null)
+        {
+            Vector3 startPos = lockerDoorTransform.localPosition;
+            Vector3 downPos = startPos + (Vector3.down * doorMoveDistance);
+            float t = 0;
+            while (t < 1f)
+            {
+                t += Time.deltaTime * doorMoveSpeed;
+                lockerDoorTransform.localPosition = Vector3.Lerp(startPos, downPos, t);
+                yield return null;
+            }
+            lockerDoorTransform.localPosition = downPos;
+        }
+        ResetLockerState();
+        OpenLocker();
+        yield return new WaitForSeconds(doorWaitTime);
+        if (lockerDoorTransform != null)
+        {
+            Vector3 downPos = lockerDoorTransform.localPosition;
+            Vector3 upPos = downPos + (Vector3.up * doorMoveDistance);
+            float t = 0;
+            while (t < 1f)
+            {
+                t += Time.deltaTime * doorMoveSpeed;
+                lockerDoorTransform.localPosition = Vector3.Lerp(downPos, upPos, t);
+                yield return null;
+            }
+            lockerDoorTransform.localPosition = upPos;
+        }
+        isCycling = false;
+    }
 
     /// <summary>
     /// Public getter check to let external systems verify if this locker has already dropped its items.

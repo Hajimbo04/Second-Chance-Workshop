@@ -117,10 +117,9 @@ public class SalvageSpawnerButton : MonoBehaviour
             }
         }
         StartCoroutine(AnimateButtonPressCoroutine());
-        targetLocker.ResetLockerState();
-        targetLocker.OpenLocker();
+        targetLocker.CycleLocker();
         string preview = targetLocker.GetLiveRarityPreview().Replace("\n", " | ");
-        Debug.Log($"[SalvageSpawnerButton] Physical Button Pressed! Triggered ResetLockerState() -> OpenLocker() on '{targetLocker.name}'. Odds: {preview}");
+        Debug.Log($"[SalvageSpawnerButton] Physical Button Pressed! Triggered CycleLocker() on '{targetLocker.name}'. Odds: {preview}");
     }
 
     private IEnumerator AnimateButtonPressCoroutine()

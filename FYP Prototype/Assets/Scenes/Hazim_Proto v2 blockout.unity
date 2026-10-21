@@ -892,6 +892,10 @@ MonoBehaviour:
     doorAnimator: {fileID: 0}
     openTriggerName: Open
     openParticleFeedback: {fileID: 0}
+  lockerDoorTransform: {fileID: 530562625}
+  doorMoveDistance: 2.5
+  doorMoveSpeed: 5
+  doorWaitTime: 1
   useMockPlayerStats: 1
   mockLuckMultiplier: 1
   mockActiveDebuffModifier: 0
@@ -3869,6 +3873,80 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 513369401}
   m_CullTransparentMesh: 1
+--- !u!1001 &530562624
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 4923501150240061898, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_Name
+      value: Locker Door
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 40.077286
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 40.07728
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 40.07728
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -4.21
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 3.14
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -2.973
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.50008726
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.49991274
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.50008726
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.49991274
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: -89.98
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+--- !u!4 &530562625 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7932742115636681805, guid: 7103457bc89bcec439b68f5971120476, type: 3}
+  m_PrefabInstance: {fileID: 530562624}
+  m_PrefabAsset: {fileID: 0}
 --- !u!20 &538008277 stripped
 Camera:
   m_CorrespondingSourceObject: {fileID: 7494068289326717854, guid: 94ae8ba2c4872b04690eb941473f47ed, type: 3}
@@ -13976,3 +14054,4 @@ SceneRoots:
   - {fileID: 1444460185}
   - {fileID: 261709577}
   - {fileID: 1761680882}
+  - {fileID: 530562624}
