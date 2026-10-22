@@ -76,10 +76,15 @@ public class SaveManager : MonoBehaviour
         }
     }
     
+    private string GetSlotPath(int slot)
+    {
+        return Path.Combine(Application.persistentDataPath, $"workshop_save_slot{slot}.json");
+    }
+
     private void UpdateSaveFilePath(int slot)
     {
         activeSlot = slot;
-        saveFilePath = Path.Combine(Application.persistentDataPath, $"workshop_save_slot{slot}.json");
+        saveFilePath = GetSlotPath(slot);
     }
 
     public bool IsToolUnlocked(int toolID)
@@ -145,10 +150,9 @@ public class SaveManager : MonoBehaviour
     // F19: Added overrideSlot parameter so Pause Menu can save to specific slots
     public void SaveGame(int overrideSlot = -1)
     {
-        if (overrideSlot >= 0)
-        {
-            UpdateSaveFilePath(overrideSlot);
-        }
+        // A12: save to override slot WITHOUT changing the session's active slot.
+        int targetSlot = overrideSlot >= 0 ? overrideSlot : activeSlot;
+        string targetPath = GetSlotPath(targetSlot);
 
         CheckToolUnlocks();
         if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
@@ -191,9 +195,9 @@ public class SaveManager : MonoBehaviour
             }
         }
         string json = JsonUtility.ToJson(currentData, true);
-        File.WriteAllText(saveFilePath, json);
+        File.WriteAllText(targetPath, json);
         UpdateAccreditationHUD();
-        Debug.Log($"[SaveManager] Game Saved to Slot {activeSlot} at: {saveFilePath}");
+        Debug.Log($"[SaveManager] Game Saved to Slot {targetSlot} at: {targetPath}");
     }
 
     public void LoadGame()
