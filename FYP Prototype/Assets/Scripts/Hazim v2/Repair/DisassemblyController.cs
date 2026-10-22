@@ -279,7 +279,7 @@ public class DisassemblyController : MonoBehaviour
     {
         Vector3 startPos = bolt.transform.position;
         Quaternion startRot = bolt.transform.rotation;
-        Vector3 targetPos = holders.GetRandomScrewPosition();
+        Vector3 targetPos = holders.GetRandomScrewPosition(boltTag, bolt);
         Quaternion targetRot = holders.GetRandomScrewRotation() * Quaternion.Euler(boltRotationOffset);
         Collider col = bolt.GetComponent<Collider>();
         if (col != null) col.enabled = false;

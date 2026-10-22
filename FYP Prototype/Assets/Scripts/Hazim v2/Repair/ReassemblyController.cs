@@ -307,7 +307,7 @@ public class ReassemblyController : MonoBehaviour
         {
             if (disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag))
             {
-                heldPart.transform.position = holders.GetRandomScrewPosition();
+                heldPart.transform.position = holders.GetRandomScrewPosition(disassemblyController.boltTag, heldPart);
                 heldPart.transform.rotation = holders.GetRandomScrewRotation() * Quaternion.Euler(disassemblyController.boltRotationOffset);
             }
             else
