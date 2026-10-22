@@ -87,6 +87,18 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         drawerTransform.localPosition = targetPos;
     }
 
+    // A21: Destroys a part taken from the drawer and clears its slot reference immediately,
+    // so the re-sync respawns it right away (Destroy() alone leaves a stale reference this frame).
+    public void ReleaseAndResync(GameObject part)
+    {
+        foreach (DrawerSlot slot in physicalSlots)
+        {
+            if (slot.currentInstance == part) slot.currentInstance = null;
+        }
+        if (part != null) Destroy(part);
+        SyncPhysicalInventory();
+    }
+
     public void SyncPhysicalInventory()
     {
         PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();

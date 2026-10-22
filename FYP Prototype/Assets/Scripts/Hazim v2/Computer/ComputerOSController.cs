@@ -54,6 +54,8 @@ public class ComputerOSController : MonoBehaviour
 
     public void AbortCurrentJob()
     {
+        // A21: only allow aborting while actually using the computer (prevents accidental aborts from stray clicks)
+        if (viewManager != null && !viewManager.IsInComputerMode) return;
         if (jobManager != null) jobManager.AbortJob();
     }
 

@@ -27,16 +27,17 @@ public class ReassemblyController : MonoBehaviour
 
     [Header("Proximity Snapping")]
     [Tooltip("How close the held part needs to be to the ghost socket to snap into place.")]
-    public float magneticSnapRadius = 0.05f;
+    public float magneticSnapRadius = 0.25f;
 
     [Tooltip("Tighter snap radius used only for bolts/screws.")]
-    public float boltSnapRadius = 0.05f;
+    public float boltSnapRadius = 0.1f;
 
     [Tooltip("Draw the snap radius around active ghost sockets in the Scene view (and Game view with Gizmos on).")]
     public bool showSnapGizmos = true;
 
     private GameObject heldPart = null;
     private Collider heldPartCollider = null;
+    private Collider[] heldPartColliders = null;
 
     void Start()
     {
@@ -209,12 +210,14 @@ public class ReassemblyController : MonoBehaviour
                 
                 targetInstaller.CompleteInstallation();
                 
-                Destroy(heldPart);
+                GameObject consumed = heldPart;
                 heldPart = null;
                 heldPartCollider = null;
+                heldPartColliders = null;
                 
                 DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
-                if (drawer != null) drawer.SyncPhysicalInventory();
+                if (drawer != null) drawer.ReleaseAndResync(consumed);
+                else Destroy(consumed);
                 
                 return;
             }
@@ -291,10 +294,11 @@ public class ReassemblyController : MonoBehaviour
         PhysicalReplacementPart repPart = heldPart.GetComponent<PhysicalReplacementPart>();
         if (repPart != null)
         {
-            Destroy(heldPart);
-            DropPart();
             DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
-            if (drawer != null) drawer.SyncPhysicalInventory();
+            GameObject returning = heldPart;
+            DropPart();
+            if (drawer != null) drawer.ReleaseAndResync(returning);
+            else Destroy(returning);
             return;
         }
 
@@ -338,7 +342,7 @@ public class ReassemblyController : MonoBehaviour
             disassemblyController.PrepareBoltForReassembly(heldPart);
         }
         
-        if (heldPartCollider != null) heldPartCollider.enabled = true;
+        RestoreHeldColliders();
         heldPart = null;
         heldPartCollider = null;
     }
@@ -347,14 +351,24 @@ public class ReassemblyController : MonoBehaviour
     {
         heldPart = part;
         heldPartCollider = heldPart.GetComponent<Collider>();
-        if (heldPartCollider != null) heldPartCollider.enabled = false;
+        // A21: disable EVERY collider on the held part so the hover raycast never hits itself (caused levitation)
+        heldPartColliders = heldPart.GetComponentsInChildren<Collider>();
+        foreach (Collider c in heldPartColliders) { if (c != null) c.enabled = false; }
+
         heldPart.transform.SetParent(null);
         Debug.Log($"[Tweezers] Picked up {heldPart.name}");
     }
 
+    private void RestoreHeldColliders()
+    {
+        if (heldPartColliders == null) return;
+        foreach (Collider c in heldPartColliders) { if (c != null) c.enabled = true; }
+        heldPartColliders = null;
+    }
+
     private void DropPart()
     {
-        if (heldPartCollider != null) heldPartCollider.enabled = true;
+        RestoreHeldColliders();
         heldPart = null;
         heldPartCollider = null;
     }
