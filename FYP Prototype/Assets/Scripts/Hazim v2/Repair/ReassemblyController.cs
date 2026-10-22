@@ -308,12 +308,12 @@ public class ReassemblyController : MonoBehaviour
             if (disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag))
             {
                 heldPart.transform.position = holders.GetRandomScrewPosition();
-                heldPart.transform.rotation = holders.GetRandomScrewRotation();
+                heldPart.transform.rotation = holders.GetRandomScrewRotation() * Quaternion.Euler(disassemblyController.boltRotationOffset);
             }
             else
             {
                 heldPart.transform.position = holders.GetBackPanelPosition();
-                heldPart.transform.rotation = holders.GetBackPanelRotation();
+                heldPart.transform.rotation = holders.GetBackPanelRotation() * Quaternion.Euler(disassemblyController != null ? disassemblyController.coverRotationOffset : Vector3.zero);
             }
         }
         DropPart();
@@ -380,7 +380,15 @@ public class ReassemblyController : MonoBehaviour
         {
             Vector3 targetPosition = hit.point + (hit.normal * hoverHeight);
             heldPart.transform.position = Vector3.Lerp(heldPart.transform.position, targetPosition, Time.deltaTime * followSpeed);
-            Quaternion targetRotation = Quaternion.FromToRotation(Vector3.up, hit.normal);
+            Vector3 offset = Vector3.zero;
+            if (disassemblyController != null)
+            {
+                if (heldPart.CompareTag(disassemblyController.boltTag)) offset = disassemblyController.boltRotationOffset;
+                else if (heldPart == disassemblyController.accessCoverMesh) offset = disassemblyController.coverRotationOffset;
+            }
+            PhysicalReplacementPart rp = heldPart.GetComponent<PhysicalReplacementPart>();
+            if (rp != null) offset = rp.heldRotationOffset;
+            Quaternion targetRotation = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(offset);
             heldPart.transform.rotation = Quaternion.Slerp(heldPart.transform.rotation, targetRotation, Time.deltaTime * rotationSpeed);
         }
     }

@@ -71,6 +71,19 @@ public class JobManager : MonoBehaviour
         Debug.Log($"[Job Manager] Generated {currentJobs.Count} randomized jobs for the Job Board.");
     }
 
+    // Tops the board back up to 3 jobs from the database (used after loading a save that stored fewer).
+    public void FillJobSlots(int target = 3)
+    {
+        if (jobDatabase == null) return;
+        List<ItemData> candidates = jobDatabase.FindAll(j => j != null && !currentJobs.Contains(j));
+        while (currentJobs.Count < target && candidates.Count > 0)
+        {
+            int r = UnityEngine.Random.Range(0, candidates.Count);
+            currentJobs.Add(candidates[r]);
+            candidates.RemoveAt(r);
+        }
+    }
+
     public List<ItemData> GetCurrentJobs()
     {
         return currentJobs;

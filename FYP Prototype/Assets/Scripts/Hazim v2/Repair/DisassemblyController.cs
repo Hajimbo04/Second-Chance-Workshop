@@ -22,6 +22,12 @@ public class DisassemblyController : MonoBehaviour
     [Tooltip("Direction the bolt travels when unscrewing, in the BOLT's local space (e.g. 0,1,0 = local Y; 0,0,-1 = local -Z). Screwing back in uses the opposite direction.")]
     public Vector3 unscrewDirection = Vector3.up;
 
+    [Header("Rotation Offsets (fix model pivot/axis differences)")]
+    [Tooltip("Euler offset applied to the cover/back panel when it rests on the tray or is held by the tweezers.")]
+    public Vector3 coverRotationOffset = Vector3.zero;
+    [Tooltip("Euler offset applied to bolts when they rest on the tray or are held by the tweezers.")]
+    public Vector3 boltRotationOffset = Vector3.zero;
+
     /// <summary>Normalized unscrew direction (local space). Falls back to local Y if zero.</summary>
     public Vector3 GetUnscrewDirection()
     {
@@ -243,7 +249,7 @@ public class DisassemblyController : MonoBehaviour
         Vector3 startPos = panel.transform.position;
         Quaternion startRot = panel.transform.rotation;
         Vector3 targetPos = holders.GetBackPanelPosition();
-        Quaternion targetRot = holders.GetBackPanelRotation();
+        Quaternion targetRot = holders.GetBackPanelRotation() * Quaternion.Euler(coverRotationOffset);
         Collider col = panel.GetComponent<Collider>();
         if (col != null) col.enabled = false;
         float duration = 0.5f; 
@@ -274,7 +280,7 @@ public class DisassemblyController : MonoBehaviour
         Vector3 startPos = bolt.transform.position;
         Quaternion startRot = bolt.transform.rotation;
         Vector3 targetPos = holders.GetRandomScrewPosition();
-        Quaternion targetRot = holders.GetRandomScrewRotation();
+        Quaternion targetRot = holders.GetRandomScrewRotation() * Quaternion.Euler(boltRotationOffset);
         Collider col = bolt.GetComponent<Collider>();
         if (col != null) col.enabled = false;
         float duration = 0.4f; 

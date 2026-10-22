@@ -236,6 +236,7 @@ public class SaveManager : MonoBehaviour
                     List<ItemData> currentQueue = jobManager.GetCurrentJobs();
                     currentQueue.Clear();
                     currentQueue.AddRange(restoredJobs);
+                    jobManager.FillJobSlots();
                 }
             }
             PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
