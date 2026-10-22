@@ -137,6 +137,13 @@ public class PlayerCarryController : MonoBehaviour
         // Feature 9: Restocking Deposit Logic
         if (dropZone.isInventoryDeposit)
         {
+            // A11: only loose parts may enter the drawer
+            if (heldItem.isCustomerItem || heldItem.GetComponent<PhysicalReplacementPart>() == null)
+            {
+                Debug.LogWarning($"[Restocking] Drawer rejected {heldItem.gameObject.name}: only parts allowed.");
+                return;
+            }
+
             Debug.Log($"[Restocking] Depositing {heldItem.gameObject.name} into the Parts Drawer!");
             
             PhysicalReplacementPart repPart = heldItem.GetComponent<PhysicalReplacementPart>();

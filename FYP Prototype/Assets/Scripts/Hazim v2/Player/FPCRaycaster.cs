@@ -170,8 +170,9 @@ public class FPCRaycaster : MonoBehaviour
             }
             else if (hitDropZone.isInventoryDeposit)
             {
-                currentPrompt = "Press [F] to Deposit into Drawer";
-                isValidPlacement = !hitDropZone.IsOccupied;
+                bool isPart = carryController.HeldItem != null && !carryController.HeldItem.isCustomerItem && carryController.HeldItem.GetComponent<PhysicalReplacementPart>() != null;
+                currentPrompt = isPart ? "Press [F] to Deposit into Drawer" : "Only parts can go in the drawer!";
+                isValidPlacement = isPart && !hitDropZone.IsOccupied;
                 if (ghostController != null) ghostController.HideGhost();
             }
             else if (hitDropZone.isDeliveryTray)
