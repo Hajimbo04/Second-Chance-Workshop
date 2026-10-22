@@ -11,8 +11,6 @@ public class RepairSummaryUIController : MonoBehaviour
     public WorkshopViewManager viewManager;
 
     [Header("Delivery Trigger")]
-    [Tooltip("UI Button to deliver the finished item. Appears when ItemState == Completed and item is on the table.")]
-    public Button deliverJobButton;
     [Tooltip("Fallback hotkey to deliver a completed job on the table.")]
     public KeyCode deliverJobHotkey = KeyCode.Return;
 
@@ -51,12 +49,6 @@ public class RepairSummaryUIController : MonoBehaviour
         
         if (summaryPanel != null) summaryPanel.SetActive(false);
         
-        if (deliverJobButton != null)
-        {
-            deliverJobButton.gameObject.SetActive(false);
-            deliverJobButton.onClick.AddListener(TriggerCompleteAndDeliverJob);
-        }
-        
         if (completeButton != null)
         {
             completeButton.onClick.AddListener(OnCompleteJobClicked);
@@ -88,7 +80,6 @@ public class RepairSummaryUIController : MonoBehaviour
         hasShownSummaryForCurrentItem = false;
         
         if (summaryPanel != null) summaryPanel.SetActive(false);
-        if (deliverJobButton != null) deliverJobButton.gameObject.SetActive(false);
         
         if (trackedItem != null)
         {
@@ -115,17 +106,12 @@ public class RepairSummaryUIController : MonoBehaviour
         bool isPlacedOnTable = !trackedPickup.isPickedUp;
         bool isReadyToDeliver = isFullyReassembled && isPlacedOnTable && trackedPickup.isCustomerItem;
         
-        if (deliverJobButton != null && deliverJobButton.gameObject.activeSelf != isReadyToDeliver)
-        {
-            deliverJobButton.gameObject.SetActive(isReadyToDeliver);
-        }
-        
         if (isReadyToDeliver)
         {
             if (!hasLoggedReadyToDeliver)
             {
                 hasLoggedReadyToDeliver = true;
-                Debug.Log($"[Job Delivery] Item ready! Click 'Complete & Deliver Job' (or press [{deliverJobHotkey}]).");
+                Debug.Log($"[Job Delivery] Item ready! Press [{deliverJobHotkey}] or drop it on the delivery tray.");
             }
             
             if (Input.GetKeyDown(deliverJobHotkey))
@@ -156,7 +142,6 @@ public class RepairSummaryUIController : MonoBehaviour
         }
         
         hasShownSummaryForCurrentItem = true;
-        if (deliverJobButton != null) deliverJobButton.gameObject.SetActive(false);
         
         bool isSprayPaintUnlocked = (saveManager == null) || saveManager.IsToolUnlocked(2);
         ShowSummaryScreen(isSprayPaintUnlocked);
@@ -232,7 +217,6 @@ public class RepairSummaryUIController : MonoBehaviour
     private void OnCompleteJobClicked()
     {
         if (summaryPanel != null) summaryPanel.SetActive(false);
-        if (deliverJobButton != null) deliverJobButton.gameObject.SetActive(false);
         
         // Handle F6 physical item destruction on the tray
         if (pendingDeliveryItem != null)
