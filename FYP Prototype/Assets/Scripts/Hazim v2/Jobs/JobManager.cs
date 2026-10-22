@@ -71,6 +71,21 @@ public class JobManager : MonoBehaviour
         return currentJobs;
     }
 
+    // A14: Swap the accepted job for a newly generated one that isn't already on the board.
+    private void ReplaceJobAt(int index)
+    {
+        ItemData accepted = currentJobs[index];
+        List<ItemData> candidates = jobDatabase.FindAll(j => j != null && !currentJobs.Contains(j));
+        if (candidates.Count == 0) candidates = jobDatabase.FindAll(j => j != null && j != accepted);
+        if (candidates.Count == 0)
+        {
+            currentJobs.RemoveAt(index); // nothing else to offer
+            return;
+        }
+        currentJobs[index] = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        Debug.Log($"[Job Manager] Board refreshed: slot {index} is now {currentJobs[index].itemName}.");
+    }
+
     public void AcceptJob(int index)
     {
         if (index < 0 || index >= currentJobs.Count || currentJobs[index] == null) return;
@@ -109,5 +124,6 @@ public class JobManager : MonoBehaviour
             }
         }
         Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. Spawned on Customer Inbox Tray!");
+        ReplaceJobAt(index);
     }
 }
