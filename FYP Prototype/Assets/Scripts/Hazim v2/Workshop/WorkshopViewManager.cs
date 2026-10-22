@@ -125,6 +125,15 @@ public class WorkshopViewManager : MonoBehaviour
 
     void Update()
     {
+        // QoL: E exits computer view even while an app panel (job board / shop) is open
+        if (IsInComputerMode && !isTransitioning && Input.GetKeyDown(KeyCode.E))
+        {
+            ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
+            if (os != null) os.CloseAndExitComputer();
+            else ExitComputerMode();
+            return;
+        }
+
         // Block interaction if panels are open OR if camera is currently animating
         if (isTransitioning || 
            (clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
