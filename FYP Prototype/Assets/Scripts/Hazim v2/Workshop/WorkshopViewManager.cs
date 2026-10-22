@@ -206,8 +206,9 @@ public class WorkshopViewManager : MonoBehaviour
         Debug.Log("Entering Computer OS...");
     }
 
-    private void ExitComputerMode()
+    public void ExitComputerMode()
     {
+        if (!IsInComputerMode) return;
         IsInComputerMode = false;
         StartCoroutine(TransitionCamera(computerCamera, compCamTargetPos, compCamTargetRot, playerCamera.transform.position, playerCamera.transform.rotation, false));
         Debug.Log("Exiting Computer OS...");
