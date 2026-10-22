@@ -45,24 +45,8 @@ public class PartsBinUIController : MonoBehaviour
     void Update()
     {
         if (stateManager == null || partsBinPanel == null) return;
+        // A19: the [3] key no longer opens the Parts Bin UI (parts are taken from the physical drawer).
         bool isValidPhase = stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
-        if (Input.GetKeyDown(KeyCode.Alpha3))
-        {
-            if (isValidPhase)
-            {
-                bool isCurrentlyOpen = partsBinPanel.activeSelf;
-                partsBinPanel.SetActive(!isCurrentlyOpen);
-                if (isCurrentlyOpen)
-                {
-                    ClearSelection();
-                }
-                if (viewManager != null) viewManager.RefreshCursorState();
-            }
-            else
-            {
-                Debug.Log("Parts Bin [3] can only be accessed during InternalRepair or Part Installation.");
-            }
-        }
         if (!isValidPhase && (partsBinPanel.activeSelf || isPartSelected))
         {
             CloseAndReset();

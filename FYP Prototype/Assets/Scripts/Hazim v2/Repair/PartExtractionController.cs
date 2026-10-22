@@ -107,7 +107,7 @@ public class PartExtractionController : MonoBehaviour
         if (stateManager != null)
         {
             stateManager.ChangeState(ItemState.InternalRepair);
-            Debug.Log("Broken part removed! Press [3] to open the Parts Bin UI, select a replacement part, and click the green GhostSocket.");
+            Debug.Log("Broken part removed! Take a replacement part from the drawer and click the green GhostSocket.");
         }
     }
     private System.Collections.IEnumerator AnimatePartToDrawer(GameObject part, string partID)
