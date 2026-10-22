@@ -37,13 +37,33 @@ public class JobManager : MonoBehaviour
     public void GenerateNewJobs()
     {
         currentJobs.Clear();
-        for (int i = 0; i < 3; i++)
+        
+        if (jobDatabase == null || jobDatabase.Count == 0)
         {
-            if (i < jobDatabase.Count)
-            {
-                currentJobs.Add(jobDatabase[i]);
-            }
+            Debug.LogWarning("[Job Manager] Job Database is empty! Cannot generate jobs.");
+            return;
         }
+
+        // F21: Create a temporary copy of the database to shuffle
+        List<ItemData> shuffledJobs = new List<ItemData>(jobDatabase);
+        
+        // F21: Fisher-Yates Shuffle Algorithm
+        for (int i = shuffledJobs.Count - 1; i > 0; i--)
+        {
+            int randomIndex = UnityEngine.Random.Range(0, i + 1);
+            ItemData temp = shuffledJobs[i];
+            shuffledJobs[i] = shuffledJobs[randomIndex];
+            shuffledJobs[randomIndex] = temp;
+        }
+
+        // Pick up to 3 jobs (or fewer if the database has less than 3 total)
+        int jobsToPick = Mathf.Min(3, shuffledJobs.Count);
+        for (int i = 0; i < jobsToPick; i++)
+        {
+            currentJobs.Add(shuffledJobs[i]);
+        }
+        
+        Debug.Log($"[Job Manager] Generated {currentJobs.Count} randomized jobs for the Job Board.");
     }
 
     public List<ItemData> GetCurrentJobs()
