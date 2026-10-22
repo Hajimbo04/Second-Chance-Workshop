@@ -14,6 +14,9 @@ public class WorkshopDropZone : MonoBehaviour
     [Tooltip("Check this to make this zone the Restocking Deposit Tray for new shop parts.")]
     public bool isInventoryDeposit = false;
 
+    [Tooltip("Check this for the Customer Inbox Tray. Players cannot drop items here; it is only populated by JobManager spawning.")]
+    public bool isInboxTray = false;
+
     [Tooltip("The exact transform where the item should snap to. (Defaults to this transform).")]
     public Transform dropPoint;
 

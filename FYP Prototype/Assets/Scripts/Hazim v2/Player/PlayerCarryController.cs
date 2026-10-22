@@ -106,6 +106,7 @@ public class PlayerCarryController : MonoBehaviour
     public void DropItem(WorkshopDropZone dropZone, Vector3 exactDropPosition = default)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
+        if (dropZone.isInboxTray) return; // A6: inbox tray is spawn-only
         
         if (ghostController != null)
         {

@@ -162,7 +162,13 @@ public class FPCRaycaster : MonoBehaviour
             bool isWorkbenchBlocked = (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null);
             bool isValidPlacement = !hitDropZone.IsOccupied && !isWorkbenchBlocked;
             
-            if (hitDropZone.isTrashBin)
+            if (hitDropZone.isInboxTray)
+            {
+                currentPrompt = "Cannot place items on the Inbox Tray";
+                isValidPlacement = false;
+                if (ghostController != null) ghostController.HideGhost();
+            }
+            else if (hitDropZone.isTrashBin)
             {
                 currentPrompt = "Press [F] to Recycle Item";
                 isValidPlacement = true; 
