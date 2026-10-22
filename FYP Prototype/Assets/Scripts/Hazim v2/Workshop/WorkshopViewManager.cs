@@ -34,6 +34,7 @@ public class WorkshopViewManager : MonoBehaviour
     [Header("Transition Settings")]
     public float transitionSpeed = 3f;
     private bool isTransitioning = false;
+    public bool IsTransitioning => isTransitioning;
 
     void Start()
     {
@@ -119,12 +120,7 @@ public class WorkshopViewManager : MonoBehaviour
 
     private void UpdateInteractPrompt()
     {
-        if (!IsInWorkshopMode && !IsInComputerMode && interactPromptUI != null && !isTransitioning)
-        {
-            bool showPrompt = (isLookingAtWorkbench && isPlayerInWorkbenchZone) || 
-                              (isLookingAtComputer && isPlayerInComputerZone);
-            interactPromptUI.SetActive(showPrompt);
-        }
+        // Prompt visibility is now owned by FPCRaycaster (single prompt object), so nothing to toggle here.
     }
 
     void Update()

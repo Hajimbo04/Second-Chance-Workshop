@@ -28,10 +28,17 @@ public class FPCRaycaster : MonoBehaviour
 
     void Update()
     {
-        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode))
+        // A8: strict state check - no prompts at all while in a mode or while the camera is transitioning.
+        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
         {
+            viewManager.SetLookingAtWorkbench(false);
+            viewManager.SetLookingAtComputer(false);
             ClearHoveredButton();
-            if (interactionPromptText != null) interactionPromptText.text = "";
+            if (interactionPromptText != null)
+            {
+                interactionPromptText.text = "";
+                interactionPromptText.gameObject.SetActive(false);
+            }
             return;
         }
         
@@ -47,6 +54,8 @@ public class FPCRaycaster : MonoBehaviour
         
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
         float closestDist = float.MaxValue;
+        float workbenchDist = float.MaxValue;
+        float computerDist = float.MaxValue;
         
         foreach (RaycastHit hit in hits)
         {
@@ -56,10 +65,12 @@ public class FPCRaycaster : MonoBehaviour
             if (hit.collider.CompareTag(workbenchTag))
             {
                 isLookingAtWorkbench = true;
+                workbenchDist = Mathf.Min(workbenchDist, hit.distance);
             }
             if (hit.collider.CompareTag(computerTag))
             {
                 isLookingAtComputer = true;
+                computerDist = Mathf.Min(computerDist, hit.distance);
                 Debug.Log("[Raycast Debug] SUCCESS: Looking at the Computer!");
             }
             
@@ -91,6 +102,13 @@ public class FPCRaycaster : MonoBehaviour
                     }
                 }
             }
+        }
+
+        // A8/A9: if the ray touches both, only the nearer target counts (prevents both prompts/modes).
+        if (isLookingAtWorkbench && isLookingAtComputer)
+        {
+            if (computerDist < workbenchDist) isLookingAtWorkbench = false;
+            else isLookingAtComputer = false;
         }
 
         if (hitSalvageButton != currentHoveredButton)
@@ -253,6 +271,8 @@ public class FPCRaycaster : MonoBehaviour
         if (interactionPromptText != null)
         {
             interactionPromptText.text = currentPrompt;
+            // Single prompt object: visible only when there is something to show.
+            interactionPromptText.gameObject.SetActive(!string.IsNullOrEmpty(currentPrompt));
         }
     }
 
