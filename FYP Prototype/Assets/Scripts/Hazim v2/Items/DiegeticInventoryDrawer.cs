@@ -109,6 +109,8 @@ public class DiegeticInventoryDrawer : MonoBehaviour
             int count = 0;
             if (partsBin.inventoryCounts.TryGetValue(slot.partID, out count) && count > 0)
             {
+                if (slot.currentInstance == null && (slot.miniaturePrefab == null || slot.slotTransform == null))
+                    Debug.LogWarning($"[Drawer] Slot '{slot.partID}' has stock ({count}) but is missing its Miniature Prefab or Slot Transform!");
                 if (slot.currentInstance == null && slot.miniaturePrefab != null && slot.slotTransform != null)
                 {
                     slot.currentInstance = Instantiate(slot.miniaturePrefab, slot.slotTransform);

@@ -58,12 +58,20 @@ public class PartExtractionController : MonoBehaviour
     private void HandleExtractionRaycast()
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        // Use RaycastAll so the item's own body collider can't block parts hidden inside it.
+        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit hit in hits)
         {
             if (hit.collider.CompareTag(brokenPartTag))
             {
                 ExtractPart(hit.collider.gameObject);
+                return;
             }
+            // Skip this item's own non-part colliders (body box) and keep looking behind them.
+            if (hit.collider.transform.IsChildOf(this.transform)) continue;
+            // Anything else (table, wall, etc.) blocks the click.
+            return;
         }
     }
 
@@ -80,7 +88,7 @@ public class PartExtractionController : MonoBehaviour
             }
             else
             {
-                Debug.Log("[Scavenging] Trashed broken/useless part. No inventory gained.");
+                Debug.Log($"[Scavenging] Trashed part '{part.name}' (componentName='{(pcgComponent != null ? pcgComponent.componentName : "NO ReplaceableComponent")}', state={(pcgComponent != null ? pcgComponent.currentState.ToString() : "n/a")}). Only Repaired parts on a non-customer item go to the drawer. No inventory gained.");
                 part.SetActive(false);
             }
             return;

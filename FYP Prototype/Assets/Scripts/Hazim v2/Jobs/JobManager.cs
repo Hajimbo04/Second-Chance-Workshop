@@ -49,7 +49,8 @@ public class JobManager : MonoBehaviour
         }
 
         // F21: Create a temporary copy of the database to shuffle
-        List<ItemData> shuffledJobs = new List<ItemData>(jobDatabase);
+        // Ignore empty (None) entries so they never take up a board slot
+        List<ItemData> shuffledJobs = jobDatabase.FindAll(j => j != null);
         
         // F21: Fisher-Yates Shuffle Algorithm
         for (int i = shuffledJobs.Count - 1; i > 0; i--)
