@@ -27,7 +27,13 @@ public class ReassemblyController : MonoBehaviour
 
     [Header("Proximity Snapping")]
     [Tooltip("How close the held part needs to be to the ghost socket to snap into place.")]
-    public float magneticSnapRadius = 0.15f;
+    public float magneticSnapRadius = 0.05f;
+
+    [Tooltip("Tighter snap radius used only for bolts/screws.")]
+    public float boltSnapRadius = 0.05f;
+
+    [Tooltip("Draw the snap radius around active ghost sockets in the Scene view (and Game view with Gizmos on).")]
+    public bool showSnapGizmos = true;
 
     private GameObject heldPart = null;
     private Collider heldPartCollider = null;
@@ -230,7 +236,7 @@ public class ReassemblyController : MonoBehaviour
                 if (boltGhost.activeInHierarchy)
                 {
                     float dist = Vector3.Distance(heldPart.transform.position, boltGhost.transform.position);
-                    if (dist <= magneticSnapRadius && dist < closestDist)
+                    if (dist <= boltSnapRadius && dist < closestDist)
                     {
                         closestDist = dist;
                         targetGhost = boltGhost;
@@ -362,6 +368,30 @@ public class ReassemblyController : MonoBehaviour
             heldPart.transform.position = Vector3.Lerp(heldPart.transform.position, targetPosition, Time.deltaTime * followSpeed);
             Quaternion targetRotation = Quaternion.FromToRotation(Vector3.up, hit.normal);
             heldPart.transform.rotation = Quaternion.Slerp(heldPart.transform.rotation, targetRotation, Time.deltaTime * rotationSpeed);
+        }
+    }
+
+    // A18: visualise the snap radius
+    private void OnDrawGizmos()
+    {
+        if (!showSnapGizmos) return;
+        Gizmos.color = new Color(0f, 1f, 0.3f, 0.9f);
+
+        if (boltGhosts != null)
+        {
+            foreach (GameObject g in boltGhosts)
+            {
+                if (g != null && g.activeInHierarchy) Gizmos.DrawWireSphere(g.transform.position, boltSnapRadius);
+            }
+        }
+
+        if (backPanelGhost != null && backPanelGhost.activeInHierarchy)
+            Gizmos.DrawWireSphere(backPanelGhost.transform.position, magneticSnapRadius);
+
+        foreach (var installer in GetComponentsInChildren<PartInstallationController>(true))
+        {
+            if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
+                Gizmos.DrawWireSphere(installer.ghostSocketRef.transform.position, magneticSnapRadius);
         }
     }
 }
