@@ -463,8 +463,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.06499998, y: 0.0865, z: 0.034999996}
-  m_Center: {x: -0.000000059604645, y: 0.0032500026, z: 0}
+  m_Size: {x: 0.06499998, y: 0.0865, z: 0.041116275}
+  m_Center: {x: -0.000000060783655, y: 0.003250002, z: 0.0030581322}
 --- !u!1 &3702376659586731254
 GameObject:
   m_ObjectHideFlags: 0
@@ -1977,6 +1977,7 @@ MonoBehaviour:
   boltTag: Bolt
   clicksToRemove: 3
   movePerClick: 0.05
+  unscrewDirection: {x: 0, y: 0, z: 1}
   totalBolts: 0
   remainingParts: 0
   isReassemblingBolts: 0

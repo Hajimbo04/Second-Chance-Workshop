@@ -338,7 +338,7 @@ public class ReassemblyController : MonoBehaviour
         }
         else if (disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag))
         {
-            heldPart.transform.Translate(Vector3.up * disassemblyController.movePerClick * disassemblyController.clicksToRemove, Space.Self);
+            heldPart.transform.Translate(disassemblyController.GetUnscrewDirection() * disassemblyController.movePerClick * disassemblyController.clicksToRemove, Space.Self);
             disassemblyController.PrepareBoltForReassembly(heldPart);
         }
         

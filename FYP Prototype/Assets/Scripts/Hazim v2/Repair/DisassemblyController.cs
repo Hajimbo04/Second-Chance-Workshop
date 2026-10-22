@@ -19,6 +19,14 @@ public class DisassemblyController : MonoBehaviour
     public int clicksToRemove = 3;
     [Tooltip("How far the bolt moves out/in per click (along its local Y axis).")]
     public float movePerClick = 0.05f;
+    [Tooltip("Direction the bolt travels when unscrewing, in the BOLT's local space (e.g. 0,1,0 = local Y; 0,0,-1 = local -Z). Screwing back in uses the opposite direction.")]
+    public Vector3 unscrewDirection = Vector3.up;
+
+    /// <summary>Normalized unscrew direction (local space). Falls back to local Y if zero.</summary>
+    public Vector3 GetUnscrewDirection()
+    {
+        return unscrewDirection.sqrMagnitude > 0.0001f ? unscrewDirection.normalized : Vector3.up;
+    }
 
     [Header("State Tracking")]
     public int totalBolts = 0;
@@ -125,7 +133,7 @@ public class DisassemblyController : MonoBehaviour
             if (stateManager != null && stateManager.currentState != ItemState.Disassembly && stateManager.currentState != ItemState.Inspection)
                 return;
             boltClickCounts[bolt]++;
-            bolt.transform.Translate(Vector3.up * movePerClick, Space.Self);
+            bolt.transform.Translate(GetUnscrewDirection() * movePerClick, Space.Self);
             OnBoltTurned?.Invoke();
             if (boltClickCounts[bolt] >= clicksToRemove)
             {
@@ -168,7 +176,7 @@ public class DisassemblyController : MonoBehaviour
                 return;
             }
             boltClickCounts[bolt]--;
-            bolt.transform.Translate(-Vector3.up * movePerClick, Space.Self);
+            bolt.transform.Translate(-GetUnscrewDirection() * movePerClick, Space.Self);
             OnBoltTurned?.Invoke();
             if (boltClickCounts[bolt] <= 0)
             {
