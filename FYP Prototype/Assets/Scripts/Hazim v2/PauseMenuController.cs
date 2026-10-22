@@ -32,6 +32,7 @@ public class PauseMenuController : MonoBehaviour
     [Header("Dependencies")]
     [SerializeField] private SaveManager saveManager;
     [SerializeField] private FirstPersonController playerController;
+    [SerializeField] private WorkshopViewManager viewManager;
 
     [Header("Settings")]
     [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
@@ -64,6 +65,7 @@ public class PauseMenuController : MonoBehaviour
     private void Start()
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         SetPausedState(false);
     }
 
@@ -77,7 +79,13 @@ public class PauseMenuController : MonoBehaviour
         }
         else if (pauseMenuPanel != null && pauseMenuPanel.activeSelf)
         {
+#if UNITY_EDITOR
+            // A15: The Editor force-unlocks the cursor on Esc, so Esc-to-resume would leave it visible.
+            // In the Editor, the Resume button must be used. Builds can still resume with Esc.
+            return;
+#else
             Resume();
+#endif
         }
         else
         {
@@ -95,6 +103,10 @@ public class PauseMenuController : MonoBehaviour
     public void Resume()
     {
         SetPausedState(false);
+
+        // A15: let the view manager decide cursor state (open panels / workshop / computer mode).
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (viewManager != null) viewManager.RefreshCursorState();
     }
 
     private void SetPausedState(bool paused)
