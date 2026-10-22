@@ -22,4 +22,8 @@ public class ItemData : ScriptableObject
 
     [Tooltip("Amount of Eco-Points rewarded for successfully replacing this part.")]
     public int ecoPointsReward = 50;
+
+    [Header("Spawning")]
+    [Tooltip("The PREFAB asset spawned for this item. If empty, JobManager's default itemPrefab is used.")]
+    public GameObject itemPrefab;
 }

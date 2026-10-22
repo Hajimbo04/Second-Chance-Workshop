@@ -137,7 +137,13 @@ public class JobManager : MonoBehaviour
             return;
         }
         Transform spawnPoint = customerInboxZone != null ? customerInboxZone.dropPoint : this.transform;
-        currentActiveItem = Instantiate(itemPrefab, spawnPoint.position, spawnPoint.rotation);
+        GameObject prefabToSpawn = currentJobs[index].itemPrefab != null ? currentJobs[index].itemPrefab : itemPrefab;
+        if (prefabToSpawn == null)
+        {
+            Debug.LogWarning("[Job Manager] No prefab on ItemData or JobManager default itemPrefab!");
+            return;
+        }
+        currentActiveItem = Instantiate(prefabToSpawn, spawnPoint.position, spawnPoint.rotation);
         currentActiveItem.transform.SetParent(spawnPoint);
         ItemDataHandler dataHandler = currentActiveItem.GetComponent<ItemDataHandler>();
         if (dataHandler != null) 
