@@ -6,6 +6,8 @@ public class FPCRaycaster : MonoBehaviour
     [Header("Raycast Settings")] 
     public float interactionDistance = 3f; 
     public string workbenchTag = "Workbench";
+    [Tooltip("A10: How far in from the workbench edge a dropped item must stay.")]
+    public float workbenchEdgeMargin = 0.1f;
     public string computerTag = "Computer"; // F8: Tag for the PC Monitor
 
     [Header("References")]
@@ -96,9 +98,20 @@ public class FPCRaycaster : MonoBehaviour
                     WorkshopDropZone zone = hit.collider.GetComponent<WorkshopDropZone>();
                     if (zone != null)
                     {
+                        Vector3 point = hit.point;
+                        if (zone.isWorkbenchZone)
+                        {
+                            // A10: ignore the sides of the workbench; only the top surface counts
+                            if (hit.normal.y < 0.7f) { closestDist = hit.distance; continue; }
+
+                            // Keep the drop point inside the top surface so items cannot overhang the edge
+                            Bounds b = hit.collider.bounds;
+                            point.x = Mathf.Clamp(point.x, b.min.x + workbenchEdgeMargin, b.max.x - workbenchEdgeMargin);
+                            point.z = Mathf.Clamp(point.z, b.min.z + workbenchEdgeMargin, b.max.z - workbenchEdgeMargin);
+                        }
                         closestDist = hit.distance;
                         hitDropZone = zone;
-                        exactHitPoint = hit.point; 
+                        exactHitPoint = point;
                     }
                 }
             }

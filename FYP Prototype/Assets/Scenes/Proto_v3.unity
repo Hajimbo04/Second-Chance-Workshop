@@ -8920,7 +8920,7 @@ GameObject:
   - component: {fileID: 972673419}
   - component: {fileID: 972673423}
   m_Layer: 2
-  m_Name: Workbench Area
+  m_Name: Workbench Detection Area
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -21328,6 +21328,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FPCRaycaster
   interactionDistance: 3
   workbenchTag: Workbench
+  workbenchEdgeMargin: 0.1
   computerTag: Computer
   viewManager: {fileID: 309191743}
   carryController: {fileID: 6823220035743540822}
