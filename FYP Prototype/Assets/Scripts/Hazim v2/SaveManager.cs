@@ -46,10 +46,13 @@ public class SaveManager : MonoBehaviour
     [Header("Current Loaded Save Data (Visible in Inspector)")]
     public WorkshopSaveData currentData = new WorkshopSaveData();
     private string saveFilePath;
+    private int activeSlot = 0;
 
     void Awake()
     {
-        saveFilePath = Path.Combine(Application.persistentDataPath, "workshop_save.json");
+        // F19: Read the slot chosen in the Main Menu, default to 0 (AutoSave) if none exists.
+        activeSlot = PlayerPrefs.GetInt("SelectedSaveSlot", 0);
+        UpdateSaveFilePath(activeSlot);
     }
 
     void Start()
@@ -71,6 +74,12 @@ public class SaveManager : MonoBehaviour
         {
             DeleteSaveFile();
         }
+    }
+    
+    private void UpdateSaveFilePath(int slot)
+    {
+        activeSlot = slot;
+        saveFilePath = Path.Combine(Application.persistentDataPath, $"workshop_save_slot{slot}.json");
     }
 
     public bool IsToolUnlocked(int toolID)
@@ -133,8 +142,14 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    public void SaveGame()
+    // F19: Added overrideSlot parameter so Pause Menu can save to specific slots
+    public void SaveGame(int overrideSlot = -1)
     {
+        if (overrideSlot >= 0)
+        {
+            UpdateSaveFilePath(overrideSlot);
+        }
+
         CheckToolUnlocks();
         if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
         if (ecoLedger != null)
@@ -178,14 +193,14 @@ public class SaveManager : MonoBehaviour
         string json = JsonUtility.ToJson(currentData, true);
         File.WriteAllText(saveFilePath, json);
         UpdateAccreditationHUD();
-        Debug.Log($"[SaveManager] Game Saved to: {saveFilePath}");
+        Debug.Log($"[SaveManager] Game Saved to Slot {activeSlot} at: {saveFilePath}");
     }
 
     public void LoadGame()
     {
         if (!File.Exists(saveFilePath))
         {
-            Debug.Log("[SaveManager] No existing save file found. Starting fresh Level 1 session.");
+            Debug.Log($"[SaveManager] No existing save file found for Slot {activeSlot}. Starting fresh session.");
             CheckToolUnlocks();
             SaveGame();
             return;
@@ -273,11 +288,11 @@ public class SaveManager : MonoBehaviour
                 Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
             }
             UpdateAccreditationHUD();
-            Debug.Log($"[SaveManager] Save Loaded! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash} | Eco-Points: {currentData.totalEcoPoints} EP");
+            Debug.Log($"[SaveManager] Save Loaded from Slot {activeSlot}! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash}");
         }
         catch (System.Exception e)
         {
-            Debug.LogError($"[SaveManager] Failed to load save file: {e.Message}");
+            Debug.LogError($"[SaveManager] Failed to load save file for Slot {activeSlot}: {e.Message}");
         }
     }
 
@@ -302,11 +317,15 @@ public class SaveManager : MonoBehaviour
             partsBin.UpdateButtonVisuals();
         }
         UpdateAccreditationHUD();
-        Debug.Log("[SaveManager] Save file deleted! Reset to Level 1, $0 Cash, and Empty Inventory.");
+        Debug.Log($"[SaveManager] Save file deleted for Slot {activeSlot}! Reset to Level 1, $0 Cash, and Empty Inventory.");
     }
 
     private void OnApplicationQuit()
     {
-        SaveGame();
+        // Don't auto-save if we are in the main menu (let manual exits handle their own saves if needed).
+        if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Main_Menu")
+        {
+            SaveGame(0);
+        }
     }
 }

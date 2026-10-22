@@ -50,12 +50,17 @@ public class MainMenuController : MonoBehaviour
 
     private void Start()
     {
+        // Ensure time scale is normal when hitting the main menu
+        Time.timeScale = 1f;
         ShowPanel(mainPanel);
     }
 
     // ---- Main panel buttons ----
     public void OnPlayClicked()
     {
+        // Auto-save slot is 0. Defaulting to 0 when starting a general "Play" session.
+        PlayerPrefs.SetInt("SelectedSaveSlot", 0);
+        PlayerPrefs.Save();
         SceneManager.LoadScene(gameSceneName);
     }
 
@@ -81,9 +86,10 @@ public class MainMenuController : MonoBehaviour
     // ---- Load Save panel buttons ----
     public void OnLoadSlotClicked(int slot)
     {
-        // TODO: connect to SaveManager. Store the slot so the game scene can load it.
+        // F19: Pass the selected slot to PlayerPrefs so SaveManager knows which file to load in Awake()
         PlayerPrefs.SetInt("SelectedSaveSlot", slot);
-        Debug.Log($"[MainMenu] Load slot {slot} selected.");
+        PlayerPrefs.Save();
+        Debug.Log($"[MainMenu] Load slot {slot} selected. Loading Scene...");
         SceneManager.LoadScene(gameSceneName);
     }
 

@@ -25,7 +25,6 @@ public class PauseMenuController : MonoBehaviour
     [Header("Save Slot Panel Buttons")]
     [SerializeField] private Button[] saveSlotButtons;   // Save button 1, 2, 3 (in order)
     [SerializeField] private Button saveSlotReturnButton;
-    // AutoSave button is display-only, so it doesn't need to be assigned.
 
     [Header("Settings Panel Buttons")]
     [SerializeField] private Button settingsReturnButton;
@@ -64,6 +63,7 @@ public class PauseMenuController : MonoBehaviour
 
     private void Start()
     {
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         SetPausedState(false);
     }
 
@@ -131,16 +131,27 @@ public class PauseMenuController : MonoBehaviour
     // ---- Save ----
     private void SaveToSlot(int slot)
     {
-        // TODO: SaveManager currently has a single save file. Add slot support there
-        // (e.g. SaveGame(int slot)) and call it here. Slot 0 = AutoSave.
-        if (saveManager != null) saveManager.SaveGame();
-        Debug.Log($"[PauseMenu] Saved to slot {slot}.");
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        
+        if (saveManager != null) 
+        {
+            // F19: Pass the specific slot to the SaveManager
+            saveManager.SaveGame(slot);
+            Debug.Log($"[PauseMenu] Manually saved game to slot {slot}.");
+            ShowPanel(pauseMenuPanel); // Return to main pause menu after saving
+        }
     }
 
     // ---- Main Menu / Exit ----
     private void OnMainMenuClicked()
     {
-        SaveToSlot(AutoSaveSlot);   // auto-save before leaving
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        
+        if (saveManager != null)
+        {
+            saveManager.SaveGame(AutoSaveSlot);   // auto-save before leaving
+        }
+        
         Time.timeScale = 1f;        // always restore time before changing scenes
         SceneManager.LoadScene(mainMenuSceneName);
     }
@@ -148,6 +159,7 @@ public class PauseMenuController : MonoBehaviour
     private void OnExitClicked()
     {
         Time.timeScale = 1f;
+
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;
 #else
@@ -163,4 +175,3 @@ public class PauseMenuController : MonoBehaviour
         if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == target);
     }
 }
-
