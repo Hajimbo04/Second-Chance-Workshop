@@ -60,6 +60,8 @@ public class PlayerCarryController : MonoBehaviour
         }
         
         heldItem.transform.SetParent(null);
+        ShelfScale shelfScale = heldItem.GetComponent<ShelfScale>();
+        if (shelfScale != null) shelfScale.RestoreScale();
         heldItemColliders = heldItem.GetComponentsInChildren<Collider>();
         currentItemYOffset = 0f;
         float lowestBoundY = float.MaxValue;
@@ -172,7 +174,14 @@ public class PlayerCarryController : MonoBehaviour
         
         Transform targetTransform = dropZone.dropPoint != null ? dropZone.dropPoint : dropZone.transform;
         Vector3 finalPos = (dropZone.isWorkbenchZone && exactDropPosition != Vector3.zero) ? exactDropPosition : targetTransform.position;
-        finalPos.y += currentItemYOffset;
+        float yOffset = currentItemYOffset;
+        ShelfScale dropShelfScale = heldItem.GetComponent<ShelfScale>();
+        if (dropShelfScale != null && !dropZone.isWorkbenchZone && !dropZone.isDeliveryTray)
+        {
+            dropShelfScale.ApplyShelfScale();
+            yOffset *= dropShelfScale.CurrentRatio;
+        }
+        finalPos.y += yOffset;
         
         heldItem.transform.position = finalPos;
         heldItem.transform.rotation = targetTransform.rotation;
