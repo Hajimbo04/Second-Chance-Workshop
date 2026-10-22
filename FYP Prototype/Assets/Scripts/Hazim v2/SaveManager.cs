@@ -21,6 +21,8 @@ public class WorkshopSaveData
     public List<string> currentJobQueueNames = new List<string>();
     public List<SavedPartCount> savedInventory = new List<SavedPartCount>();
     public List<string> savedShelfItemNames = new List<string>();
+    // A22: parallel to savedShelfItemNames - which shelf zone each item sat on (so positions persist)
+    public List<string> savedShelfZoneIds = new List<string>();
     public float savedEWasteKg = 0f;
     public float savedCarbonKg = 0f;
     public int savedPartsReused = 0;
@@ -148,6 +150,21 @@ public class SaveManager : MonoBehaviour
     }
 
     // F19: Added overrideSlot parameter so Pause Menu can save to specific slots
+    // A22: stable zone id based on hierarchy path (FindObjectsByType order is not deterministic)
+    private static string GetZoneId(WorkshopDropZone zone)
+    {
+        string path = zone.name;
+        Transform p = zone.transform.parent;
+        while (p != null) { path = p.name + "/" + path; p = p.parent; }
+        return path;
+    }
+
+    // A22: only real shelf zones may hold saved items (never workbench, trash, inbox, delivery or deposit trays)
+    private static bool IsShelfZone(WorkshopDropZone zone)
+    {
+        return !zone.isWorkbenchZone && !zone.isTrashBin && !zone.isInboxTray && !zone.isDeliveryTray && !zone.isInventoryDeposit;
+    }
+
     public void SaveGame(int overrideSlot = -1)
     {
         // A12: save to override slot WITHOUT changing the session's active slot.
@@ -182,15 +199,17 @@ public class SaveManager : MonoBehaviour
             }
         }
         currentData.savedShelfItemNames.Clear();
+        currentData.savedShelfZoneIds.Clear();
         WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
         foreach (WorkshopDropZone zone in dropZones)
         {
-            if (!zone.isWorkbenchZone && !zone.isTrashBin && zone.IsOccupied && zone.currentItem != null)
+            if ((IsShelfZone(zone) || zone.isInboxTray) && zone.IsOccupied && zone.currentItem != null)
             {
                 ItemDataHandler handler = zone.currentItem.GetComponent<ItemDataHandler>();
                 if (handler != null && handler.loadedData != null && zone.currentItem.isCustomerItem)
                 {
                     currentData.savedShelfItemNames.Add(handler.loadedData.itemName);
+                    currentData.savedShelfZoneIds.Add(GetZoneId(zone));
                 }
             }
         }
@@ -255,42 +274,66 @@ public class SaveManager : MonoBehaviour
             {
                 WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
                 int itemIndex = 0;
-                
-                foreach (WorkshopDropZone zone in dropZones)
+                int restoredCount = 0;
+                bool hasZoneIds = currentData.savedShelfZoneIds != null && currentData.savedShelfZoneIds.Count == currentData.savedShelfItemNames.Count;
+
+                for (int i = 0; i < currentData.savedShelfItemNames.Count; i++)
                 {
-                    if (!zone.isWorkbenchZone && !zone.isTrashBin && !zone.IsOccupied && itemIndex < currentData.savedShelfItemNames.Count)
+                    // A22: restore onto the exact zone it was saved on; fall back to any free shelf zone
+                    WorkshopDropZone zone = null;
+                    if (hasZoneIds)
                     {
-                        string itemNameToSpawn = currentData.savedShelfItemNames[itemIndex];
-                        ItemData jobData = jobManager.jobDatabase.Find(j => j != null && j.itemName == itemNameToSpawn);
-                        
-                        if (jobData != null && jobManager.itemPrefab != null)
+                        foreach (WorkshopDropZone z in dropZones)
                         {
-                            Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
-                            GameObject restoredItem = Instantiate(jobManager.itemPrefab, spawnPoint.position, spawnPoint.rotation);
-                            restoredItem.transform.SetParent(spawnPoint);
-                            
-                            ItemDataHandler dataHandler = restoredItem.GetComponent<ItemDataHandler>();
-                            if (dataHandler != null) 
-                            {
-                                dataHandler.loadedData = jobData;
-                                dataHandler.ApplyDataToItem();
-                            } 
-                            
-                            ItemPickupController pickupCtrl = restoredItem.GetComponent<ItemPickupController>();
-                            if (pickupCtrl != null)
-                            {
-                                pickupCtrl.isCustomerItem = true; 
-                                pickupCtrl.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
-                                pickupCtrl.viewManager = jobManager.viewManager;
-                                pickupCtrl.inspectionPoint = jobManager.sceneInspectionPoint;
-                                pickupCtrl.tableCollider = jobManager.workbenchTableCollider;
-                                zone.SetOccupied(pickupCtrl);
-                            }
+                            if (!z.IsOccupied && (IsShelfZone(z) || z.isInboxTray) && GetZoneId(z) == currentData.savedShelfZoneIds[i]) { zone = z; break; }
                         }
-                        itemIndex++;
                     }
+                    if (zone == null)
+                    {
+                        foreach (WorkshopDropZone z in dropZones)
+                        {
+                            if (!z.IsOccupied && IsShelfZone(z)) { zone = z; break; }
+                        }
+                    }
+                    if (zone == null) continue;
+
+                    string itemNameToSpawn = currentData.savedShelfItemNames[i];
+                    ItemData jobData = jobManager.jobDatabase.Find(j => j != null && j.itemName == itemNameToSpawn);
+                    GameObject prefabToSpawn = (jobData != null && jobData.itemPrefab != null) ? jobData.itemPrefab : jobManager.itemPrefab;
+                    if (jobData == null || prefabToSpawn == null) continue;
+
+                    Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
+                    GameObject restoredItem = Instantiate(prefabToSpawn, spawnPoint.position, spawnPoint.rotation);
+                    restoredItem.transform.SetParent(spawnPoint);
+
+                    ItemDataHandler dataHandler = restoredItem.GetComponent<ItemDataHandler>();
+                    if (dataHandler != null)
+                    {
+                        dataHandler.loadedData = jobData;
+                        dataHandler.ApplyDataToItem();
+                    }
+
+                    // A22: same as JobManager.AcceptJob - force every part to start Damaged so nothing shows green
+                    ReplaceableComponent[] components = restoredItem.GetComponentsInChildren<ReplaceableComponent>(true);
+                    foreach (ReplaceableComponent comp in components)
+                    {
+                        comp.InitializeState(ReplaceableComponent.ComponentState.Damaged);
+                    }
+
+                    ItemPickupController pickupCtrl = restoredItem.GetComponent<ItemPickupController>();
+                    if (pickupCtrl != null)
+                    {
+                        pickupCtrl.isCustomerItem = true;
+                        pickupCtrl.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
+                        pickupCtrl.viewManager = jobManager.viewManager;
+                        pickupCtrl.inspectionPoint = jobManager.sceneInspectionPoint;
+                        pickupCtrl.tableCollider = jobManager.workbenchTableCollider;
+                        zone.SetOccupied(pickupCtrl);
+                        if (zone.isInboxTray) jobManager.currentActiveItem = restoredItem;
+                    }
+                    restoredCount++;
                 }
-                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
+                itemIndex = restoredCount;                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
             }
             UpdateAccreditationHUD();
             Debug.Log($"[SaveManager] Save Loaded from Slot {activeSlot}! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash}");
