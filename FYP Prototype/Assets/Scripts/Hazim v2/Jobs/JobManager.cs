@@ -28,6 +28,10 @@ public class JobManager : MonoBehaviour
     [Header("System References")]
     public WorkshopViewManager viewManager;
 
+    [Header("Abort Job Penalty (A17)")]
+    public int abortCashPenalty = 50;
+    public int abortEcoPenalty = 20;
+
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
@@ -84,6 +88,44 @@ public class JobManager : MonoBehaviour
         }
         currentJobs[index] = candidates[UnityEngine.Random.Range(0, candidates.Count)];
         Debug.Log($"[Job Manager] Board refreshed: slot {index} is now {currentJobs[index].itemName}.");
+    }
+
+    // A17: Scrap the customer's item to clear the table (anti-softlock), at a penalty.
+    public bool HasAbortableJob()
+    {
+        return currentActiveItem != null;
+    }
+
+    public void AbortJob()
+    {
+        if (currentActiveItem == null)
+        {
+            Debug.Log("[Job Manager] No active job to abort.");
+            return;
+        }
+
+        ItemPickupController pickup = currentActiveItem.GetComponent<ItemPickupController>();
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (zone.IsOccupied && pickup != null && zone.currentItem == pickup) zone.ClearOccupancy();
+        }
+        Destroy(currentActiveItem);
+        currentActiveItem = null;
+
+        SaveManager save = FindFirstObjectByType<SaveManager>();
+        if (save != null)
+        {
+            save.currentData.playerCash = Mathf.Max(0, save.currentData.playerCash - abortCashPenalty);
+            if (save.summaryController != null)
+            {
+                save.summaryController.totalEcoPoints = Mathf.Max(0, save.summaryController.totalEcoPoints - abortEcoPenalty);
+            }
+            save.currentData.totalEcoPoints = Mathf.Max(0, save.currentData.totalEcoPoints - abortEcoPenalty);
+            save.UpdateAccreditationHUD();
+            save.SaveGame();
+        }
+        if (viewManager != null) viewManager.RefreshCursorState();
+        Debug.Log($"[Job Manager] Job aborted. Penalty: -${abortCashPenalty}, -{abortEcoPenalty} Eco-Points.");
     }
 
     public void AcceptJob(int index)

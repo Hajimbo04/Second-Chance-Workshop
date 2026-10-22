@@ -6,11 +6,14 @@ public class ComputerOSController : MonoBehaviour
     [Header("System References")]
     public JobQueueUIController jobUI;
     public ShopUIController shopUI;
+    public JobManager jobManager;
 
     [Header("OS Navigation Buttons")]
     public Button jobBoardTabButton;
     public Button shopTabButton;
     public Button closeAppsButton;
+    [Tooltip("A17: Optional. Scraps the current customer item for a penalty.")]
+    public Button abortJobButton;
 
     [Header("System References (A13)")]
     public WorkshopViewManager viewManager;
@@ -18,6 +21,8 @@ public class ComputerOSController : MonoBehaviour
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (abortJobButton != null) abortJobButton.onClick.AddListener(AbortCurrentJob);
         if (jobUI == null) jobUI = FindFirstObjectByType<JobQueueUIController>();
         if (shopUI == null) shopUI = FindFirstObjectByType<ShopUIController>();
         if (jobBoardTabButton != null) jobBoardTabButton.onClick.AddListener(OpenJobBoard);
@@ -45,6 +50,11 @@ public class ComputerOSController : MonoBehaviour
     {
         CloseAllApps();
         if (viewManager != null) viewManager.ExitComputerMode();
+    }
+
+    public void AbortCurrentJob()
+    {
+        if (jobManager != null) jobManager.AbortJob();
     }
 
     public void CloseAllApps()
