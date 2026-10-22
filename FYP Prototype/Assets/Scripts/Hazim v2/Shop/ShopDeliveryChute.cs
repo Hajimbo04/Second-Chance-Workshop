@@ -44,7 +44,7 @@ public class ShopDeliveryChute : MonoBehaviour
         return !isBayOccupied && currentSpawnedItem == null;
     }
 
-    public void SpawnPurchasedItem(GameObject itemPrefab)
+    public void SpawnPurchasedItem(GameObject itemPrefab, string partID)
     {
         if (!CanReceiveItem() || itemPrefab == null) return;
 
@@ -61,6 +61,14 @@ public class ShopDeliveryChute : MonoBehaviour
         {
             pickupCtrl = currentSpawnedItem.AddComponent<ItemPickupController>();
         }
+
+        // Attach the part ID so the inventory drawer can recognise this item (bug A16)
+        PhysicalReplacementPart repPart = currentSpawnedItem.GetComponent<PhysicalReplacementPart>();
+        if (repPart == null)
+        {
+            repPart = currentSpawnedItem.AddComponent<PhysicalReplacementPart>();
+        }
+        repPart.partID = partID;
 
         // Configure as a donor/store item (not a customer job)
         pickupCtrl.isCustomerItem = false;

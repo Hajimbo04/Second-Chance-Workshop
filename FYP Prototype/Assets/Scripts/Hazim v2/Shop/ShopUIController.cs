@@ -99,7 +99,7 @@ public class ShopUIController : MonoBehaviour
             saveManager.SaveGame();
             
             // Spawn physical item on the delivery tray instead of instantly adding to inventory
-            deliveryChute.SpawnPurchasedItem(physicalPrefab);
+            deliveryChute.SpawnPurchasedItem(physicalPrefab, partID);
             
             Debug.Log($"[Shop] Successfully purchased {partID} for ${cost}. Item delivered to the tray!");
             RefreshUI();
