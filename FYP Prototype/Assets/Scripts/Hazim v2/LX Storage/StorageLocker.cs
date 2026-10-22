@@ -143,6 +143,7 @@ public class StorageLocker : MonoBehaviour
                 DonorDevice deviceScript = spawnedDeviceObj.GetComponent<DonorDevice>();
                 if (deviceScript != null)
                 {
+                    deviceScript.prefabKey = chosenPrefab.name;
                     StorageGenerator.Instance.ApplyDefectDistribution(deviceScript, selectedTier);
                     Debug.Log($"[Locker PCG] Successfully populated slot with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
                 }
@@ -152,6 +153,27 @@ public class StorageLocker : MonoBehaviour
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// A22: Looks up a donor prefab by name across every locker's loot pool (used by SaveManager to restore shelf donors).
+    /// </summary>
+    public static GameObject FindDonorPrefab(string prefabKey)
+    {
+        if (string.IsNullOrEmpty(prefabKey)) return null;
+        foreach (StorageLocker locker in FindObjectsByType<StorageLocker>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (locker.lockerConfiguration == null || locker.lockerConfiguration.weightPool == null) continue;
+            foreach (RarityWeight tier in locker.lockerConfiguration.weightPool)
+            {
+                if (tier == null || tier.itemPrefabs == null) continue;
+                foreach (GameObject prefab in tier.itemPrefabs)
+                {
+                    if (prefab != null && prefab.name == prefabKey) return prefab;
+                }
+            }
+        }
+        return null;
     }
 
     private void ExecuteOpeningVisuals()

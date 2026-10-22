@@ -14,6 +14,9 @@ public class DonorDevice : MonoBehaviour
     
     [HideInInspector] public bool isChassisUnbolted = false; 
 
+    [Tooltip("A22: Name of the source prefab, set by StorageLocker at spawn so SaveManager can re-create this device.")]
+    [HideInInspector] public string prefabKey = "";
+
     [Header("Internal Inventory")]
     [Tooltip("Populate this list with the ReplaceableComponents inside this specific prefab.")]
     public List<ReplaceableComponent> internalComponents = new List<ReplaceableComponent>();

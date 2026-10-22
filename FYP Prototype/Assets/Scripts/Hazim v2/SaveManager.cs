@@ -11,6 +11,15 @@ public struct SavedPartCount
 }
 
 [System.Serializable]
+public struct SavedDonorItem
+{
+    public string prefabKey;
+    public string zoneId;
+    // One char per ReplaceableComponent (child order): D = Damaged, R = Repaired, H = Harvested
+    public string componentStates;
+}
+
+[System.Serializable]
 public class WorkshopSaveData
 {
     public int playerLevel = 1;
@@ -23,6 +32,8 @@ public class WorkshopSaveData
     public List<string> savedShelfItemNames = new List<string>();
     // A22: parallel to savedShelfItemNames - which shelf zone each item sat on (so positions persist)
     public List<string> savedShelfZoneIds = new List<string>();
+    // A22: locker/donor devices sitting on shelves
+    public List<SavedDonorItem> savedShelfDonors = new List<SavedDonorItem>();
     public float savedEWasteKg = 0f;
     public float savedCarbonKg = 0f;
     public int savedPartsReused = 0;
@@ -213,6 +224,19 @@ public class SaveManager : MonoBehaviour
                 }
             }
         }
+        currentData.savedShelfDonors.Clear();
+        foreach (WorkshopDropZone zone in dropZones)
+        {
+            if (!IsShelfZone(zone) || !zone.IsOccupied || zone.currentItem == null || zone.currentItem.isCustomerItem) continue;
+            DonorDevice donor = zone.currentItem.GetComponent<DonorDevice>();
+            if (donor == null || string.IsNullOrEmpty(donor.prefabKey)) continue;
+            string states = "";
+            foreach (ReplaceableComponent comp in donor.GetComponentsInChildren<ReplaceableComponent>(true))
+            {
+                states += comp.currentState == ReplaceableComponent.ComponentState.Repaired ? 'R' : (comp.currentState == ReplaceableComponent.ComponentState.Harvested ? 'H' : 'D');
+            }
+            currentData.savedShelfDonors.Add(new SavedDonorItem { prefabKey = donor.prefabKey, zoneId = GetZoneId(zone), componentStates = states });
+        }
         string json = JsonUtility.ToJson(currentData, true);
         File.WriteAllText(targetPath, json);
         UpdateAccreditationHUD();
@@ -334,6 +358,55 @@ public class SaveManager : MonoBehaviour
                     restoredCount++;
                 }
                 itemIndex = restoredCount;                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
+            }
+            // A22: restore donor/locker devices that were left on shelves
+            if (currentData.savedShelfDonors != null && currentData.savedShelfDonors.Count > 0)
+            {
+                WorkshopDropZone[] donorZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
+                foreach (SavedDonorItem saved in currentData.savedShelfDonors)
+                {
+                    GameObject donorPrefab = StorageLocker.FindDonorPrefab(saved.prefabKey);
+                    if (donorPrefab == null) { Debug.LogWarning($"[SaveManager] Could not find donor prefab '{saved.prefabKey}' to restore."); continue; }
+
+                    WorkshopDropZone zone = null;
+                    foreach (WorkshopDropZone z in donorZones)
+                    {
+                        if (!z.IsOccupied && IsShelfZone(z) && GetZoneId(z) == saved.zoneId) { zone = z; break; }
+                    }
+                    if (zone == null)
+                    {
+                        foreach (WorkshopDropZone z in donorZones)
+                        {
+                            if (!z.IsOccupied && IsShelfZone(z)) { zone = z; break; }
+                        }
+                    }
+                    if (zone == null) continue;
+
+                    Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
+                    GameObject restoredDonor = Instantiate(donorPrefab, spawnPoint.position, spawnPoint.rotation);
+                    restoredDonor.transform.SetParent(spawnPoint);
+
+                    DonorDevice donorScript = restoredDonor.GetComponent<DonorDevice>();
+                    if (donorScript != null) donorScript.prefabKey = saved.prefabKey;
+
+                    ReplaceableComponent[] comps = restoredDonor.GetComponentsInChildren<ReplaceableComponent>(true);
+                    string states = saved.componentStates ?? "";
+                    for (int c = 0; c < comps.Length && c < states.Length; c++)
+                    {
+                        comps[c].InitializeState(states[c] == 'R' ? ReplaceableComponent.ComponentState.Repaired : (states[c] == 'H' ? ReplaceableComponent.ComponentState.Harvested : ReplaceableComponent.ComponentState.Damaged));
+                    }
+
+                    ItemPickupController donorPickup = restoredDonor.GetComponent<ItemPickupController>();
+                    if (donorPickup != null && jobManager != null)
+                    {
+                        donorPickup.isCustomerItem = false;
+                        donorPickup.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
+                        donorPickup.viewManager = jobManager.viewManager;
+                        donorPickup.inspectionPoint = jobManager.sceneInspectionPoint;
+                        donorPickup.tableCollider = jobManager.workbenchTableCollider;
+                        zone.SetOccupied(donorPickup);
+                    }
+                }
             }
             UpdateAccreditationHUD();
             Debug.Log($"[SaveManager] Save Loaded from Slot {activeSlot}! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash}");
