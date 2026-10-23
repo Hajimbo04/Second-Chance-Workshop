@@ -61,7 +61,6 @@ public class ShopUIController : MonoBehaviour
         }
     }
 
-    // Retaining your Phase 3 OS Logic hooks
     public void OpenPanel()
     {
         isShopOpen = true;
