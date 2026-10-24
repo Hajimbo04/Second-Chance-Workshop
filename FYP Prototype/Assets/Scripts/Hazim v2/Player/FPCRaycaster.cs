@@ -1,4 +1,4 @@
-using UnityEngine; 
+﻿using UnityEngine; 
 using TMPro;
 
 public class FPCRaycaster : MonoBehaviour 
@@ -9,6 +9,9 @@ public class FPCRaycaster : MonoBehaviour
     [Tooltip("A10: How far in from the workbench edge a dropped item must stay.")]
     public float workbenchEdgeMargin = 0.1f;
     public string computerTag = "Computer"; // F8: Tag for the PC Monitor
+
+    [Header("Interaction Settings")]
+    public KeyCode interactKey = KeyCode.E;
 
     [Header("References")]
     public WorkshopViewManager viewManager;
@@ -153,12 +156,12 @@ public class FPCRaycaster : MonoBehaviour
             }
             else
             {
-                currentPrompt = "Press [F] to Pick Up Item";
+                currentPrompt = "Press [E] to Pick Up Item";
             }
             
             if (ghostController != null) ghostController.HideGhost();
             
-            if (Input.GetKeyDown(KeyCode.F) && !isLockedDown)
+            if (Input.GetKeyDown(interactKey) && !isLockedDown)
             {
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
                 if (zone != null) zone.ClearOccupancy();
@@ -183,14 +186,14 @@ public class FPCRaycaster : MonoBehaviour
             }
             else if (hitDropZone.isTrashBin)
             {
-                currentPrompt = "Press [F] to Recycle Item";
+                currentPrompt = "Press [E] to Recycle Item";
                 isValidPlacement = true; 
                 if (ghostController != null) ghostController.HideGhost();
             }
             else if (hitDropZone.isInventoryDeposit)
             {
                 bool isPart = carryController.HeldItem != null && !carryController.HeldItem.isCustomerItem && carryController.HeldItem.GetComponent<PhysicalReplacementPart>() != null;
-                currentPrompt = isPart ? "Press [F] to Deposit into Drawer" : "Only parts can go in the drawer!";
+                currentPrompt = isPart ? "Press [E] to Deposit into Drawer" : "Only parts can go in the drawer!";
                 isValidPlacement = isPart && !hitDropZone.IsOccupied;
                 if (ghostController != null) ghostController.HideGhost();
             }
@@ -201,7 +204,7 @@ public class FPCRaycaster : MonoBehaviour
                 
                 if (isReady)
                 {
-                    currentPrompt = "Press [F] to Deliver Job";
+                    currentPrompt = "Press [E] to Deliver Job";
                     isValidPlacement = !hitDropZone.IsOccupied;
                 }
                 else
@@ -237,7 +240,7 @@ public class FPCRaycaster : MonoBehaviour
                     isValidPlacement = false;
                 }
                 else 
-                    currentPrompt = $"Press [F] to Place on {targetName}";
+                    currentPrompt = $"Press [E] to Place on {targetName}";
                     
                 if (ghostController != null)
                 {
@@ -249,7 +252,7 @@ public class FPCRaycaster : MonoBehaviour
                 }
             }
             
-            if (Input.GetKeyDown(KeyCode.F) && isValidPlacement)
+            if (Input.GetKeyDown(interactKey) && isValidPlacement)
             {
                 carryController.DropItem(hitDropZone, exactHitPoint);
             }
