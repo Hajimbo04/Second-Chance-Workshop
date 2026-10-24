@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
@@ -75,6 +75,15 @@ public class PauseMenuController : MonoBehaviour
 
         if (!isPaused)
         {
+            // If the player is in Computer Mode, exit computer mode first instead of pausing
+            if (viewManager != null && viewManager.IsInComputerMode)
+            {
+                ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
+                if (os != null) os.CloseAndExitComputer();
+                else viewManager.ExitComputerMode();
+                return;
+            }
+
             Pause();
         }
         else if (pauseMenuPanel != null && pauseMenuPanel.activeSelf)
