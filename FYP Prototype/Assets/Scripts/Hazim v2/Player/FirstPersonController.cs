@@ -20,12 +20,14 @@ public class FirstPersonController : MonoBehaviour
     [Header("State")]
     public bool canMove = true; 
     private CharacterController characterController;
+    private Renderer[] playerRenderers;
     private float verticalRotation = 0f;
     private Vector3 velocity;
 
     void Start()
     {
         characterController = GetComponent<CharacterController>();
+        playerRenderers = GetComponentsInChildren<Renderer>(true);
         LockCursor(true);
     }
 
@@ -79,5 +81,27 @@ public class FirstPersonController : MonoBehaviour
     {
         Cursor.lockState = isLocked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !isLocked;
+    }
+
+    /// <summary>
+    /// Bug A37: Toggles mesh renderers on the player model (e.g. disable when in workbench or computer view).
+    /// </summary>
+    public void SetPlayerMeshVisible(bool isVisible)
+    {
+        if (playerRenderers == null || playerRenderers.Length == 0)
+        {
+            playerRenderers = GetComponentsInChildren<Renderer>(true);
+        }
+
+        if (playerRenderers != null)
+        {
+            for (int i = 0; i < playerRenderers.Length; i++)
+            {
+                if (playerRenderers[i] != null)
+                {
+                    playerRenderers[i].enabled = isVisible;
+                }
+            }
+        }
     }
 }

@@ -231,6 +231,12 @@ public class WorkshopViewManager : MonoBehaviour
         playerCamera.gameObject.SetActive(false);
         transitionCam.gameObject.SetActive(true);
 
+        // Bug A37: Disable player mesh renderer when entering workbench or computer view
+        if (isEntering && fpc != null)
+        {
+            fpc.SetPlayerMeshVisible(false);
+        }
+
         float t = 0;
         while (t < 1f)
         {
@@ -251,6 +257,12 @@ public class WorkshopViewManager : MonoBehaviour
             transitionCam.gameObject.SetActive(false);
             playerCamera.gameObject.SetActive(true);
             UpdateInteractPrompt();
+
+            // Bug A37: Re-enable player mesh renderer when exiting workbench or computer view back to FPC
+            if (fpc != null)
+            {
+                fpc.SetPlayerMeshVisible(true);
+            }
         }
         
         isTransitioning = false;
