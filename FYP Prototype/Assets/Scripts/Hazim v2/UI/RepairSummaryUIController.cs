@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
@@ -11,13 +11,14 @@ public class RepairSummaryUIController : MonoBehaviour
     public WorkshopViewManager viewManager;
 
     [Header("Delivery Trigger")]
-    [Tooltip("Fallback hotkey to deliver a completed job on the table.")]
     [Tooltip("Allow keyboard hotkey to deliver a completed job on the table. (Disabled for F44 tray-only delivery).")]
     public bool enableDeliveryHotkey = false;
     public KeyCode deliverJobHotkey = KeyCode.None;
 
     [Header("Summary UI References")]
     public GameObject summaryPanel;
+    [Tooltip("Optional UISlidePanel animation script on summaryPanel.")]
+    public UISlidePanel slidePanel;
     public TMP_Text itemNameText;
     public TMP_Text repairQualityText;
     public TMP_Text timeTakenText;
@@ -48,8 +49,10 @@ public class RepairSummaryUIController : MonoBehaviour
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (slidePanel == null && summaryPanel != null) slidePanel = summaryPanel.GetComponent<UISlidePanel>();
         
-        if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (slidePanel != null) slidePanel.gameObject.SetActive(false);
+        else if (summaryPanel != null) summaryPanel.SetActive(false);
         
         if (completeButton != null)
         {
@@ -81,7 +84,8 @@ public class RepairSummaryUIController : MonoBehaviour
         hasLoggedReadyToDeliver = false;
         hasShownSummaryForCurrentItem = false;
         
-        if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (slidePanel != null) slidePanel.gameObject.SetActive(false);
+        else if (summaryPanel != null) summaryPanel.SetActive(false);
         
         if (trackedItem != null)
         {
@@ -210,7 +214,8 @@ public class RepairSummaryUIController : MonoBehaviour
             ecoPointsText.text = xpLine;
         }
         
-        if (summaryPanel != null) summaryPanel.SetActive(true);
+        if (slidePanel != null) slidePanel.Show();
+        else if (summaryPanel != null) summaryPanel.SetActive(true);
         if (viewManager != null) viewManager.RefreshCursorState();
         
         Debug.Log($"[Repair Summary] Job Delivered! Earned ${cashEarned}, +{lastEarnedEcoPoints} EP & +{xpRewardPerRepair} XP.");
@@ -218,7 +223,21 @@ public class RepairSummaryUIController : MonoBehaviour
 
     private void OnCompleteJobClicked()
     {
-        if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (slidePanel != null)
+        {
+            slidePanel.Hide(FinalizeJobCompletion);
+        }
+        else
+        {
+            if (summaryPanel != null) summaryPanel.SetActive(false);
+            FinalizeJobCompletion();
+        }
+    }
+
+    private void FinalizeJobCompletion()
+    {
+        if (slidePanel != null) slidePanel.gameObject.SetActive(false);
+        else if (summaryPanel != null) summaryPanel.SetActive(false);
         
         // Handle F6 physical item destruction on the tray
         if (pendingDeliveryItem != null)
