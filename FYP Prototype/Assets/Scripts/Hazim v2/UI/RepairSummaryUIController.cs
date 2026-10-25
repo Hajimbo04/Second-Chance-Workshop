@@ -12,7 +12,9 @@ public class RepairSummaryUIController : MonoBehaviour
 
     [Header("Delivery Trigger")]
     [Tooltip("Fallback hotkey to deliver a completed job on the table.")]
-    public KeyCode deliverJobHotkey = KeyCode.Return;
+    [Tooltip("Allow keyboard hotkey to deliver a completed job on the table. (Disabled for F44 tray-only delivery).")]
+    public bool enableDeliveryHotkey = false;
+    public KeyCode deliverJobHotkey = KeyCode.None;
 
     [Header("Summary UI References")]
     public GameObject summaryPanel;
@@ -111,10 +113,10 @@ public class RepairSummaryUIController : MonoBehaviour
             if (!hasLoggedReadyToDeliver)
             {
                 hasLoggedReadyToDeliver = true;
-                Debug.Log($"[Job Delivery] Item ready! Press [{deliverJobHotkey}] or drop it on the delivery tray.");
+                Debug.Log("[Job Delivery] Item ready! Drop it on the delivery tray to complete the job.");
             }
             
-            if (Input.GetKeyDown(deliverJobHotkey))
+            if (enableDeliveryHotkey && deliverJobHotkey != KeyCode.None && Input.GetKeyDown(deliverJobHotkey))
             {
                 TriggerCompleteAndDeliverJob();
             }
