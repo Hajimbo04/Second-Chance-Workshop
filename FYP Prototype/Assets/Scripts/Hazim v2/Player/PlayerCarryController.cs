@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 public class PlayerCarryController : MonoBehaviour
 {
@@ -17,6 +17,7 @@ public class PlayerCarryController : MonoBehaviour
     private ItemPickupController heldItem;
     public ItemPickupController HeldItem => heldItem;
     private Collider[] heldItemColliders;
+    private Vector3 localBoundsCenterOffset = Vector3.zero;
 
     void Start()
     {
@@ -29,8 +30,10 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (isCarrying && heldItem != null)
         {
-            heldItem.transform.position = Vector3.Lerp(heldItem.transform.position, holdPosition.position, Time.deltaTime * carrySmoothSpeed);
-            heldItem.transform.rotation = Quaternion.Slerp(heldItem.transform.rotation, holdPosition.rotation, Time.deltaTime * carrySmoothSpeed);
+            Quaternion targetRot = holdPosition.rotation;
+            Vector3 targetPos = holdPosition.position - (targetRot * localBoundsCenterOffset);
+            heldItem.transform.position = Vector3.Lerp(heldItem.transform.position, targetPos, Time.deltaTime * carrySmoothSpeed);
+            heldItem.transform.rotation = Quaternion.Slerp(heldItem.transform.rotation, targetRot, Time.deltaTime * carrySmoothSpeed);
         }
     }
 
@@ -64,12 +67,18 @@ public class PlayerCarryController : MonoBehaviour
         if (shelfScale != null) shelfScale.RestoreScale();
         heldItemColliders = heldItem.GetComponentsInChildren<Collider>();
         currentItemYOffset = 0f;
+        localBoundsCenterOffset = Vector3.zero;
+        Bounds combinedBounds = new Bounds();
+        bool hasBounds = false;
         float lowestBoundY = float.MaxValue;
         
         foreach (Collider col in heldItemColliders)
         {
             if (col != null && !col.isTrigger)
             {
+                if (!hasBounds) { combinedBounds = col.bounds; hasBounds = true; }
+                else { combinedBounds.Encapsulate(col.bounds); }
+
                 if (col.bounds.min.y < lowestBoundY)
                 {
                     lowestBoundY = col.bounds.min.y;
@@ -80,6 +89,11 @@ public class PlayerCarryController : MonoBehaviour
         if (lowestBoundY != float.MaxValue)
         {
             currentItemYOffset = heldItem.transform.position.y - lowestBoundY;
+        }
+
+        if (hasBounds)
+        {
+            localBoundsCenterOffset = heldItem.transform.InverseTransformPoint(combinedBounds.center);
         }
         
         foreach (Collider col in heldItemColliders)
@@ -132,6 +146,7 @@ public class PlayerCarryController : MonoBehaviour
             }
             Destroy(heldItem.gameObject);
             dropZone.ClearOccupancy();
+        localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
             heldItem = null;
             return;
@@ -158,6 +173,7 @@ public class PlayerCarryController : MonoBehaviour
             dropZone.SetOccupied(heldItem);
             StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, dropZone));
             
+        localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
             heldItem = null;
             return;
@@ -242,6 +258,7 @@ public class PlayerCarryController : MonoBehaviour
         }
 
         // Clean up carry state
+        localBoundsCenterOffset = Vector3.zero;
         isCarrying = false;
         heldItem = null;
     }
