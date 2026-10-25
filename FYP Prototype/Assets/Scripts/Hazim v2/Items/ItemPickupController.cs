@@ -251,9 +251,30 @@ public class ItemPickupController : MonoBehaviour
         else
         {
             Transform camTransform = Camera.main.transform;
-            transform.RotateAround(transform.position, camTransform.right, currentAngularVelocity.x * Time.deltaTime * 100f);
-            transform.RotateAround(transform.position, camTransform.up, currentAngularVelocity.y * Time.deltaTime * 100f);
+            Vector3 rotationCenter = inspectionPoint != null ? inspectionPoint.position : transform.position;
+            transform.RotateAround(rotationCenter, camTransform.right, currentAngularVelocity.x * Time.deltaTime * 100f);
+            transform.RotateAround(rotationCenter, camTransform.up, currentAngularVelocity.y * Time.deltaTime * 100f);
         }
+    }
+
+    private Vector3 GetLocalBoundsCenter()
+    {
+        Collider[] colliders = GetComponentsInChildren<Collider>();
+        Bounds combinedBounds = new Bounds();
+        bool hasBounds = false;
+        foreach (Collider col in colliders)
+        {
+            if (col != null && !col.isTrigger)
+            {
+                if (!hasBounds) { combinedBounds = col.bounds; hasBounds = true; }
+                else { combinedBounds.Encapsulate(col.bounds); }
+            }
+        }
+        if (hasBounds)
+        {
+            return transform.InverseTransformPoint(combinedBounds.center);
+        }
+        return Vector3.zero;
     }
 
     private void StartPickup()
@@ -269,8 +290,9 @@ public class ItemPickupController : MonoBehaviour
         }
         startPos = transform.position;
         startRot = transform.rotation;
-        targetPos = inspectionPoint.position;
         targetRot = inspectionPoint.rotation;
+        Vector3 localCenter = GetLocalBoundsCenter();
+        targetPos = inspectionPoint.position - (targetRot * localCenter);
         Debug.Log("Starting Pick Up Transition...");
     }
 
