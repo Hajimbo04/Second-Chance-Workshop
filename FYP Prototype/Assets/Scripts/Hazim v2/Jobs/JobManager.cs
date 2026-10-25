@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -116,6 +116,13 @@ public class JobManager : MonoBehaviour
         {
             Debug.Log("[Job Manager] No active job to abort.");
             return;
+        }
+
+        // Clean up detached disassembly parts (screws on tray, detached back panel)
+        DisassemblyController disasm = currentActiveItem.GetComponent<DisassemblyController>();
+        if (disasm != null)
+        {
+            disasm.SweepDetachedParts();
         }
 
         ItemPickupController pickup = currentActiveItem.GetComponent<ItemPickupController>();
