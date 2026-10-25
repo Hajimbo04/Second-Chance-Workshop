@@ -1,4 +1,4 @@
-﻿using UnityEngine; 
+using UnityEngine; 
 using TMPro;
 
 public class FPCRaycaster : MonoBehaviour 
@@ -22,6 +22,7 @@ public class FPCRaycaster : MonoBehaviour
     [Header("Optional UI Prompts")]
     public TMP_Text interactionPromptText;
     private SalvageSpawnerButton currentHoveredButton;
+    private InteractableOutline currentOutline;
 
     void Start()
     {
@@ -39,6 +40,7 @@ public class FPCRaycaster : MonoBehaviour
             viewManager.SetLookingAtWorkbench(false);
             viewManager.SetLookingAtComputer(false);
             ClearHoveredButton();
+            ClearOutline();
             if (interactionPromptText != null)
             {
                 interactionPromptText.text = "";
@@ -55,15 +57,24 @@ public class FPCRaycaster : MonoBehaviour
         SalvageSpawnerButton hitSalvageButton = null;
         ItemPickupController hitCarryableItem = null;
         WorkshopDropZone hitDropZone = null;
+        InteractableOutline hitOutline = null;
         Vector3 exactHitPoint = Vector3.zero; 
         
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
         float closestDist = float.MaxValue;
+        float outlineClosestDist = float.MaxValue;
         float workbenchDist = float.MaxValue;
         float computerDist = float.MaxValue;
         
         foreach (RaycastHit hit in hits)
         {
+            InteractableOutline outline = hit.collider.GetComponentInParent<InteractableOutline>();
+            if (outline != null && hit.distance < outlineClosestDist)
+            {
+                outlineClosestDist = hit.distance;
+                hitOutline = outline;
+            }
+
             // DEBUG: Print every single thing the crosshair touches
             Debug.Log($"[Raycast Debug] Crosshair touching: {hit.collider.gameObject.name} | Tag: {hit.collider.tag}");
 
@@ -296,6 +307,34 @@ public class FPCRaycaster : MonoBehaviour
             interactionPromptText.text = currentPrompt;
             // Single prompt object: visible only when there is something to show.
             interactionPromptText.gameObject.SetActive(!string.IsNullOrEmpty(currentPrompt));
+        }
+
+        // Update Outline Highlight
+        UpdateOutline(hitOutline);
+    }
+
+    private void UpdateOutline(InteractableOutline newOutline)
+    {
+        if (currentOutline != newOutline)
+        {
+            if (currentOutline != null)
+            {
+                currentOutline.HideOutline();
+            }
+            currentOutline = newOutline;
+            if (currentOutline != null)
+            {
+                currentOutline.ShowOutline();
+            }
+        }
+    }
+
+    private void ClearOutline()
+    {
+        if (currentOutline != null)
+        {
+            currentOutline.HideOutline();
+            currentOutline = null;
         }
     }
 

@@ -936,6 +936,16 @@ MonoBehaviour:
   boltTag: Bolt
   clicksToRemove: 3
   movePerClick: 0.05
+  unscrewDirection: {x: 0, y: 1, z: 0}
+  screwHoldDuration: 2
+  screwRotationAxis: {x: 0, y: 1, z: 0}
+  screwRotationSpeed: 720
+  progressBarScreenOffset: {x: 0, y: 35}
+  progressBarSize: {x: 70, y: 12}
+  progressBarFillColor: {r: 0.2, g: 0.9, b: 0.4, a: 1}
+  progressBarBackColor: {r: 0.1, g: 0.1, b: 0.1, a: 0.85}
+  coverRotationOffset: {x: 0, y: 0, z: 0}
+  boltRotationOffset: {x: 0, y: 0, z: 0}
   totalBolts: 0
   remainingParts: 0
   isReassemblingBolts: 0
@@ -1225,6 +1235,7 @@ MonoBehaviour:
   deviceName: TestItem_Cube
   rarityGroup: Common
   isChassisUnbolted: 0
+  prefabKey: 
   internalComponents:
   - {fileID: 5846246321185633037}
 --- !u!114 &8886934895153919577
