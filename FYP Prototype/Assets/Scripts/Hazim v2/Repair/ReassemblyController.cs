@@ -106,7 +106,6 @@ public class ReassemblyController : MonoBehaviour
     {
         if (stateManager == null) return;
         
-        // F13 Upgrade: Allow Tweezers to be used in BOTH phases!
         if (stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly)
         {
             HandleTweezerInput();
@@ -154,7 +153,6 @@ public class ReassemblyController : MonoBehaviour
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
             GameObject clickedObj = hit.collider.gameObject;
-            // F13: Intercept physical replacement parts from the drawer!
             PhysicalReplacementPart repPart = clickedObj.GetComponent<PhysicalReplacementPart>();
             if (repPart != null)
             {
@@ -179,7 +177,6 @@ public class ReassemblyController : MonoBehaviour
         GameObject targetGhost = null;
         bool isBolt = disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag);
 
-        // --- 1. F13 DRAWER PART LOGIC ---
         PhysicalReplacementPart repPart = heldPart.GetComponent<PhysicalReplacementPart>();
         if (repPart != null)
         {
@@ -230,7 +227,6 @@ public class ReassemblyController : MonoBehaviour
             return;
         }
 
-        // --- 2. BOLT LOGIC ---
         if (isBolt)
         {
             float closestDist = float.MaxValue;
@@ -247,7 +243,6 @@ public class ReassemblyController : MonoBehaviour
                 }
             }
         }
-        // --- 3. BACK PANEL LOGIC ---
         else
         {
             foreach (var kvp in ghostToOriginalMap)
@@ -270,7 +265,6 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // --- APPLY INSTALLATION ---
         if (targetGhost != null && targetGhost.activeInHierarchy)
         {
             InstallPart(targetGhost);
@@ -351,7 +345,6 @@ public class ReassemblyController : MonoBehaviour
     {
         heldPart = part;
         heldPartCollider = heldPart.GetComponent<Collider>();
-        // A21: disable EVERY collider on the held part so the hover raycast never hits itself (caused levitation)
         heldPartColliders = heldPart.GetComponentsInChildren<Collider>();
         foreach (Collider c in heldPartColliders) { if (c != null) c.enabled = false; }
 
@@ -393,7 +386,6 @@ public class ReassemblyController : MonoBehaviour
         }
     }
 
-    // A18: visualise the snap radius
     private void OnDrawGizmos()
     {
         if (!showSnapGizmos) return;

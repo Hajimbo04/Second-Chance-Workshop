@@ -24,7 +24,7 @@ public class StorageLocker : MonoBehaviour
     [Header("Visual & Interaction Polish")]
     [SerializeField] private LockerVisuals visualSettings;
 
-    [Header("Door Animation (F7)")]
+    [Header("Door Animation")]
     [Tooltip("Drag the LockerDoor 3D rectangle here.")]
     [SerializeField] private Transform lockerDoorTransform;
     [Tooltip("How far the door moves down to close/hide the spawn.")]

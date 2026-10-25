@@ -56,7 +56,6 @@ public class FirstPersonController : MonoBehaviour
         float moveX = Input.GetAxis("Horizontal");
         float moveZ = Input.GetAxis("Vertical");
         Vector3 move = transform.right * moveX + transform.forward * moveZ;
-        // A29: normalize so diagonal movement isn't faster (keeps analog partial input intact)
         if (move.sqrMagnitude > 1f) move.Normalize();
         characterController.Move(move * walkSpeed * Time.deltaTime);
         if (characterController.isGrounded && velocity.y < 0)
@@ -83,9 +82,6 @@ public class FirstPersonController : MonoBehaviour
         Cursor.visible = !isLocked;
     }
 
-    /// <summary>
-    /// Bug A37: Toggles mesh renderers on the player model (e.g. disable when in workbench or computer view).
-    /// </summary>
     public void SetPlayerMeshVisible(bool isVisible)
     {
         if (playerRenderers == null || playerRenderers.Length == 0)

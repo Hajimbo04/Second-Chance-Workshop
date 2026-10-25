@@ -11,8 +11,8 @@ public class DisassemblyController : MonoBehaviour
     public ItemPickupController itemController; 
     public ItemStateManager stateManager;
 
-    [Header("Optional Removable Cover (Radio/Walkman/Toaster)")]
-    [Tooltip("Optional: Drag BackPanel_Mesh / CassetteShell_Mesh here so it auto-hides when unbolted and reappears during Reassembly.")]
+    [Header("Removable Cover (Radio/Walkman/Toaster)")]
+    [Tooltip("Drag BackPanel_Mesh / CassetteShell_Mesh here so it auto-hides when unbolted and reappears during Reassembly.")]
     public GameObject accessCoverMesh;
 
     [Header("Disassembly & Reassembly Settings")]

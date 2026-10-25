@@ -16,7 +16,7 @@ public class SalvageSpawnerButton : MonoBehaviour
     [Tooltip("Cooldown between button presses so animations/spawns finish cleanly.")]
     public float pressCooldown = 0.6f;
 
-    [Header("Optional Economy Cost (Phase 12 Ready)")]
+    [Header("Economy Cost ")]
     [Tooltip("Keep at 0 for free prototype testing, or set a cash cost per salvage roll later.")]
     public int rollCost = 0;
 

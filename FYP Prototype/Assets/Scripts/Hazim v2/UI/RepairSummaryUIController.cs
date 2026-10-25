@@ -40,7 +40,6 @@ public class RepairSummaryUIController : MonoBehaviour
     private bool hasLoggedReadyToDeliver = false;
     private bool hasShownSummaryForCurrentItem = false;
     
-    // Feature 6: Tracks the item dropped on the physical delivery tray
     private GameObject pendingDeliveryItem;
 
     void Start()
@@ -64,7 +63,6 @@ public class RepairSummaryUIController : MonoBehaviour
     {
         if (jobManager == null) return;
         
-        // BUG FIX: Prevent the Update loop from hiding the UI when the workbench is empty
         if (hasShownSummaryForCurrentItem) return;
 
         if (jobManager.currentActiveItem != trackedItem)
@@ -239,7 +237,6 @@ public class RepairSummaryUIController : MonoBehaviour
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
         else if (summaryPanel != null) summaryPanel.SetActive(false);
         
-        // Handle F6 physical item destruction on the tray
         if (pendingDeliveryItem != null)
         {
             WorkshopDropZone zone = pendingDeliveryItem.GetComponentInParent<WorkshopDropZone>();
@@ -247,7 +244,6 @@ public class RepairSummaryUIController : MonoBehaviour
             Destroy(pendingDeliveryItem);
             pendingDeliveryItem = null;
         }
-        // Handle legacy workbench item destruction
         else if (jobManager != null && jobManager.currentActiveItem != null)
         {
             WorkshopDropZone zone = jobManager.currentActiveItem.GetComponentInParent<WorkshopDropZone>();

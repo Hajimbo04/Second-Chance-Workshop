@@ -9,7 +9,7 @@ public class JobManager : MonoBehaviour
     public List<ItemData> jobDatabase;
     private List<ItemData> currentJobs = new List<ItemData>();
 
-    [Header("Spawning Setup (Phase 11.3)")]
+    [Header("Spawning Setup")]
     [Tooltip("Drag your TestItem_Cube PREFAB here, not the one in the scene.")]
     public GameObject itemPrefab;
     
@@ -48,11 +48,8 @@ public class JobManager : MonoBehaviour
             return;
         }
 
-        // F21: Create a temporary copy of the database to shuffle
-        // Ignore empty (None) entries so they never take up a board slot
         List<ItemData> shuffledJobs = jobDatabase.FindAll(j => j != null);
         
-        // F21: Fisher-Yates Shuffle Algorithm
         for (int i = shuffledJobs.Count - 1; i > 0; i--)
         {
             int randomIndex = UnityEngine.Random.Range(0, i + 1);
@@ -61,7 +58,6 @@ public class JobManager : MonoBehaviour
             shuffledJobs[randomIndex] = temp;
         }
 
-        // Pick up to 3 jobs (or fewer if the database has less than 3 total)
         int jobsToPick = Mathf.Min(3, shuffledJobs.Count);
         for (int i = 0; i < jobsToPick; i++)
         {
@@ -71,7 +67,6 @@ public class JobManager : MonoBehaviour
         Debug.Log($"[Job Manager] Generated {currentJobs.Count} randomized jobs for the Job Board.");
     }
 
-    // Tops the board back up to 3 jobs from the database (used after loading a save that stored fewer).
     public void FillJobSlots(int target = 3)
     {
         if (jobDatabase == null) return;
@@ -89,7 +84,6 @@ public class JobManager : MonoBehaviour
         return currentJobs;
     }
 
-    // A14: Swap the accepted job for a newly generated one that isn't already on the board.
     private void ReplaceJobAt(int index)
     {
         ItemData accepted = currentJobs[index];
@@ -97,14 +91,13 @@ public class JobManager : MonoBehaviour
         if (candidates.Count == 0) candidates = jobDatabase.FindAll(j => j != null && j != accepted);
         if (candidates.Count == 0)
         {
-            currentJobs.RemoveAt(index); // nothing else to offer
+            currentJobs.RemoveAt(index);
             return;
         }
         currentJobs[index] = candidates[UnityEngine.Random.Range(0, candidates.Count)];
         Debug.Log($"[Job Manager] Board refreshed: slot {index} is now {currentJobs[index].itemName}.");
     }
 
-    // A17: Scrap the customer's item to clear the table (anti-softlock), at a penalty.
     public bool HasAbortableJob()
     {
         return currentActiveItem != null;
@@ -118,7 +111,6 @@ public class JobManager : MonoBehaviour
             return;
         }
 
-        // Clean up detached disassembly parts (screws on tray, detached back panel)
         DisassemblyController disasm = currentActiveItem.GetComponent<DisassemblyController>();
         if (disasm != null)
         {

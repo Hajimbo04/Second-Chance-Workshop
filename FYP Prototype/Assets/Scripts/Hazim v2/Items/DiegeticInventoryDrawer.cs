@@ -48,7 +48,7 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     public void ToggleDrawer()
     {
         isOpen = !isOpen;
-        if (isOpen) SyncPhysicalInventory(); // F13: Spawn parts when opened!
+        if (isOpen) SyncPhysicalInventory();
         
         if (activeCoroutine != null) StopCoroutine(activeCoroutine);
         activeCoroutine = StartCoroutine(SlideDrawer(isOpen ? openLocalPosition : closedLocalPosition));
@@ -63,7 +63,7 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     private IEnumerator AutoCatchSequence()
     {
         isOpen = true;
-        SyncPhysicalInventory(); // F13: Spawn parts when catching a new one
+        SyncPhysicalInventory();
         yield return StartCoroutine(SlideDrawer(openLocalPosition));
         yield return new WaitForSeconds(openWaitTime);
         isOpen = false;
@@ -73,22 +73,17 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     private IEnumerator SlideDrawer(Vector3 targetPos)
     {
         if (drawerTransform == null) yield break;
-        
         Vector3 startPos = drawerTransform.localPosition;
         float t = 0;
-        
         while (t < 1f)
         {
             t += Time.deltaTime * slideSpeed;
             drawerTransform.localPosition = Vector3.Lerp(startPos, targetPos, Mathf.SmoothStep(0, 1, t));
             yield return null;
         }
-        
         drawerTransform.localPosition = targetPos;
     }
 
-    // A21: Destroys a part taken from the drawer and clears its slot reference immediately,
-    // so the re-sync respawns it right away (Destroy() alone leaves a stale reference this frame).
     public void ReleaseAndResync(GameObject part)
     {
         foreach (DrawerSlot slot in physicalSlots)
@@ -121,7 +116,6 @@ public class DiegeticInventoryDrawer : MonoBehaviour
                     if (p == null) p = slot.currentInstance.AddComponent<PhysicalReplacementPart>();
                     p.partID = slot.partID;
                     
-                    // Add collider so 3D tweezers can click it
                     Collider col = slot.currentInstance.GetComponent<Collider>();
                     if (col == null)
                     {

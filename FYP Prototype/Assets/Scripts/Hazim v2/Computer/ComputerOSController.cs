@@ -12,10 +12,7 @@ public class ComputerOSController : MonoBehaviour
     public Button jobBoardTabButton;
     public Button shopTabButton;
     public Button closeAppsButton;
-    [Tooltip("A17: Optional. Scraps the current customer item for a penalty.")]
     public Button abortJobButton;
-
-    [Header("System References (A13)")]
     public WorkshopViewManager viewManager;
 
     void Start()
@@ -45,7 +42,6 @@ public class ComputerOSController : MonoBehaviour
         Debug.Log("[Computer OS] Opened Parts Store Application.");
     }
 
-    // A13: Close button - closes apps AND leaves computer view.
     public void CloseAndExitComputer()
     {
         CloseAllApps();
@@ -54,7 +50,6 @@ public class ComputerOSController : MonoBehaviour
 
     public void AbortCurrentJob()
     {
-        // A21: only allow aborting while actually using the computer (prevents accidental aborts from stray clicks)
         if (viewManager != null && !viewManager.IsInComputerMode) return;
         if (jobManager != null) jobManager.AbortJob();
     }

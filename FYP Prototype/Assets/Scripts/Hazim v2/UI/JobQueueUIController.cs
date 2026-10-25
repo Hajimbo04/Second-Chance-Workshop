@@ -42,7 +42,7 @@ public class JobQueueUIController : MonoBehaviour
 
     void Update()
     {
-        // F8: Removed the [Tab] hotkey. 
+        // Removed the [Tab] hotkey. 
         // The Job Board is now exclusively opened via the ComputerOSController on the 3D Monitor.
     }
 

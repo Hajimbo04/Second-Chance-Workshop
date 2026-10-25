@@ -7,7 +7,7 @@ public class WorkshopViewManager : MonoBehaviour
     public FirstPersonController fpc; 
     public Camera playerCamera; 
     public Camera workbenchCamera; 
-    public Camera computerCamera; // F8: New PC Camera
+    public Camera computerCamera;
     public GameObject interactPromptUI;
 
     [Header("UI Overlay Panels (Bug Fixes)")]
@@ -44,7 +44,6 @@ public class WorkshopViewManager : MonoBehaviour
         if (fpc == null) fpc = FindFirstObjectByType<FirstPersonController>();
         if (playerCamera == null && fpc != null) playerCamera = fpc.playerCamera;
         
-        // Save Workbench Camera Position
         if (workbenchCamera != null) 
         {
             benchCamTargetPos = workbenchCamera.transform.position;
@@ -52,7 +51,6 @@ public class WorkshopViewManager : MonoBehaviour
             workbenchCamera.gameObject.SetActive(false);
         }
 
-        // Save Computer Camera Position
         if (computerCamera != null)
         {
             compCamTargetPos = computerCamera.transform.position;
@@ -62,7 +60,6 @@ public class WorkshopViewManager : MonoBehaviour
         
         if (interactPromptUI != null) interactPromptUI.SetActive(false);
         
-        // Auto-assign UI Panels
         if (clipboardPanel == null)
         {
             JobQueueUIController jobUI = FindFirstObjectByType<JobQueueUIController>();
@@ -93,7 +90,6 @@ public class WorkshopViewManager : MonoBehaviour
         RefreshCursorState();
     }
 
-    // --- ZONE & LOOK SETTERS ---
     public void SetPlayerInZone(bool inZone)
     {
         isPlayerInWorkbenchZone = inZone;
@@ -125,7 +121,6 @@ public class WorkshopViewManager : MonoBehaviour
 
     void Update()
     {
-        // QoL: E exits computer view even while an app panel (job board / shop) is open
         if (IsInComputerMode && !isTransitioning && Input.GetKeyDown(KeyCode.E))
         {
             ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
@@ -134,7 +129,6 @@ public class WorkshopViewManager : MonoBehaviour
             return;
         }
 
-        // Block interaction if panels are open OR if camera is currently animating
         if (isTransitioning || 
            (clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
            (summaryPanel != null && summaryPanel.activeInHierarchy) ||
@@ -143,7 +137,6 @@ public class WorkshopViewManager : MonoBehaviour
             return;
         }
         
-        // Handle Workbench Interaction
         if (isLookingAtWorkbench && isPlayerInWorkbenchZone && !IsInWorkshopMode && !IsInComputerMode && Input.GetKeyDown(KeyCode.E))
         {
             EnterWorkshopMode();
@@ -170,7 +163,6 @@ public class WorkshopViewManager : MonoBehaviour
             }
         }
         
-        // Handle Computer Interaction (F8)
         if (isLookingAtComputer && isPlayerInComputerZone && !IsInComputerMode && !IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
         {
             EnterComputerMode();
@@ -181,7 +173,6 @@ public class WorkshopViewManager : MonoBehaviour
         }
     }
 
-    // --- WORKBENCH LOGIC ---
     private void EnterWorkshopMode()
     {
         IsInWorkshopMode = true;
@@ -202,7 +193,6 @@ public class WorkshopViewManager : MonoBehaviour
         Debug.Log("Exiting Workshop Mode...");
     }
 
-    // --- COMPUTER LOGIC (F8) ---
     private void EnterComputerMode()
     {
         IsInComputerMode = true;
@@ -219,7 +209,6 @@ public class WorkshopViewManager : MonoBehaviour
         Debug.Log("Exiting Computer OS...");
     }
 
-    // --- UNIFIED CAMERA TRANSITION ---
     private IEnumerator TransitionCamera(Camera transitionCam, Vector3 startPos, Quaternion startRot, Vector3 endPos, Quaternion endRot, bool isEntering)
     {
         isTransitioning = true;
@@ -231,7 +220,6 @@ public class WorkshopViewManager : MonoBehaviour
         playerCamera.gameObject.SetActive(false);
         transitionCam.gameObject.SetActive(true);
 
-        // Bug A37: Disable player mesh renderer when entering workbench or computer view
         if (isEntering && fpc != null)
         {
             fpc.SetPlayerMeshVisible(false);
@@ -258,7 +246,6 @@ public class WorkshopViewManager : MonoBehaviour
             playerCamera.gameObject.SetActive(true);
             UpdateInteractPrompt();
 
-            // Bug A37: Re-enable player mesh renderer when exiting workbench or computer view back to FPC
             if (fpc != null)
             {
                 fpc.SetPlayerMeshVisible(true);
@@ -277,7 +264,6 @@ public class WorkshopViewManager : MonoBehaviour
             (summaryPanel != null && summaryPanel.activeInHierarchy) ||
             (shopPanel != null && shopPanel.activeInHierarchy);
 
-        // F8: Unlock cursor if in Computer Mode
         bool shouldFreeCursor = IsInWorkshopMode || IsInComputerMode || isAnyUIPanelOpen;
         
         if (fpc != null)

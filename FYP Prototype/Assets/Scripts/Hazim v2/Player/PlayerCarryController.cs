@@ -41,11 +41,9 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (isCarrying || item == null) return;
         
-        // Feature 15: The "Workbench Lockdown" Edge Case
         if (item.isCustomerItem)
         {
             DisassemblyController disasm = item.GetComponent<DisassemblyController>();
-            // If the item is missing any bolts (meaning it's currently open/being worked on), block the pickup!
             if (disasm != null && disasm.remainingParts < disasm.totalBolts)
             {
                 Debug.LogWarning("[Carry System] Cannot move an open Customer Job! Reassemble it completely before moving.");
@@ -101,7 +99,6 @@ public class PlayerCarryController : MonoBehaviour
             if (!col.isTrigger) col.enabled = false;
         }
 
-        // Feature 12: Auto-Sweep loose junk parts when a Donor Item is picked up!
         if (!heldItem.isCustomerItem)
         {
             DisassemblyController disassembly = heldItem.GetComponent<DisassemblyController>();
@@ -122,14 +119,13 @@ public class PlayerCarryController : MonoBehaviour
     public void DropItem(WorkshopDropZone dropZone, Vector3 exactDropPosition = default)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
-        if (dropZone.isInboxTray) return; // A6: inbox tray is spawn-only
+        if (dropZone.isInboxTray) return;
         
         if (ghostController != null)
         {
             ghostController.DestroyGhost();
         }
         
-        // Trash Bin Logic
         if (dropZone.isTrashBin)
         {
             Debug.Log($"[Recycling] Trashed {heldItem.gameObject.name}. Gained +10 Eco-Points!");
@@ -152,10 +148,8 @@ public class PlayerCarryController : MonoBehaviour
             return;
         }
 
-        // Feature 9: Restocking Deposit Logic
         if (dropZone.isInventoryDeposit)
         {
-            // A11: only loose parts may enter the drawer
             if (heldItem.isCustomerItem || heldItem.GetComponent<PhysicalReplacementPart>() == null)
             {
                 Debug.LogWarning($"[Restocking] Drawer rejected {heldItem.gameObject.name}: only parts allowed.");
@@ -179,7 +173,6 @@ public class PlayerCarryController : MonoBehaviour
             return;
         }
         
-        // Re-enable colliders for placement
         if (heldItemColliders != null)
         {
             foreach (Collider col in heldItemColliders)
@@ -204,7 +197,6 @@ public class PlayerCarryController : MonoBehaviour
         heldItem.transform.SetParent(targetTransform);
         heldItem.UpdateBaseTablePosition(finalPos, targetTransform.rotation);
         
-        // Workbench specific setup
         if (dropZone.isWorkbenchZone)
         {
             if (jobManager != null)
@@ -240,10 +232,7 @@ public class PlayerCarryController : MonoBehaviour
             Debug.Log($"[Carry System] Placed {heldItem.gameObject.name} on Storage Shelf/Tray.");
         }
         
-        // Finalize Placement
         dropZone.SetOccupied(heldItem);
-
-        // Feature 6: Delivery Tray Physical Check
         if (dropZone.isDeliveryTray)
         {
             ItemStateManager state = heldItem.GetComponent<ItemStateManager>();
@@ -257,7 +246,6 @@ public class PlayerCarryController : MonoBehaviour
             }
         }
 
-        // Clean up carry state
         localBoundsCenterOffset = Vector3.zero;
         isCarrying = false;
         heldItem = null;

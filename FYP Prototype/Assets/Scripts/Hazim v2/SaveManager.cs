@@ -15,7 +15,6 @@ public struct SavedDonorItem
 {
     public string prefabKey;
     public string zoneId;
-    // One char per ReplaceableComponent (child order): D = Damaged, R = Repaired, H = Harvested
     public string componentStates;
 }
 
@@ -30,9 +29,7 @@ public class WorkshopSaveData
     public List<string> currentJobQueueNames = new List<string>();
     public List<SavedPartCount> savedInventory = new List<SavedPartCount>();
     public List<string> savedShelfItemNames = new List<string>();
-    // A22: parallel to savedShelfItemNames - which shelf zone each item sat on (so positions persist)
     public List<string> savedShelfZoneIds = new List<string>();
-    // A22: locker/donor devices sitting on shelves
     public List<SavedDonorItem> savedShelfDonors = new List<SavedDonorItem>();
     public float savedEWasteKg = 0f;
     public float savedCarbonKg = 0f;
@@ -63,7 +60,6 @@ public class SaveManager : MonoBehaviour
 
     void Awake()
     {
-        // F19: Read the slot chosen in the Main Menu, default to 0 (AutoSave) if none exists.
         activeSlot = PlayerPrefs.GetInt("SelectedSaveSlot", 0);
         UpdateSaveFilePath(activeSlot);
     }
@@ -160,8 +156,6 @@ public class SaveManager : MonoBehaviour
         }
     }
 
-    // F19: Added overrideSlot parameter so Pause Menu can save to specific slots
-    // A22: stable zone id based on hierarchy path (FindObjectsByType order is not deterministic)
     private static string GetZoneId(WorkshopDropZone zone)
     {
         string path = zone.name;
@@ -170,7 +164,6 @@ public class SaveManager : MonoBehaviour
         return path;
     }
 
-    // A22: only real shelf zones may hold saved items (never workbench, trash, inbox, delivery or deposit trays)
     private static bool IsShelfZone(WorkshopDropZone zone)
     {
         return !zone.isWorkbenchZone && !zone.isTrashBin && !zone.isInboxTray && !zone.isDeliveryTray && !zone.isInventoryDeposit;
@@ -178,7 +171,6 @@ public class SaveManager : MonoBehaviour
 
     public void SaveGame(int overrideSlot = -1)
     {
-        // A12: save to override slot WITHOUT changing the session's active slot.
         int targetSlot = overrideSlot >= 0 ? overrideSlot : activeSlot;
         string targetPath = GetSlotPath(targetSlot);
 
@@ -303,7 +295,6 @@ public class SaveManager : MonoBehaviour
 
                 for (int i = 0; i < currentData.savedShelfItemNames.Count; i++)
                 {
-                    // A22: restore onto the exact zone it was saved on; fall back to any free shelf zone
                     WorkshopDropZone zone = null;
                     if (hasZoneIds)
                     {
@@ -337,7 +328,6 @@ public class SaveManager : MonoBehaviour
                         dataHandler.ApplyDataToItem();
                     }
 
-                    // A22: same as JobManager.AcceptJob - force every part to start Damaged so nothing shows green
                     ReplaceableComponent[] components = restoredItem.GetComponentsInChildren<ReplaceableComponent>(true);
                     foreach (ReplaceableComponent comp in components)
                     {
@@ -359,7 +349,6 @@ public class SaveManager : MonoBehaviour
                 }
                 itemIndex = restoredCount;                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
             }
-            // A22: restore donor/locker devices that were left on shelves
             if (currentData.savedShelfDonors != null && currentData.savedShelfDonors.Count > 0)
             {
                 WorkshopDropZone[] donorZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
@@ -443,7 +432,6 @@ public class SaveManager : MonoBehaviour
 
     private void OnApplicationQuit()
     {
-        // Don't auto-save if we are in the main menu (let manual exits handle their own saves if needed).
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Main_Menu")
         {
             SaveGame(0);

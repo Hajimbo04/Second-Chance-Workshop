@@ -16,7 +16,7 @@ public class ItemData : ScriptableObject
     [Tooltip("How many bolts should spawn (The prototype currently supports up to whatever is manually placed as children).")]
     public int boltCount = 4;
 
-    [Header("Internal Repair Data (Phase 6)")]
+    [Header("Internal Repair Data")]
     [Tooltip("Name of the part that the PCG algorithm determined is broken.")]
     public string brokenPartID = "Capacitor_A";
 

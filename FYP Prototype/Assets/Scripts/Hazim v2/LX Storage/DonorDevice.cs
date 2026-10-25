@@ -14,7 +14,7 @@ public class DonorDevice : MonoBehaviour
     
     [HideInInspector] public bool isChassisUnbolted = false; 
 
-    [Tooltip("A22: Name of the source prefab, set by StorageLocker at spawn so SaveManager can re-create this device.")]
+    [Tooltip("Name of the source prefab, set by StorageLocker at spawn so SaveManager can re-create this device.")]
     [HideInInspector] public string prefabKey = "";
 
     [Header("Internal Inventory")]

@@ -13,15 +13,15 @@ public class WorkbenchPartHolders : MonoBehaviour
     [Tooltip("How far screws can randomly scatter from the center of the Screw Holder.")]
     public float screwScatterRadius = 0.15f;
 
-    [Tooltip("A28: Minimum distance between screws on the tray so their visuals do not overlap.")]
+    [Tooltip("Minimum distance between screws on the tray so their visuals do not overlap.")]
     public float minScrewSpacing = 0.04f;
-    [Tooltip("A28: Random attempts per screw to find a free spot before using the least crowded one.")]
+    [Tooltip("Random attempts per screw to find a free spot before using the least crowded one.")]
     public int placementAttempts = 30;
 
     public Vector3 GetBackPanelPosition()
     {
         if (backPanelHolderPos != null) return backPanelHolderPos.position;
-        return transform.position + Vector3.up * 0.1f; // Fallback
+        return transform.position + Vector3.up * 0.1f;
     }
 
     public Quaternion GetBackPanelRotation()
@@ -35,7 +35,6 @@ public class WorkbenchPartHolders : MonoBehaviour
         return GetRandomScrewPosition(null, null);
     }
 
-    // A28: Picks a tray spot that keeps minScrewSpacing from other screws (found by tag) already resting there.
     public Vector3 GetRandomScrewPosition(string screwTag, GameObject ignore)
     {
         if (screwHolderPos == null) return transform.position + Vector3.up * 0.1f;
@@ -63,7 +62,6 @@ public class WorkbenchPartHolders : MonoBehaviour
                     Vector3 op = o.transform.position;
                     float dx = op.x - candidate.x;
                     float dz = op.z - candidate.z;
-                    // Only screws actually on the tray count
                     if (Mathf.Abs(op.y - candidate.y) > 0.1f) continue;
                     clearance = Mathf.Min(clearance, Mathf.Sqrt(dx * dx + dz * dz));
                 }

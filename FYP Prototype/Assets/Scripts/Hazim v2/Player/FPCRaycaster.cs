@@ -6,9 +6,9 @@ public class FPCRaycaster : MonoBehaviour
     [Header("Raycast Settings")] 
     public float interactionDistance = 3f; 
     public string workbenchTag = "Workbench";
-    [Tooltip("A10: How far in from the workbench edge a dropped item must stay.")]
+    [Tooltip("How far in from the workbench edge a dropped item must stay.")]
     public float workbenchEdgeMargin = 0.1f;
-    public string computerTag = "Computer"; // F8: Tag for the PC Monitor
+    public string computerTag = "Computer";
 
     [Header("Interaction Settings")]
     public KeyCode interactKey = KeyCode.E;
@@ -34,7 +34,6 @@ public class FPCRaycaster : MonoBehaviour
 
     void Update()
     {
-        // A8: strict state check - no prompts at all while in a mode or while the camera is transitioning.
         if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
         {
             viewManager.SetLookingAtWorkbench(false);
@@ -51,7 +50,7 @@ public class FPCRaycaster : MonoBehaviour
         
         Ray ray = cam.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0f));
         bool isLookingAtWorkbench = false;
-        bool isLookingAtComputer = false; // F8 State
+        bool isLookingAtComputer = false;
         string currentPrompt = "";
         
         SalvageSpawnerButton hitSalvageButton = null;
@@ -75,7 +74,6 @@ public class FPCRaycaster : MonoBehaviour
                 hitOutline = outline;
             }
 
-            // DEBUG: Print every single thing the crosshair touches
             Debug.Log($"[Raycast Debug] Crosshair touching: {hit.collider.gameObject.name} | Tag: {hit.collider.tag}");
 
             if (hit.collider.CompareTag(workbenchTag))
@@ -115,10 +113,7 @@ public class FPCRaycaster : MonoBehaviour
                         Vector3 point = hit.point;
                         if (zone.isWorkbenchZone)
                         {
-                            // A10: ignore the sides of the workbench; only the top surface counts
                             if (hit.normal.y < 0.7f) { closestDist = hit.distance; continue; }
-
-                            // Keep the drop point inside the top surface so items cannot overhang the edge
                             Bounds b = hit.collider.bounds;
                             point.x = Mathf.Clamp(point.x, b.min.x + workbenchEdgeMargin, b.max.x - workbenchEdgeMargin);
                             point.z = Mathf.Clamp(point.z, b.min.z + workbenchEdgeMargin, b.max.z - workbenchEdgeMargin);
@@ -131,7 +126,6 @@ public class FPCRaycaster : MonoBehaviour
             }
         }
 
-        // A8/A9: if the ray touches both, only the nearer target counts (prevents both prompts/modes).
         if (isLookingAtWorkbench && isLookingAtComputer)
         {
             if (computerDist < workbenchDist) isLookingAtWorkbench = false;
@@ -149,8 +143,6 @@ public class FPCRaycaster : MonoBehaviour
         {
             isLookingAtWorkbench = false; 
             isLookingAtComputer = false;
-            
-            // F15 QoL: UI Prompt reflecting the Lockdown state
             bool isLockedDown = false;
             if (hitCarryableItem.isCustomerItem)
             {
@@ -237,7 +229,6 @@ public class FPCRaycaster : MonoBehaviour
             {
                 string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
                 
-                // Identify if the player is holding a raw shop part instead of a device
                 bool isHoldingRawPart = carryController.HeldItem != null && carryController.HeldItem.GetComponent<PhysicalReplacementPart>() != null;
 
                 if (hitDropZone.IsOccupied) 
@@ -246,7 +237,6 @@ public class FPCRaycaster : MonoBehaviour
                     currentPrompt = "Workbench Occupied!";
                 else if (isHoldingRawPart && hitDropZone.isWorkbenchZone)
                 {
-                    // Block placement on the main table
                     currentPrompt = "Deposit shop parts in the Drawer!";
                     isValidPlacement = false;
                 }
@@ -276,20 +266,17 @@ public class FPCRaycaster : MonoBehaviour
             }
         }
 
-        // Send look state to the View Manager
         if (viewManager != null)
         {
             viewManager.SetLookingAtWorkbench(isLookingAtWorkbench);
-            viewManager.SetLookingAtComputer(isLookingAtComputer); // F8 Hook
+            viewManager.SetLookingAtComputer(isLookingAtComputer);
             
-            // DEBUG: Check if the Trigger Zone is working
             if (isLookingAtComputer)
             {
                 Debug.Log($"[State Debug] Looking at PC = TRUE | Standing in Trigger Zone = {viewManager.isPlayerInComputerZone}");
             }
         }
         
-        // --- ADD TEXT PROMPTS FOR [E] INTERACTIONS ---
         if (string.IsNullOrEmpty(currentPrompt) && viewManager != null)
         {
             if (isLookingAtComputer && viewManager.isPlayerInComputerZone)
@@ -305,11 +292,9 @@ public class FPCRaycaster : MonoBehaviour
         if (interactionPromptText != null)
         {
             interactionPromptText.text = currentPrompt;
-            // Single prompt object: visible only when there is something to show.
             interactionPromptText.gameObject.SetActive(!string.IsNullOrEmpty(currentPrompt));
         }
 
-        // Update Outline Highlight
         UpdateOutline(hitOutline);
     }
 

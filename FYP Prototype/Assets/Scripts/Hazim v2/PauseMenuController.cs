@@ -2,12 +2,6 @@
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Handles in-game Pause Menu navigation: open/close with Escape, panel switching,
-/// saving, returning to the Main Menu, and exiting.
-/// Attach to PauseMenuCanvas (or an empty GameObject) and drag panels/buttons in the Inspector.
-/// Buttons are wired in code, no OnClick setup needed.
-/// </summary>
 public class PauseMenuController : MonoBehaviour
 {
     [Header("Panels")]
@@ -23,7 +17,7 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private Button exitButton;
 
     [Header("Save Slot Panel Buttons")]
-    [SerializeField] private Button[] saveSlotButtons;   // Save button 1, 2, 3 (in order)
+    [SerializeField] private Button[] saveSlotButtons;
     [SerializeField] private Button saveSlotReturnButton;
 
     [Header("Settings Panel Buttons")]
@@ -54,7 +48,7 @@ public class PauseMenuController : MonoBehaviour
         for (int i = 0; i < saveSlotButtons.Length; i++)
         {
             if (saveSlotButtons[i] == null) continue;
-            int slot = i + 1; // capture per-iteration copy
+            int slot = i + 1;
             saveSlotButtons[i].onClick.AddListener(() => SaveToSlot(slot));
         }
 
@@ -75,7 +69,6 @@ public class PauseMenuController : MonoBehaviour
 
         if (!isPaused)
         {
-            // If the player is in Computer Mode, exit computer mode first instead of pausing
             if (viewManager != null && viewManager.IsInComputerMode)
             {
                 ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
@@ -113,7 +106,6 @@ public class PauseMenuController : MonoBehaviour
     {
         SetPausedState(false);
 
-        // A15: let the view manager decide cursor state (open panels / workshop / computer mode).
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (viewManager != null) viewManager.RefreshCursorState();
     }
@@ -156,10 +148,9 @@ public class PauseMenuController : MonoBehaviour
         
         if (saveManager != null) 
         {
-            // F19: Pass the specific slot to the SaveManager
             saveManager.SaveGame(slot);
             Debug.Log($"[PauseMenu] Manually saved game to slot {slot}.");
-            ShowPanel(pauseMenuPanel); // Return to main pause menu after saving
+            ShowPanel(pauseMenuPanel);
         }
     }
 

@@ -4,7 +4,7 @@ using UnityEngine.EventSystems;
 [DefaultExecutionOrder(-10)]
 public class ItemPickupController : MonoBehaviour
 {
-    [Header("Job Identity (Phase 11.3)")]
+    [Header("Job Identity")]
     [Tooltip("If true, this is a paying customer's item. If false, this is a Donor Husk for salvaging parts.")]
     public bool isCustomerItem = false;
 

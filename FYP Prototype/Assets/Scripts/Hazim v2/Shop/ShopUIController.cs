@@ -85,7 +85,6 @@ public class ShopUIController : MonoBehaviour
     {
         if (saveManager == null || deliveryChute == null) return;
 
-        // Check if Delivery Bay is full (Solution A Queue System)
         if (!deliveryChute.CanReceiveItem())
         {
             Debug.LogWarning("[Shop] Delivery Bay is full! Clear the current item off the delivery tray before buying another.");
@@ -97,7 +96,6 @@ public class ShopUIController : MonoBehaviour
             saveManager.currentData.playerCash -= cost;
             saveManager.SaveGame();
             
-            // Spawn physical item on the delivery tray instead of instantly adding to inventory
             deliveryChute.SpawnPurchasedItem(physicalPrefab, partID);
             
             Debug.Log($"[Shop] Successfully purchased {partID} for ${cost}. Item delivered to the tray!");
@@ -124,7 +122,6 @@ public class ShopUIController : MonoBehaviour
             {
                 if (item.buyButton != null)
                 {
-                    // Disable buy buttons if player lacks funds OR if the delivery bay is currently occupied
                     item.buyButton.interactable = (currentCash >= item.price && isBayFree);
                 }
             }

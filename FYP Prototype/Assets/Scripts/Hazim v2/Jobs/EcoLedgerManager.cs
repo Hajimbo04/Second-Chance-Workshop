@@ -6,8 +6,6 @@ public class EcoLedgerManager : MonoBehaviour
 {
     [Header("System References")]
     public JobManager jobManager;
-
-    [Header("UI Text References (TextMeshPro)")]
     public TMP_Text eWasteText;
     public TMP_Text carbonSavedText;
     public TMP_Text partsRatioText;

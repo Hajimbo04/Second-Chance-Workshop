@@ -21,7 +21,6 @@ public class ShopDeliveryChute : MonoBehaviour
 
     void Update()
     {
-        // Monitor the state of the spawned item. If the player picks it up or destroys it, clear the bay.
         if (isBayOccupied)
         {
             if (currentSpawnedItem == null)
@@ -55,14 +54,12 @@ public class ShopDeliveryChute : MonoBehaviour
         currentSpawnedItem.transform.SetParent(deliverySpawnPoint);
         isBayOccupied = true;
 
-        // Ensure the item has an ItemPickupController so the player can carry it
         ItemPickupController pickupCtrl = currentSpawnedItem.GetComponent<ItemPickupController>();
         if (pickupCtrl == null)
         {
             pickupCtrl = currentSpawnedItem.AddComponent<ItemPickupController>();
         }
 
-        // Attach the part ID so the inventory drawer can recognise this item (bug A16)
         PhysicalReplacementPart repPart = currentSpawnedItem.GetComponent<PhysicalReplacementPart>();
         if (repPart == null)
         {
@@ -70,11 +67,9 @@ public class ShopDeliveryChute : MonoBehaviour
         }
         repPart.partID = partID;
 
-        // Configure as a donor/store item (not a customer job)
         pickupCtrl.isCustomerItem = false;
         pickupCtrl.UpdateBaseTablePosition(spawnPos, spawnRot);
 
-        // Ensure colliders are enabled so the player can look at and pick it up
         Collider[] colliders = currentSpawnedItem.GetComponentsInChildren<Collider>();
         foreach (Collider col in colliders)
         {

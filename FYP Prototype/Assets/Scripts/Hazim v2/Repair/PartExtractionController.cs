@@ -8,7 +8,6 @@ public class PartExtractionController : MonoBehaviour
     public ItemStateManager stateManager; 
     public ItemPickupController pickupController;
 
-    [Header("Diegetic Animation (F10)")]
     [Tooltip("Reference to the in-world physical drawer system.")]
     public DiegeticInventoryDrawer partsDrawer;
 
@@ -58,7 +57,6 @@ public class PartExtractionController : MonoBehaviour
     private void HandleExtractionRaycast()
     {
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        // Use RaycastAll so the item's own body collider can't block parts hidden inside it.
         RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (RaycastHit hit in hits)
@@ -68,9 +66,7 @@ public class PartExtractionController : MonoBehaviour
                 ExtractPart(hit.collider.gameObject);
                 return;
             }
-            // Skip this item's own non-part colliders (body box) and keep looking behind them.
             if (hit.collider.transform.IsChildOf(this.transform)) continue;
-            // Anything else (table, wall, etc.) blocks the click.
             return;
         }
     }
