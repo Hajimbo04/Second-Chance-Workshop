@@ -1,6 +1,7 @@
 using UnityEngine; 
 using UnityEngine.EventSystems; 
 using System.Collections.Generic;
+using System;
 
 public class ReassemblyController : MonoBehaviour 
 { 
@@ -182,19 +183,42 @@ public class ReassemblyController : MonoBehaviour
         {
             PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
             PartInstallationController targetInstaller = null;
+            string targetPartID = repPart.partID;
             float closestDist = float.MaxValue;
             
             foreach (var installer in installers)
             {
+                // Check primary part
                 if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
                 {
-                    if (installer.requiredPartID.Trim() == repPart.partID.Trim())
+                    if (string.Equals(installer.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
                     {
                         float dist = Vector3.Distance(heldPart.transform.position, installer.ghostSocketRef.transform.position);
                         if (dist <= magneticSnapRadius && dist < closestDist)
                         {
                             closestDist = dist;
                             targetInstaller = installer;
+                        }
+                    }
+                }
+
+                // Check extraParts
+                if (installer.extraParts != null)
+                {
+                    foreach (var extra in installer.extraParts)
+                    {
+                        if (extra != null && extra.ghostSocketRef != null && extra.ghostSocketRef.activeInHierarchy)
+                        {
+                            if (!string.IsNullOrEmpty(extra.requiredPartID) &&
+                                string.Equals(extra.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
+                            {
+                                float dist = Vector3.Distance(heldPart.transform.position, extra.ghostSocketRef.transform.position);
+                                if (dist <= magneticSnapRadius && dist < closestDist)
+                                {
+                                    closestDist = dist;
+                                    targetInstaller = installer;
+                                }
+                            }
                         }
                     }
                 }
@@ -205,7 +229,7 @@ public class ReassemblyController : MonoBehaviour
                 PartsBinUIController bin = FindFirstObjectByType<PartsBinUIController>();
                 if (bin != null) bin.ConsumePart(repPart.partID);
                 
-                targetInstaller.CompleteInstallation();
+                targetInstaller.CompleteInstallation(targetPartID);
                 
                 GameObject consumed = heldPart;
                 heldPart = null;
@@ -406,6 +430,15 @@ public class ReassemblyController : MonoBehaviour
         {
             if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
                 Gizmos.DrawWireSphere(installer.ghostSocketRef.transform.position, magneticSnapRadius);
+
+            if (installer.extraParts != null)
+            {
+                foreach (var extra in installer.extraParts)
+                {
+                    if (extra != null && extra.ghostSocketRef != null && extra.ghostSocketRef.activeInHierarchy)
+                        Gizmos.DrawWireSphere(extra.ghostSocketRef.transform.position, magneticSnapRadius);
+                }
+            }
         }
     }
 }

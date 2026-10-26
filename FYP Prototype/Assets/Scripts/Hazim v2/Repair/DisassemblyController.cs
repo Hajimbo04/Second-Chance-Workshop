@@ -1,4 +1,4 @@
-﻿using UnityEngine; 
+using UnityEngine; 
 using UnityEngine.EventSystems; 
 using UnityEngine.UI;
 using System.Collections.Generic; 
@@ -383,7 +383,7 @@ public class DisassemblyController : MonoBehaviour
             SurfaceCleaning cleanCtrl = GetComponent<SurfaceCleaning>();
             SurfacePainting paintCtrl = GetComponent<SurfacePainting>();
             SaveManager saveMgr = FindFirstObjectByType<SaveManager>();
-            bool isPartInstalled = (installCtrl == null || installCtrl.cleanPartObject == null || installCtrl.cleanPartObject.activeSelf);
+            bool isPartInstalled = (installCtrl == null || installCtrl.AreAllPartsInstalled());
             bool isSurfaceCleaned = (cleanCtrl == null || cleanCtrl.isClean);
             bool isSprayUnlocked = (saveMgr != null) && saveMgr.IsToolUnlocked(2);
             bool isSurfacePainted = !isSprayUnlocked || (paintCtrl == null || paintCtrl.isPainted);

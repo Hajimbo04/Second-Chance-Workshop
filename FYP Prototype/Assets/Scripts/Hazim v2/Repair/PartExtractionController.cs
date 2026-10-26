@@ -1,9 +1,23 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 using System;
+using System.Collections.Generic;
 
 public class PartExtractionController : MonoBehaviour
 {
+    [System.Serializable]
+    public class ExtractablePartEntry
+    {
+        [Tooltip("Optional label or part ID for identification (e.g. Battery_9v, Tuner_PCB, Speaker_Driver)")]
+        public string partID;
+
+        [Tooltip("The broken part GameObject in the item hierarchy (tagged BrokenPart with a collider)")]
+        public GameObject brokenPartObject;
+
+        [Tooltip("The ghost socket GameObject to activate when this specific part is extracted")]
+        public GameObject ghostSocket;
+    }
+
     [Header("References")] 
     public ItemStateManager stateManager; 
     public ItemPickupController pickupController;
@@ -14,8 +28,14 @@ public class PartExtractionController : MonoBehaviour
     [Header("Settings")]
     public string brokenPartTag = "BrokenPart";
 
+    [Header("Single Part (Default / Fallback)")]
     [Tooltip("The transparent 'Ghost' placeholder to show after extraction.")]
     public GameObject ghostSocket;
+
+    [Header("Extra Parts Configuration")]
+    [Tooltip("Drag and drop extra extractable parts and their corresponding ghost sockets here.")]
+    public List<ExtractablePartEntry> extraParts = new List<ExtractablePartEntry>();
+
     public event Action<string, float, string> OnBrokenPartExtracted;
 
     void Start()
@@ -36,6 +56,19 @@ public class PartExtractionController : MonoBehaviour
         if (partsDrawer == null)
         {
             partsDrawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+        }
+
+        // Ensure ghost sockets start hidden
+        if (ghostSocket != null) ghostSocket.SetActive(false);
+        if (extraParts != null)
+        {
+            foreach (var extra in extraParts)
+            {
+                if (extra != null && extra.ghostSocket != null)
+                {
+                    extra.ghostSocket.SetActive(false);
+                }
+            }
         }
     }
 
@@ -96,15 +129,62 @@ public class PartExtractionController : MonoBehaviour
         OnBrokenPartExtracted?.Invoke(pName, pWeight, pMat);
         Debug.Log($"Extracted: {pName}. Sent {pWeight}kg of {pMat} to Waste Tracker.");
         part.SetActive(false);
-        if (ghostSocket != null)
+
+        // Find matching ghost socket for this extracted part
+        GameObject socketToActivate = FindGhostSocketForPart(part, pcgComponent);
+        if (socketToActivate != null)
         {
-            ghostSocket.SetActive(true);
+            socketToActivate.SetActive(true);
         }
+
         if (stateManager != null)
         {
             stateManager.ChangeState(ItemState.InternalRepair);
             Debug.Log("Broken part removed! Take a replacement part from the drawer and click the green GhostSocket.");
         }
+    }
+
+    private GameObject FindGhostSocketForPart(GameObject part, ReplaceableComponent pcgComponent)
+    {
+        if (extraParts != null && extraParts.Count > 0)
+        {
+            // 1. Direct GameObject reference match
+            foreach (var entry in extraParts)
+            {
+                if (entry != null && entry.brokenPartObject == part && entry.ghostSocket != null)
+                {
+                    return entry.ghostSocket;
+                }
+            }
+
+            // 2. Component Name match
+            if (pcgComponent != null && !string.IsNullOrEmpty(pcgComponent.componentName))
+            {
+                foreach (var entry in extraParts)
+                {
+                    if (entry != null && !string.IsNullOrEmpty(entry.partID) &&
+                        string.Equals(entry.partID.Trim(), pcgComponent.componentName.Trim(), StringComparison.OrdinalIgnoreCase) &&
+                        entry.ghostSocket != null)
+                    {
+                        return entry.ghostSocket;
+                    }
+                }
+            }
+
+            // 3. Name substring match
+            foreach (var entry in extraParts)
+            {
+                if (entry != null && !string.IsNullOrEmpty(entry.partID) &&
+                    part.name.IndexOf(entry.partID.Trim(), StringComparison.OrdinalIgnoreCase) >= 0 &&
+                    entry.ghostSocket != null)
+                {
+                    return entry.ghostSocket;
+                }
+            }
+        }
+
+        // Fall back to the default single ghostSocket
+        return ghostSocket;
     }
     private System.Collections.IEnumerator AnimatePartToDrawer(GameObject part, string partID)
     {
