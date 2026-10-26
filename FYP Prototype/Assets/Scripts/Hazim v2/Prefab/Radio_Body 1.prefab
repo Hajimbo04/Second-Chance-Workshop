@@ -125,13 +125,14 @@ GameObject:
   - component: {fileID: 2432805365402107169}
   - component: {fileID: 3552431366106673386}
   - component: {fileID: 4051103300708079406}
+  - component: {fileID: 4450635035544207868}
   m_Layer: 0
-  m_Name: Tuner_PCB_Socket
-  m_TagString: Untagged
+  m_Name: Tuner_PCB_Ghost_Socket
+  m_TagString: GhostSocket
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &2432805365402107169
 Transform:
   m_ObjectHideFlags: 0
@@ -140,12 +141,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 316709929741150643}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0.105, y: 0.216, z: 0.0059999996}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.104999945, y: 0.21599999, z: 0.005999999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2036643467072423473}
+  m_Father: {fileID: 1876758668485385825}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &3552431366106673386
 MeshFilter:
@@ -180,9 +181,9 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -7488763035940785980, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
-  - {fileID: -9007632685173550870, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
-  - {fileID: -4973734387028869240, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  - {fileID: 2100000, guid: 5ad89fb8dd3c28849a8c93c406420c52, type: 2}
+  - {fileID: 2100000, guid: 5ad89fb8dd3c28849a8c93c406420c52, type: 2}
+  - {fileID: 2100000, guid: 5ad89fb8dd3c28849a8c93c406420c52, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -206,6 +207,140 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &4450635035544207868
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 316709929741150643}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.13499999, y: 0.09499999, z: 0.024499997}
+  m_Center: {x: 0.00000011920929, y: -0.000000059604645, z: 0.009750003}
+--- !u!1 &325401419980280719
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4622800335252179330}
+  - component: {fileID: 3356682461441156060}
+  - component: {fileID: 8233726629799217709}
+  - component: {fileID: 7416690368120265370}
+  m_Layer: 0
+  m_Name: Speaker_Driver_Clean
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &4622800335252179330
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325401419980280719}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.085, y: 0.15, z: -0.016}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1876758668485385825}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &3356682461441156060
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325401419980280719}
+  m_Mesh: {fileID: 6757453036083035934, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+--- !u!23 &8233726629799217709
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325401419980280719}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: -4973734387028869240, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  - {fileID: -9007632685173550870, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &7416690368120265370
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 325401419980280719}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.17399998, y: 0.17399998, z: 0.051499996}
+  m_Center: {x: 0.00000011920929, y: -0.000000059604645, z: 0.009250007}
 --- !u!1 &891297844743145192
 GameObject:
   m_ObjectHideFlags: 0
@@ -347,9 +482,7 @@ Transform:
   m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 8608617852733903003}
-  - {fileID: 2432805365402107169}
+  m_Children: []
   m_Father: {fileID: 1876758668485385825}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &3101468867181346495
@@ -621,9 +754,12 @@ GameObject:
   - component: {fileID: 1190517554912161582}
   - component: {fileID: 8536980730796415030}
   - component: {fileID: 6182116966656758184}
+  - component: {fileID: 166231933081444335}
+  - component: {fileID: 5741038010557900635}
+  - component: {fileID: 5256318247548440956}
   m_Layer: 0
   m_Name: Tuner_PCB_Broken
-  m_TagString: Untagged
+  m_TagString: BrokenPart
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -703,6 +839,65 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &166231933081444335
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4466322389386791724}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.13499999, y: 0.09499999, z: 0.024499997}
+  m_Center: {x: 0, y: -0.000000059604645, z: 0.009749999}
+--- !u!114 &5741038010557900635
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4466322389386791724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: Tuner_PCB
+  currentState: 0
+  eWasteWeightKg: 0.04
+  applyStatusTint: 1
+  damagedTint: {r: 1, g: 0.3, b: 0.3, a: 1}
+  repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
+  autoInvertTarget: {fileID: 0}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 6182116966656758184}
+  damagedMaterial: {fileID: 2100000, guid: 167cc3705d90e88428571ad57b57cd02, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 239094fe566187b4abc56031b2b77c5f, type: 2}
+--- !u!114 &5256318247548440956
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4466322389386791724}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37203b0588a706b419f5b55795988388, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrokenPartData
+  partName: Fried Tuner PCB
+  weightKg: 0.25
+  materialType: Circuitry
 --- !u!1 &4660293485724772400
 GameObject:
   m_ObjectHideFlags: 0
@@ -861,13 +1056,14 @@ GameObject:
   - component: {fileID: 8608617852733903003}
   - component: {fileID: 588809063927843549}
   - component: {fileID: 2300979990934449394}
+  - component: {fileID: 1478533086952693605}
   m_Layer: 0
-  m_Name: Speaker_Driver_Socket
-  m_TagString: Untagged
+  m_Name: Speaker_Driver_Ghost_Socket
+  m_TagString: GhostSocket
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &8608617852733903003
 Transform:
   m_ObjectHideFlags: 0
@@ -876,12 +1072,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5524627706762152499}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: -0.085, y: 0.15, z: -0.016}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.08499997, y: 0.14999998, z: -0.015999999}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
-  m_Father: {fileID: 2036643467072423473}
+  m_Father: {fileID: 1876758668485385825}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!33 &588809063927843549
 MeshFilter:
@@ -916,8 +1112,8 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: -4973734387028869240, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
-  - {fileID: -9007632685173550870, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  - {fileID: 2100000, guid: 5ad89fb8dd3c28849a8c93c406420c52, type: 2}
+  - {fileID: 2100000, guid: 5ad89fb8dd3c28849a8c93c406420c52, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -941,6 +1137,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1478533086952693605
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5524627706762152499}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.17399998, y: 0.17399998, z: 0.051499996}
+  m_Center: {x: 0, y: 0, z: 0.009250007}
 --- !u!1 &5966924906815816481
 GameObject:
   m_ObjectHideFlags: 0
@@ -1483,9 +1700,12 @@ GameObject:
   - component: {fileID: 523227666871326118}
   - component: {fileID: 5680977399688606310}
   - component: {fileID: 2099477539122727189}
+  - component: {fileID: 2732026576591619595}
+  - component: {fileID: 7443371819242250027}
+  - component: {fileID: 6883804887687364469}
   m_Layer: 0
   m_Name: Speaker_Driver_Broken
-  m_TagString: Untagged
+  m_TagString: BrokenPart
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -1564,6 +1784,179 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &2732026576591619595
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7632018616190327374}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.17399998, y: 0.17399998, z: 0.051499996}
+  m_Center: {x: 0.00000011920929, y: -0.000000059604645, z: 0.009250007}
+--- !u!114 &7443371819242250027
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7632018616190327374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: Speaker_Driver
+  currentState: 0
+  eWasteWeightKg: 0.04
+  applyStatusTint: 1
+  damagedTint: {r: 1, g: 0.3, b: 0.3, a: 1}
+  repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
+  autoInvertTarget: {fileID: 0}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 2099477539122727189}
+  damagedMaterial: {fileID: 2100000, guid: 167cc3705d90e88428571ad57b57cd02, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 239094fe566187b4abc56031b2b77c5f, type: 2}
+--- !u!114 &6883804887687364469
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7632018616190327374}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37203b0588a706b419f5b55795988388, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrokenPartData
+  partName: Fried Speaker Driver
+  weightKg: 0.25
+  materialType: Circuitry
+--- !u!1 &7922631515419008772
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4490753998162475914}
+  - component: {fileID: 1806261631851980859}
+  - component: {fileID: 8461474347292109018}
+  - component: {fileID: 1902510002223449091}
+  m_Layer: 0
+  m_Name: Tuner_PCB_Clean
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &4490753998162475914
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7922631515419008772}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0.105, y: 0.216, z: 0.0059999996}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1876758668485385825}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!33 &1806261631851980859
+MeshFilter:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7922631515419008772}
+  m_Mesh: {fileID: 4190184557142099654, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+--- !u!23 &8461474347292109018
+MeshRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7922631515419008772}
+  m_Enabled: 1
+  m_CastShadows: 1
+  m_ReceiveShadows: 1
+  m_DynamicOccludee: 1
+  m_StaticShadowCaster: 0
+  m_MotionVectors: 1
+  m_LightProbeUsage: 1
+  m_ReflectionProbeUsage: 1
+  m_RayTracingMode: 2
+  m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
+  m_RenderingLayerMask: 1
+  m_RendererPriority: 0
+  m_Materials:
+  - {fileID: -7488763035940785980, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  - {fileID: -9007632685173550870, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  - {fileID: -4973734387028869240, guid: 0f469b3e747ba584b8001d9d9dde7e42, type: 3}
+  m_StaticBatchInfo:
+    firstSubMesh: 0
+    subMeshCount: 0
+  m_StaticBatchRoot: {fileID: 0}
+  m_ProbeAnchor: {fileID: 0}
+  m_LightProbeVolumeOverride: {fileID: 0}
+  m_ScaleInLightmap: 1
+  m_ReceiveGI: 1
+  m_PreserveUVs: 0
+  m_IgnoreNormalsForChartDetection: 0
+  m_ImportantGI: 0
+  m_StitchLightmapSeams: 1
+  m_SelectedEditorRenderState: 3
+  m_MinimumChartSize: 4
+  m_AutoUVMaxDistance: 0.5
+  m_AutoUVMaxAngle: 89
+  m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_MaskInteraction: 0
+  m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1902510002223449091
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7922631515419008772}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.13499999, y: 0.09499999, z: 0.024499997}
+  m_Center: {x: 0, y: -0.000000059604645, z: 0.009749999}
 --- !u!1 &8097341379352161836
 GameObject:
   m_ObjectHideFlags: 0
@@ -1763,7 +2156,11 @@ Transform:
   - {fileID: 2226564999839337905}
   - {fileID: 7076756698369454042}
   - {fileID: 523227666871326118}
+  - {fileID: 8608617852733903003}
+  - {fileID: 4622800335252179330}
   - {fileID: 1190517554912161582}
+  - {fileID: 2432805365402107169}
+  - {fileID: 4490753998162475914}
   - {fileID: 6685251837690492345}
   - {fileID: 2036643467072423473}
   m_Father: {fileID: 0}
@@ -2031,6 +2428,13 @@ MonoBehaviour:
   partsDrawer: {fileID: 0}
   brokenPartTag: BrokenPart
   ghostSocket: {fileID: 3101468867181346495}
+  extraParts:
+  - partID: Tuner_PCB
+    brokenPartObject: {fileID: 4466322389386791724}
+    ghostSocket: {fileID: 316709929741150643}
+  - partID: Speaker_Driver
+    brokenPartObject: {fileID: 7632018616190327374}
+    ghostSocket: {fileID: 5524627706762152499}
 --- !u!114 &229188500251027801
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2049,6 +2453,13 @@ MonoBehaviour:
   requiredPartID: Battery_9v
   ghostSocketRef: {fileID: 3101468867181346495}
   cleanPartObject: {fileID: 891297844743145192}
+  extraParts:
+  - requiredPartID: Tuner_PCB
+    ghostSocketRef: {fileID: 316709929741150643}
+    cleanPartObject: {fileID: 7922631515419008772}
+  - requiredPartID: Speaker_Driver
+    ghostSocketRef: {fileID: 5524627706762152499}
+    cleanPartObject: {fileID: 325401419980280719}
 --- !u!114 &4105806461385165042
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2067,6 +2478,8 @@ MonoBehaviour:
   prefabKey: 
   internalComponents:
   - {fileID: 8728006672632755083}
+  - {fileID: 7443371819242250027}
+  - {fileID: 5741038010557900635}
 --- !u!1 &8913424062808307346
 GameObject:
   m_ObjectHideFlags: 0

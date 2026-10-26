@@ -24,6 +24,30 @@ public class PartInstallationAudioBridge : MonoBehaviour
         stateManager = GetComponent<ItemStateManager>();
     }
 
+    private void OnEnable()
+    {
+        if (installationController != null)
+        {
+            installationController.OnPartInstalled += HandlePartInstalledEvent;
+        }
+    }
+
+    private void OnDisable()
+    {
+        if (installationController != null)
+        {
+            installationController.OnPartInstalled -= HandlePartInstalledEvent;
+        }
+    }
+
+    private void HandlePartInstalledEvent(string partID)
+    {
+        if (useFMOD)
+        {
+            PlayInstallSuccessAudio();
+        }
+    }
+
     private void Start()
     {
         if (stateManager == null)
