@@ -3458,6 +3458,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7caa745ea40799343bb19d44596207c7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameStateDebugger
+  viewManager: {fileID: 0}
+  pickupController: {fileID: 0}
+  toolManager: {fileID: 0}
+  disassemblyController: {fileID: 0}
 --- !u!114 &309191746
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18169,7 +18173,6 @@ RectTransform:
   m_Children:
   - {fileID: 1274146116}
   - {fileID: 1614897707}
-  - {fileID: 1808626724}
   - {fileID: 10374929}
   m_Father: {fileID: 114847426}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -19058,17 +19061,17 @@ RectTransform:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1808626723}
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0.00028332658}
+  m_LocalScale: {x: 1.7085228, y: 1.7085228, z: 1.7085228}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 419432347}
-  m_Father: {fileID: 1720588138}
+  m_Father: {fileID: 2028291388}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: -518, y: -245}
+  m_AnchoredPosition: {x: 147.74915, y: 259.87906}
   m_SizeDelta: {x: 160, y: 30}
   m_Pivot: {x: 0, y: 0}
 --- !u!114 &1808626725
@@ -21532,6 +21535,7 @@ RectTransform:
   - {fileID: 1525404232}
   - {fileID: 1848748132}
   - {fileID: 444609176}
+  - {fileID: 1808626724}
   m_Father: {fileID: 114847426}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
