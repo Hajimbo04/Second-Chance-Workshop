@@ -272,8 +272,10 @@ GameObject:
   - component: {fileID: 5054931428398069452}
   - component: {fileID: 5471029851615075288}
   - component: {fileID: 4471097281311096786}
+  - component: {fileID: 2218122992703485421}
+  - component: {fileID: 1423360643819026995}
   m_Layer: 0
-  m_Name: Spring_Latch_Mechanism
+  m_Name: Spring_Latch_Mechanism_Broken
   m_TagString: BrokenPart
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -354,6 +356,44 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &2218122992703485421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1209301177321081590}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: Spring_Latch
+  currentState: 0
+  eWasteWeightKg: 0.04
+  applyStatusTint: 1
+  damagedTint: {r: 1, g: 0.3, b: 0.3, a: 1}
+  repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
+  autoInvertTarget: {fileID: 0}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 0}
+  damagedMaterial: {fileID: 0}
+  perfectMaterial: {fileID: 0}
+--- !u!114 &1423360643819026995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1209301177321081590}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37203b0588a706b419f5b55795988388, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrokenPartData
+  partName: Fried Spring Latch
+  weightKg: 0.25
+  materialType: Circuitry
 --- !u!1 &1764695778582559371
 GameObject:
   m_ObjectHideFlags: 0
@@ -481,8 +521,10 @@ GameObject:
   - component: {fileID: 1639851181600228408}
   - component: {fileID: 2621965938255921502}
   - component: {fileID: 1435739735599725423}
+  - component: {fileID: 1001786131081441205}
+  - component: {fileID: 6245773461032576784}
   m_Layer: 0
-  m_Name: Power_Thermostat_PCB
+  m_Name: Power_Thermostat_PCB_Broken
   m_TagString: BrokenPart
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -564,6 +606,44 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1001786131081441205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2288983280071535576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: Tuner_PCB
+  currentState: 0
+  eWasteWeightKg: 0.04
+  applyStatusTint: 1
+  damagedTint: {r: 1, g: 0.3, b: 0.3, a: 1}
+  repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
+  autoInvertTarget: {fileID: 0}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 0}
+  damagedMaterial: {fileID: 0}
+  perfectMaterial: {fileID: 0}
+--- !u!114 &6245773461032576784
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2288983280071535576}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37203b0588a706b419f5b55795988388, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrokenPartData
+  partName: Fried PCB
+  weightKg: 0.25
+  materialType: Circuitry
 --- !u!1 &2644310210386340101
 GameObject:
   m_ObjectHideFlags: 0
@@ -575,8 +655,10 @@ GameObject:
   - component: {fileID: 3956660618111153712}
   - component: {fileID: 6349761577834357892}
   - component: {fileID: 5055947733176270895}
+  - component: {fileID: 1639163795277849566}
+  - component: {fileID: 4169152825261380486}
   m_Layer: 0
-  m_Name: Heating_Coil_Plate
+  m_Name: Heating_Coil_Plate_Broken
   m_TagString: BrokenPart
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -657,6 +739,44 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &1639163795277849566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644310210386340101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37169e2d2c9518b4bb4f3ad0a2fbbb84, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReplaceableComponent
+  componentName: Heating_Coil
+  currentState: 0
+  eWasteWeightKg: 0.04
+  applyStatusTint: 1
+  damagedTint: {r: 1, g: 0.3, b: 0.3, a: 1}
+  repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
+  autoInvertTarget: {fileID: 0}
+  repairSkillPointsReward: 15
+  componentRenderer: {fileID: 0}
+  damagedMaterial: {fileID: 0}
+  perfectMaterial: {fileID: 0}
+--- !u!114 &4169152825261380486
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644310210386340101}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 37203b0588a706b419f5b55795988388, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BrokenPartData
+  partName: Fried Heating Coil Plate
+  weightKg: 0.25
+  materialType: Circuitry
 --- !u!1 &2805276164098419189
 GameObject:
   m_ObjectHideFlags: 0
@@ -1314,7 +1434,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d50670faea8bf4543acf9ec8f39b233e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemStateManager
-  currentState: 1
+  currentState: 0
 --- !u!114 &5802876065384219055
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1327,9 +1447,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bb1b24cf462f57d4ba34bfe518ae1f24, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemDataHandler
-  loadedData: {fileID: 0}
-  surfaceCleaningScript: {fileID: 0}
-  disassemblyScript: {fileID: 0}
+  loadedData: {fileID: 11400000, guid: 7ea37da80ae502145a8c79cbbb97b64c, type: 2}
+  surfaceCleaningScript: {fileID: 5578308876875841622}
+  disassemblyScript: {fileID: 2767890287809134337}
 --- !u!114 &2746904046708359544
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1344,7 +1464,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ItemPickupController
   isCustomerItem: 0
   viewManager: {fileID: 0}
-  hoverHandler: {fileID: 0}
+  hoverHandler: {fileID: 4917319794419465522}
   inspectionPoint: {fileID: 0}
   transitionDuration: 0.4
   rotationSpeed: 5
@@ -1373,8 +1493,8 @@ MonoBehaviour:
   stateManager: {fileID: 0}
   disassemblyController: {fileID: 0}
   saveManager: {fileID: 0}
-  matDirty: {fileID: 0}
-  matClean: {fileID: 0}
+  matDirty: {fileID: 2100000, guid: 8a9654f5346b4174ba2ede2eac7499a4, type: 2}
+  matClean: {fileID: 2100000, guid: 323e64803f6bae94088f29f3df2a619f, type: 2}
   scrubSensitivity: 0.5
   cleanProgress: 0
   isClean: 0
@@ -1393,8 +1513,8 @@ MonoBehaviour:
   toolManager: {fileID: 0}
   stateManager: {fileID: 0}
   disassemblyController: {fileID: 0}
-  matPrimed: {fileID: 0}
-  matGlossy: {fileID: 0}
+  matPrimed: {fileID: 2100000, guid: 02a16cbd2fbc50e4f9dd45168539ba8d, type: 2}
+  matGlossy: {fileID: 2100000, guid: f0e648f05619bfb489612502e33bc239, type: 2}
   paintSpeed: 0.5
   paintProgress: 0
   isPainted: 0
@@ -1410,13 +1530,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 7f8c4cc69ee74da40baaadf5f760dc07, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DisassemblyController
-  itemController: {fileID: 0}
+  itemController: {fileID: 2746904046708359544}
   stateManager: {fileID: 0}
-  accessCoverMesh: {fileID: 0}
+  accessCoverMesh: {fileID: 6048446707351424469}
   boltTag: Bolt
   clicksToRemove: 3
   movePerClick: 0.05
-  unscrewDirection: {x: 0, y: 1, z: 0}
+  unscrewDirection: {x: 0, y: -1, z: 0}
   screwHoldDuration: 2
   screwRotationAxis: {x: 0, y: 1, z: 0}
   screwRotationSpeed: 720
@@ -1441,9 +1561,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8094c9e30bc59cb4589f309301f85c53, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ReassemblyController
-  stateManager: {fileID: 0}
-  disassemblyController: {fileID: 0}
-  ghostMaterial: {fileID: 0}
+  stateManager: {fileID: 7644757583803901209}
+  disassemblyController: {fileID: 2767890287809134337}
+  ghostMaterial: {fileID: 2100000, guid: 5ad89fb8dd3c28849a8c93c406420c52, type: 2}
   backPanelGhost: {fileID: 0}
   boltGhosts: []
   isBackPanelInstalled: 0
@@ -1465,12 +1585,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8aaf646a24a6c124c86e593616f1b9d6, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartExtractionController
-  stateManager: {fileID: 0}
-  pickupController: {fileID: 0}
+  stateManager: {fileID: 7644757583803901209}
+  pickupController: {fileID: 2746904046708359544}
   partsDrawer: {fileID: 0}
   brokenPartTag: BrokenPart
-  ghostSocket: {fileID: 0}
-  extraParts: []
+  ghostSocket: {fileID: 5672892634243080395}
+  extraParts:
+  - partID: Tuner_PCB
+    brokenPartObject: {fileID: 2288983280071535576}
+    ghostSocket: {fileID: 4748892088166498952}
+  - partID: Spring_Latch
+    brokenPartObject: {fileID: 1209301177321081590}
+    ghostSocket: {fileID: 8192659046363280581}
 --- !u!114 &9007189533109467478
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1483,13 +1609,19 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 230bca8a1606ec04e850687f26c25022, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PartInstallationController
-  stateManager: {fileID: 0}
+  stateManager: {fileID: 7644757583803901209}
   ghostSocketTag: GhostSocket
   partsBin: {fileID: 0}
   requiredPartID: NewCircuitBoard
-  ghostSocketRef: {fileID: 0}
-  cleanPartObject: {fileID: 0}
-  extraParts: []
+  ghostSocketRef: {fileID: 5672892634243080395}
+  cleanPartObject: {fileID: 5150949061341716189}
+  extraParts:
+  - requiredPartID: Tuner_PCB
+    ghostSocketRef: {fileID: 4748892088166498952}
+    cleanPartObject: {fileID: 7492141340935179617}
+  - requiredPartID: Spring_Latch
+    ghostSocketRef: {fileID: 8192659046363280581}
+    cleanPartObject: {fileID: 2805276164098419189}
 --- !u!114 &7826167806900918079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1502,11 +1634,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 72cac9f802c73c24d8f2f0e27e5a5e2d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DonorDevice
-  deviceName: Unknown Device
+  deviceName: Toaster
   rarityGroup: Common
   isChassisUnbolted: 0
   prefabKey: 
-  internalComponents: []
+  internalComponents:
+  - {fileID: 1639163795277849566}
+  - {fileID: 1001786131081441205}
+  - {fileID: 2218122992703485421}
 --- !u!1 &6927525487288113888
 GameObject:
   m_ObjectHideFlags: 0
