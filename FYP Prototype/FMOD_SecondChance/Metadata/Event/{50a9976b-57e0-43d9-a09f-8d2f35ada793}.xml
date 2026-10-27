@@ -5,7 +5,7 @@
 			<value>SFX_ToasterDrop</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>1</value>
 		</property>
 		<relationship name="folder">
 			<destination>{4ca5550e-90cd-4876-8660-21f77592c076}</destination>
@@ -30,6 +30,9 @@
 		</relationship>
 		<relationship name="parameters">
 			<destination>{215821ad-fbf6-4cce-b951-1affc374529c}</destination>
+		</relationship>
+		<relationship name="banks">
+			<destination>{199202c0-6cd9-41c4-800f-041b76ba00be}</destination>
 		</relationship>
 	</object>
 	<object class="EventMixer" id="{2f617310-30c3-429f-9f7c-a41c8289faaf}">
@@ -69,6 +72,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{0c338986-5f91-4108-b7f7-adb12ef8f195}">
+		<property name="volume">
+			<value>-10</value>
+		</property>
 		<relationship name="effectChain">
 			<destination>{38d7ea0f-62f4-41ac-b50f-f5af18559fca}</destination>
 		</relationship>
@@ -96,7 +102,54 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{703cae20-1f08-4297-a0d2-4266e052c495}" />
-	<object class="MultiSound" id="{542e90b6-ade6-48df-ac8f-0913dd11d0ce}" />
+	<object class="MultiSound" id="{542e90b6-ade6-48df-ac8f-0913dd11d0ce}">
+		<property name="volume">
+			<value>-3</value>
+		</property>
+		<property name="pitch">
+			<value>-1.80000007</value>
+		</property>
+		<relationship name="modulators">
+			<destination>{6f7f6b1f-73d6-4840-9bbf-cf922e6744ce}</destination>
+			<destination>{8a950268-606f-4ff9-9f92-dc8ff823e77a}</destination>
+		</relationship>
+		<relationship name="sounds">
+			<destination>{9e8937ef-5b7c-4b9d-a1ba-915998fb380b}</destination>
+			<destination>{6f2eaf25-45ba-4a8f-8f27-74b7b1b5bf12}</destination>
+			<destination>{fd782703-3ffe-45e9-ab4b-37d53414aa68}</destination>
+		</relationship>
+	</object>
 	<object class="MixerBusFader" id="{00e1240a-7e2f-409c-97e4-76b2cbed6494}" />
 	<object class="MixerBusFader" id="{8fa1de91-9892-4a2d-861e-f193e3dc25e4}" />
+	<object class="RandomizerModulator" id="{6f7f6b1f-73d6-4840-9bbf-cf922e6744ce}">
+		<property name="nameOfPropertyBeingModulated">
+			<value>pitch</value>
+		</property>
+		<property name="amount">
+			<value>5.5</value>
+		</property>
+	</object>
+	<object class="RandomizerModulator" id="{8a950268-606f-4ff9-9f92-dc8ff823e77a}">
+		<property name="nameOfPropertyBeingModulated">
+			<value>volume</value>
+		</property>
+		<property name="amount">
+			<value>3</value>
+		</property>
+	</object>
+	<object class="SingleSound" id="{9e8937ef-5b7c-4b9d-a1ba-915998fb380b}">
+		<relationship name="audioFile">
+			<destination>{d378a3d8-4a1d-49a9-87f2-6de8bbfef1da}</destination>
+		</relationship>
+	</object>
+	<object class="SingleSound" id="{6f2eaf25-45ba-4a8f-8f27-74b7b1b5bf12}">
+		<relationship name="audioFile">
+			<destination>{92246ad3-226b-4df4-bea6-7e070d17293b}</destination>
+		</relationship>
+	</object>
+	<object class="SingleSound" id="{fd782703-3ffe-45e9-ab4b-37d53414aa68}">
+		<relationship name="audioFile">
+			<destination>{1b3638b3-3fc6-48e4-bf45-a7d61e2fafcf}</destination>
+		</relationship>
+	</object>
 </objects>
