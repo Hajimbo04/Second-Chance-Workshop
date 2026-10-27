@@ -274,6 +274,7 @@ GameObject:
   - component: {fileID: 4471097281311096786}
   - component: {fileID: 2218122992703485421}
   - component: {fileID: 1423360643819026995}
+  - component: {fileID: 8462212767758062555}
   m_Layer: 0
   m_Name: Spring_Latch_Mechanism_Broken
   m_TagString: BrokenPart
@@ -394,6 +395,27 @@ MonoBehaviour:
   partName: Fried Spring Latch
   weightKg: 0.25
   materialType: Circuitry
+--- !u!65 &8462212767758062555
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1209301177321081590}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.047640134, y: 0.13199998, z: 0.048000015}
+  m_Center: {x: -0.00317994, y: -0.000000057208144, z: -0.011499985}
 --- !u!1 &1764695778582559371
 GameObject:
   m_ObjectHideFlags: 0
@@ -523,6 +545,7 @@ GameObject:
   - component: {fileID: 1435739735599725423}
   - component: {fileID: 1001786131081441205}
   - component: {fileID: 6245773461032576784}
+  - component: {fileID: 7497242693317876588}
   m_Layer: 0
   m_Name: Power_Thermostat_PCB_Broken
   m_TagString: BrokenPart
@@ -644,6 +667,27 @@ MonoBehaviour:
   partName: Fried PCB
   weightKg: 0.25
   materialType: Circuitry
+--- !u!65 &7497242693317876588
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2288983280071535576}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.10499999, y: 0.017999997, z: 0.054999996}
+  m_Center: {x: 0, y: 0.006999939, z: 0}
 --- !u!1 &2644310210386340101
 GameObject:
   m_ObjectHideFlags: 0
@@ -657,6 +701,7 @@ GameObject:
   - component: {fileID: 5055947733176270895}
   - component: {fileID: 1639163795277849566}
   - component: {fileID: 4169152825261380486}
+  - component: {fileID: 6657853660714034099}
   m_Layer: 0
   m_Name: Heating_Coil_Plate_Broken
   m_TagString: BrokenPart
@@ -777,6 +822,27 @@ MonoBehaviour:
   partName: Fried Heating Coil Plate
   weightKg: 0.25
   materialType: Circuitry
+--- !u!65 &6657853660714034099
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2644310210386340101}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16299999, y: 0.094999984, z: 0.0069999984}
+  m_Center: {x: 0, y: -0.005500059, z: -0.0004999993}
 --- !u!1 &2805276164098419189
 GameObject:
   m_ObjectHideFlags: 0
@@ -788,6 +854,7 @@ GameObject:
   - component: {fileID: 2491394358940932115}
   - component: {fileID: 7246971267124269022}
   - component: {fileID: 1252092639062660896}
+  - component: {fileID: 3433851204508074782}
   m_Layer: 0
   m_Name: Spring_Latch_Mechanism_Clean
   m_TagString: Untagged
@@ -869,6 +936,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &3433851204508074782
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2805276164098419189}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.051420692, y: 0.13199998, z: 0.048000015}
+  m_Center: {x: -0.0012896755, y: 7.2887847e-19, z: -0.011499985}
 --- !u!1 &4748892088166498952
 GameObject:
   m_ObjectHideFlags: 0
@@ -880,6 +968,7 @@ GameObject:
   - component: {fileID: 6290708867661100417}
   - component: {fileID: 5218081004085052673}
   - component: {fileID: 7959522264067276257}
+  - component: {fileID: 2541396854744013568}
   m_Layer: 0
   m_Name: Power_Thermostat_PCB_Ghost_Socket
   m_TagString: GhostSocket
@@ -962,6 +1051,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &2541396854744013568
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4748892088166498952}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.10499999, y: 0.017999997, z: 0.054999996}
+  m_Center: {x: 0, y: 0.006999999, z: 0}
 --- !u!1 &5150949061341716189
 GameObject:
   m_ObjectHideFlags: 0
@@ -973,6 +1083,7 @@ GameObject:
   - component: {fileID: 7098942080589431523}
   - component: {fileID: 8880661416398457421}
   - component: {fileID: 6962883385582140257}
+  - component: {fileID: 2489755422924109252}
   m_Layer: 0
   m_Name: Heating_Coil_Plate_Clean
   m_TagString: Untagged
@@ -1054,6 +1165,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &2489755422924109252
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5150949061341716189}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16299999, y: 0.094999984, z: 0.0069999984}
+  m_Center: {x: -0.000000059604645, y: -0.0054999995, z: -0.0004999993}
 --- !u!1 &5672892634243080395
 GameObject:
   m_ObjectHideFlags: 0
@@ -1065,6 +1197,7 @@ GameObject:
   - component: {fileID: 841593627431207229}
   - component: {fileID: 7471079872062031049}
   - component: {fileID: 187561955484434205}
+  - component: {fileID: 1056608142173598503}
   m_Layer: 0
   m_Name: Heating_Coil_Plate_Ghost_Socket
   m_TagString: GhostSocket
@@ -1146,6 +1279,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &1056608142173598503
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5672892634243080395}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.16299999, y: 0.094999984, z: 0.0069999984}
+  m_Center: {x: -0.000000059604645, y: -0.0054999995, z: -0.0004999993}
 --- !u!1 &5858109491690584226
 GameObject:
   m_ObjectHideFlags: 0
@@ -1881,6 +2035,7 @@ GameObject:
   - component: {fileID: 8819356903359640623}
   - component: {fileID: 4647935607634467707}
   - component: {fileID: 8140800872541646847}
+  - component: {fileID: 5477552586837548633}
   m_Layer: 0
   m_Name: Power_Thermostat_PCB_Clean
   m_TagString: Untagged
@@ -1963,6 +2118,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &5477552586837548633
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7492141340935179617}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.10499999, y: 0.017999997, z: 0.054999996}
+  m_Center: {x: 0, y: 0.006999999, z: 0}
 --- !u!1 &7707594787066789789
 GameObject:
   m_ObjectHideFlags: 0
@@ -2088,6 +2264,7 @@ GameObject:
   - component: {fileID: 4706689196029910236}
   - component: {fileID: 2127173752151169960}
   - component: {fileID: 3259099586969023049}
+  - component: {fileID: 2233694119812543207}
   m_Layer: 0
   m_Name: Spring_Latch_Mechanism_Ghost_Socket
   m_TagString: GhostSocket
@@ -2169,6 +2346,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &2233694119812543207
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8192659046363280581}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.050487958, y: 0.13199998, z: 0.048000015}
+  m_Center: {x: -0.0017560283, y: 7.2887847e-19, z: -0.011499985}
 --- !u!1 &8442015755611163408
 GameObject:
   m_ObjectHideFlags: 0
