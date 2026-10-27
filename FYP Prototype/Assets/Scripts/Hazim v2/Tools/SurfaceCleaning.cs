@@ -10,6 +10,7 @@ public class SurfaceCleaning : MonoBehaviour
     public DisassemblyController disassemblyController;
     public SaveManager saveManager;
     private Renderer itemRenderer;
+    private DirtyObject dirtyObject;
 
     [Header("Materials")]
     public Material matDirty;
@@ -31,12 +32,20 @@ public class SurfaceCleaning : MonoBehaviour
     void Start()
     {
         itemRenderer = GetComponent<Renderer>();
+        dirtyObject = GetComponent<DirtyObject>();
+        if (dirtyObject != null)
+        {
+            dirtyObject.Initialize();
+            ItemDataHandler data = GetComponent<ItemDataHandler>();
+            if (dirtyObject.IsReady && (data == null || data.loadedData == null) && !isClean && cleanProgress == 0f)
+                cleanProgress = 1f - dirtyObject.DirtAmount;
+        }
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
         if (toolManager == null) toolManager = FindFirstObjectByType<ToolManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
-        if (matDirty != null && itemRenderer != null)
+        if ((dirtyObject == null || !dirtyObject.IsReady) && matDirty != null && itemRenderer != null)
         {
             itemRenderer.material = matDirty;
         }
@@ -98,6 +107,7 @@ public class SurfaceCleaning : MonoBehaviour
         OnScrubVelocityChanged?.Invoke(velocity);
         cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
+        UpdateSurfaceMaterialVisuals();
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);
         if (currentProgressInt > lastLoggedProgress && currentProgressInt < 100)
         {
@@ -163,7 +173,11 @@ public class SurfaceCleaning : MonoBehaviour
 
     private void UpdateSurfaceMaterialVisuals()
     {
-        if (itemRenderer != null && matDirty != null && matClean != null)
+        if (dirtyObject != null && dirtyObject.IsReady)
+        {
+            dirtyObject.SetDirtAmount(isClean ? 0f : 1f - cleanProgress);
+        }
+        else if (itemRenderer != null && matDirty != null && matClean != null)
         {
             itemRenderer.material.Lerp(matDirty, matClean, cleanProgress);
         }

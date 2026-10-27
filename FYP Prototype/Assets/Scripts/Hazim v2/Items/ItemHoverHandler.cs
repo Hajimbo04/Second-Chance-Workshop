@@ -9,11 +9,13 @@ public class ItemHoverHandler : MonoBehaviour
     public Color hoverTint = new Color(0.7f, 0.9f, 1f);
     private Color originalColor;
     private Renderer itemRenderer;
+    private DirtyObject dirtyObject;
     public bool IsHovered { get; private set; } = false;
 
     void Start()
     {
         itemRenderer = GetComponent<Renderer>();
+        dirtyObject = GetComponent<DirtyObject>();
         if (itemRenderer != null)
         {
             originalColor = itemRenderer.material.color;
@@ -26,7 +28,7 @@ public class ItemHoverHandler : MonoBehaviour
 
     void Update()
     {
-        if (viewManager == null || !viewManager.IsInWorkshopMode)
+        if (viewManager == null || !viewManager.IsInWorkshopMode || Camera.main == null)
         {
             if (IsHovered) 
                 SetOutlineState(false);
@@ -37,7 +39,7 @@ public class ItemHoverHandler : MonoBehaviour
         bool hittingThisObject = false;
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
-            if (hit.collider.gameObject == this.gameObject)
+            if (hit.collider.GetComponentInParent<ItemHoverHandler>() == this)
             {
                 hittingThisObject = true;
             }
@@ -52,6 +54,8 @@ public class ItemHoverHandler : MonoBehaviour
         }
     }
 
+    private void OnDisable() { SetOutlineState(false); }
+
     public void ForceClearHover()
     {
         if (IsHovered) 
@@ -61,7 +65,12 @@ public class ItemHoverHandler : MonoBehaviour
     private void SetOutlineState(bool state)
     {
         IsHovered = state;
-        // TODO: Replace this block later with your Outline Shader logic
+        if (dirtyObject != null && dirtyObject.IsReady)
+        {
+            dirtyObject.SetOutline(state);
+            return;
+        }
+        // Preserve the old tint for items without the procedural shader.
         // Example: GetComponent<Outline>().enabled = state;
         if (itemRenderer != null)
         {
