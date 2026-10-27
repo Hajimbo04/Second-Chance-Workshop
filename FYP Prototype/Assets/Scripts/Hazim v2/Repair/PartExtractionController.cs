@@ -37,6 +37,7 @@ public class PartExtractionController : MonoBehaviour
     public List<ExtractablePartEntry> extraParts = new List<ExtractablePartEntry>();
 
     public event Action<string, float, string> OnBrokenPartExtracted;
+    public event Action<string, float, string, Vector3> OnPartExtractedAtPosition;
 
     void Start()
     {
@@ -108,6 +109,16 @@ public class PartExtractionController : MonoBehaviour
     {
         bool isCustomer = (pickupController != null && pickupController.isCustomerItem);
         ReplaceableComponent pcgComponent = part.GetComponent<ReplaceableComponent>();
+        BrokenPartData data = part.GetComponent<BrokenPartData>();
+        string pName = data != null ? data.partName : (pcgComponent != null ? pcgComponent.componentName : part.name);
+        float pWeight = data != null ? data.weightKg : (pcgComponent != null ? pcgComponent.eWasteWeightKg : 0.15f);
+        string pMat = data != null ? data.materialType : "Circuitry";
+        Vector3 extractPos = part.transform.position;
+
+        // Fire audio and waste telemetry for both customer items and scavenged donor items
+        OnBrokenPartExtracted?.Invoke(pName, pWeight, pMat);
+        OnPartExtractedAtPosition?.Invoke(pName, pWeight, pMat, extractPos);
+
         if (!isCustomer)
         {
             if (pcgComponent != null && pcgComponent.currentState == ReplaceableComponent.ComponentState.Repaired)
@@ -122,11 +133,7 @@ public class PartExtractionController : MonoBehaviour
             }
             return;
         }
-        BrokenPartData data = part.GetComponent<BrokenPartData>();
-        string pName = data != null ? data.partName : "Unknown Part";
-        float pWeight = data != null ? data.weightKg : 0.0f;
-        string pMat = data != null ? data.materialType : "Unknown";
-        OnBrokenPartExtracted?.Invoke(pName, pWeight, pMat);
+
         Debug.Log($"Extracted: {pName}. Sent {pWeight}kg of {pMat} to Waste Tracker.");
         part.SetActive(false);
 
@@ -186,6 +193,7 @@ public class PartExtractionController : MonoBehaviour
         // Fall back to the default single ghostSocket
         return ghostSocket;
     }
+
     private System.Collections.IEnumerator AnimatePartToDrawer(GameObject part, string partID)
     {
         Collider col = part.GetComponent<Collider>();

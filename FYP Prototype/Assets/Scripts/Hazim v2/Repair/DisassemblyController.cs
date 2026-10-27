@@ -69,6 +69,12 @@ public class DisassemblyController : MonoBehaviour
     public bool isReassemblingBolts = false;
     public event Action OnBoltTurned;
     public event Action OnBoltRemoved;
+    public event Action<Vector3> OnBoltLandedInTray;
+    public event Action<Vector3> OnPanelExtracted;
+    /// <summary>Read-only: true while Left-Click is held on a bolt (screwing or unscrewing). Used by DisassemblyAudioBridge.</summary>
+    public bool IsHoldingBolt => activeHoldBolt != null;
+    /// <summary>Read-only: world position of the bolt currently being held (falls back to the item position).</summary>
+    public Vector3 ActiveBoltPosition => activeHoldBolt != null ? activeHoldBolt.transform.position : transform.position;
     private List<GameObject> boltObjects = new List<GameObject>();
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
     private Dictionary<GameObject, float> boltProgress = new Dictionary<GameObject, float>();
@@ -561,6 +567,9 @@ public class DisassemblyController : MonoBehaviour
     private void ExtractBackPanel()
     {
         isBackPanelReadyToRemove = false; 
+        Vector3 panelPos = accessCoverMesh != null ? accessCoverMesh.transform.position : transform.position;
+        OnPanelExtracted?.Invoke(panelPos);
+
         WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
         if (holders != null && accessCoverMesh != null)
         {
@@ -629,6 +638,7 @@ public class DisassemblyController : MonoBehaviour
         bolt.transform.position = targetPos;
         bolt.transform.rotation = targetRot;
         if (col != null) col.enabled = true;
+        OnBoltLandedInTray?.Invoke(targetPos);
     }
 
     public void PrepareBoltForReassembly(GameObject bolt)

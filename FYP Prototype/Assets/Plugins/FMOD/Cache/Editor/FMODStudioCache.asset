@@ -190,6 +190,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-5003788974173244241
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ScrewTray
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ScrewTray
+  Guid:
+    Data1: 1120548154
+    Data2: 1203896968
+    Data3: 1006577589
+    Data4: -225687778
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-3545921840835465613
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,6 +262,33 @@ MonoBehaviour:
     Data2: 1210138899
     Data3: -2060335460
     Data4: -838750058
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3875
+--- !u!114 &-2018504282002354288
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_BoltOut
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_BoltOut
+  Guid:
+    Data1: -1251420221
+    Data2: 1338803738
+    Data3: 1755281333
+    Data4: 2072622060
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -387,13 +441,15 @@ MonoBehaviour:
   - {fileID: -1772686939584370948}
   - {fileID: 1993568728923930044}
   - {fileID: -6137877678752774799}
+  - {fileID: -5003788974173244241}
+  - {fileID: -2018504282002354288}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639287423656523110
+  cacheTime: 639287464793310160
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -431,6 +487,10 @@ MonoBehaviour:
     index: 16
   - key: event:/Radio Audio/SFX_RadioDrop
     index: 17
+  - key: event:/SFX_ScrewTray
+    index: 18
+  - key: event:/SFX_BoltOut
+    index: 19
 --- !u!114 &1562060118237866033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -608,10 +668,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639287423656183116
+  lastModified: 639287464793265547
   FileSizes:
   - Name: Desktop
-    Value: 380160
+    Value: 429472
   Exists: 1
 --- !u!114 &4937915995606302892
 MonoBehaviour:
@@ -653,10 +713,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639287423656523110
+  lastModified: 639287464793310160
   FileSizes:
   - Name: Desktop
-    Value: 1828
+    Value: 1916
   Exists: 1
 --- !u!114 &7603973687822461220
 MonoBehaviour:
