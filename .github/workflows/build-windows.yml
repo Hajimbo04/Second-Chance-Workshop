@@ -13,12 +13,23 @@ jobs:
     name: Build for Windows 64-bit
     runs-on: ubuntu-latest
     steps:
+      # Free up ~30GB+ of runner disk space so Unity Docker image can unpack
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      # Restore Git LFS cache (and clean up the temp file so the git tree stays clean)
       - name: Restore LFS cache
         uses: actions/cache@v4
         with:
@@ -30,7 +41,6 @@ jobs:
       - name: Git LFS Pull
         run: git lfs pull
 
-      # Cache Unity Library folder
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
@@ -39,7 +49,6 @@ jobs:
           restore-keys: |
             Library-
 
-      # Build Unity Player
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
         env:
@@ -49,8 +58,8 @@ jobs:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           targetPlatform: StandaloneWindows64
+          unityVersion: 6000.4.1f1
           versioning: None
-          dockerShmSize: '2g'
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
