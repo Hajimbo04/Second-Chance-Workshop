@@ -35,10 +35,21 @@ public class JobManager : MonoBehaviour
     public int abortCashPenalty = 50;
     public int abortEcoPenalty = 20;
 
+    [Header("Feature 28: Active Job Indicator & Limit")]
+    [Tooltip("Optional HUD or world-space UI text displaying the currently active job name and status.")]
+    public TMPro.TMP_Text activeJobIndicatorText;
+    [Tooltip("Optional GameObject banner or panel to enable when a job is active.")]
+    public GameObject activeJobIndicatorPanel;
+    
+    // Tracks the accepted ItemData for the single active customer job
+    private ItemData currentActiveJobData;
+    public ItemData CurrentActiveJobData => currentActiveJobData;
+
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         GenerateNewJobs();
+        UpdateActiveJobIndicator();
     }
 
     public void GenerateNewJobs()
@@ -103,33 +114,123 @@ public class JobManager : MonoBehaviour
 
     public bool HasAbortableJob()
     {
-        return currentActiveItem != null;
+        return HasActiveCustomerJob();
+    }
+
+    /// <summary>
+    /// Checks if a customer job is currently active or present anywhere in the workshop.
+    /// (F28: Enforces a strict 1 active customer job limit).
+    /// </summary>
+    public bool HasActiveCustomerJob()
+    {
+        if (currentActiveItem != null) return true;
+
+        // Verify across carried items or workshop drop zones
+        PlayerCarryController carry = FindFirstObjectByType<PlayerCarryController>();
+        if (carry != null && carry.HeldItem != null && carry.HeldItem.isCustomerItem) return true;
+
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (zone.currentItem != null && zone.currentItem.isCustomerItem) return true;
+            if (zone.customerItem != null && zone.customerItem.isCustomerItem) return true;
+        }
+
+        return false;
+    }
+
+    public void SetActiveJobData(ItemData jobData)
+    {
+        currentActiveJobData = jobData;
+        UpdateActiveJobIndicator();
+    }
+
+    public void ClearActiveJob()
+    {
+        currentActiveItem = null;
+        currentActiveJobData = null;
+        UpdateActiveJobIndicator();
+    }
+
+    public void UpdateActiveJobIndicator()
+    {
+        bool hasJob = HasActiveCustomerJob();
+        string jobName = currentActiveJobData != null 
+            ? currentActiveJobData.itemName 
+            : (currentActiveItem != null ? currentActiveItem.name.Replace("(Clone)", "").Trim() : "None");
+
+        if (activeJobIndicatorText != null)
+        {
+            if (hasJob)
+            {
+                activeJobIndicatorText.text = $"ACTIVE JOB: {jobName}";
+            }
+            else
+            {
+                activeJobIndicatorText.text = "ACTIVE JOB: None (Visit PC)";
+            }
+        }
+
+        if (activeJobIndicatorPanel != null)
+        {
+            activeJobIndicatorPanel.SetActive(hasJob);
+        }
     }
 
     public void AbortJob()
     {
-        if (currentActiveItem == null)
+        if (!HasActiveCustomerJob() && currentActiveItem == null)
         {
             Debug.Log("[Job Manager] No active job to abort.");
             return;
         }
 
-        DisassemblyController disasm = currentActiveItem.GetComponent<DisassemblyController>();
-        if (disasm != null)
+        GameObject itemToAbort = currentActiveItem;
+        if (itemToAbort == null)
         {
-            disasm.SweepDetachedParts();
-        }
-
-        ItemPickupController pickup = currentActiveItem.GetComponent<ItemPickupController>();
-        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
-        {
-            if (pickup != null && (zone.currentItem == pickup || zone.customerItem == pickup))
+            PlayerCarryController carry = FindFirstObjectByType<PlayerCarryController>();
+            if (carry != null && carry.HeldItem != null && carry.HeldItem.isCustomerItem)
             {
-                zone.ClearOccupancy(pickup);
+                itemToAbort = carry.HeldItem.gameObject;
             }
         }
-        Destroy(currentActiveItem);
-        currentActiveItem = null;
+
+        if (itemToAbort == null)
+        {
+            foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+            {
+                if (zone.customerItem != null && zone.customerItem.isCustomerItem)
+                {
+                    itemToAbort = zone.customerItem.gameObject;
+                    break;
+                }
+                if (zone.currentItem != null && zone.currentItem.isCustomerItem)
+                {
+                    itemToAbort = zone.currentItem.gameObject;
+                    break;
+                }
+            }
+        }
+
+        if (itemToAbort != null)
+        {
+            DisassemblyController disasm = itemToAbort.GetComponent<DisassemblyController>();
+            if (disasm != null)
+            {
+                disasm.SweepDetachedParts();
+            }
+
+            ItemPickupController pickup = itemToAbort.GetComponent<ItemPickupController>();
+            foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+            {
+                if (pickup != null && (zone.currentItem == pickup || zone.customerItem == pickup))
+                {
+                    zone.ClearOccupancy(pickup);
+                }
+            }
+            Destroy(itemToAbort);
+        }
+
+        ClearActiveJob();
 
         SaveManager save = FindFirstObjectByType<SaveManager>();
         if (save != null)
@@ -150,6 +251,14 @@ public class JobManager : MonoBehaviour
     public void AcceptJob(int index)
     {
         if (index < 0 || index >= currentJobs.Count || currentJobs[index] == null) return;
+
+        // F28: Strict limit to 1 active customer job until finished or aborted
+        if (HasActiveCustomerJob())
+        {
+            Debug.LogWarning("[Job Manager] Job limit reached! You already have an active customer job in the workshop. Finish or abort it first.");
+            return;
+        }
+
         if (customerInboxZone != null && customerInboxZone.IsOccupied)
         {
             Debug.LogWarning("[Job Manager] Inbox is full! Move the current item off the tray first.");
@@ -190,6 +299,7 @@ public class JobManager : MonoBehaviour
                 customerInboxZone.SetOccupied(pickupCtrl);
             }
         }
+        SetActiveJobData(currentJobs[index]);
         Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. Spawned on Customer Inbox Tray!");
         ReplaceJobAt(index);
     }

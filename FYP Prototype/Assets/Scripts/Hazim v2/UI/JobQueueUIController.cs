@@ -20,6 +20,8 @@ public class JobQueueUIController : MonoBehaviour
 
     [Header("UI Elements")]
     public JobUIEntry[] jobEntries = new JobUIEntry[3];
+    [Tooltip("Optional warning or banner text shown when a job is already active.")]
+    public TMP_Text activeJobStatusText;
     private bool isClipboardOpen = false;
 
     void Start()
@@ -83,17 +85,36 @@ public class JobQueueUIController : MonoBehaviour
         }
     }
 
-    private void RefreshUI()
+        private void RefreshUI()
     {
         if (jobManager == null) return;
+        bool hasActiveJob = jobManager.HasActiveCustomerJob();
+        if (activeJobStatusText != null)
+        {
+            if (hasActiveJob)
+            {
+                string activeName = jobManager.CurrentActiveJobData != null ? jobManager.CurrentActiveJobData.itemName : "Customer Item";
+                activeJobStatusText.text = $"[ACTIVE JOB IN PROGRESS: {activeName.ToUpper()}]\nFinish or abort your current job before accepting another.";
+                activeJobStatusText.gameObject.SetActive(true);
+            }
+            else
+            {
+                activeJobStatusText.text = "Select a repair request to accept:";
+                activeJobStatusText.gameObject.SetActive(true);
+            }
+        }
+
         List<ItemData> jobs = jobManager.GetCurrentJobs();
         for (int i = 0; i < jobEntries.Length; i++)
         {
             if (i < jobs.Count && jobs[i] != null)
             {
                 jobEntries[i].acceptButton.gameObject.SetActive(true);
+                jobEntries[i].acceptButton.interactable = !hasActiveJob;
                 jobEntries[i].titleText.text = jobs[i].itemName;
-                jobEntries[i].detailsText.text = $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%";
+                jobEntries[i].detailsText.text = hasActiveJob
+                    ? $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%\n<color=#FF5555>(1 Job Limit Reached)</color>"
+                    : $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%";
             }
             else
             {

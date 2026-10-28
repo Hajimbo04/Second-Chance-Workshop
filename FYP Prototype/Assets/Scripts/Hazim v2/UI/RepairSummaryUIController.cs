@@ -392,7 +392,10 @@ public class RepairSummaryUIController : MonoBehaviour
             tm.stateManager = null;
         }
         
-        if (jobManager != null) jobManager.currentActiveItem = null;
+                if (jobManager != null)
+        {
+            jobManager.ClearActiveJob();
+        }
         if (saveManager != null) saveManager.SaveGame();
         if (viewManager != null) viewManager.RefreshCursorState();
         

@@ -390,7 +390,19 @@ public class SaveManager : MonoBehaviour
                         pickupCtrl.inspectionPoint = jobManager.sceneInspectionPoint;
                         pickupCtrl.tableCollider = jobManager.workbenchTableCollider;
                         zone.SetOccupied(pickupCtrl);
-                        if (zone.isInboxTray || zone.isWorkbenchZone) jobManager.currentActiveItem = restoredItem;
+                                                if (zone.isInboxTray || zone.isWorkbenchZone)
+                        {
+                            jobManager.currentActiveItem = restoredItem;
+                            ItemDataHandler dh = restoredItem.GetComponent<ItemDataHandler>();
+                            if (dh != null && dh.loadedData != null)
+                            {
+                                jobManager.SetActiveJobData(dh.loadedData);
+                            }
+                            else
+                            {
+                                jobManager.UpdateActiveJobIndicator();
+                            }
+                        }
                     }
                     restoredCount++;
                 }
