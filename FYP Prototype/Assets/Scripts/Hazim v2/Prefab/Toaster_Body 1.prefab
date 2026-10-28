@@ -377,9 +377,9 @@ MonoBehaviour:
   repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
   autoInvertTarget: {fileID: 0}
   repairSkillPointsReward: 15
-  componentRenderer: {fileID: 0}
-  damagedMaterial: {fileID: 0}
-  perfectMaterial: {fileID: 0}
+  componentRenderer: {fileID: 4471097281311096786}
+  damagedMaterial: {fileID: 2100000, guid: 167cc3705d90e88428571ad57b57cd02, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 239094fe566187b4abc56031b2b77c5f, type: 2}
 --- !u!114 &1423360643819026995
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -649,9 +649,9 @@ MonoBehaviour:
   repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
   autoInvertTarget: {fileID: 0}
   repairSkillPointsReward: 15
-  componentRenderer: {fileID: 0}
-  damagedMaterial: {fileID: 0}
-  perfectMaterial: {fileID: 0}
+  componentRenderer: {fileID: 1435739735599725423}
+  damagedMaterial: {fileID: 2100000, guid: 167cc3705d90e88428571ad57b57cd02, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 239094fe566187b4abc56031b2b77c5f, type: 2}
 --- !u!114 &6245773461032576784
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -804,9 +804,9 @@ MonoBehaviour:
   repairedTint: {r: 0.3, g: 1, b: 0.3, a: 1}
   autoInvertTarget: {fileID: 0}
   repairSkillPointsReward: 15
-  componentRenderer: {fileID: 0}
-  damagedMaterial: {fileID: 0}
-  perfectMaterial: {fileID: 0}
+  componentRenderer: {fileID: 5055947733176270895}
+  damagedMaterial: {fileID: 2100000, guid: 167cc3705d90e88428571ad57b57cd02, type: 2}
+  perfectMaterial: {fileID: 2100000, guid: 239094fe566187b4abc56031b2b77c5f, type: 2}
 --- !u!114 &4169152825261380486
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1342,6 +1342,7 @@ GameObject:
   - component: {fileID: 2509193712972885816}
   - component: {fileID: 7995322487907893727}
   - component: {fileID: 2702555981660933759}
+  - component: {fileID: 2110006862757292351}
   m_Layer: 0
   m_Name: ChassisBase_Mesh
   m_TagString: Untagged
@@ -1422,6 +1423,27 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!65 &2110006862757292351
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6048446707351424469}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.26999998, y: 0.019999998, z: 0.16999999}
+  m_Center: {x: 0, y: -0.0059999987, z: 0}
 --- !u!1 &6744598445369040059
 GameObject:
   m_ObjectHideFlags: 0
@@ -1682,12 +1704,12 @@ MonoBehaviour:
   disassemblyController: {fileID: 0}
   matPrimed: {fileID: 2100000, guid: 02a16cbd2fbc50e4f9dd45168539ba8d, type: 2}
   matGlossy: {fileID: 2100000, guid: f0e648f05619bfb489612502e33bc239, type: 2}
-  paintSpeed: 0.5
+  paintSpeed: 2
   sprayStrengthMultiplier: 4
   paintColor: {r: 0.1, g: 0.55, b: 0.65, a: 1}
-  brushRadius: 0.05
+  brushRadius: 0.1
   brushSizeMultiplier: 1
-  brushDepth: 0.008
+  brushDepth: 0.1
   completionThreshold: 0.257
   paintProgress: 0
   isPainted: 0
