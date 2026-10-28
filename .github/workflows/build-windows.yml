@@ -1,3 +1,4 @@
+
 name: Build Standalone Windows 64
 
 on:
@@ -40,20 +41,20 @@ jobs:
       - name: Git LFS Pull
         run: git lfs pull
 
-      - name: Cache Unity Library
-        uses: actions/cache@v4
-        with:
-          path: Library
-          key: Library-${{ hashFiles('Assets/**', 'Packages/**', 'ProjectSettings/**') }}
-          restore-keys: |
-            Library-
-
       - name: Prepare Unity writable cache dirs
         run: |
           mkdir -p "${{ github.workspace }}/.unity-cache"
           mkdir -p "${{ github.workspace }}/.unity-temp"
           chmod -R 777 "${{ github.workspace }}/.unity-cache"
           chmod -R 777 "${{ github.workspace }}/.unity-temp"
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: FYP Prototype/Library
+          key: Library-${{ hashFiles('FYP Prototype/Assets/**', 'FYP Prototype/Packages/**', 'FYP Prototype/ProjectSettings/**') }}
+          restore-keys: |
+            Library-
 
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
@@ -66,6 +67,7 @@ jobs:
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
+          projectPath: FYP Prototype
           targetPlatform: StandaloneWindows64
           unityVersion: 6000.4.1f1
           versioning: None
