@@ -39,7 +39,7 @@ jobs:
           restore-keys: |
             Library-
 
-      # Build with versioning disabled so dirty checks won't fail
+      # Build Unity Player
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
         env:
@@ -49,8 +49,8 @@ jobs:
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
         with:
           targetPlatform: StandaloneWindows64
-          unityVersion: 6000.4.1f1
           versioning: None
+          dockerShmSize: '2g'
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
