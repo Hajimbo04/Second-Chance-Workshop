@@ -21,7 +21,7 @@ public class RepairSummaryUIController : MonoBehaviour
     public UISlidePanel slidePanel;
     public TMP_Text itemNameText;
     public TMP_Text repairQualityText;
-    public TMP_Text timeTakenText;
+    [Tooltip("Deprecated/Unused: Time taken text removed per bug a50.")] public TMP_Text timeTakenText;
     public TMP_Text ecoPointsText;
     public TMP_Text cashEarnedText;
     public Button completeButton;
@@ -57,6 +57,10 @@ public class RepairSummaryUIController : MonoBehaviour
         if (slidePanel == null && summaryPanel != null) slidePanel = summaryPanel.GetComponent<UISlidePanel>();
         
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
+                if (timeTakenText != null)
+        {
+            timeTakenText.gameObject.SetActive(false);
+        }
         else if (summaryPanel != null) summaryPanel.SetActive(false);
         
         if (completeButton != null)
@@ -89,6 +93,10 @@ public class RepairSummaryUIController : MonoBehaviour
         hasShownSummaryForCurrentItem = false;
         
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
+                if (timeTakenText != null)
+        {
+            timeTakenText.gameObject.SetActive(false);
+        }
         else if (summaryPanel != null) summaryPanel.SetActive(false);
         
         if (trackedItem != null)
@@ -231,7 +239,7 @@ public class RepairSummaryUIController : MonoBehaviour
 
             if (itemNameText != null) itemNameText.text = "Job Incomplete / Aborted!";
             if (repairQualityText != null) repairQualityText.text = $"Repair Quality: 0%\n{grade}";
-            if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
+            // Bug a50: Time taken removed from repair summary UI panel
             if (cashEarnedText != null) cashEarnedText.text = $"Penalty Fee: -${incompleteJobCashPenalty}";
 
             if (ecoPointsText != null)
@@ -301,7 +309,7 @@ public class RepairSummaryUIController : MonoBehaviour
             
             if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
             if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}%\n{grade}";
-            if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
+            // Bug a50: Time taken removed from repair summary UI panel
             if (cashEarnedText != null) cashEarnedText.text = $"Cash Earned: ${cashEarned}";
             
             if (ecoPointsText != null)
@@ -337,6 +345,10 @@ public class RepairSummaryUIController : MonoBehaviour
     private void FinalizeJobCompletion()
     {
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
+                if (timeTakenText != null)
+        {
+            timeTakenText.gameObject.SetActive(false);
+        }
         else if (summaryPanel != null) summaryPanel.SetActive(false);
         
         // F37: Clean up detached parts (loose bolts, removed covers on tables/trays)
