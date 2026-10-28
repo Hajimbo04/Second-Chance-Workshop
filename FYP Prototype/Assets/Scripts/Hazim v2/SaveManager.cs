@@ -328,7 +328,9 @@ public class SaveManager : MonoBehaviour
                         partsBin.inventoryCounts[savedPart.partID] = savedPart.amount;
                     }
                 }
-                partsBin.UpdateButtonVisuals();
+                                partsBin.UpdateButtonVisuals();
+                DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+                if (drawer != null) drawer.SyncPhysicalInventory();
             }
             if (jobManager != null && currentData.savedShelfItemNames != null && currentData.savedShelfItemNames.Count > 0)
             {
@@ -488,7 +490,9 @@ public class SaveManager : MonoBehaviour
         {
             var keys = new List<string>(partsBin.inventoryCounts.Keys);
             foreach (string key in keys) partsBin.inventoryCounts[key] = 0;
-            partsBin.UpdateButtonVisuals();
+                            partsBin.UpdateButtonVisuals();
+                DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+                if (drawer != null) drawer.SyncPhysicalInventory();
         }
         UpdateAccreditationHUD();
         Debug.Log($"[SaveManager] Save file deleted for Slot {activeSlot}! Reset to Level 1, $0 Cash, and Empty Inventory.");

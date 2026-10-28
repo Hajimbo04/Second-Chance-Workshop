@@ -1,6 +1,7 @@
 using UnityEngine;
 using System.Collections;
 using System.Collections.Generic;
+using TMPro;
 
 [System.Serializable]
 public class DrawerSlot
@@ -11,6 +12,12 @@ public class DrawerSlot
     [Tooltip("Where inside the drawer this specific part should spawn.")]
     public Transform slotTransform;
     [HideInInspector] public GameObject currentInstance;
+
+    [Header("Feature 27: In-World Item Count UI")]
+    [Tooltip("Optional in-world TextMeshPro component for this slot (auto-created if left unassigned).")]
+    public TMP_Text countLabelText;
+    [Tooltip("Optional custom anchor or transform position for the count label.")]
+    public Transform labelAnchor;
 }
 
 public class DiegeticInventoryDrawer : MonoBehaviour
@@ -26,6 +33,18 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     [Header("Physical Inventory (F13)")]
     public List<DrawerSlot> physicalSlots = new List<DrawerSlot>();
 
+    [Header("Feature 27: Real-world UI Settings")]
+    [Tooltip("Whether to hide the count label when the slot stock is 0.")]
+    public bool hideLabelWhenEmpty = true;
+    [Tooltip("Offset relative to slotTransform or labelAnchor where the world-space UI spawns.")]
+    public Vector3 labelLocalOffset = new Vector3(0f, 0.08f, -0.05f);
+    [Tooltip("Font size for automatically created world-space TMP labels.")]
+    public float autoLabelFontSize = 2.5f;
+    [Tooltip("Color of the text label when stock is available.")]
+    public Color inStockColor = Color.white;
+    [Tooltip("Color of the text label when stock is empty (if not hidden).")]
+    public Color emptyColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
+
     private Coroutine activeCoroutine;
     private bool isOpen = false;
 
@@ -35,6 +54,9 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         {
             drawerTransform.localPosition = closedLocalPosition;
         }
+
+        InitializeSlotLabels();
+        SyncPhysicalInventory();
     }
 
     void Update()
@@ -94,15 +116,82 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         SyncPhysicalInventory();
     }
 
+    private void InitializeSlotLabels()
+    {
+        foreach (DrawerSlot slot in physicalSlots)
+        {
+            if (slot == null) continue;
+
+            Transform anchor = slot.labelAnchor != null ? slot.labelAnchor : slot.slotTransform;
+            if (anchor == null) continue;
+
+            // If not assigned in inspector, attempt to find an existing TMP_Text child
+            if (slot.countLabelText == null)
+            {
+                slot.countLabelText = anchor.GetComponentInChildren<TMP_Text>(true);
+            }
+
+            // If still null, dynamically spawn a clean World-Space TMP_Text object attached to the drawer
+            if (slot.countLabelText == null)
+            {
+                GameObject labelObj = new GameObject($"WorldCount_{slot.partID}");
+                labelObj.transform.SetParent(anchor, false);
+                labelObj.transform.localPosition = labelLocalOffset;
+                // Face slightly tilted upwards so player standing or inspecting table sees it clearly
+                labelObj.transform.localRotation = Quaternion.Euler(45f, 0f, 0f);
+
+                TMP_Text tmp = labelObj.AddComponent<TextMeshPro>();
+                tmp.alignment = TextAlignmentOptions.Center;
+                tmp.fontSize = autoLabelFontSize;
+                tmp.color = inStockColor;
+                tmp.text = "";
+                tmp.rectTransform.sizeDelta = new Vector2(0.4f, 0.2f);
+
+                slot.countLabelText = tmp;
+            }
+        }
+    }
+
     public void SyncPhysicalInventory()
     {
         PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
-        if (partsBin == null) return;
 
         foreach (DrawerSlot slot in physicalSlots)
         {
+            if (slot == null) continue;
+
             int count = 0;
-            if (partsBin.inventoryCounts.TryGetValue(slot.partID, out count) && count > 0)
+            if (partsBin != null && partsBin.inventoryCounts.TryGetValue(slot.partID, out count))
+            {
+                // count loaded
+            }
+
+            // Feature 27: Update real-world UI label
+            if (slot.countLabelText != null)
+            {
+                if (count > 0)
+                {
+                    slot.countLabelText.text = $"x{count}";
+                    slot.countLabelText.color = inStockColor;
+                    slot.countLabelText.gameObject.SetActive(true);
+                }
+                else
+                {
+                    if (hideLabelWhenEmpty)
+                    {
+                        slot.countLabelText.gameObject.SetActive(false);
+                    }
+                    else
+                    {
+                        slot.countLabelText.text = "0";
+                        slot.countLabelText.color = emptyColor;
+                        slot.countLabelText.gameObject.SetActive(true);
+                    }
+                }
+            }
+
+            // Sync miniature 3D model
+            if (count > 0)
             {
                 if (slot.currentInstance == null && (slot.miniaturePrefab == null || slot.slotTransform == null))
                     Debug.LogWarning($"[Drawer] Slot '{slot.partID}' has stock ({count}) but is missing its Miniature Prefab or Slot Transform!");

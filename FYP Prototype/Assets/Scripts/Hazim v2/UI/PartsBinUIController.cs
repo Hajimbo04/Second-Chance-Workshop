@@ -52,13 +52,15 @@ public class PartsBinUIController : MonoBehaviour
         }
     }
 
-    public void AddPart(string partID)
+        public void AddPart(string partID)
     {
         partID = partID.Trim();
         if (inventoryCounts.ContainsKey(partID))
         {
             inventoryCounts[partID]++;
             UpdateButtonVisuals();
+            DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+            if (drawer != null) drawer.SyncPhysicalInventory();
         }
         else
         {
@@ -73,6 +75,8 @@ public class PartsBinUIController : MonoBehaviour
         {
             inventoryCounts[partID]--;
             UpdateButtonVisuals();
+            DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+            if (drawer != null) drawer.SyncPhysicalInventory();
         }
     }
 
