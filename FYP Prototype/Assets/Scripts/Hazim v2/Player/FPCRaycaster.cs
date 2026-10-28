@@ -143,28 +143,12 @@ public class FPCRaycaster : MonoBehaviour
         {
             isLookingAtWorkbench = false; 
             isLookingAtComputer = false;
-            bool isLockedDown = false;
-            if (hitCarryableItem.isCustomerItem)
-            {
-                DisassemblyController disasm = hitCarryableItem.GetComponent<DisassemblyController>();
-                if (disasm != null && disasm.remainingParts < disasm.totalBolts)
-                {
-                    isLockedDown = true;
-                }
-            }
-
-            if (isLockedDown)
-            {
-                currentPrompt = "Finish reassembly before moving!";
-            }
-            else
-            {
-                currentPrompt = "Press [E] to Pick Up Item";
-            }
+            // F37: Allow picking up customer items at any stage (even unfinished / disassembled) so they can be delivered or moved
+            currentPrompt = "Press [E] to Pick Up Item";
             
             if (ghostController != null) ghostController.HideGhost();
             
-            if (Input.GetKeyDown(interactKey) && !isLockedDown)
+            if (Input.GetKeyDown(interactKey))
             {
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
                 if (zone != null) zone.ClearOccupancy(hitCarryableItem);
@@ -221,17 +205,15 @@ public class FPCRaycaster : MonoBehaviour
             }
             else if (hitDropZone.isDeliveryTray)
             {
-                ItemStateManager state = heldItem != null ? heldItem.GetComponent<ItemStateManager>() : null;
-                bool isReady = heldItem != null && heldItem.isCustomerItem && state != null && state.IsReadyForDelivery();
-                
-                if (isReady)
+                // F37: Allow dropping ANY customer item onto the Delivery Tray at any stage (unfinished or finished)
+                if (isHoldingCustomer)
                 {
                     currentPrompt = "Press [E] to Deliver Job";
                     isValidPlacement = !hitDropZone.IsOccupied;
                 }
                 else
                 {
-                    currentPrompt = "Item not ready for delivery!";
+                    currentPrompt = "Only customer items can be delivered!";
                     isValidPlacement = false;
                 }
                 

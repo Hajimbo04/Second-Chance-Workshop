@@ -41,14 +41,12 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (isCarrying || item == null) return;
         
-        if (item.isCustomerItem)
+        // F37: Allowed moving customer jobs at any stage (even unfinished/disassembled)
+        // Sweep loose detached screws or panels left behind if carried away
+        DisassemblyController disasm = item.GetComponent<DisassemblyController>();
+        if (disasm != null)
         {
-            DisassemblyController disasm = item.GetComponent<DisassemblyController>();
-            if (disasm != null && disasm.remainingParts < disasm.totalBolts)
-            {
-                Debug.LogWarning("[Carry System] Cannot move an open Customer Job! Reassemble it completely before moving.");
-                return;
-            }
+            disasm.SweepDetachedParts();
         }
 
         isCarrying = true;
@@ -257,17 +255,14 @@ public class PlayerCarryController : MonoBehaviour
             Debug.Log($"[Carry System] Placed {heldItem.gameObject.name} on Storage Shelf/Tray.");
         }
         
+        // F37: Trigger delivery on delivery tray for any customer item (finished or unfinished)
         dropZone.SetOccupied(heldItem);
-        if (dropZone.isDeliveryTray)
+        if (dropZone.isDeliveryTray && heldItem.isCustomerItem)
         {
-            ItemStateManager state = heldItem.GetComponent<ItemStateManager>();
-            if (heldItem.isCustomerItem && state != null && state.IsReadyForDelivery())
+            RepairSummaryUIController summaryUI = FindFirstObjectByType<RepairSummaryUIController>();
+            if (summaryUI != null) 
             {
-                RepairSummaryUIController summaryUI = FindFirstObjectByType<RepairSummaryUIController>();
-                if (summaryUI != null) 
-                {
-                    summaryUI.TriggerPhysicalDelivery(heldItem.gameObject);
-                }
+                summaryUI.TriggerPhysicalDelivery(heldItem.gameObject);
             }
         }
 

@@ -31,6 +31,12 @@ public class RepairSummaryUIController : MonoBehaviour
     public int totalEcoPoints = 0;
     public int lastEarnedEcoPoints = 0;
 
+    [Header("Feature 37: Incomplete Job Penalties")]
+    [Tooltip("Financial deduction applied when delivering an incomplete job.")]
+    public int incompleteJobCashPenalty = 25;
+    [Tooltip("Eco-Point deduction applied when delivering an incomplete job.")]
+    public int incompleteJobEcoPenalty = 50;
+
     private GameObject trackedItem;
     private ItemStateManager trackedState;
     private ItemPickupController trackedPickup;
@@ -169,9 +175,16 @@ public class RepairSummaryUIController : MonoBehaviour
         int minutes = Mathf.FloorToInt(duration / 60f);
         int seconds = Mathf.FloorToInt(duration % 60f);
 
-        // F34: Calculate weighted repair score across Internal Repair (50%), Cleanliness (25%), Painting (25%)
+        // F37: Detect truly unfinished jobs
+        // An item is incomplete if:
+        // 1) Internal parts were not all installed/replaced
+        // 2) Back cover/panel is missing or not attached
+        // 3) Bolts/screws are missing or not fully secured
         bool arePartsInstalled = (trackedState != null) ? trackedState.AreAllInternalPartsInstalled() : true;
-        float internalScore = arePartsInstalled ? 1f : 0f;
+        bool isCoverAttached = (trackedState != null) ? trackedState.IsCoverAttached() : true;
+        bool areBoltsSecured = (trackedState != null) ? trackedState.AreAllBoltsSecured() : true;
+
+        bool isIncompleteJob = !arePartsInstalled || !isCoverAttached || !areBoltsSecured;
 
         float cleanProgress = (trackedCleaning != null) ? trackedCleaning.cleanProgress : 1f;
         float cleanScore = Mathf.Clamp01(cleanProgress);
@@ -181,71 +194,124 @@ public class RepairSummaryUIController : MonoBehaviour
         float paintScore = Mathf.Clamp01(paintProgress);
 
         float qualityPercent;
-        if (isSprayUnlocked)
+        string grade;
+        int cashEarned;
+        int xpEarned = 0;
+        bool leveledUp = false;
+        int currentLevel = (saveManager != null) ? saveManager.currentData.playerLevel : 1;
+
+        if (isIncompleteJob)
         {
-            // 50% internal, 25% cleaning, 25% painting
-            qualityPercent = (internalScore * 0.50f + cleanScore * 0.25f + paintScore * 0.25f) * 100f;
+            // F37: F (Failed / Incomplete Job)
+            qualityPercent = 0f;
+            grade = "F (Failed / Incomplete Job)";
+
+            System.Collections.Generic.List<string> failureReasons = new System.Collections.Generic.List<string>();
+            if (!arePartsInstalled) failureReasons.Add("Broken/Missing Circuit Board");
+            if (!isCoverAttached) failureReasons.Add("Back Cover Off");
+            if (!areBoltsSecured) failureReasons.Add("Missing / Loose Screws");
+
+            if (failureReasons.Count > 0)
+            {
+                grade += $" [{string.Join(", ", failureReasons)}]";
+            }
+
+            // Deduct financial and eco penalties, 0 XP
+            lastEarnedEcoPoints = -incompleteJobEcoPenalty;
+            totalEcoPoints = Mathf.Max(0, totalEcoPoints - incompleteJobEcoPenalty);
+            cashEarned = -incompleteJobCashPenalty;
+            xpEarned = 0;
+
+            if (saveManager != null)
+            {
+                saveManager.currentData.playerCash = Mathf.Max(0, saveManager.currentData.playerCash - incompleteJobCashPenalty);
+                saveManager.currentData.totalEcoPoints = Mathf.Max(0, saveManager.currentData.totalEcoPoints - incompleteJobEcoPenalty);
+                saveManager.UpdateAccreditationHUD();
+            }
+
+            if (itemNameText != null) itemNameText.text = "Job Incomplete / Aborted!";
+            if (repairQualityText != null) repairQualityText.text = $"Repair Quality: 0%\n{grade}";
+            if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
+            if (cashEarnedText != null) cashEarnedText.text = $"Penalty Fee: -${incompleteJobCashPenalty}";
+
+            if (ecoPointsText != null)
+            {
+                ecoPointsText.text = $"-{incompleteJobEcoPenalty} EP | +0 XP (Level {currentLevel})\nCustomer Penalty Applied!";
+            }
+
+            Debug.LogWarning($"[Repair Summary] Incomplete Job Delivered! Grade: {grade}. Penalty: -${incompleteJobCashPenalty}, -{incompleteJobEcoPenalty} EP, 0 XP.");
         }
         else
         {
-            // Spray paint locked: 50% internal, 50% cleaning
-            qualityPercent = (internalScore * 0.50f + cleanScore * 0.50f) * 100f;
-        }
-        qualityPercent = Mathf.Clamp(qualityPercent, 0f, 100f);
+            // Standard completed job evaluation (F34)
+            float internalScore = 1f;
 
-        // Track skipped aspects for feedback notes
-        System.Collections.Generic.List<string> penalties = new System.Collections.Generic.List<string>();
-        if (!arePartsInstalled) penalties.Add("Internal Parts Incomplete");
-        if (cleanScore < 0.85f) penalties.Add(cleanScore < 0.15f ? "Uncleaned" : "Partially Cleaned");
-        if (isSprayUnlocked && paintScore < 0.85f) penalties.Add(paintScore < 0.15f ? "Unpainted" : "Partially Painted");
+            if (isSprayUnlocked)
+            {
+                // 50% internal, 25% cleaning, 25% painting
+                qualityPercent = (internalScore * 0.50f + cleanScore * 0.25f + paintScore * 0.25f) * 100f;
+            }
+            else
+            {
+                // Spray paint locked: 50% internal, 50% cleaning
+                qualityPercent = (internalScore * 0.50f + cleanScore * 0.50f) * 100f;
+            }
+            qualityPercent = Mathf.Clamp(qualityPercent, 0f, 100f);
 
-        string grade;
-        if (qualityPercent >= 95f) grade = "A+ (Master Restorer)";
-        else if (qualityPercent >= 85f) grade = "A (Excellent)";
-        else if (qualityPercent >= 70f) grade = "B (Good)";
-        else if (qualityPercent >= 50f) grade = "C (Fair)";
-        else grade = "D (Poor)";
+            // Track skipped aspects for feedback notes
+            System.Collections.Generic.List<string> penalties = new System.Collections.Generic.List<string>();
+            if (cleanScore < 0.85f) penalties.Add(cleanScore < 0.15f ? "Uncleaned" : "Partially Cleaned");
+            if (isSprayUnlocked && paintScore < 0.85f) penalties.Add(paintScore < 0.15f ? "Unpainted" : "Partially Painted");
 
-        if (penalties.Count > 0)
-        {
-            grade += $" [{string.Join(", ", penalties)}]";
-        }
+            if (qualityPercent >= 95f) grade = "A+ (Master Restorer)";
+            else if (qualityPercent >= 85f) grade = "A (Excellent)";
+            else if (qualityPercent >= 70f) grade = "B (Good)";
+            else if (qualityPercent >= 50f) grade = "C (Fair)";
+            else grade = "D (Poor)";
 
-        // Base reward scaling with quality
-        float qualityMultiplier = qualityPercent / 100f;
-        int basePoints = Mathf.RoundToInt(100 * qualityMultiplier);
-        int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 5, 50);
-        
-        lastEarnedEcoPoints = basePoints + speedBonus + Mathf.RoundToInt(50 * qualityMultiplier);
-        totalEcoPoints += lastEarnedEcoPoints;
-        
-        int cashEarned = Mathf.Max(10, 30 + Mathf.FloorToInt(qualityPercent * 0.7f));
-        bool leveledUp = false;
-        int currentLevel = 1;
-        
-        if (saveManager != null)
-        {
-            saveManager.currentData.playerCash += cashEarned;
-            int scaledXP = Mathf.Max(20, Mathf.RoundToInt(xpRewardPerRepair * qualityMultiplier));
-            leveledUp = saveManager.AddXP(scaledXP);
-            currentLevel = saveManager.currentData.playerLevel;
-        }
-        
-        if (ecoLedger != null)
-        {
-            ecoLedger.TriggerFinalApplianceSave(trackedItem);
-        }
-        
-        if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
-        if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}%\n{grade}";
-        if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
-        if (cashEarnedText != null) cashEarnedText.text = $"Cash Earned: ${cashEarned}";
-        
-        if (ecoPointsText != null)
-        {
-            string xpLine = $"+{lastEarnedEcoPoints} EP | +{Mathf.RoundToInt(xpRewardPerRepair * qualityMultiplier)} XP (Level {currentLevel})";
-            if (leveledUp && currentLevel == 2) xpLine += "\nUNLOCKED: Tool '2' (Spray Paint)!";
-            ecoPointsText.text = xpLine;
+            if (penalties.Count > 0)
+            {
+                grade += $" [{string.Join(", ", penalties)}]";
+            }
+
+            // Base reward scaling with quality
+            float qualityMultiplier = qualityPercent / 100f;
+            int basePoints = Mathf.RoundToInt(100 * qualityMultiplier);
+            int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 5, 50);
+            
+            lastEarnedEcoPoints = basePoints + speedBonus + Mathf.RoundToInt(50 * qualityMultiplier);
+            totalEcoPoints += lastEarnedEcoPoints;
+            
+            cashEarned = Mathf.Max(10, 30 + Mathf.FloorToInt(qualityPercent * 0.7f));
+            
+            if (saveManager != null)
+            {
+                saveManager.currentData.playerCash += cashEarned;
+                xpEarned = Mathf.Max(20, Mathf.RoundToInt(xpRewardPerRepair * qualityMultiplier));
+                leveledUp = saveManager.AddXP(xpEarned);
+                currentLevel = saveManager.currentData.playerLevel;
+                saveManager.currentData.totalEcoPoints = totalEcoPoints;
+                saveManager.UpdateAccreditationHUD();
+            }
+            
+            if (ecoLedger != null)
+            {
+                ecoLedger.TriggerFinalApplianceSave(trackedItem);
+            }
+            
+            if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
+            if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}%\n{grade}";
+            if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
+            if (cashEarnedText != null) cashEarnedText.text = $"Cash Earned: ${cashEarned}";
+            
+            if (ecoPointsText != null)
+            {
+                string xpLine = $"+{lastEarnedEcoPoints} EP | +{xpEarned} XP (Level {currentLevel})";
+                if (leveledUp && currentLevel == 2) xpLine += "\nUNLOCKED: Tool '2' (Spray Paint)!";
+                ecoPointsText.text = xpLine;
+            }
+
+            Debug.Log($"[Repair Summary] Job Delivered! Quality: {qualityPercent:F0}% ({grade}). Earned ${cashEarned}, +{lastEarnedEcoPoints} EP.");
         }
         
         if (slidePanel != null) slidePanel.Show();
@@ -273,6 +339,17 @@ public class RepairSummaryUIController : MonoBehaviour
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
         else if (summaryPanel != null) summaryPanel.SetActive(false);
         
+        // F37: Clean up detached parts (loose bolts, removed covers on tables/trays)
+        GameObject itemToClean = pendingDeliveryItem != null ? pendingDeliveryItem : (jobManager != null ? jobManager.currentActiveItem : null);
+        if (itemToClean != null)
+        {
+            DisassemblyController disasm = itemToClean.GetComponent<DisassemblyController>();
+            if (disasm != null)
+            {
+                disasm.SweepDetachedParts();
+            }
+        }
+
         if (pendingDeliveryItem != null)
         {
             ItemPickupController pickup = pendingDeliveryItem.GetComponent<ItemPickupController>();
@@ -288,6 +365,31 @@ public class RepairSummaryUIController : MonoBehaviour
             if (zone != null) zone.ClearOccupancy(pickup);
             Destroy(jobManager.currentActiveItem);
             jobManager.currentActiveItem = null;
+        }
+
+        // F37: Ensure all workshop drop zones are cleanly dereferenced of active customer item
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (zone.currentItem != null && (zone.currentItem == null || zone.currentItem.gameObject == null || zone.currentItem.isCustomerItem))
+            {
+                if (zone.currentItem == null || zone.currentItem.gameObject == null || zone.currentItem.gameObject == itemToClean)
+                {
+                    zone.ClearOccupancy(zone.currentItem);
+                }
+            }
+            if (zone.customerItem != null && (zone.customerItem == null || zone.customerItem.gameObject == null || zone.customerItem.gameObject == itemToClean))
+            {
+                zone.ClearOccupancy(zone.customerItem);
+            }
+        }
+
+        // F37: Ensure ToolManager references are safely reset
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && (tm.itemController == null || tm.itemController.gameObject == itemToClean))
+        {
+            tm.UnequipTool();
+            tm.itemController = null;
+            tm.stateManager = null;
         }
         
         if (jobManager != null) jobManager.currentActiveItem = null;
