@@ -13,6 +13,40 @@ public class DirtyObject : MonoBehaviour
     public Vector2 startingDirtRange = new Vector2(0.3f, 1f);
     [Range(0,1)] public float dirtAmount = 0.7f;
     public bool randomizeOnSpawn = true;
+    [Header("Local Wiping")]
+    [Range(2,24)] public int cleaningSubdivisions = 16;
+    [Tooltip("Base cloth radius in world metres. Increase this to clean a larger patch.")]
+    [Min(0.001f)] public float brushRadius = 0.04f;
+    [Tooltip("Cloth upgrade multiplier: 1 = normal radius, 2 = double radius (about four times the area).")]
+    [Min(0.01f)] public float brushSizeMultiplier = 1f;
+    public float EffectiveBrushRadius => Mathf.Max(0.001f, brushRadius) * Mathf.Max(0.01f, brushSizeMultiplier);
+
+    // Upgrade systems can call these at runtime; existing cleaned patches remain unchanged.
+    public void SetBrushRadius(float radius)
+    {
+        if (!float.IsNaN(radius) && !float.IsInfinity(radius))
+            brushRadius = Mathf.Max(0.001f, radius);
+    }
+    public void SetBrushSizeMultiplier(float multiplier)
+    {
+        if (!float.IsNaN(multiplier) && !float.IsInfinity(multiplier))
+            brushSizeMultiplier = Mathf.Max(0.01f, multiplier);
+    }
+    [Tooltip("Maximum brush depth. Keeps the opposite side dirty.")]
+    [Min(0.0001f)] public float brushDepth = 0.008f;
+    public bool LocalCleaningStarted { get; private set; }
+    public float LocalCleanFraction
+    {
+        get
+        {
+            float total=0, remaining=0;
+            foreach (LocalDirtSurface surface in localSurfaces)
+            { total+=surface.TotalWeight; remaining+=surface.RemainingWeight; }
+            return total>0.0000001f ? Mathf.Clamp01(1-remaining/total) : 1f;
+        }
+    }
+    private readonly List<LocalDirtSurface> localSurfaces = new List<LocalDirtSurface>();
+    private bool localSetupAttempted;
     public float DirtAmount => dirtAmount;
     public bool IsReady => instances.Count > 0;
 
@@ -78,8 +112,49 @@ public class DirtyObject : MonoBehaviour
     {
         if (float.IsNaN(amount) || float.IsInfinity(amount)) return;
         dirtAmount = Mathf.Clamp01(amount);
+        if (LocalCleaningStarted)
+        {
+            foreach (LocalDirtSurface surface in localSurfaces) surface.Begin(dirtAmount);
+            LocalCleaningStarted = false;
+        }
         foreach (Material m in instances) if (m != null) m.SetFloat(DirtID, dirtAmount);
         ApplyRendererProperties();
+    }
+    public bool BeginLocalCleaning()
+    {
+        Initialize();
+        if (!localSetupAttempted)
+        {
+            localSetupAttempted = true;
+            foreach (Renderer owner in owners)
+            {
+                try { localSurfaces.Add(new LocalDirtSurface(owner, cleaningSubdivisions)); }
+                catch (System.Exception e) { Debug.LogWarning(e.Message, owner); }
+            }
+        }
+        if (localSurfaces.Count == 0) return false;
+        if (!LocalCleaningStarted)
+        {
+            foreach (LocalDirtSurface surface in localSurfaces) surface.Begin(dirtAmount);
+            LocalCleaningStarted = true;
+            ApplyRendererProperties();
+        }
+        return true;
+    }
+    public bool Wipe(Ray ray, float strength)
+    {
+        if (!BeginLocalCleaning()) return false;
+        LocalDirtSurface best=null;
+        Vector3 point=Vector3.zero, normal=Vector3.zero;
+        float nearest=float.PositiveInfinity;
+        foreach (LocalDirtSurface surface in localSurfaces)
+        {
+            if (surface.Raycast(ray,out Vector3 p,out Vector3 n,out float distance) && distance<nearest)
+            { best=surface; nearest=distance; point=p; normal=n; }
+        }
+        if (best==null) return false;
+        best.Paint(point,normal,EffectiveBrushRadius,Mathf.Max(0,strength),Mathf.Max(.0001f,brushDepth));
+        return true;
     }
     public void Clean(float amount) { SetDirtAmount(dirtAmount - Mathf.Max(0f, amount)); }
     public void SetOutline(bool show)
@@ -104,6 +179,8 @@ public class DirtyObject : MonoBehaviour
                 visualProperties.Clear();
                 owner.GetPropertyBlock(visualProperties, slot);
                 if (visualProperties.isEmpty) owner.GetPropertyBlock(visualProperties);
+                bool local = LocalCleaningStarted && localSurfaces.Exists(s => s.Renderer == owner);
+                visualProperties.SetFloat("_LocalCleaning", local ? 1f : 0f);
                 visualProperties.SetFloat(DirtID, dirtAmount);
                 visualProperties.SetFloat(OutlineID, outlined ? 1f : 0f);
                 owner.SetPropertyBlock(visualProperties, slot);
@@ -121,6 +198,7 @@ public class DirtyObject : MonoBehaviour
     }
     void OnDestroy()
     {
+        foreach (LocalDirtSurface surface in localSurfaces) surface.Dispose();
         for (int i = 0; i < owners.Count; i++)
         {
             if (owners[i] == null) continue;
@@ -137,6 +215,7 @@ public class DirtyObject : MonoBehaviour
                 Material material = current[slot];
                 visualProperties.SetFloat(DirtID, material != null && material.HasProperty(DirtID) ? material.GetFloat(DirtID) : 0f);
                 visualProperties.SetFloat(OutlineID, 0f);
+                visualProperties.SetFloat("_LocalCleaning", 0f);
                 owners[i].SetPropertyBlock(visualProperties, slot);
             }
         }

@@ -7,6 +7,7 @@ Shader "FYP/Procedural Dirt"
         _DirtMap("Dirt Texture", 2D) = "white" {}
         _DirtColor("Dirt Color", Color) = (0.22,0.14,0.07,1)
         _DirtAmount("Dirt Amount", Range(0,1)) = 0.7
+        [HideInInspector] _LocalCleaning("Local Cleaning", Float) = 0
         _NoiseScale("Object-space Noise Scale", Float) = 12
         _NoiseSeed("Noise Seed", Float) = 0
         _EdgeSoftness("Patch Edge Softness", Range(0.005,0.2)) = 0.04
@@ -25,9 +26,9 @@ Shader "FYP/Procedural Dirt"
         CBUFFER_START(UnityPerMaterial)
             float4 _BaseMap_ST, _DirtMap_ST, _BaseColor, _DirtColor, _OutlineColor;
             float _DirtAmount, _NoiseScale, _NoiseSeed, _EdgeSoftness;
-            float _ShowOutline, _OutlineWidth;
+            float _ShowOutline, _OutlineWidth, _LocalCleaning;
         CBUFFER_END
-        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; };
+        struct Attributes { float4 positionOS : POSITION; float3 normalOS : NORMAL; float2 uv : TEXCOORD0; float4 color : COLOR; };
         struct Varyings {
             float4 positionCS : SV_POSITION;
             float3 positionOS : TEXCOORD0;
@@ -35,12 +36,13 @@ Shader "FYP/Procedural Dirt"
             float3 normalWS : TEXCOORD2;
             float2 uv : TEXCOORD3;
             float fog : TEXCOORD4;
+            float cleaned : TEXCOORD5;
         };
         Varyings Vert(Attributes v) {
             Varyings o;
             VertexPositionInputs p = GetVertexPositionInputs(v.positionOS.xyz);
             o.positionCS=p.positionCS; o.positionOS=v.positionOS.xyz; o.positionWS=p.positionWS;
-            o.normalWS=TransformObjectToWorldNormal(v.normalOS); o.uv=v.uv;
+            o.normalWS=TransformObjectToWorldNormal(v.normalOS); o.uv=v.uv; o.cleaned=v.color.a;
             o.fog=ComputeFogFactor(p.positionCS.z); return o;
         }
         float Hash(float3 p) {
@@ -62,6 +64,7 @@ Shader "FYP/Procedural Dirt"
             float mask=1-smoothstep(threshold-soft,threshold+soft,n);
             if(_DirtAmount<=0) mask=0;
             if(_DirtAmount>=1) mask=1;
+            mask *= 1-saturate(i.cleaned)*saturate(_LocalCleaning);
             half3 clean=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,i.uv*_BaseMap_ST.xy+_BaseMap_ST.zw).rgb*_BaseColor.rgb;
             half3 dirt=SAMPLE_TEXTURE2D(_DirtMap,sampler_DirtMap,i.uv*_DirtMap_ST.xy+_DirtMap_ST.zw).rgb*_DirtColor.rgb;
             half3 normal=normalize(i.normalWS);

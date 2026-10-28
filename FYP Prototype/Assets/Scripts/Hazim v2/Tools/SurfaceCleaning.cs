@@ -11,6 +11,12 @@ public class SurfaceCleaning : MonoBehaviour
     public SaveManager saveManager;
     private Renderer itemRenderer;
     private DirtyObject dirtyObject;
+    private float localStartingProgress;
+    private bool localSession;
+    [Header("Completion Settings")]
+    [Tooltip("Required overall Clean Progress. 0.95 = 95%. Completion clears the remainder and sets progress to 100%.")]
+    [Range(0.01f,1f)] public float completionThreshold = 0.95f;
+    public bool HasReachedCleaningThreshold => cleanProgress >= Mathf.Clamp(completionThreshold, 0.01f, 1f);
 
     [Header("Materials")]
     public Material matDirty;
@@ -59,12 +65,12 @@ public class SurfaceCleaning : MonoBehaviour
         {
             UpdateSurfaceMaterialVisuals();
         }
-        if (stateManager != null && stateManager.currentState == ItemState.SurfacePrep && cleanProgress >= 1f)
+        if (HasReachedCleaningThreshold && (!isClean || (stateManager != null && stateManager.currentState == ItemState.SurfacePrep)))
         {
             CompleteCleaning();
             return;
         }
-        if (isClean || toolManager == null || toolManager.activeToolID != 1)
+        if (isClean || toolManager == null || toolManager.activeToolID != 1 || Camera.main == null)
             return;
 
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
@@ -85,7 +91,42 @@ public class SurfaceCleaning : MonoBehaviour
                 {
                     if (hit.collider.gameObject == this.gameObject || hit.collider.transform.IsChildOf(this.transform))
                     {
-                        PerformScrubbing(dragDistance);
+                        if (dirtyObject != null && dirtyObject.IsReady)
+                        {
+                            if (!localSession)
+                            {
+                                localStartingProgress=cleanProgress;
+                                localSession=dirtyObject.BeginLocalCleaning();
+                            }
+                            if (localSession)
+                            {
+                                int steps=Mathf.Clamp(Mathf.CeilToInt(dragDistance/8f),1,16);
+                                bool wiped=false;
+                                for (int step=1;step<=steps;step++)
+                                {
+                                    Vector2 sample=Vector2.Lerp(lastMousePos,currentMousePos,(float)step/steps);
+                                    Ray brushRay=Camera.main.ScreenPointToRay(sample);
+                                    if (Physics.Raycast(brushRay,out RaycastHit brushHit,Mathf.Infinity,~0,QueryTriggerInteraction.Ignore)
+                                        && (brushHit.collider.gameObject==gameObject || brushHit.collider.transform.IsChildOf(transform)))
+                                        wiped |= dirtyObject.Wipe(brushRay,dragDistance*scrubSensitivity*0.15f/steps);
+                                }
+                                if (wiped)
+                                {
+                                    float fraction=dirtyObject.LocalCleanFraction;
+                                    cleanProgress=Mathf.Lerp(localStartingProgress,1f,fraction);
+                                    lastVisualProgress=cleanProgress;
+                                    OnScrubVelocityChanged?.Invoke(dragDistance/Mathf.Max(Time.deltaTime,0.0001f));
+                                    int percent=Mathf.FloorToInt(cleanProgress*100);
+                                    if (percent!=lastLoggedProgress)
+                                    {
+                                        lastLoggedProgress=percent;
+                                        Debug.Log($"Scrubbing Progress: {percent}%");
+                                    }
+                                    if (HasReachedCleaningThreshold) CompleteCleaning();
+                                }
+                            }
+                        }
+                        else PerformScrubbing(dragDistance);
                     }
                 }
             }
@@ -114,7 +155,7 @@ public class SurfaceCleaning : MonoBehaviour
             Debug.Log($"Scrubbing Progress: {currentProgressInt}%");
             lastLoggedProgress = currentProgressInt;
         }
-        if (cleanProgress >= 1f)
+        if (HasReachedCleaningThreshold)
         {
             CompleteCleaning();
         }
@@ -175,7 +216,9 @@ public class SurfaceCleaning : MonoBehaviour
     {
         if (dirtyObject != null && dirtyObject.IsReady)
         {
-            dirtyObject.SetDirtAmount(isClean ? 0f : 1f - cleanProgress);
+            // Do not lower global noise coverage during local wiping.
+            if (isClean || !dirtyObject.LocalCleaningStarted)
+                dirtyObject.SetDirtAmount(isClean ? 0f : 1f-cleanProgress);
         }
         else if (itemRenderer != null && matDirty != null && matClean != null)
         {

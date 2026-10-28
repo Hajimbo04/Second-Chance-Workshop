@@ -1,0 +1,14 @@
+# Local wiping
+- Existing DirtyObject prefabs automatically use local wiping through SurfaceCleaning.
+- Brush Radius and Brush Depth are world-space distances on DirtyObject.
+- Cleaning Subdivisions controls mesh-mask detail. Runtime copies are made; source assets remain unchanged.
+- MeshFilter triangle meshes must be readable. Enable Read/Write in imported models. Skinned renderers are not supported.
+- A stroke ray is tested against the real renderer mesh, so primitive colliders and shared/overlapping texture UVs are supported.
+- Masks remain attached through item movement/rotation and disable/enable. They are released on destruction.
+- Clean Progress is estimated from surface area weighted by the original procedural dirt. It no longer advances just by repeatedly wiping one spot.
+- At 98% dirt removal the existing completion event runs and clears the small remainder. Set Local Completion Threshold on SurfaceCleaning to change this.
+- SetDirtAmount resets local marks and sets a new overall starting dirt amount. Wipe(ray, strength) changes only a local patch.
+- Clean(amount) is retained as the explicit global cleaning API. The sponge uses Wipe.
+- Geometry masking has finite resolution: increase Cleaning Subdivisions for smaller brushes. Dense meshes are capped to limit extra geometry.
+- Local masks are session state; SaveManager has not been extended to persist them.
+- Validation: C# compilation and isolated Unity geometry checks (local patch, untouched backside/distant area, repeated strokes, rotation, independent items, reset and completion). Actual FYP scene/GPU appearance still requires Play Mode verification.
