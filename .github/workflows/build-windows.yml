@@ -13,7 +13,6 @@ jobs:
     name: Build for Windows 64-bit
     runs-on: ubuntu-latest
     steps:
-      # Free up ~30GB+ of runner disk space so Unity Docker image can unpack
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@main
         with:
@@ -49,10 +48,19 @@ jobs:
           restore-keys: |
             Library-
 
-      # Build Unity Player with explicit BuildMethod
+      - name: Prepare Unity writable cache dirs
+        run: |
+          mkdir -p "${{ github.workspace }}/.unity-cache"
+          mkdir -p "${{ github.workspace }}/.unity-temp"
+          chmod -R 777 "${{ github.workspace }}/.unity-cache"
+          chmod -R 777 "${{ github.workspace }}/.unity-temp"
+
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
         env:
+          HOME: ${{ github.workspace }}
+          UNITY_CACHE_DIR: ${{ github.workspace }}/.unity-cache
+          UNITY_TMP_DIR: ${{ github.workspace }}/.unity-temp
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
           UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
@@ -62,10 +70,3 @@ jobs:
           unityVersion: 6000.4.1f1
           versioning: None
           buildMethod: CustomBuilderAction.CustomBuildScript.BuildWindows
-
-      - name: Upload Build Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: StandaloneWindows64-Build
-          path: build/StandaloneWindows64
-          retention-days: 14
