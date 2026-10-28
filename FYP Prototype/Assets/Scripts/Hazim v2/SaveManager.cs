@@ -85,9 +85,51 @@ public class SaveManager : MonoBehaviour
         }
     }
     
-    private string GetSlotPath(int slot)
+    public static string GetSlotPath(int slot)
     {
         return Path.Combine(Application.persistentDataPath, $"workshop_save_slot{slot}.json");
+    }
+
+    public static bool HasSaveFile(int slot)
+    {
+        return File.Exists(GetSlotPath(slot));
+    }
+
+    public static WorkshopSaveData GetSlotData(int slot)
+    {
+        string path = GetSlotPath(slot);
+        if (!File.Exists(path)) return null;
+
+        try
+        {
+            string json = File.ReadAllText(path);
+            return JsonUtility.FromJson<WorkshopSaveData>(json);
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[SaveManager] Failed to read slot {slot} data: {e.Message}");
+            return null;
+        }
+    }
+
+    public static bool DeleteSlot(int slot)
+    {
+        string path = GetSlotPath(slot);
+        if (File.Exists(path))
+        {
+            try
+            {
+                File.Delete(path);
+                Debug.Log($"[SaveManager] Successfully deleted save file for Slot {slot}.");
+                return true;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogError($"[SaveManager] Failed to delete slot {slot}: {e.Message}");
+                return false;
+            }
+        }
+        return false;
     }
 
     private void UpdateSaveFilePath(int slot)

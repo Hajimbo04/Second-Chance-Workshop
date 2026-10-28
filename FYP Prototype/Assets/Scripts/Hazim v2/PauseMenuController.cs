@@ -1,6 +1,7 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
+using TMPro;
 
 public class PauseMenuController : MonoBehaviour
 {
@@ -9,6 +10,12 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private GameObject saveSlotPanel;
     [SerializeField] private GameObject settingsPanel;
 
+    [Header("Confirmation Popup")]
+    [SerializeField] private GameObject confirmationPanel;
+    [SerializeField] private TMP_Text confirmationPromptText;
+    [SerializeField] private Button confirmYesButton;
+    [SerializeField] private Button confirmNoButton;
+
     [Header("Pause Menu Panel Buttons")]
     [SerializeField] private Button resumeButton;
     [SerializeField] private Button saveSlotButton;
@@ -16,7 +23,11 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private Button mainMenuButton;
     [SerializeField] private Button exitButton;
 
-    [Header("Save Slot Panel Buttons")]
+    [Header("Save Slot Panel - Enhanced Slots")]
+    [Tooltip("Configure save slots with buttons, info texts, and delete buttons.")]
+    [SerializeField] private SaveSlotUIItem[] saveSlots;
+
+    [Header("Save Slot Panel Buttons (Legacy / Fallback)")]
     [SerializeField] private Button[] saveSlotButtons;
     [SerializeField] private Button saveSlotReturnButton;
 
@@ -36,30 +47,74 @@ public class PauseMenuController : MonoBehaviour
 
     private bool isPaused;
     private bool canMoveBeforePause = true;
+    private System.Action pendingConfirmationAction;
 
     private void Awake()
     {
         if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
-        if (saveSlotButton != null) saveSlotButton.onClick.AddListener(() => ShowPanel(saveSlotPanel));
+        if (saveSlotButton != null) saveSlotButton.onClick.AddListener(OnOpenSaveSlotPanel);
         if (settingsButton != null) settingsButton.onClick.AddListener(() => ShowPanel(settingsPanel));
         if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
 
-        for (int i = 0; i < saveSlotButtons.Length; i++)
+        // Enhanced slots setup
+        if (saveSlots != null && saveSlots.Length > 0)
         {
-            if (saveSlotButtons[i] == null) continue;
-            int slot = i + 1;
-            saveSlotButtons[i].onClick.AddListener(() => SaveToSlot(slot));
+            for (int i = 0; i < saveSlots.Length; i++)
+            {
+                if (saveSlots[i] == null) continue;
+                int slot = i + 1;
+
+                if (saveSlots[i].mainButton != null)
+                {
+                    saveSlots[i].mainButton.onClick.AddListener(() => OnSaveSlotClicked(slot));
+                }
+
+                if (saveSlots[i].deleteButton != null)
+                {
+                    saveSlots[i].deleteButton.onClick.AddListener(() => PromptDeleteSlot(slot));
+                }
+            }
+        }
+        else if (saveSlotButtons != null)
+        {
+            for (int i = 0; i < saveSlotButtons.Length; i++)
+            {
+                if (saveSlotButtons[i] == null) continue;
+                int slot = i + 1;
+                saveSlotButtons[i].onClick.AddListener(() => OnSaveSlotClicked(slot));
+            }
         }
 
         if (saveSlotReturnButton != null) saveSlotReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
         if (settingsReturnButton != null) settingsReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
+
+        // Setup confirmation buttons
+        if (confirmYesButton != null)
+        {
+            confirmYesButton.onClick.AddListener(() =>
+            {
+                HideConfirmation();
+                pendingConfirmationAction?.Invoke();
+                pendingConfirmationAction = null;
+            });
+        }
+
+        if (confirmNoButton != null)
+        {
+            confirmNoButton.onClick.AddListener(() =>
+            {
+                HideConfirmation();
+                pendingConfirmationAction = null;
+            });
+        }
     }
 
     private void Start()
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        HideConfirmation();
         SetPausedState(false);
     }
 
@@ -78,6 +133,11 @@ public class PauseMenuController : MonoBehaviour
             }
 
             Pause();
+        }
+        else if (confirmationPanel != null && confirmationPanel.activeSelf)
+        {
+            // Close confirmation prompt first if open
+            HideConfirmation();
         }
         else if (pauseMenuPanel != null && pauseMenuPanel.activeSelf)
         {
@@ -131,17 +191,55 @@ public class PauseMenuController : MonoBehaviour
 
         if (paused)
         {
+            HideConfirmation();
             ShowPanel(pauseMenuPanel);
         }
         else
         {
+            HideConfirmation();
             if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
             if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
             if (settingsPanel != null) settingsPanel.SetActive(false);
         }
     }
 
-    // ---- Save ----
+    private void OnOpenSaveSlotPanel()
+    {
+        RefreshSlotDisplays();
+        ShowPanel(saveSlotPanel);
+    }
+
+    // ---- Save Slot Click & Overwrite Confirmation ----
+    private void OnSaveSlotClicked(int slot)
+    {
+        if (SaveManager.HasSaveFile(slot))
+        {
+            // Slot already contains data -> ask for overwrite confirmation
+            ShowConfirmation(
+                $"Save Slot {slot} already contains saved data.\nDo you want to overwrite it?",
+                () => SaveToSlot(slot)
+            );
+        }
+        else
+        {
+            // Empty slot -> save directly
+            SaveToSlot(slot);
+        }
+    }
+
+    // ---- Delete Slot Confirmation ----
+    private void PromptDeleteSlot(int slot)
+    {
+        ShowConfirmation(
+            $"Are you sure you want to delete Save Slot {slot}?\nThis action cannot be undone.",
+            () =>
+            {
+                SaveManager.DeleteSlot(slot);
+                RefreshSlotDisplays();
+            }
+        );
+    }
+
     private void SaveToSlot(int slot)
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
@@ -150,7 +248,84 @@ public class PauseMenuController : MonoBehaviour
         {
             saveManager.SaveGame(slot);
             Debug.Log($"[PauseMenu] Manually saved game to slot {slot}.");
+            RefreshSlotDisplays();
             ShowPanel(pauseMenuPanel);
+        }
+    }
+
+    public void RefreshSlotDisplays()
+    {
+        if (saveSlots != null && saveSlots.Length > 0)
+        {
+            for (int i = 0; i < saveSlots.Length; i++)
+            {
+                var slotItem = saveSlots[i];
+                if (slotItem == null) continue;
+
+                int slot = i + 1;
+                bool hasSave = SaveManager.HasSaveFile(slot);
+
+                if (hasSave)
+                {
+                    WorkshopSaveData data = SaveManager.GetSlotData(slot);
+                    if (data != null)
+                    {
+                        if (slotItem.infoText != null)
+                        {
+                            slotItem.infoText.text = $"Cash: ${data.playerCash}  |  Carbon Saved: {data.savedCarbonKg:F1} kg";
+                        }
+                    }
+                    else if (slotItem.infoText != null)
+                    {
+                        slotItem.infoText.text = "Saved Data Available";
+                    }
+
+                    if (slotItem.deleteButton != null)
+                    {
+                        slotItem.deleteButton.interactable = true;
+                    }
+                }
+                else
+                {
+                    if (slotItem.infoText != null)
+                    {
+                        slotItem.infoText.text = "<Empty Slot>";
+                    }
+
+                    if (slotItem.deleteButton != null)
+                    {
+                        slotItem.deleteButton.interactable = false;
+                    }
+                }
+            }
+        }
+    }
+
+    private void ShowConfirmation(string prompt, System.Action onConfirm)
+    {
+        pendingConfirmationAction = onConfirm;
+
+        if (confirmationPromptText != null)
+        {
+            confirmationPromptText.text = prompt;
+        }
+
+        if (confirmationPanel != null)
+        {
+            confirmationPanel.SetActive(true);
+        }
+        else
+        {
+            // If confirmation panel is not hooked up, execute immediately
+            onConfirm?.Invoke();
+        }
+    }
+
+    private void HideConfirmation()
+    {
+        if (confirmationPanel != null)
+        {
+            confirmationPanel.SetActive(false);
         }
     }
 
@@ -182,6 +357,7 @@ public class PauseMenuController : MonoBehaviour
     // ---- Helpers ----
     private void ShowPanel(GameObject target)
     {
+        HideConfirmation();
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(pauseMenuPanel == target);
         if (saveSlotPanel != null) saveSlotPanel.SetActive(saveSlotPanel == target);
         if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == target);
