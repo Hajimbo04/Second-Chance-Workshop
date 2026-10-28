@@ -788,6 +788,7 @@ GameObject:
   - component: {fileID: 3675549253470611505}
   - component: {fileID: 3675549253470611506}
   - component: {fileID: 3675549253470611507}
+  - component: {fileID: 475246704768176491}
   m_Layer: 0
   m_Name: Walkman_Body 1
   m_TagString: Untagged
@@ -948,6 +949,10 @@ MonoBehaviour:
   transitionDuration: 0.4
   rotationSpeed: 5
   rotationDamping: 10
+  zoomSensitivity: 1.2
+  maxZoomInDistance: 0.25
+  maxZoomOutDistance: 0.15
+  zoomSmoothSpeed: 12
   dragHoldThreshold: 0.2
   dragSpeed: 15
   isDraggingOnTable: 0
@@ -972,6 +977,7 @@ MonoBehaviour:
   stateManager: {fileID: 0}
   disassemblyController: {fileID: 0}
   saveManager: {fileID: 0}
+  completionThreshold: 0.95
   matDirty: {fileID: 2100000, guid: 8a9654f5346b4174ba2ede2eac7499a4, type: 2}
   matClean: {fileID: 2100000, guid: 323e64803f6bae94088f29f3df2a619f, type: 2}
   scrubSensitivity: 0.5
@@ -995,8 +1001,16 @@ MonoBehaviour:
   matPrimed: {fileID: 2100000, guid: 02a16cbd2fbc50e4f9dd45168539ba8d, type: 2}
   matGlossy: {fileID: 2100000, guid: f0e648f05619bfb489612502e33bc239, type: 2}
   paintSpeed: 0.5
+  sprayStrengthMultiplier: 4
+  paintColor: {r: 0.1, g: 0.55, b: 0.65, a: 1}
+  brushRadius: 0.05
+  brushSizeMultiplier: 1
+  brushDepth: 0.008
+  completionThreshold: 0.9
   paintProgress: 0
   isPainted: 0
+  logPaintDiagnostics: 1
+  paintingStatus: Not initialized
 --- !u!114 &4862770028489352056
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1154,7 +1168,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d618d2af6efd374b81c383763d5afd9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DisassemblyAudioBridge
-  boltTurnEvent:
+  boltHoldLoopEvent:
     Guid:
       Data1: 672999368
       Data2: 1210138899
@@ -1182,6 +1196,7 @@ MonoBehaviour:
       Data3: -1525546096
       Data4: 1792646200
     Path: event:/SFX_PartExtract
+  allowFadeOutOnRelease: 1
   useFMOD: 1
 --- !u!114 &3675549253470611502
 MonoBehaviour:
@@ -1344,6 +1359,29 @@ MonoBehaviour:
       Data4: 0
     Path: 
   useFMOD: 1
+--- !u!114 &475246704768176491
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3675549253470611475}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 47d411ecea27b2e4d8c527d86e26e650, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DirtyObject
+  dirtMaterial: {fileID: 2100000, guid: faa5996ee2a758341bf91488ce849db5, type: 2}
+  cleanMaterial: {fileID: 2100000, guid: 323e64803f6bae94088f29f3df2a619f, type: 2}
+  targetRenderers:
+  - {fileID: 7578385901191588687}
+  startingDirtRange: {x: 0.3, y: 1}
+  dirtAmount: 0.7
+  randomizeOnSpawn: 1
+  cleaningSubdivisions: 16
+  brushRadius: 0.04
+  brushSizeMultiplier: 1
+  brushDepth: 0.008
 --- !u!1 &3784709714760633985
 GameObject:
   m_ObjectHideFlags: 0
