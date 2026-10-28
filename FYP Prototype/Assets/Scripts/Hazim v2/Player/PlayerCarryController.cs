@@ -134,17 +134,21 @@ public class PlayerCarryController : MonoBehaviour
         
         if (dropZone.isTrashBin)
         {
-            Debug.Log($"[Recycling] Trashed {heldItem.gameObject.name}. Gained +10 Eco-Points!");
+            PhysicalReplacementPart repPart = heldItem.GetComponent<PhysicalReplacementPart>();
+            int qty = repPart != null ? repPart.stackQuantity : 1;
+            int totalEcoEarned = 10 * qty;
+
+            Debug.Log($"[Recycling] Trashed {heldItem.gameObject.name} (x{qty}). Gained +{totalEcoEarned} Eco-Points!");
             EcoLedgerManager eco = FindFirstObjectByType<EcoLedgerManager>();
             if (eco != null) 
             { 
-                eco.totalEWastePreventedKg += 0.5f; 
+                eco.totalEWastePreventedKg += 0.5f * qty; 
                 eco.UpdateLedgerUI(); 
             }
             SaveManager save = FindFirstObjectByType<SaveManager>();
             if (save != null) 
             { 
-                save.currentData.totalEcoPoints += 10; 
+                save.currentData.totalEcoPoints += totalEcoEarned; 
             }
             if (jobManager != null)
             {
@@ -167,16 +171,17 @@ public class PlayerCarryController : MonoBehaviour
                 return;
             }
 
-            Debug.Log($"[Restocking] Depositing {heldItem.gameObject.name} into the Parts Drawer!");
-            
             PhysicalReplacementPart repPart = heldItem.GetComponent<PhysicalReplacementPart>();
             string partID = repPart != null ? repPart.partID : heldItem.gameObject.name.Replace("(Clone)", "").Trim();
+            int qty = repPart != null ? repPart.stackQuantity : 1;
+
+            Debug.Log($"[Restocking] Depositing {heldItem.gameObject.name} (x{qty}) into the Parts Drawer!");
 
             DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
             if (drawer != null) drawer.OpenDrawer();
 
             dropZone.SetOccupied(heldItem);
-            StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, dropZone));
+            StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, qty, dropZone));
             
             localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
@@ -271,33 +276,88 @@ public class PlayerCarryController : MonoBehaviour
         heldItem = null;
     }
 
-    private System.Collections.IEnumerator AnimateRestockToDrawer(GameObject item, string partID, WorkshopDropZone dropZone)
+    private System.Collections.IEnumerator AnimateRestockToDrawer(GameObject item, string partID, int quantity, WorkshopDropZone dropZone)
     {
         DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
         Vector3 startPos = item.transform.position;
         Vector3 startScale = item.transform.localScale;
         Vector3 targetPos = (drawer != null && drawer.dropPoint != null) ? drawer.dropPoint.position : startPos + (Vector3.down * 0.5f);
 
-        float duration = 0.5f;
-        float elapsed = 0f;
+        // Hide original item colliders so they don't block physics or raycasts during animation
+        Collider[] colliders = item.GetComponentsInChildren<Collider>();
+        foreach (Collider col in colliders) if (col != null) col.enabled = false;
 
-        while (elapsed < duration)
+        // Animate sequential flying parts (one per item in quantity)
+        int countToAnimate = Mathf.Clamp(quantity, 1, 5);
+        float singleDuration = 0.4f;
+        float staggerDelay = 0.12f;
+
+        // Hide original main mesh and badge while sequential items fly
+        MeshRenderer[] renderers = item.GetComponentsInChildren<MeshRenderer>();
+        foreach (MeshRenderer r in renderers) if (r != null) r.enabled = false;
+
+        for (int i = 0; i < countToAnimate; i++)
         {
-            elapsed += Time.deltaTime;
-            float t = Mathf.SmoothStep(0, 1, elapsed / duration);
-            item.transform.position = Vector3.Lerp(startPos, targetPos, t);
-            item.transform.localScale = Vector3.Lerp(startScale, Vector3.zero, t);
-            yield return null;
+            StartCoroutine(AnimateSingleRestockFlyer(item, startPos, targetPos, startScale, singleDuration));
+            yield return new WaitForSeconds(staggerDelay);
         }
 
-        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
-        if (partsBin != null) partsBin.AddPart(partID);
+        // Wait for final flyer to complete
+        yield return new WaitForSeconds(singleDuration);
 
-        Debug.Log($"[Restock] Successfully deposited {partID} into UI inventory!");
+        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+        if (partsBin != null)
+        {
+            for (int i = 0; i < countToAnimate; i++)
+            {
+                partsBin.AddPart(partID);
+            }
+        }
+
+        Debug.Log($"[Restock] Successfully deposited {countToAnimate}x {partID} into UI inventory!");
         
         dropZone.ClearOccupancy();
         Destroy(item);
         
         if (drawer != null) drawer.SyncPhysicalInventory();
+    }
+
+    private System.Collections.IEnumerator AnimateSingleRestockFlyer(GameObject originalItem, Vector3 startPos, Vector3 targetPos, Vector3 startScale, float duration)
+    {
+        // Duplicate the base mesh (excluding UI badges or scripts) for the flying animation
+        GameObject flyer = new GameObject($"RestockFlyer_{originalItem.name}");
+        flyer.transform.position = startPos;
+        flyer.transform.rotation = originalItem.transform.rotation;
+        flyer.transform.localScale = startScale;
+
+        MeshFilter mf = originalItem.GetComponentInChildren<MeshFilter>();
+        MeshRenderer mr = originalItem.GetComponentInChildren<MeshRenderer>();
+        if (mf != null && mr != null)
+        {
+            MeshFilter fmf = flyer.AddComponent<MeshFilter>();
+            fmf.sharedMesh = mf.sharedMesh;
+            MeshRenderer fmr = flyer.AddComponent<MeshRenderer>();
+            fmr.sharedMaterials = mr.sharedMaterials;
+        }
+
+        float elapsed = 0f;
+        Vector3 endScale = startScale * 0.1f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
+            // Slight natural parabolic arc
+            currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.15f;
+
+            flyer.transform.position = currentPos;
+            flyer.transform.localScale = Vector3.Lerp(startScale, endScale, smoothT);
+            yield return null;
+        }
+
+        Destroy(flyer);
     }
 }

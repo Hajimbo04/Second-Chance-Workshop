@@ -43,7 +43,7 @@ public class ShopDeliveryChute : MonoBehaviour
         return !isBayOccupied && currentSpawnedItem == null;
     }
 
-    public void SpawnPurchasedItem(GameObject itemPrefab, string partID)
+        public void SpawnPurchasedItem(GameObject itemPrefab, string partID, int quantity = 1)
     {
         if (!CanReceiveItem() || itemPrefab == null) return;
 
@@ -66,6 +66,7 @@ public class ShopDeliveryChute : MonoBehaviour
             repPart = currentSpawnedItem.AddComponent<PhysicalReplacementPart>();
         }
         repPart.partID = partID;
+        repPart.SetStackQuantity(quantity);
 
         pickupCtrl.isCustomerItem = false;
         pickupCtrl.UpdateBaseTablePosition(spawnPos, spawnRot);
@@ -76,7 +77,7 @@ public class ShopDeliveryChute : MonoBehaviour
             if (col != null) col.enabled = true;
         }
 
-        Debug.Log($"[Shop Delivery] Item spawned on tray: {currentSpawnedItem.name}. Clear the bay before buying more!");
+        Debug.Log($"[Shop Delivery] Item spawned on tray: {currentSpawnedItem.name} (x{quantity}). Clear the bay before buying more!");
     }
 
     public void ClearBay()
