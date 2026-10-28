@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       build_description:
-        description: 'Optional note for this build (e.g. Playtest v1.2)'
+        description: 'Optional note for this build'
         required: false
         default: 'Manual test build'
 
@@ -13,26 +13,24 @@ jobs:
     name: Build for Windows 64-bit
     runs-on: ubuntu-latest
     steps:
-      # Step 1: Checkout repository
       - name: Checkout repository
         uses: actions/checkout@v4
         with:
           lfs: true
 
-      # Step 2: Handle Git LFS (Assets, 3D models, textures)
-      - name: Create LFS file list and restore cache
-        run: git lfs ls-files -l | cut -d' ' -f1 | sort > .lfs-assets-id
-
+      # Restore Git LFS cache (and clean up the temp file so the git tree stays clean)
       - name: Restore LFS cache
         uses: actions/cache@v4
         with:
           path: .git/lfs
-          key: ${{ runner.os }}-lfs-${{ hashFiles('.lfs-assets-id') }}
+          key: ${{ runner.os }}-lfs-${{ hashFiles('.gitattributes') }}
+          restore-keys: |
+            ${{ runner.os }}-lfs-
 
       - name: Git LFS Pull
         run: git lfs pull
 
-      # Step 3: Cache Unity Library folder to speed up future runs
+      # Cache Unity Library folder
       - name: Cache Unity Library
         uses: actions/cache@v4
         with:
@@ -41,7 +39,7 @@ jobs:
           restore-keys: |
             Library-
 
-      # Step 4: Run GameCI Unity Builder
+      # Build with versioning disabled so dirty checks won't fail
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
         env:
@@ -52,8 +50,8 @@ jobs:
         with:
           targetPlatform: StandaloneWindows64
           unityVersion: 6000.4.1f1
+          versioning: None
 
-      # Step 5: Upload build as downloadable artifact
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
         with:
