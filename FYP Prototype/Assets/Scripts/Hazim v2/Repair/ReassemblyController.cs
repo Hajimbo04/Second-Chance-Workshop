@@ -8,6 +8,7 @@ public class ReassemblyController : MonoBehaviour
     [Header("References")] 
     public ItemStateManager stateManager; 
     public DisassemblyController disassemblyController;
+    private ItemPickupController pickupController;
 
     [Header("Ghost Visuals")]
     [Tooltip("The translucent green material applied to the auto-generated ghost sockets.")]
@@ -44,6 +45,7 @@ public class ReassemblyController : MonoBehaviour
     {
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
+        if (pickupController == null) pickupController = GetComponent<ItemPickupController>();
         Invoke("GenerateGhosts", 0.1f);
     }
 
@@ -106,6 +108,13 @@ public class ReassemblyController : MonoBehaviour
     void Update()
     {
         if (stateManager == null) return;
+
+        // F26: Only the item currently picked up for inspection should handle tweezer inputs
+        if (pickupController != null && !pickupController.isPickedUp)
+        {
+            if (heldPart != null) ReturnPartToTray();
+            return;
+        }
         
         if (stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly)
         {
@@ -166,7 +175,7 @@ public class ReassemblyController : MonoBehaviour
             {
                 PickUp(clickedObj);
             }
-            else if (clickedObj.CompareTag(disassemblyController.boltTag))
+            else if (disassemblyController != null && clickedObj.CompareTag(disassemblyController.boltTag) && disassemblyController.IsOwnBolt(clickedObj))
             {
                 PickUp(clickedObj);
             }
@@ -330,8 +339,9 @@ public class ReassemblyController : MonoBehaviour
             }
             else
             {
-                heldPart.transform.position = holders.GetBackPanelPosition();
-                heldPart.transform.rotation = holders.GetBackPanelRotation() * Quaternion.Euler(disassemblyController != null ? disassemblyController.coverRotationOffset : Vector3.zero);
+                bool isCustomer = pickupController == null || pickupController.isCustomerItem;
+                heldPart.transform.position = holders.GetBackPanelPosition(isCustomer);
+                heldPart.transform.rotation = holders.GetBackPanelRotation(isCustomer) * Quaternion.Euler(disassemblyController != null ? disassemblyController.coverRotationOffset : Vector3.zero);
             }
         }
         DropPart();

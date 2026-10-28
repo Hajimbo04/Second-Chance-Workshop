@@ -23,6 +23,13 @@ public class WorkshopDropZone : MonoBehaviour
     public bool IsOccupied { get; private set; }
     public ItemPickupController currentItem;
 
+    // F26: Workbench supports up to 2 items (1 Customer + 1 Donor)
+    [HideInInspector] public ItemPickupController customerItem;
+    [HideInInspector] public ItemPickupController donorItem;
+
+    public bool HasCustomerItem => customerItem != null;
+    public bool HasDonorItem => donorItem != null;
+
     void Start()
     {
         if (dropPoint == null)
@@ -33,6 +40,22 @@ public class WorkshopDropZone : MonoBehaviour
 
     void Update()
     {
+        if (isWorkbenchZone)
+        {
+            if (customerItem != null && customerItem.transform.parent != dropPoint)
+            {
+                customerItem = null;
+            }
+            if (donorItem != null && donorItem.transform.parent != dropPoint)
+            {
+                donorItem = null;
+            }
+
+            currentItem = customerItem != null ? customerItem : donorItem;
+            IsOccupied = (customerItem != null && donorItem != null);
+            return;
+        }
+
         if (IsOccupied)
         {
             bool itemDestroyed = (currentItem == null);
@@ -44,14 +67,55 @@ public class WorkshopDropZone : MonoBehaviour
         }
     }
 
+    public bool CanAcceptWorkbenchItem(ItemPickupController item)
+    {
+        if (item == null) return false;
+        if (!isWorkbenchZone) return !IsOccupied;
+        return item.isCustomerItem ? !HasCustomerItem : !HasDonorItem;
+    }
+
+    public ItemPickupController GetOtherWorkbenchItem(ItemPickupController item)
+    {
+        if (!isWorkbenchZone || item == null) return null;
+        return item.isCustomerItem ? donorItem : customerItem;
+    }
+
     public void SetOccupied(ItemPickupController item)
     {
+        if (isWorkbenchZone && item != null)
+        {
+            if (item.isCustomerItem) customerItem = item;
+            else donorItem = item;
+
+            currentItem = customerItem != null ? customerItem : donorItem;
+            IsOccupied = (customerItem != null && donorItem != null);
+            return;
+        }
+
         IsOccupied = true;
         currentItem = item;
     }
 
-    public void ClearOccupancy()
+    public void ClearOccupancy(ItemPickupController specificItem = null)
     {
+        if (isWorkbenchZone)
+        {
+            if (specificItem == null)
+            {
+                customerItem = null;
+                donorItem = null;
+            }
+            else
+            {
+                if (customerItem == specificItem) customerItem = null;
+                if (donorItem == specificItem) donorItem = null;
+            }
+
+            currentItem = customerItem != null ? customerItem : donorItem;
+            IsOccupied = (customerItem != null && donorItem != null);
+            return;
+        }
+
         IsOccupied = false;
         currentItem = null;
     }

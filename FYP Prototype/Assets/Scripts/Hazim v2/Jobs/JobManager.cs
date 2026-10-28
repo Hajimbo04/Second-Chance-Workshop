@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using System.Collections.Generic;
 using System.Reflection;
 
@@ -24,6 +24,9 @@ public class JobManager : MonoBehaviour
 
     [HideInInspector]
     public GameObject currentActiveItem;
+
+    [HideInInspector]
+    public GameObject currentDonorItem;
 
     [Header("System References")]
     public WorkshopViewManager viewManager;
@@ -120,7 +123,10 @@ public class JobManager : MonoBehaviour
         ItemPickupController pickup = currentActiveItem.GetComponent<ItemPickupController>();
         foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
         {
-            if (zone.IsOccupied && pickup != null && zone.currentItem == pickup) zone.ClearOccupancy();
+            if (pickup != null && (zone.currentItem == pickup || zone.customerItem == pickup))
+            {
+                zone.ClearOccupancy(pickup);
+            }
         }
         Destroy(currentActiveItem);
         currentActiveItem = null;

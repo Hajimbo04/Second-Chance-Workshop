@@ -69,6 +69,17 @@ public class ItemPickupController : MonoBehaviour
         tablePlane = new Plane(Vector3.up, originalTablePosition);
     }
 
+    public static bool IsAnyOtherItemInspected(ItemPickupController self)
+    {
+        ItemPickupController[] all = FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None);
+        foreach (ItemPickupController p in all)
+        {
+            if (p != null && p != self && (p.isPickedUp || p.isTransitioning))
+                return true;
+        }
+        return false;
+    }
+
     void Update()
     {
         if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
@@ -79,6 +90,14 @@ public class ItemPickupController : MonoBehaviour
             TryPutDownItem();
             return;
         }
+
+        // F26: If another item on the workbench is already picked up for inspection, ignore table hover/drag/pickup on this item
+        if (!isPickedUp && IsAnyOtherItemInspected(this))
+        {
+            isDraggingOnTable = false;
+            return;
+        }
+
         bool isPointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         if (Input.GetMouseButtonDown(0))
         {
@@ -288,6 +307,24 @@ public class ItemPickupController : MonoBehaviour
             hoverHandler.ForceClearHover();
             hoverHandler.enabled = false;
         }
+
+        // F26: Bind ToolManager and PartsBinUIController to the currently inspected item
+        ItemStateManager stateMgr = GetComponent<ItemStateManager>();
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null)
+        {
+            if (tm.isToolModeActive) tm.UnequipTool();
+            tm.itemController = this;
+            tm.stateManager = stateMgr;
+        }
+
+        PartsBinUIController partsUI = FindFirstObjectByType<PartsBinUIController>();
+        if (partsUI != null)
+        {
+            partsUI.stateManager = stateMgr;
+            if (!isCustomerItem) partsUI.CloseAndReset();
+        }
+
         startPos = transform.position;
         startRot = transform.rotation;
         targetRot = inspectionPoint.rotation;
