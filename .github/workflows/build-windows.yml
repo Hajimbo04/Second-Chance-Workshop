@@ -49,6 +49,7 @@ jobs:
           restore-keys: |
             Library-
 
+      # Build Unity Player with explicit BuildMethod
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
         env:
@@ -60,6 +61,7 @@ jobs:
           targetPlatform: StandaloneWindows64
           unityVersion: 6000.4.1f1
           versioning: None
+          buildMethod: CustomBuilderAction.CustomBuildScript.BuildWindows
 
       - name: Upload Build Artifact
         uses: actions/upload-artifact@v4
