@@ -125,6 +125,11 @@ public class SurfaceCleaning : MonoBehaviour
                                     if (HasReachedCleaningThreshold) CompleteCleaning();
                                 }
                             }
+                            else
+                            {
+                                // Fallback if mesh is not readable for local vertex wiping
+                                PerformScrubbing(dragDistance);
+                            }
                         }
                         else PerformScrubbing(dragDistance);
                     }
@@ -180,35 +185,9 @@ public class SurfaceCleaning : MonoBehaviour
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
-        if (stateManager != null && (stateManager.currentState == ItemState.SurfacePrep || stateManager.currentState == ItemState.Reassembly))
+        if (stateManager != null)
         {
-            bool isSprayPaintUnlocked = (saveManager != null) && saveManager.IsToolUnlocked(2);
-            if (isSprayPaintUnlocked)
-            {
-                stateManager.ChangeState(ItemState.Finishing);
-                Debug.Log("State updated to Finishing. Press '2' to equip Spray Paint!");
-            }
-            else
-            {
-                bool areAllBoltsTightened = (disassemblyController != null) &&
-                                            !disassemblyController.isReassemblingBolts &&
-                                            (disassemblyController.remainingParts >= disassemblyController.totalBolts);
-
-                if (areAllBoltsTightened)
-                {
-                    stateManager.ChangeState(ItemState.Completed);
-                    Debug.Log("Surface Cleaning Complete and all bolts are tightened! Item restoration is 100% Completed!");
-                }
-                else
-                {
-                    stateManager.ChangeState(ItemState.Reassembly);
-                    if (disassemblyController != null && !disassemblyController.isReassemblingBolts)
-                    {
-                        disassemblyController.BeginBoltReassembly();
-                    }
-                    Debug.Log("State updated to Reassembly (Level 1 Mode). Click all bolts 3 times to screw them back in!");
-                }
-            }
+            stateManager.EvaluateOverallItemState();
         }
     }
 

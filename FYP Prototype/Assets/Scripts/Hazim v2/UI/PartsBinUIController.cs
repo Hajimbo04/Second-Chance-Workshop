@@ -45,7 +45,7 @@ public class PartsBinUIController : MonoBehaviour
     void Update()
     {
         if (stateManager == null || partsBinPanel == null) return;
-        bool isValidPhase = stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
+        bool isValidPhase = !stateManager.IsCoverAttached() || stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly;
         if (!isValidPhase && (partsBinPanel.activeSelf || isPartSelected))
         {
             CloseAndReset();

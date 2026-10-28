@@ -93,8 +93,7 @@ public class EcoLedgerManager : MonoBehaviour
 
     private void CheckRepairMilestones()
     {
-        if (!hasCountedBrokenPartExtraction &&
-            (trackedStateManager.currentState == ItemState.Reassembly || trackedStateManager.currentState == ItemState.SurfacePrep))
+        if (!hasCountedBrokenPartExtraction && trackedStateManager.AreAllInternalPartsInstalled())
         {
             hasCountedBrokenPartExtraction = true;
             partsTrashedCount++;
@@ -102,7 +101,7 @@ public class EcoLedgerManager : MonoBehaviour
             Debug.Log($"[Eco-Ledger] Broken {brokenPartMaterial} ({brokenPartWeightKg}kg) extracted & logged as Trashed/Recycled.");
             UpdateLedgerUI();
         }
-        if (!hasCountedPartReplacement && trackedStateManager.currentState == ItemState.SurfacePrep)
+        if (!hasCountedPartReplacement && trackedStateManager.AreAllInternalPartsInstalled())
         {
             hasCountedPartReplacement = true;
             partsReusedCount += initialBoltsOnCurrentItem + 1;

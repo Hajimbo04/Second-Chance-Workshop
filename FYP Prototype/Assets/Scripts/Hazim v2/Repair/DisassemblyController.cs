@@ -206,6 +206,9 @@ public class DisassemblyController : MonoBehaviour
     private void HandleMouseDownRaycast()
     {
         if (Camera.main == null) return;
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && tm.isToolModeActive) return;
+
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         if (Physics.Raycast(ray, out RaycastHit hit))
         {
@@ -230,8 +233,7 @@ public class DisassemblyController : MonoBehaviour
 
         if (!isReassemblingBolts)
         {
-            if (stateManager != null && stateManager.currentState != ItemState.Disassembly && stateManager.currentState != ItemState.Inspection)
-                return;
+            // F36: Allow unscrewing bolts anytime while attached to the item
             if (boltProgress[bolt] >= 1f)
                 return;
         }
@@ -260,6 +262,13 @@ public class DisassemblyController : MonoBehaviour
             return;
         }
 
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && tm.isToolModeActive)
+        {
+            StopHoldingBolt();
+            return;
+        }
+
         if (!IsCursorStillOnBolt(activeHoldBolt))
         {
             StopHoldingBolt();
@@ -274,12 +283,6 @@ public class DisassemblyController : MonoBehaviour
 
         if (!isReassemblingBolts)
         {
-            if (stateManager != null && stateManager.currentState != ItemState.Disassembly && stateManager.currentState != ItemState.Inspection)
-            {
-                StopHoldingBolt();
-                return;
-            }
-
             float prev = boltProgress[activeHoldBolt];
             float next = Mathf.Clamp01(prev + deltaProgress);
             float actualDelta = next - prev;
@@ -353,6 +356,12 @@ public class DisassemblyController : MonoBehaviour
             bolt.SetActive(false);
         }
 
+        ReassemblyController reassembly = GetComponent<ReassemblyController>();
+        if (reassembly != null)
+        {
+            reassembly.ReleaseBoltSlot(bolt);
+        }
+
         if (remainingParts <= 0)
         {
             if (accessCoverMesh != null)
@@ -360,14 +369,11 @@ public class DisassemblyController : MonoBehaviour
                 isBackPanelReadyToRemove = true;
                 Debug.Log("All bolts removed! Click the Back Panel to remove it.");
             }
-            else
-            {
-                if (stateManager != null)
-                {
-                    stateManager.ChangeState(ItemState.InternalRepair);
-                    Debug.Log("All bolts removed! Phase updated to InternalRepair.");
-                }
-            }
+        }
+
+        if (stateManager != null)
+        {
+            stateManager.EvaluateOverallItemState();
         }
     }
 
@@ -390,37 +396,16 @@ public class DisassemblyController : MonoBehaviour
         if (remainingParts >= totalBolts)
         {
             isReassemblingBolts = false;
-            PartInstallationController installCtrl = GetComponent<PartInstallationController>();
-            SurfaceCleaning cleanCtrl = GetComponent<SurfaceCleaning>();
-            SurfacePainting paintCtrl = GetComponent<SurfacePainting>();
-            SaveManager saveMgr = FindFirstObjectByType<SaveManager>();
-            bool isPartInstalled = (installCtrl == null || installCtrl.AreAllPartsInstalled());
-            bool isSurfaceCleaned = (cleanCtrl == null || cleanCtrl.isClean);
-            bool isSprayUnlocked = (saveMgr != null) && saveMgr.IsToolUnlocked(2);
-            bool isSurfacePainted = !isSprayUnlocked || (paintCtrl == null || paintCtrl.isPainted);
-            if (stateManager != null)
+            ReassemblyController reassembly = GetComponent<ReassemblyController>();
+            if (reassembly != null)
             {
-                if (isPartInstalled && isSurfaceCleaned && isSurfacePainted)
-                {
-                    stateManager.ChangeState(ItemState.Completed);
-                    Debug.Log("All bolts screwed back in! Item restoration is 100% Completed! Put the item on the table and deliver the job.");
-                }
-                else if (isPartInstalled && !isSurfaceCleaned)
-                {
-                    stateManager.ChangeState(ItemState.SurfacePrep);
-                    Debug.Log("All bolts screwed back in! Now press [1] to scrub and clean the outer casing.");
-                }
-                else if (isPartInstalled && isSurfaceCleaned && !isSurfacePainted)
-                {
-                    stateManager.ChangeState(ItemState.Finishing);
-                    Debug.Log("All bolts screwed back in! Now press [2] to spray paint the outer casing.");
-                }
-                else
-                {
-                    stateManager.ChangeState(ItemState.Disassembly);
-                    Debug.Log("Bolts screwed back in before internal repair was finished. State reset to Disassembly so you can unscrew them again anytime!");
-                }
+                reassembly.HideAllBoltGhosts();
             }
+        }
+
+        if (stateManager != null)
+        {
+            stateManager.EvaluateOverallItemState();
         }
     }
 
@@ -575,6 +560,12 @@ public class DisassemblyController : MonoBehaviour
         Vector3 panelPos = accessCoverMesh != null ? accessCoverMesh.transform.position : transform.position;
         OnPanelExtracted?.Invoke(panelPos);
 
+        ReassemblyController reassembly = GetComponent<ReassemblyController>();
+        if (reassembly != null)
+        {
+            reassembly.OnBackPanelRemoved();
+        }
+
         WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
         if (holders != null && accessCoverMesh != null)
         {
@@ -584,7 +575,7 @@ public class DisassemblyController : MonoBehaviour
         else if (accessCoverMesh != null)
         {
             accessCoverMesh.SetActive(false); 
-            if (stateManager != null) stateManager.ChangeState(ItemState.InternalRepair);
+            if (stateManager != null) stateManager.EvaluateOverallItemState();
         }
     }
 
@@ -615,8 +606,8 @@ public class DisassemblyController : MonoBehaviour
         if (col != null) col.enabled = true;
         if (stateManager != null)
         {
-            stateManager.ChangeState(ItemState.InternalRepair);
-            Debug.Log("Back Panel removed! Phase updated to InternalRepair.");
+            stateManager.EvaluateOverallItemState();
+            Debug.Log("Back Panel removed! Internal components and cover reassembly are now accessible.");
         }
     }
 

@@ -136,12 +136,13 @@ public class PartInstallationController : MonoBehaviour
         {
             if (stateManager != null)
             {
-                stateManager.ChangeState(ItemState.SurfacePrep);
-                Debug.Log("All parts installed! You can now clean or paint the casing, or reassemble bolts.");
+                stateManager.EvaluateOverallItemState();
+                Debug.Log("All parts installed! You can now clean or paint the casing, or reassemble the cover and bolts.");
             }
         }
         else
         {
+            if (stateManager != null) stateManager.EvaluateOverallItemState();
             Debug.Log("Part installed, but other parts are still waiting to be installed.");
         }
     }

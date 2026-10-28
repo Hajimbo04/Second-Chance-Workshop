@@ -61,11 +61,7 @@ public class ToolManager : MonoBehaviour
             Debug.LogWarning($"[Tool Manager] Cannot use Tools on Donor Items! Unbolt and extract parts only.");
             return;
         }
-        if (stateManager != null && !stateManager.IsInState(requiredState))
-        {
-            Debug.LogWarning($"Cannot equip Tool {toolID}: Item is currently in {stateManager.currentState} phase. Requires {requiredState} phase.");
-            return;
-        }
+        // F36: Allow player freedom to equip cleaning sponge or spray paint in any phase while holding the item
         if (isToolModeActive)
         {
             UnequipTool();

@@ -21,6 +21,12 @@ public class ReassemblyController : MonoBehaviour
     [HideInInspector] public bool isBackPanelInstalled = false;
     private bool hasGeneratedGhosts = false;
     private Dictionary<GameObject, GameObject> ghostToOriginalMap = new Dictionary<GameObject, GameObject>();
+    private Dictionary<GameObject, GameObject> boltGhostOccupants = new Dictionary<GameObject, GameObject>();
+
+    /// <summary>True when tweezers are currently holding any part (bolt, back panel, or replacement component).</summary>
+    public bool IsHoldingPart => heldPart != null;
+    /// <summary>Frame index on which a part was picked up, installed, or dropped by tweezers.</summary>
+    public int LastActionFrame { get; private set; } = -1;
 
     [Header("3D Tweezers")]
     public float followSpeed = 20f;
@@ -65,6 +71,7 @@ public class ReassemblyController : MonoBehaviour
             {
                 GameObject boltGhost = CreateGhost(child.gameObject, "Ghost_" + child.name);
                 boltGhosts.Add(boltGhost);
+                boltGhostOccupants[boltGhost] = child.gameObject;
             }
         }
         Debug.Log($"[Reassembly] Auto-generated 1 Back Panel Ghost and {boltGhosts.Count} Bolt Ghosts.");
@@ -115,27 +122,183 @@ public class ReassemblyController : MonoBehaviour
             if (heldPart != null) ReturnPartToTray();
             return;
         }
-        
-        if (stateManager.currentState == ItemState.InternalRepair || stateManager.currentState == ItemState.Reassembly)
+
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && tm.isToolModeActive)
         {
-            HandleTweezerInput();
+            if (heldPart != null) ReturnPartToTray();
+            return;
         }
 
-        if (stateManager.currentState == ItemState.Reassembly)
+        // F36: Allow tweezer interactions (picking up replacement parts, cover, or loose screws) at any time
+        HandleTweezerInput();
+        UpdateActiveGhosts();
+    }
+
+    public void OnBackPanelRemoved()
+    {
+        isBackPanelInstalled = false;
+        HideAllBoltGhosts();
+    }
+
+    public void HideAllBoltGhosts()
+    {
+        if (boltGhosts == null) return;
+        foreach (GameObject boltGhost in boltGhosts)
         {
-            if (backPanelGhost != null && !isBackPanelInstalled && !backPanelGhost.activeSelf)
+            if (boltGhost != null && boltGhost.activeSelf)
+                boltGhost.SetActive(false);
+        }
+    }
+
+    public void ReleaseBoltSlot(GameObject bolt)
+    {
+        if (bolt == null) return;
+        List<GameObject> keysToClear = new List<GameObject>();
+        foreach (var kvp in boltGhostOccupants)
+        {
+            if (kvp.Value == bolt)
             {
-                backPanelGhost.SetActive(true);
+                keysToClear.Add(kvp.Key);
             }
-            else if (backPanelGhost == null && !isBackPanelInstalled)
+        }
+        foreach (var key in keysToClear)
+        {
+            boltGhostOccupants[key] = null;
+        }
+    }
+
+    private bool IsBoltGhostOccupied(GameObject boltGhost)
+    {
+        if (boltGhost == null) return false;
+        if (boltGhostOccupants.TryGetValue(boltGhost, out GameObject occupant) && occupant != null)
+        {
+            if (occupant != heldPart && occupant.activeInHierarchy && occupant.transform.IsChildOf(this.transform))
+            {
+                return true;
+            }
+            boltGhostOccupants[boltGhost] = null;
+        }
+        return false;
+    }
+
+    private void UpdateActiveGhosts()
+    {
+        if (disassemblyController == null) return;
+
+        bool coverAttached = stateManager.IsCoverAttached();
+        bool holdingCover = heldPart != null && heldPart == disassemblyController.accessCoverMesh;
+        bool holdingBolt = heldPart != null && heldPart.CompareTag(disassemblyController.boltTag);
+        PhysicalReplacementPart heldRepPart = heldPart != null ? heldPart.GetComponent<PhysicalReplacementPart>() : null;
+
+        // 1. Back Panel Ghost (Bug a42): Only visible when the player is holding the back panel with tweezers!
+        // This keeps the view of the interior completely unobstructed while inspecting or replacing internal parts.
+        if (backPanelGhost != null)
+        {
+            bool shouldShowBackGhost = !coverAttached && holdingCover;
+            if (backPanelGhost.activeSelf != shouldShowBackGhost)
+            {
+                backPanelGhost.SetActive(shouldShowBackGhost);
+            }
+            if (coverAttached)
             {
                 isBackPanelInstalled = true;
-                foreach (GameObject boltGhost in boltGhosts)
+            }
+        }
+        else
+        {
+            isBackPanelInstalled = true;
+        }
+
+        // 2. Bolt Ghosts (Bug a42 & a45): Only visible when holding a bolt, and only for unoccupied bolt sockets!
+        foreach (GameObject boltGhost in boltGhosts)
+        {
+            if (boltGhost == null) continue;
+            bool shouldShowBoltGhost = coverAttached && holdingBolt && !IsBoltGhostOccupied(boltGhost);
+            if (boltGhost.activeSelf != shouldShowBoltGhost)
+            {
+                boltGhost.SetActive(shouldShowBoltGhost);
+            }
+        }
+
+        // 3. Internal Replacement Part Ghosts (Bug a42): Only visible when cover is off AND holding a matching replacement part
+        UpdateInternalReplacementGhosts(!coverAttached, heldRepPart);
+    }
+
+    private void UpdateInternalReplacementGhosts(bool coverOff, PhysicalReplacementPart heldRepPart)
+    {
+        PartExtractionController extractor = GetComponent<PartExtractionController>();
+        PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
+
+        foreach (var installer in installers)
+        {
+            if (installer == null) continue;
+
+            // Primary part socket
+            if (installer.ghostSocketRef != null)
+            {
+                bool isAlreadyInstalled = installer.cleanPartObject != null && installer.cleanPartObject.activeSelf;
+                bool isBrokenStillPresent = IsBrokenPartStillPresent(extractor, installer.ghostSocketRef);
+                bool matchesHeldPart = heldRepPart != null &&
+                                       !string.IsNullOrEmpty(installer.requiredPartID) &&
+                                       string.Equals(installer.requiredPartID.Trim(), heldRepPart.partID.Trim(), StringComparison.OrdinalIgnoreCase);
+
+                bool shouldShow = coverOff && !isAlreadyInstalled && !isBrokenStillPresent && matchesHeldPart;
+                if (installer.ghostSocketRef.activeSelf != shouldShow)
                 {
-                    if (boltGhost != null) boltGhost.SetActive(true);
+                    installer.ghostSocketRef.SetActive(shouldShow);
+                }
+            }
+
+            // Extra parts sockets
+            if (installer.extraParts != null)
+            {
+                foreach (var extra in installer.extraParts)
+                {
+                    if (extra == null || extra.ghostSocketRef == null) continue;
+                    bool isAlreadyInstalled = extra.cleanPartObject != null && extra.cleanPartObject.activeSelf;
+                    bool isBrokenStillPresent = IsBrokenPartStillPresent(extractor, extra.ghostSocketRef);
+                    bool matchesHeldPart = heldRepPart != null &&
+                                           !string.IsNullOrEmpty(extra.requiredPartID) &&
+                                           string.Equals(extra.requiredPartID.Trim(), heldRepPart.partID.Trim(), StringComparison.OrdinalIgnoreCase);
+
+                    bool shouldShow = coverOff && !isAlreadyInstalled && !isBrokenStillPresent && matchesHeldPart;
+                    if (extra.ghostSocketRef.activeSelf != shouldShow)
+                    {
+                        extra.ghostSocketRef.SetActive(shouldShow);
+                    }
                 }
             }
         }
+    }
+
+    private bool IsBrokenPartStillPresent(PartExtractionController extractor, GameObject ghostSocket)
+    {
+        if (extractor == null || ghostSocket == null) return false;
+
+        if (extractor.extraParts != null)
+        {
+            foreach (var entry in extractor.extraParts)
+            {
+                if (entry != null && entry.ghostSocket == ghostSocket && entry.brokenPartObject != null)
+                {
+                    return entry.brokenPartObject.activeInHierarchy && entry.brokenPartObject.transform.IsChildOf(this.transform);
+                }
+            }
+        }
+
+        if (extractor.ghostSocket == ghostSocket)
+        {
+            foreach (Transform child in GetComponentsInChildren<Transform>(true))
+            {
+                if (child != null && child.CompareTag(extractor.brokenPartTag) && child.gameObject.activeInHierarchy)
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     private void HandleTweezerInput()
@@ -190,6 +353,13 @@ public class ReassemblyController : MonoBehaviour
         PhysicalReplacementPart repPart = heldPart.GetComponent<PhysicalReplacementPart>();
         if (repPart != null)
         {
+            if (stateManager != null && stateManager.IsCoverAttached())
+            {
+                Debug.LogWarning("[Reassembly] Remove the back panel first to install internal replacement parts!");
+                ReturnPartToTray();
+                return;
+            }
+
             PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
             PartInstallationController targetInstaller = null;
             string targetPartID = repPart.partID;
@@ -235,6 +405,7 @@ public class ReassemblyController : MonoBehaviour
 
             if (targetInstaller != null)
             {
+                LastActionFrame = Time.frameCount;
                 PartsBinUIController bin = FindFirstObjectByType<PartsBinUIController>();
                 if (bin != null) bin.ConsumePart(repPart.partID);
                 
@@ -265,7 +436,7 @@ public class ReassemblyController : MonoBehaviour
             float closestDist = float.MaxValue;
             foreach (GameObject boltGhost in boltGhosts)
             {
-                if (boltGhost.activeInHierarchy)
+                if (boltGhost != null && boltGhost.activeInHierarchy && !IsBoltGhostOccupied(boltGhost))
                 {
                     float dist = Vector3.Distance(heldPart.transform.position, boltGhost.transform.position);
                     if (dist <= boltSnapRadius && dist < closestDist)
@@ -349,6 +520,7 @@ public class ReassemblyController : MonoBehaviour
 
     private void InstallPart(GameObject ghostSocket)
     {
+        LastActionFrame = Time.frameCount;
         heldPart.transform.SetParent(ghostSocket.transform.parent);
         heldPart.transform.localPosition = ghostSocket.transform.localPosition;
         heldPart.transform.localRotation = ghostSocket.transform.localRotation;
@@ -358,16 +530,16 @@ public class ReassemblyController : MonoBehaviour
         if (disassemblyController != null && heldPart == disassemblyController.accessCoverMesh)
         {
             isBackPanelInstalled = true;
-            Debug.Log("[Reassembly] Back Panel secured! Bolt ghost sockets are now visible.");
-            foreach (GameObject boltGhost in boltGhosts)
-            {
-                if (boltGhost != null) boltGhost.SetActive(true);
-            }
+            Debug.Log("[Reassembly] Back Panel secured! Pick up a screw to see the bolt sockets.");
+            if (stateManager != null) stateManager.EvaluateOverallItemState();
         }
         else if (disassemblyController != null && heldPart.CompareTag(disassemblyController.boltTag))
         {
+            ReleaseBoltSlot(heldPart);
+            boltGhostOccupants[ghostSocket] = heldPart;
             heldPart.transform.Translate(disassemblyController.GetUnscrewDirection() * disassemblyController.movePerClick * disassemblyController.clicksToRemove, Space.Self);
             disassemblyController.PrepareBoltForReassembly(heldPart);
+            if (stateManager != null) stateManager.EvaluateOverallItemState();
         }
         
         RestoreHeldColliders();
@@ -377,6 +549,7 @@ public class ReassemblyController : MonoBehaviour
 
     private void PickUp(GameObject part)
     {
+        LastActionFrame = Time.frameCount;
         heldPart = part;
         heldPartCollider = heldPart.GetComponent<Collider>();
         heldPartColliders = heldPart.GetComponentsInChildren<Collider>();
@@ -395,6 +568,7 @@ public class ReassemblyController : MonoBehaviour
 
     private void DropPart()
     {
+        LastActionFrame = Time.frameCount;
         RestoreHeldColliders();
         heldPart = null;
         heldPartCollider = null;

@@ -67,8 +67,33 @@ public class DirtyObject : MonoBehaviour
         if (initialized) return;
         visualProperties = new MaterialPropertyBlock();
         initialized = true;
-        if (targetRenderers == null || targetRenderers.Length == 0)
-            targetRenderers = new[] { GetComponent<Renderer>() };
+
+        List<Renderer> validRenderers = new List<Renderer>();
+        if (targetRenderers != null && targetRenderers.Length > 0)
+        {
+            foreach (Renderer r in targetRenderers)
+            {
+                if (r != null && !validRenderers.Contains(r)) validRenderers.Add(r);
+            }
+        }
+        else
+        {
+            Renderer selfRenderer = GetComponent<Renderer>();
+            if (selfRenderer != null) validRenderers.Add(selfRenderer);
+        }
+
+        // Bug a43: Also automatically include the removable access cover renderer if present
+        DisassemblyController dis = GetComponent<DisassemblyController>();
+        if (dis != null && dis.accessCoverMesh != null)
+        {
+            Renderer coverRenderer = dis.accessCoverMesh.GetComponent<Renderer>();
+            if (coverRenderer != null && !validRenderers.Contains(coverRenderer))
+            {
+                validRenderers.Add(coverRenderer);
+            }
+        }
+
+        targetRenderers = validRenderers.ToArray();
         float seed = Random.Range(0f, 1000f);
         foreach (Renderer renderer in targetRenderers)
         {

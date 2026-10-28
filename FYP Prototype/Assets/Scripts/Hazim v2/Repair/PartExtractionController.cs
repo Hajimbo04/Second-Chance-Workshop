@@ -84,7 +84,16 @@ public class PartExtractionController : MonoBehaviour
     void Update()
     {
         if (pickupController == null || !pickupController.isPickedUp) return;
-        if (stateManager == null || stateManager.currentState != ItemState.InternalRepair) return;
+        // F36: Allow part extraction whenever the access cover is off (or if the item has no cover)
+        if (stateManager != null && stateManager.IsCoverAttached()) return;
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && tm.isToolModeActive) return;
+
+        // Bug a44: Do not extract internal parts if tweezers are currently holding a part or just placed/dropped one this frame
+        ReassemblyController reassembly = GetComponent<ReassemblyController>();
+        if (reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount))
+            return;
+
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
         PartsBinUIController pBin = FindFirstObjectByType<PartsBinUIController>();
@@ -103,6 +112,13 @@ public class PartExtractionController : MonoBehaviour
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (RaycastHit hit in hits)
         {
+            // Bug a44: If the player clicked on a loose part on the workbench (cover, screw, or replacement part), do not extract internal parts behind it
+            if (hit.collider.GetComponent<PhysicalReplacementPart>() != null)
+                return;
+            DisassemblyController dis = GetComponent<DisassemblyController>();
+            if (dis != null && (hit.collider.gameObject == dis.accessCoverMesh || hit.collider.CompareTag(dis.boltTag)))
+                return;
+
             if (hit.collider.CompareTag(brokenPartTag))
             {
                 ExtractPart(hit.collider.gameObject);
@@ -154,7 +170,7 @@ public class PartExtractionController : MonoBehaviour
 
         if (stateManager != null)
         {
-            stateManager.ChangeState(ItemState.InternalRepair);
+            stateManager.EvaluateOverallItemState();
             Debug.Log("Broken part removed! Take a replacement part from the drawer and click the green GhostSocket.");
         }
     }

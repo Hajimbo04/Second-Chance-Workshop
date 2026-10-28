@@ -169,19 +169,9 @@ public class SurfacePainting : MonoBehaviour
         if(toolManager!=null && toolManager.activeToolID==2)toolManager.UnequipTool();
         if(stateManager==null)stateManager=GetComponent<ItemStateManager>();
         if(disassemblyController==null)disassemblyController=GetComponent<DisassemblyController>();
-        bool allTightened=disassemblyController!=null && !disassemblyController.isReassemblingBolts
-            && disassemblyController.remainingParts>=disassemblyController.totalBolts;
-        if(allTightened)
+        if(stateManager!=null)
         {
-            if(stateManager!=null)stateManager.ChangeState(ItemState.Completed);
-            Debug.Log("Surface Painting Complete and all bolts are tightened! Item restoration is 100% Completed!");
-        }
-        else
-        {
-            if(stateManager!=null)stateManager.ChangeState(ItemState.Reassembly);
-            if(disassemblyController!=null && !disassemblyController.isReassemblingBolts)
-                disassemblyController.BeginBoltReassembly();
-            Debug.Log("State updated to Reassembly! Click each bolt 3 times to screw the item back together.");
+            stateManager.EvaluateOverallItemState();
         }
     }
     private void StopSpraying()
