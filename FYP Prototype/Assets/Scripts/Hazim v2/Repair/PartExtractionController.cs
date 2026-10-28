@@ -32,6 +32,14 @@ public class PartExtractionController : MonoBehaviour
     [Tooltip("The transparent 'Ghost' placeholder to show after extraction.")]
     public GameObject ghostSocket;
 
+    [Header("Trash Animation Settings (F29)")]
+    [Tooltip("Optional override transform for trash spot. If null, automatically looks for WorkbenchPartHolders.trashBinSpot.")]
+    public Transform trashBinSpot;
+    [Tooltip("Duration in seconds for bad parts to fly into the trash bin.")]
+    public float trashFlyDuration = 0.5f;
+    [Tooltip("Peak arc height above the straight path during flight.")]
+    public float trashArcHeight = 0.35f;
+
     [Header("Extra Parts Configuration")]
     [Tooltip("Drag and drop extra extractable parts and their corresponding ghost sockets here.")]
     public List<ExtractablePartEntry> extraParts = new List<ExtractablePartEntry>();
@@ -128,14 +136,14 @@ public class PartExtractionController : MonoBehaviour
             }
             else
             {
-                Debug.Log($"[Scavenging] Trashed part '{part.name}' (componentName='{(pcgComponent != null ? pcgComponent.componentName : "NO ReplaceableComponent")}', state={(pcgComponent != null ? pcgComponent.currentState.ToString() : "n/a")}). Only Repaired parts on a non-customer item go to the drawer. No inventory gained.");
-                part.SetActive(false);
+                Debug.Log($"[Scavenging] Trashed part '{part.name}' (componentName='{(pcgComponent != null ? pcgComponent.componentName : "NO ReplaceableComponent")}', state={(pcgComponent != null ? pcgComponent.currentState.ToString() : "n/a")}). Flying to trash bin.");
+                StartCoroutine(AnimatePartToTrash(part));
             }
             return;
         }
 
         Debug.Log($"Extracted: {pName}. Sent {pWeight}kg of {pMat} to Waste Tracker.");
-        part.SetActive(false);
+        StartCoroutine(AnimatePartToTrash(part));
 
         // Find matching ghost socket for this extracted part
         GameObject socketToActivate = FindGhostSocketForPart(part, pcgComponent);
@@ -192,6 +200,71 @@ public class PartExtractionController : MonoBehaviour
 
         // Fall back to the default single ghostSocket
         return ghostSocket;
+    }
+
+    private Vector3 ResolveTrashBinTarget()
+    {
+        if (trashBinSpot != null)
+        {
+            return trashBinSpot.position;
+        }
+
+        WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
+        if (holders != null && holders.trashBinSpot != null)
+        {
+            return holders.GetTrashBinPosition();
+        }
+
+        GameObject taggedTrash = GameObject.FindGameObjectWithTag("TrashBin");
+        if (taggedTrash != null)
+        {
+            return taggedTrash.transform.position;
+        }
+
+        return Vector3.zero;
+    }
+
+    private System.Collections.IEnumerator AnimatePartToTrash(GameObject part)
+    {
+        Vector3 targetPos = ResolveTrashBinTarget();
+
+        // If no trash bin position exists anywhere in the scene, simply deactivate immediately
+        if (targetPos == Vector3.zero && trashBinSpot == null)
+        {
+            part.SetActive(false);
+            yield break;
+        }
+
+        Collider col = part.GetComponent<Collider>();
+        if (col != null) col.enabled = false;
+        part.transform.SetParent(null);
+
+        Vector3 startPos = part.transform.position;
+        Quaternion startRot = part.transform.rotation;
+        Quaternion targetRot = startRot * UnityEngine.Random.rotation;
+        Vector3 startScale = part.transform.localScale;
+        Vector3 endScale = startScale * 0.2f;
+
+        float duration = Mathf.Max(0.1f, trashFlyDuration);
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = elapsed / duration;
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
+            currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * trashArcHeight;
+
+            part.transform.position = currentPos;
+            part.transform.rotation = Quaternion.Slerp(startRot, targetRot, smoothT);
+            part.transform.localScale = Vector3.Lerp(startScale, endScale, smoothT);
+
+            yield return null;
+        }
+
+        part.SetActive(false);
     }
 
     private System.Collections.IEnumerator AnimatePartToDrawer(GameObject part, string partID)

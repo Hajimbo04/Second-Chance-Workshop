@@ -15,6 +15,12 @@ public class WorkbenchPartHolders : MonoBehaviour
     [Tooltip("World offset applied to Donor Back Panels so they don't clip into Customer Back Panels.")]
     public Vector3 donorBackPanelOffset = new Vector3(0.28f, 0f, 0f);
 
+    [Header("Trash Bin Target (F29)")]
+    [Tooltip("Transform spot in the scene (e.g. small trash/e-waste bin) where bad parts will fly to.")]
+    public Transform trashBinSpot;
+    [Tooltip("How far parts can scatter around the center of the trash bin.")]
+    public float trashScatterRadius = 0.08f;
+
     [Header("Scatter Settings")]
     [Tooltip("How far screws can randomly scatter from the center of the Screw Holder.")]
     public float screwScatterRadius = 0.15f;
@@ -86,6 +92,13 @@ public class WorkbenchPartHolders : MonoBehaviour
         return best;
     }
 
+    public Vector3 GetTrashBinPosition()
+    {
+        if (trashBinSpot == null) return transform.position + Vector3.up * 0.1f;
+        Vector2 r = UnityEngine.Random.insideUnitCircle * trashScatterRadius;
+        return new Vector3(trashBinSpot.position.x + r.x, trashBinSpot.position.y, trashBinSpot.position.z + r.y);
+    }
+
     public Quaternion GetRandomScrewRotation()
     {
         float randomYSpin = UnityEngine.Random.Range(0f, 360f);
@@ -99,6 +112,11 @@ public class WorkbenchPartHolders : MonoBehaviour
         {
             Gizmos.color = Color.yellow;
             Gizmos.DrawWireSphere(screwHolderPos.position, screwScatterRadius);
+        }
+        if (trashBinSpot != null)
+        {
+            Gizmos.color = Color.red;
+            Gizmos.DrawWireSphere(trashBinSpot.position, Mathf.Max(0.05f, trashScatterRadius));
         }
     }
 }
