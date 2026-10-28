@@ -6,9 +6,11 @@ public class EcoLedgerManager : MonoBehaviour
 {
     [Header("System References")]
     public JobManager jobManager;
+    public SaveManager saveManager;
     public TMP_Text eWasteText;
     public TMP_Text carbonSavedText;
     public TMP_Text partsRatioText;
+    public TMP_Text cashText;
 
     [Header("Real-Time Sustainability Metrics")]
     public float totalEWastePreventedKg = 0f;
@@ -32,11 +34,15 @@ public class EcoLedgerManager : MonoBehaviour
     void Start()
     {
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         UpdateLedgerUI();
     }
 
     void Update()
     {
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        UpdateCashUI();
+
         if (jobManager == null) return;
         if (jobManager.currentActiveItem != trackedItem)
         {
@@ -132,5 +138,13 @@ public class EcoLedgerManager : MonoBehaviour
         if (eWasteText != null) eWasteText.text = $"E-Waste Prevented: {totalEWastePreventedKg:F2} kg";
         if (carbonSavedText != null) carbonSavedText.text = $"Carbon Saved: {totalCarbonSavedKg:F2} kg CO2";
         if (partsRatioText != null) partsRatioText.text = $"Parts Reused: {partsReusedCount} | Trashed: {partsTrashedCount}";
+        UpdateCashUI();
+    }
+
+    public void UpdateCashUI()
+    {
+        if (cashText == null) return;
+        int cash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+        cashText.text = $"Cash: ${cash}";
     }
 }
