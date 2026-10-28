@@ -20,6 +20,16 @@ public class ItemPickupController : MonoBehaviour
     public float rotationSpeed = 5f;
     public float rotationDamping = 10f;
 
+    [Header("Zoom Settings (F30)")]
+    [Tooltip("Sensitivity of the mouse scroll wheel when zooming the inspected item.")]
+    public float zoomSensitivity = 1.2f;
+    [Tooltip("Maximum distance the item can be pulled closer to the camera.")]
+    public float maxZoomInDistance = 0.25f;
+    [Tooltip("Maximum distance the item can be pushed away from the camera.")]
+    public float maxZoomOutDistance = 0.15f;
+    [Tooltip("Smoothing speed for the zoom position adjustment.")]
+    public float zoomSmoothSpeed = 12f;
+
     [Header("Drag Settings")]
     public float dragHoldThreshold = 0.2f;
     public float dragSpeed = 15f;
@@ -52,6 +62,10 @@ public class ItemPickupController : MonoBehaviour
     private bool isRotating = false;
     private Vector3 currentAngularVelocity = Vector3.zero;
     private Vector3 targetAngularVelocity = Vector3.zero;
+
+    // F30: Zoom state
+    private float targetZoomOffset = 0f;
+    private float currentZoomOffset = 0f;
 
     void Start()
     {
@@ -152,6 +166,24 @@ public class ItemPickupController : MonoBehaviour
         {
             HandleRotationInput();
         }
+
+        // F30: Mouse scroll wheel zoom during inspection
+        if (isPickedUp && !isTransitioning)
+        {
+            HandleZoomInput(isPointerOverUI);
+        }
+    }
+
+    private void HandleZoomInput(bool isPointerOverUI)
+    {
+        if (isPointerOverUI) return;
+
+        float scroll = Input.GetAxis("Mouse ScrollWheel");
+        if (Mathf.Abs(scroll) > 0.001f)
+        {
+            targetZoomOffset += scroll * zoomSensitivity;
+            targetZoomOffset = Mathf.Clamp(targetZoomOffset, -maxZoomOutDistance, maxZoomInDistance);
+        }
     }
 
     void LateUpdate()
@@ -172,6 +204,25 @@ public class ItemPickupController : MonoBehaviour
         else if (isPickedUp && !isTransitioning)
         {
             ApplyRotationDampening();
+            ApplyZoomSmoothing();
+        }
+    }
+
+    private void ApplyZoomSmoothing()
+    {
+        if (Mathf.Abs(currentZoomOffset - targetZoomOffset) > 0.0001f)
+        {
+            float prevOffset = currentZoomOffset;
+            currentZoomOffset = Mathf.Lerp(currentZoomOffset, targetZoomOffset, Time.deltaTime * zoomSmoothSpeed);
+            float deltaOffset = currentZoomOffset - prevOffset;
+
+            Transform camTransform = Camera.main != null ? Camera.main.transform : (viewManager != null && viewManager.workbenchCamera != null ? viewManager.workbenchCamera.transform : null);
+            if (camTransform != null)
+            {
+                // Positive zoom brings the object closer to the camera (-camTransform.forward)
+                Vector3 zoomDirection = -camTransform.forward;
+                transform.position += zoomDirection * deltaOffset;
+            }
         }
     }
 
@@ -270,7 +321,7 @@ public class ItemPickupController : MonoBehaviour
         else
         {
             Transform camTransform = Camera.main.transform;
-            Vector3 rotationCenter = inspectionPoint != null ? inspectionPoint.position : transform.position;
+            Vector3 rotationCenter = transform.position;
             transform.RotateAround(rotationCenter, camTransform.right, currentAngularVelocity.x * Time.deltaTime * 100f);
             transform.RotateAround(rotationCenter, camTransform.up, currentAngularVelocity.y * Time.deltaTime * 100f);
         }
@@ -301,6 +352,8 @@ public class ItemPickupController : MonoBehaviour
         isPickedUp = true;
         isTransitioning = true;
         transitionTimer = 0f;
+        targetZoomOffset = 0f;
+        currentZoomOffset = 0f;
         if (viewManager != null) viewManager.isItemOnTable = false;
         if (hoverHandler != null)
         {
@@ -338,6 +391,8 @@ public class ItemPickupController : MonoBehaviour
         isPickedUp = false;
         isTransitioning = true;
         transitionTimer = 0f;
+        targetZoomOffset = 0f;
+        currentZoomOffset = 0f;
         if (viewManager != null) viewManager.isItemOnTable = true;
         if (hoverHandler != null) hoverHandler.enabled = true;
         startPos = transform.position;
