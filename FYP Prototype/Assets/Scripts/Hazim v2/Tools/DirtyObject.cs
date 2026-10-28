@@ -120,7 +120,51 @@ public class DirtyObject : MonoBehaviour
         foreach (Material m in instances) if (m != null) m.SetFloat(DirtID, dirtAmount);
         ApplyRendererProperties();
     }
-    public bool BeginLocalCleaning()
+    private bool localPaintingStarted;
+    public float LocalPaintFraction
+    {
+        get
+        {
+            float total=0,painted=0;
+            foreach(LocalDirtSurface surface in localSurfaces){total+=surface.PaintArea;painted+=surface.PaintedArea;}
+            return total>0.0000001f ? Mathf.Clamp01(painted/total) : 0f;
+        }
+    }
+    public bool BeginLocalPainting()
+    {
+        if(!EnsureLocalSurfaces())return false;
+        localPaintingStarted=true;
+        ApplyRendererProperties();
+        return true;
+    }
+    public void BeginSprayStroke()
+    {
+        if(!BeginLocalPainting())return;
+        foreach(LocalDirtSurface surface in localSurfaces)surface.BeginSprayStroke();
+    }
+    public void EndSprayStroke()
+    {
+        foreach(LocalDirtSurface surface in localSurfaces)surface.EndSprayStroke();
+    }
+    public bool Spray(Ray ray,float radius,float depth,float strength,Color color)
+    {
+        if(!BeginLocalPainting())return false;
+        LocalDirtSurface best=null;
+        Vector3 point=Vector3.zero,normal=Vector3.zero;
+        float nearest=float.PositiveInfinity;
+        foreach(LocalDirtSurface surface in localSurfaces)
+            if(surface.Raycast(ray,out Vector3 p,out Vector3 n,out float distance) && distance<nearest)
+            {best=surface;point=p;normal=n;nearest=distance;}
+        if(best==null)return false;
+        best.Paint(point,normal,Mathf.Max(.001f,radius),Mathf.Max(0,strength),Mathf.Max(.0001f,depth),true,color);
+        return true;
+    }
+    public void FinishLocalPainting(Color color)
+    {
+        if(!BeginLocalPainting())return;
+        foreach(LocalDirtSurface surface in localSurfaces)surface.FinishPaint(color);
+    }
+    private bool EnsureLocalSurfaces()
     {
         Initialize();
         if (!localSetupAttempted)
@@ -133,6 +177,11 @@ public class DirtyObject : MonoBehaviour
             }
         }
         if (localSurfaces.Count == 0) return false;
+        return true;
+    }
+    public bool BeginLocalCleaning()
+    {
+        if(!EnsureLocalSurfaces())return false;
         if (!LocalCleaningStarted)
         {
             foreach (LocalDirtSurface surface in localSurfaces) surface.Begin(dirtAmount);
@@ -181,6 +230,7 @@ public class DirtyObject : MonoBehaviour
                 if (visualProperties.isEmpty) owner.GetPropertyBlock(visualProperties);
                 bool local = LocalCleaningStarted && localSurfaces.Exists(s => s.Renderer == owner);
                 visualProperties.SetFloat("_LocalCleaning", local ? 1f : 0f);
+                visualProperties.SetFloat("_LocalPainting", localPaintingStarted && localSurfaces.Exists(s => s.Renderer==owner) ? 1f : 0f);
                 visualProperties.SetFloat(DirtID, dirtAmount);
                 visualProperties.SetFloat(OutlineID, outlined ? 1f : 0f);
                 owner.SetPropertyBlock(visualProperties, slot);
@@ -216,6 +266,7 @@ public class DirtyObject : MonoBehaviour
                 visualProperties.SetFloat(DirtID, material != null && material.HasProperty(DirtID) ? material.GetFloat(DirtID) : 0f);
                 visualProperties.SetFloat(OutlineID, 0f);
                 visualProperties.SetFloat("_LocalCleaning", 0f);
+                visualProperties.SetFloat("_LocalPainting", 0f);
                 owners[i].SetPropertyBlock(visualProperties, slot);
             }
         }

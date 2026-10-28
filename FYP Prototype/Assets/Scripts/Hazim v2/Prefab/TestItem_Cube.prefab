@@ -914,6 +914,7 @@ MonoBehaviour:
   stateManager: {fileID: 0}
   disassemblyController: {fileID: 0}
   saveManager: {fileID: 0}
+  completionThreshold: 0.95
   matDirty: {fileID: 2100000, guid: 8a9654f5346b4174ba2ede2eac7499a4, type: 2}
   matClean: {fileID: 2100000, guid: 323e64803f6bae94088f29f3df2a619f, type: 2}
   scrubSensitivity: 0.5
@@ -1030,11 +1031,18 @@ MonoBehaviour:
   toolManager: {fileID: 0}
   stateManager: {fileID: 0}
   disassemblyController: {fileID: 0}
-  matPrimed: {fileID: 2100000, guid: 02a16cbd2fbc50e4f9dd45168539ba8d, type: 2}
-  matGlossy: {fileID: 2100000, guid: f0e648f05619bfb489612502e33bc239, type: 2}
+  matPrimed: {fileID: 0}
+  matGlossy: {fileID: 0}
   paintSpeed: 0.5
+  paintColor: {r: 0.6509804, g: 0.101960756, b: 0.12511824, a: 1}
+  brushRadius: 0.05
+  brushSizeMultiplier: 1
+  brushDepth: 0.008
+  completionThreshold: 0.9
   paintProgress: 0
   isPainted: 0
+  logPaintDiagnostics: 1
+  paintingStatus: Not initialized
 --- !u!114 &-8555526489922909916
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1047,7 +1055,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6d618d2af6efd374b81c383763d5afd9, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DisassemblyAudioBridge
-  boltTurnEvent:
+  boltHoldLoopEvent:
     Guid:
       Data1: 672999368
       Data2: 1210138899
@@ -1075,6 +1083,7 @@ MonoBehaviour:
       Data3: -1525546096
       Data4: 1792646200
     Path: event:/SFX_PartExtract
+  allowFadeOutOnRelease: 1
   useFMOD: 1
 --- !u!114 &8145461302139230636
 MonoBehaviour:
@@ -1298,6 +1307,10 @@ MonoBehaviour:
   startingDirtRange: {x: 0.3, y: 1}
   dirtAmount: 0.7
   randomizeOnSpawn: 1
+  cleaningSubdivisions: 16
+  brushRadius: 0.04
+  brushSizeMultiplier: 1
+  brushDepth: 0.008
 --- !u!1 &3814303779059921655
 GameObject:
   m_ObjectHideFlags: 0

@@ -16,9 +16,34 @@ public sealed class LocalDirtSurface : IDisposable
     private readonly List<Vector2> uvs = new List<Vector2>();
     private readonly List<Vector4> tangents = new List<Vector4>();
     private readonly List<Color> colors = new List<Color>();
+    private readonly List<Vector4> paintData = new List<Vector4>();
+    private readonly List<float> paintWeights = new List<float>();
+    public float PaintArea { get; private set; }
+    public float PaintedArea
+    {
+        get { float sum=0;for(int i=0;i<paintData.Count;i++)sum+=paintWeights[i]*paintData[i].w;return sum; }
+    }
     private readonly List<float> weights = new List<float>();
     private readonly List<int> materialSlots = new List<int>();
     private readonly int[] triangles;
+    private readonly Vector3[] rayVertices;
+    private readonly int[] rayTriangles;
+    private float[] strokeDeposits;
+    private bool sprayStrokeActive;
+    private bool pendingPaintUpload;
+
+    public void BeginSprayStroke()
+    {
+        if(strokeDeposits==null)strokeDeposits=new float[positions.Count];
+        Array.Clear(strokeDeposits,0,strokeDeposits.Length);
+        sprayStrokeActive=true;
+    }
+    public void EndSprayStroke()
+    {
+        sprayStrokeActive=false;
+        if(pendingPaintUpload)mesh.SetUVs(2,paintData);
+        pendingPaintUpload=false;
+    }
     private float totalWeight;
     public float TotalWeight => totalWeight;
     public float RemainingWeight
@@ -39,6 +64,8 @@ public sealed class LocalDirtSurface : IDisposable
             throw new InvalidOperationException("Local cleaning requires a readable MeshFilter mesh. Enable Read/Write on imported models.");
         original=filter.sharedMesh;
         var vertices=original.vertices;
+        rayVertices=vertices;
+        rayTriangles=original.triangles;
         var ns=original.normals;
         var uv=original.uv;
         var ts=original.tangents;
@@ -84,6 +111,7 @@ public sealed class LocalDirtSurface : IDisposable
                     tangents.Add(ts.Length==vertices.Length?ts[ia]*u+ts[ib]*v+ts[ic]*w:new Vector4(1,0,0,1));
                     colors.Add(new Color(1,1,1,0));
                     materialSlots.Add(slot);
+                    paintData.Add(Vector4.zero);
                 }
             }
             submeshes.Add(output.ToArray());
@@ -94,7 +122,15 @@ public sealed class LocalDirtSurface : IDisposable
         mesh.SetVertices(positions);mesh.SetNormals(normals);mesh.SetUVs(0,uvs);mesh.SetTangents(tangents);mesh.SetColors(colors);
         mesh.subMeshCount=submeshes.Count;
         for(int i=0;i<submeshes.Count;i++)mesh.SetTriangles(submeshes[i],i);
+        mesh.SetUVs(2,paintData);
         mesh.RecalculateBounds();filter.sharedMesh=mesh;
+        Material[] materials=Renderer.sharedMaterials;
+        for(int i=0;i<weights.Count;i++)
+        {
+            int slot=materialSlots[i];
+            float area=slot<materials.Length && materials[slot]!=null && materials[slot].HasProperty("_DirtAmount") ? weights[i] : 0;
+            paintWeights.Add(area);PaintArea+=area;
+        }
     }
 
     // Snapshot the initial visible dirt; wiping will change only the vertex mask.
@@ -128,9 +164,9 @@ public sealed class LocalDirtSurface : IDisposable
         Vector3 origin=Renderer.transform.InverseTransformPoint(ray.origin);
         Vector3 direction=Renderer.transform.InverseTransformVector(ray.direction);
         bool found=false;
-        for(int k=0;k<triangles.Length;k+=3)
+        for(int k=0;k<rayTriangles.Length;k+=3)
         {
-            Vector3 a=positions[k], e1=positions[k+1]-a,e2=positions[k+2]-a;
+            Vector3 a=rayVertices[rayTriangles[k]], e1=rayVertices[rayTriangles[k+1]]-a,e2=rayVertices[rayTriangles[k+2]]-a;
             Vector3 p=Vector3.Cross(direction,e2);
             float det=Vector3.Dot(e1,p);
             if(Mathf.Abs(det)<1e-8f)continue;
@@ -151,7 +187,7 @@ public sealed class LocalDirtSurface : IDisposable
         return found;
     }
 
-    public void Paint(Vector3 point,Vector3 normal,float radius,float strength,float depth)
+    public void Paint(Vector3 point,Vector3 normal,float radius,float strength,float depth, bool coating=false, Color paintColor=default)
     {
         Matrix4x4 transform=Renderer.transform.localToWorldMatrix;
         Matrix4x4 normalTransform=transform.inverse.transpose;
@@ -165,11 +201,49 @@ public sealed class LocalDirtSurface : IDisposable
             float r=(offset-normal*along).magnitude/radius;
             if(r>=1)continue;
             float falloff=1-Mathf.SmoothStep(.55f,1f,r);
+            if(coating)
+            {
+                if(paintWeights[i]<=0)continue;
+                Vector4 old=paintData[i];
+                float deposit=Mathf.Clamp01(strength*falloff);
+                if(sprayStrokeActive)
+                {
+                    float priorDeposit=strokeDeposits[i];
+                    strokeDeposits[i]=Mathf.Max(priorDeposit,deposit);
+                    deposit=Mathf.Max(0,deposit-priorDeposit);
+                }
+                if(deposit<=0)continue;
+                Color previous=old.w>0 ? new Color(old.x/old.w,old.y/old.w,old.z/old.w,1) : paintColor;
+                Color mixed=Color.Lerp(previous,paintColor,deposit);
+                float coverage=Mathf.Clamp01(old.w+deposit);
+                paintData[i]=new Vector4(mixed.r*coverage,mixed.g*coverage,mixed.b*coverage,coverage);
+                changed=true;continue;
+            }
             Color c=colors[i];float next=Mathf.Clamp01(c.a+strength*falloff);
             if(next<=c.a)continue;
             c.a=next;colors[i]=c;changed=true;
         }
-        if(changed)mesh.SetColors(colors);
+        if(changed)
+        {
+            if(coating)
+            {
+                if(sprayStrokeActive)pendingPaintUpload=true;
+                else mesh.SetUVs(2,paintData);
+            }
+            else mesh.SetColors(colors);
+        }
+    }
+
+    // Fill only the remaining coverage, retaining colors already sprayed.
+    public void FinishPaint(Color color)
+    {
+        for(int i=0;i<paintData.Count;i++)
+        {
+            if(paintWeights[i]<=0)continue;
+            Vector4 old=paintData[i];
+            paintData[i]=new Vector4(color.r*(1-old.w)+old.x,color.g*(1-old.w)+old.y,color.b*(1-old.w)+old.z,1);
+        }
+        mesh.SetUVs(2,paintData);
     }
 
     private static float Frac(float v)=>v-Mathf.Floor(v);
