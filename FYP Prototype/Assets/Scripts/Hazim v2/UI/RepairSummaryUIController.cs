@@ -168,30 +168,66 @@ public class RepairSummaryUIController : MonoBehaviour
         float duration = Time.time - jobStartTime;
         int minutes = Mathf.FloorToInt(duration / 60f);
         int seconds = Mathf.FloorToInt(duration % 60f);
+
+        // F34: Calculate weighted repair score across Internal Repair (50%), Cleanliness (25%), Painting (25%)
+        bool arePartsInstalled = (trackedState != null) ? trackedState.AreAllInternalPartsInstalled() : true;
+        float internalScore = arePartsInstalled ? 1f : 0f;
+
+        float cleanProgress = (trackedCleaning != null) ? trackedCleaning.cleanProgress : 1f;
+        float cleanScore = Mathf.Clamp01(cleanProgress);
+
+        bool isSprayUnlocked = (saveManager != null) ? saveManager.IsToolUnlocked(2) : true;
+        float paintProgress = (trackedPainting != null) ? trackedPainting.paintProgress : 1f;
+        float paintScore = Mathf.Clamp01(paintProgress);
+
+        float qualityPercent;
+        if (isSprayUnlocked)
+        {
+            // 50% internal, 25% cleaning, 25% painting
+            qualityPercent = (internalScore * 0.50f + cleanScore * 0.25f + paintScore * 0.25f) * 100f;
+        }
+        else
+        {
+            // Spray paint locked: 50% internal, 50% cleaning
+            qualityPercent = (internalScore * 0.50f + cleanScore * 0.50f) * 100f;
+        }
+        qualityPercent = Mathf.Clamp(qualityPercent, 0f, 100f);
+
+        // Track skipped aspects for feedback notes
+        System.Collections.Generic.List<string> penalties = new System.Collections.Generic.List<string>();
+        if (!arePartsInstalled) penalties.Add("Internal Parts Incomplete");
+        if (cleanScore < 0.85f) penalties.Add(cleanScore < 0.15f ? "Uncleaned" : "Partially Cleaned");
+        if (isSprayUnlocked && paintScore < 0.85f) penalties.Add(paintScore < 0.15f ? "Unpainted" : "Partially Painted");
+
+        string grade;
+        if (qualityPercent >= 95f) grade = "A+ (Master Restorer)";
+        else if (qualityPercent >= 85f) grade = "A (Excellent)";
+        else if (qualityPercent >= 70f) grade = "B (Good)";
+        else if (qualityPercent >= 50f) grade = "C (Fair)";
+        else grade = "D (Poor)";
+
+        if (penalties.Count > 0)
+        {
+            grade += $" [{string.Join(", ", penalties)}]";
+        }
+
+        // Base reward scaling with quality
+        float qualityMultiplier = qualityPercent / 100f;
+        int basePoints = Mathf.RoundToInt(100 * qualityMultiplier);
+        int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 5, 50);
         
-        float cleanScore = (trackedCleaning != null) ? trackedCleaning.cleanProgress : 1f;
-        float paintScore = usedSprayPaint ? ((trackedPainting != null) ? trackedPainting.paintProgress : 1f) : cleanScore;
-        
-        float qualityPercent = Mathf.Clamp(((cleanScore + paintScore) / 2f) * 100f, 0f, 100f);
-        
-        string grade = "A+ (Master Restorer)";
-        if (qualityPercent < 95f) grade = "A (Excellent)";
-        if (qualityPercent < 80f) grade = "B (Good)";
-        
-        int basePoints = 100;
-        int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 10, 50);
-        
-        lastEarnedEcoPoints = basePoints + speedBonus + 50;
+        lastEarnedEcoPoints = basePoints + speedBonus + Mathf.RoundToInt(50 * qualityMultiplier);
         totalEcoPoints += lastEarnedEcoPoints;
         
-        int cashEarned = 50 + Mathf.FloorToInt(qualityPercent * 0.5f);
+        int cashEarned = Mathf.Max(10, 30 + Mathf.FloorToInt(qualityPercent * 0.7f));
         bool leveledUp = false;
         int currentLevel = 1;
         
         if (saveManager != null)
         {
             saveManager.currentData.playerCash += cashEarned;
-            leveledUp = saveManager.AddXP(xpRewardPerRepair);
+            int scaledXP = Mathf.Max(20, Mathf.RoundToInt(xpRewardPerRepair * qualityMultiplier));
+            leveledUp = saveManager.AddXP(scaledXP);
             currentLevel = saveManager.currentData.playerLevel;
         }
         
@@ -201,13 +237,13 @@ public class RepairSummaryUIController : MonoBehaviour
         }
         
         if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
-        if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}% — {grade}";
+        if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}%\n{grade}";
         if (timeTakenText != null) timeTakenText.text = $"Time Taken: {minutes:00}:{seconds:00}";
         if (cashEarnedText != null) cashEarnedText.text = $"Cash Earned: ${cashEarned}";
         
         if (ecoPointsText != null)
         {
-            string xpLine = $"+{lastEarnedEcoPoints} EP | +{xpRewardPerRepair} XP (Level {currentLevel})";
+            string xpLine = $"+{lastEarnedEcoPoints} EP | +{Mathf.RoundToInt(xpRewardPerRepair * qualityMultiplier)} XP (Level {currentLevel})";
             if (leveledUp && currentLevel == 2) xpLine += "\nUNLOCKED: Tool '2' (Spray Paint)!";
             ecoPointsText.text = xpLine;
         }
@@ -216,7 +252,7 @@ public class RepairSummaryUIController : MonoBehaviour
         else if (summaryPanel != null) summaryPanel.SetActive(true);
         if (viewManager != null) viewManager.RefreshCursorState();
         
-        Debug.Log($"[Repair Summary] Job Delivered! Earned ${cashEarned}, +{lastEarnedEcoPoints} EP & +{xpRewardPerRepair} XP.");
+        Debug.Log($"[Repair Summary] Job Delivered! Quality: {qualityPercent:F0}% ({grade}). Earned ${cashEarned}, +{lastEarnedEcoPoints} EP.");
     }
 
     private void OnCompleteJobClicked()

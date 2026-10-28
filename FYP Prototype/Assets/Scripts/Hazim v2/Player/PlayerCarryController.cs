@@ -261,7 +261,7 @@ public class PlayerCarryController : MonoBehaviour
         if (dropZone.isDeliveryTray)
         {
             ItemStateManager state = heldItem.GetComponent<ItemStateManager>();
-            if (heldItem.isCustomerItem && state != null && state.currentState == ItemState.Completed)
+            if (heldItem.isCustomerItem && state != null && state.IsReadyForDelivery())
             {
                 RepairSummaryUIController summaryUI = FindFirstObjectByType<RepairSummaryUIController>();
                 if (summaryUI != null) 

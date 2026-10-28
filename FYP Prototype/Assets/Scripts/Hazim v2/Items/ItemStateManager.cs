@@ -72,7 +72,24 @@ public class ItemStateManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Dynamically evaluates all repair aspects of the item (F36) and updates currentState accordingly.
+    /// Checks if all physical assembly is completed (internal parts replaced, cover attached, and bolts secured).
+    /// </summary>
+    public bool IsPhysicallyAssembled()
+    {
+        return AreAllInternalPartsInstalled() && IsCoverAttached() && AreAllBoltsSecured();
+    }
+
+    /// <summary>
+    /// Determines whether the item is in a deliverable state to complete the job.
+    /// In F34/F36, physically assembled appliances can be delivered even if cleaning/painting was skipped.
+    /// </summary>
+    public bool IsReadyForDelivery()
+    {
+        return IsPhysicallyAssembled() || currentState == ItemState.Completed;
+    }
+
+    /// <summary>
+    /// Dynamically evaluates all repair aspects of the item (F36/F34) and updates currentState accordingly.
     /// Allows the player to complete cleaning, painting, disassembly, internal replacement, and reassembly in any order.
     /// </summary>
     public void EvaluateOverallItemState()
@@ -83,10 +100,18 @@ public class ItemStateManager : MonoBehaviour
         bool cleaned = IsSurfaceCleaned();
         bool painted = IsSurfacePainted();
 
-        if (partsDone && coverOn && boltsSecured && cleaned && painted)
+        if (partsDone && coverOn && boltsSecured)
         {
+            // Fully assembled! If surface work was done, it's 100% complete; otherwise deliverable as-is (with grade penalties in F34)
             ChangeState(ItemState.Completed);
-            Debug.Log("[State Manager] All repair, surface, and reassembly tasks complete! Item is 100% Completed!");
+            if (cleaned && painted)
+            {
+                Debug.Log("[State Manager] All repair, surface, and reassembly tasks complete! Item is 100% Completed!");
+            }
+            else
+            {
+                Debug.Log("[State Manager] Item is physically assembled and ready for delivery! (Surface cleaning/painting incomplete).");
+            }
             return;
         }
 
@@ -112,22 +137,7 @@ public class ItemStateManager : MonoBehaviour
             return;
         }
 
-        // Cover is on and all bolts are tightened, check remaining tasks
-        if (!partsDone)
-        {
-            ChangeState(ItemState.Disassembly);
-        }
-        else if (!cleaned)
-        {
-            ChangeState(ItemState.SurfacePrep);
-        }
-        else if (!painted)
-        {
-            ChangeState(ItemState.Finishing);
-        }
-        else
-        {
-            ChangeState(ItemState.Completed);
-        }
+        // Cover is on and all bolts are tightened, but internal parts were not replaced
+        ChangeState(ItemState.Disassembly);
     }
 }

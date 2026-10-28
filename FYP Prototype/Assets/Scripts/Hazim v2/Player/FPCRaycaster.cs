@@ -222,7 +222,7 @@ public class FPCRaycaster : MonoBehaviour
             else if (hitDropZone.isDeliveryTray)
             {
                 ItemStateManager state = heldItem != null ? heldItem.GetComponent<ItemStateManager>() : null;
-                bool isReady = heldItem != null && heldItem.isCustomerItem && state != null && state.currentState == ItemState.Completed;
+                bool isReady = heldItem != null && heldItem.isCustomerItem && state != null && state.IsReadyForDelivery();
                 
                 if (isReady)
                 {
