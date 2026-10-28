@@ -48,6 +48,8 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Settings Panel Buttons")]
     [SerializeField] private Button settingsReturnButton;
+    [Tooltip("Optional reference to the AudioSettingsUI component. Auto-located if unassigned.")]
+    [SerializeField] private AudioSettingsUI audioSettingsUI;
 
     [Header("Scenes")]
     [SerializeField] private string gameSceneName = "game_level";
@@ -93,6 +95,7 @@ public class MainMenuController : MonoBehaviour
 
         if (loadReturnButton != null) loadReturnButton.onClick.AddListener(OnReturnClicked);
         if (settingsReturnButton != null) settingsReturnButton.onClick.AddListener(OnReturnClicked);
+        if (audioSettingsUI == null && settingsPanel != null) audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
 
         // Setup confirmation buttons
         if (confirmYesButton != null)
@@ -141,6 +144,7 @@ public class MainMenuController : MonoBehaviour
     public void OnSettingsClicked()
     {
         ShowPanel(settingsPanel);
+        if (audioSettingsUI != null) audioSettingsUI.RefreshUI();
     }
 
     public void OnExitClicked()

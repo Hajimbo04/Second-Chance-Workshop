@@ -33,6 +33,8 @@ public class PauseMenuController : MonoBehaviour
 
     [Header("Settings Panel Buttons")]
     [SerializeField] private Button settingsReturnButton;
+    [Tooltip("Optional reference to the AudioSettingsUI component. Auto-located if unassigned.")]
+    [SerializeField] private AudioSettingsUI audioSettingsUI;
 
     [Header("Dependencies")]
     [SerializeField] private SaveManager saveManager;
@@ -53,7 +55,7 @@ public class PauseMenuController : MonoBehaviour
     {
         if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
         if (saveSlotButton != null) saveSlotButton.onClick.AddListener(OnOpenSaveSlotPanel);
-        if (settingsButton != null) settingsButton.onClick.AddListener(() => ShowPanel(settingsPanel));
+        if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
         if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
 
@@ -88,6 +90,7 @@ public class PauseMenuController : MonoBehaviour
 
         if (saveSlotReturnButton != null) saveSlotReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
         if (settingsReturnButton != null) settingsReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
+        if (audioSettingsUI == null && settingsPanel != null) audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
 
         // Setup confirmation buttons
         if (confirmYesButton != null)
@@ -352,6 +355,12 @@ public class PauseMenuController : MonoBehaviour
 #else
         Application.Quit();
 #endif
+    }
+
+    private void OnSettingsClicked()
+    {
+        ShowPanel(settingsPanel);
+        if (audioSettingsUI != null) audioSettingsUI.RefreshUI();
     }
 
     // ---- Helpers ----
