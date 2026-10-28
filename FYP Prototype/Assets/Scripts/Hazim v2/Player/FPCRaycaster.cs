@@ -167,7 +167,7 @@ public class FPCRaycaster : MonoBehaviour
             if (Input.GetKeyDown(interactKey) && !isLockedDown)
             {
                 WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
-                if (zone != null) zone.ClearOccupancy();
+                if (zone != null) zone.ClearOccupancy(hitCarryableItem);
 
                 carryController.PickUpItem(hitCarryableItem);
             }
@@ -177,9 +177,28 @@ public class FPCRaycaster : MonoBehaviour
             isLookingAtWorkbench = false; 
             isLookingAtComputer = false;
             
-            JobManager jm = FindFirstObjectByType<JobManager>();
-            bool isWorkbenchBlocked = (hitDropZone.isWorkbenchZone && jm != null && jm.currentActiveItem != null);
-            bool isValidPlacement = !hitDropZone.IsOccupied && !isWorkbenchBlocked;
+            ItemPickupController heldItem = carryController.HeldItem;
+            bool isHoldingCustomer = heldItem != null && heldItem.isCustomerItem;
+            bool isValidPlacement = hitDropZone.isWorkbenchZone
+                ? hitDropZone.CanAcceptWorkbenchItem(heldItem)
+                : !hitDropZone.IsOccupied;
+
+            // Check overlap with existing item on workbench (F26)
+            bool isTooCloseToOtherItem = false;
+            if (hitDropZone.isWorkbenchZone && isValidPlacement)
+            {
+                ItemPickupController otherItem = hitDropZone.GetOtherWorkbenchItem(heldItem);
+                if (otherItem != null)
+                {
+                    Vector2 hitXZ = new Vector2(exactHitPoint.x, exactHitPoint.z);
+                    Vector2 otherXZ = new Vector2(otherItem.transform.position.x, otherItem.transform.position.z);
+                    if (Vector2.Distance(hitXZ, otherXZ) < 0.28f)
+                    {
+                        isTooCloseToOtherItem = true;
+                        isValidPlacement = false;
+                    }
+                }
+            }
             
             if (hitDropZone.isInboxTray)
             {
@@ -195,15 +214,15 @@ public class FPCRaycaster : MonoBehaviour
             }
             else if (hitDropZone.isInventoryDeposit)
             {
-                bool isPart = carryController.HeldItem != null && !carryController.HeldItem.isCustomerItem && carryController.HeldItem.GetComponent<PhysicalReplacementPart>() != null;
+                bool isPart = heldItem != null && !heldItem.isCustomerItem && heldItem.GetComponent<PhysicalReplacementPart>() != null;
                 currentPrompt = isPart ? "Press [E] to Deposit into Drawer" : "Only parts can go in the drawer!";
                 isValidPlacement = isPart && !hitDropZone.IsOccupied;
                 if (ghostController != null) ghostController.HideGhost();
             }
             else if (hitDropZone.isDeliveryTray)
             {
-                ItemStateManager state = carryController.HeldItem != null ? carryController.HeldItem.GetComponent<ItemStateManager>() : null;
-                bool isReady = carryController.HeldItem != null && carryController.HeldItem.isCustomerItem && state != null && state.currentState == ItemState.Completed;
+                ItemStateManager state = heldItem != null ? heldItem.GetComponent<ItemStateManager>() : null;
+                bool isReady = heldItem != null && heldItem.isCustomerItem && state != null && state.currentState == ItemState.Completed;
                 
                 if (isReady)
                 {
@@ -228,20 +247,33 @@ public class FPCRaycaster : MonoBehaviour
             else
             {
                 string targetName = hitDropZone.isWorkbenchZone ? "Workbench" : "Shelf";
-                
-                bool isHoldingRawPart = carryController.HeldItem != null && carryController.HeldItem.GetComponent<PhysicalReplacementPart>() != null;
+                bool isHoldingRawPart = heldItem != null && heldItem.GetComponent<PhysicalReplacementPart>() != null;
 
-                if (hitDropZone.IsOccupied) 
-                    currentPrompt = "Slot Occupied!";
-                else if (isWorkbenchBlocked) 
-                    currentPrompt = "Workbench Occupied!";
-                else if (isHoldingRawPart && hitDropZone.isWorkbenchZone)
+                if (isHoldingRawPart && hitDropZone.isWorkbenchZone)
                 {
                     currentPrompt = "Deposit shop parts in the Drawer!";
                     isValidPlacement = false;
                 }
-                else 
-                    currentPrompt = $"Press [E] to Place on {targetName}";
+                else if (hitDropZone.isWorkbenchZone)
+                {
+                    if (hitDropZone.IsOccupied)
+                        currentPrompt = "Workbench Full (Max 2 Items)!";
+                    else if (isHoldingCustomer && hitDropZone.HasCustomerItem)
+                        currentPrompt = "Workbench already has a Customer Item!";
+                    else if (!isHoldingCustomer && hitDropZone.HasDonorItem)
+                        currentPrompt = "Workbench already has a Donor Item!";
+                    else if (isTooCloseToOtherItem)
+                        currentPrompt = "Too close to other item on Workbench!";
+                    else
+                        currentPrompt = isHoldingCustomer ? "Press [E] to Place Customer Item on Workbench" : "Press [E] to Place Donor on Workbench";
+                }
+                else
+                {
+                    if (hitDropZone.IsOccupied)
+                        currentPrompt = "Slot Occupied!";
+                    else
+                        currentPrompt = $"Press [E] to Place on {targetName}";
+                }
                     
                 if (ghostController != null)
                 {

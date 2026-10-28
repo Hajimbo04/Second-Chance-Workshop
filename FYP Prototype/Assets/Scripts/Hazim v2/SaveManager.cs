@@ -206,10 +206,11 @@ public class SaveManager : MonoBehaviour
         WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
         foreach (WorkshopDropZone zone in dropZones)
         {
-            if ((IsShelfZone(zone) || zone.isInboxTray) && zone.IsOccupied && zone.currentItem != null)
+            ItemPickupController itemToSave = zone.isWorkbenchZone ? zone.customerItem : zone.currentItem;
+            if ((IsShelfZone(zone) || zone.isInboxTray || zone.isWorkbenchZone) && itemToSave != null && itemToSave.isCustomerItem)
             {
-                ItemDataHandler handler = zone.currentItem.GetComponent<ItemDataHandler>();
-                if (handler != null && handler.loadedData != null && zone.currentItem.isCustomerItem)
+                ItemDataHandler handler = itemToSave.GetComponent<ItemDataHandler>();
+                if (handler != null && handler.loadedData != null)
                 {
                     currentData.savedShelfItemNames.Add(handler.loadedData.itemName);
                     currentData.savedShelfZoneIds.Add(GetZoneId(zone));
@@ -219,8 +220,9 @@ public class SaveManager : MonoBehaviour
         currentData.savedShelfDonors.Clear();
         foreach (WorkshopDropZone zone in dropZones)
         {
-            if (!IsShelfZone(zone) || !zone.IsOccupied || zone.currentItem == null || zone.currentItem.isCustomerItem) continue;
-            DonorDevice donor = zone.currentItem.GetComponent<DonorDevice>();
+            ItemPickupController itemToSave = zone.isWorkbenchZone ? zone.donorItem : zone.currentItem;
+            if ((!IsShelfZone(zone) && !zone.isWorkbenchZone) || itemToSave == null || itemToSave.isCustomerItem) continue;
+            DonorDevice donor = itemToSave.GetComponent<DonorDevice>();
             if (donor == null || string.IsNullOrEmpty(donor.prefabKey)) continue;
             string states = "";
             foreach (ReplaceableComponent comp in donor.GetComponentsInChildren<ReplaceableComponent>(true))
@@ -300,7 +302,8 @@ public class SaveManager : MonoBehaviour
                     {
                         foreach (WorkshopDropZone z in dropZones)
                         {
-                            if (!z.IsOccupied && (IsShelfZone(z) || z.isInboxTray) && GetZoneId(z) == currentData.savedShelfZoneIds[i]) { zone = z; break; }
+                            bool canPlace = z.isWorkbenchZone ? !z.HasCustomerItem : !z.IsOccupied;
+                            if (canPlace && (IsShelfZone(z) || z.isInboxTray || z.isWorkbenchZone) && GetZoneId(z) == currentData.savedShelfZoneIds[i]) { zone = z; break; }
                         }
                     }
                     if (zone == null)
@@ -318,7 +321,9 @@ public class SaveManager : MonoBehaviour
                     if (jobData == null || prefabToSpawn == null) continue;
 
                     Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
-                    GameObject restoredItem = Instantiate(prefabToSpawn, spawnPoint.position, spawnPoint.rotation);
+                    Vector3 spawnPos = spawnPoint.position;
+                    if (zone.isWorkbenchZone) spawnPos += new Vector3(-0.2f, 0f, 0f);
+                    GameObject restoredItem = Instantiate(prefabToSpawn, spawnPos, spawnPoint.rotation);
                     restoredItem.transform.SetParent(spawnPoint);
 
                     ItemDataHandler dataHandler = restoredItem.GetComponent<ItemDataHandler>();
@@ -338,16 +343,17 @@ public class SaveManager : MonoBehaviour
                     if (pickupCtrl != null)
                     {
                         pickupCtrl.isCustomerItem = true;
-                        pickupCtrl.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
+                        pickupCtrl.UpdateBaseTablePosition(spawnPos, spawnPoint.rotation);
                         pickupCtrl.viewManager = jobManager.viewManager;
                         pickupCtrl.inspectionPoint = jobManager.sceneInspectionPoint;
                         pickupCtrl.tableCollider = jobManager.workbenchTableCollider;
                         zone.SetOccupied(pickupCtrl);
-                        if (zone.isInboxTray) jobManager.currentActiveItem = restoredItem;
+                        if (zone.isInboxTray || zone.isWorkbenchZone) jobManager.currentActiveItem = restoredItem;
                     }
                     restoredCount++;
                 }
-                itemIndex = restoredCount;                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves!");
+                itemIndex = restoredCount;
+                Debug.Log($"[SaveManager] Restored {itemIndex} physical items onto workshop shelves/workbench!");
             }
             if (currentData.savedShelfDonors != null && currentData.savedShelfDonors.Count > 0)
             {
@@ -360,7 +366,8 @@ public class SaveManager : MonoBehaviour
                     WorkshopDropZone zone = null;
                     foreach (WorkshopDropZone z in donorZones)
                     {
-                        if (!z.IsOccupied && IsShelfZone(z) && GetZoneId(z) == saved.zoneId) { zone = z; break; }
+                        bool canPlace = z.isWorkbenchZone ? !z.HasDonorItem : !z.IsOccupied;
+                        if (canPlace && (IsShelfZone(z) || z.isWorkbenchZone) && GetZoneId(z) == saved.zoneId) { zone = z; break; }
                     }
                     if (zone == null)
                     {
@@ -372,7 +379,9 @@ public class SaveManager : MonoBehaviour
                     if (zone == null) continue;
 
                     Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
-                    GameObject restoredDonor = Instantiate(donorPrefab, spawnPoint.position, spawnPoint.rotation);
+                    Vector3 spawnPos = spawnPoint.position;
+                    if (zone.isWorkbenchZone) spawnPos += new Vector3(0.2f, 0f, 0f);
+                    GameObject restoredDonor = Instantiate(donorPrefab, spawnPos, spawnPoint.rotation);
                     restoredDonor.transform.SetParent(spawnPoint);
 
                     DonorDevice donorScript = restoredDonor.GetComponent<DonorDevice>();
@@ -389,11 +398,12 @@ public class SaveManager : MonoBehaviour
                     if (donorPickup != null && jobManager != null)
                     {
                         donorPickup.isCustomerItem = false;
-                        donorPickup.UpdateBaseTablePosition(spawnPoint.position, spawnPoint.rotation);
+                        donorPickup.UpdateBaseTablePosition(spawnPos, spawnPoint.rotation);
                         donorPickup.viewManager = jobManager.viewManager;
                         donorPickup.inspectionPoint = jobManager.sceneInspectionPoint;
                         donorPickup.tableCollider = jobManager.workbenchTableCollider;
                         zone.SetOccupied(donorPickup);
+                        if (zone.isWorkbenchZone) jobManager.currentDonorItem = restoredDonor;
                     }
                 }
             }
@@ -438,3 +448,4 @@ public class SaveManager : MonoBehaviour
         }
     }
 }
+

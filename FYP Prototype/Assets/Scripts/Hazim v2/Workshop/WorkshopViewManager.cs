@@ -144,13 +144,13 @@ public class WorkshopViewManager : MonoBehaviour
         else if (IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
         {
             bool isHoldingItemInWorkshop = false;
-            JobManager jm = FindFirstObjectByType<JobManager>();
-            if (jm != null && jm.currentActiveItem != null)
+            ItemPickupController[] allPickups = FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None);
+            foreach (ItemPickupController pickup in allPickups)
             {
-                ItemPickupController pickup = jm.currentActiveItem.GetComponent<ItemPickupController>();
-                if (pickup != null && pickup.isPickedUp) 
+                if (pickup != null && pickup.isPickedUp)
                 {
                     isHoldingItemInWorkshop = true;
+                    break;
                 }
             }
             if (!isHoldingItemInWorkshop)

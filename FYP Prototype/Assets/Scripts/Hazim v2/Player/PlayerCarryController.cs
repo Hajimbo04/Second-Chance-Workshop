@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 
 public class PlayerCarryController : MonoBehaviour
 {
@@ -54,10 +54,18 @@ public class PlayerCarryController : MonoBehaviour
         isCarrying = true;
         heldItem = item;
         
-        if (jobManager != null && jobManager.currentActiveItem == heldItem.gameObject)
+        if (jobManager != null)
         {
-            jobManager.currentActiveItem = null;
-            if (viewManager != null) viewManager.isItemOnTable = true; 
+            if (jobManager.currentActiveItem == heldItem.gameObject && heldItem.isCustomerItem)
+            {
+                // Customer item stays tracked as currentActiveItem while carried so it isn't lost if placed on a shelf or delivery tray,
+                // unless another system clears it on delivery/abort.
+                if (viewManager != null) viewManager.isItemOnTable = true; 
+            }
+            else if (jobManager.currentDonorItem == heldItem.gameObject)
+            {
+                jobManager.currentDonorItem = null;
+            }
         }
         
         heldItem.transform.SetParent(null);
@@ -140,9 +148,14 @@ public class PlayerCarryController : MonoBehaviour
             { 
                 save.currentData.totalEcoPoints += 10; 
             }
+            if (jobManager != null)
+            {
+                if (jobManager.currentActiveItem == heldItem.gameObject) jobManager.currentActiveItem = null;
+                if (jobManager.currentDonorItem == heldItem.gameObject) jobManager.currentDonorItem = null;
+            }
             Destroy(heldItem.gameObject);
-            dropZone.ClearOccupancy();
-        localBoundsCenterOffset = Vector3.zero;
+            dropZone.ClearOccupancy(heldItem);
+            localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
             heldItem = null;
             return;
@@ -167,7 +180,7 @@ public class PlayerCarryController : MonoBehaviour
             dropZone.SetOccupied(heldItem);
             StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, dropZone));
             
-        localBoundsCenterOffset = Vector3.zero;
+            localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
             heldItem = null;
             return;
@@ -201,20 +214,32 @@ public class PlayerCarryController : MonoBehaviour
         {
             if (jobManager != null)
             {
-                jobManager.currentActiveItem = heldItem.gameObject;
+                if (heldItem.isCustomerItem)
+                {
+                    jobManager.currentActiveItem = heldItem.gameObject;
+                }
+                else
+                {
+                    jobManager.currentDonorItem = heldItem.gameObject;
+                    if (jobManager.currentActiveItem == null)
+                    {
+                        // Keep fallback if no customer item is active yet
+                    }
+                }
+
                 heldItem.inspectionPoint = jobManager.sceneInspectionPoint;
                 heldItem.tableCollider = jobManager.workbenchTableCollider;
                 
                 ItemStateManager stateMgr = heldItem.GetComponent<ItemStateManager>();
                 ToolManager tm = FindFirstObjectByType<ToolManager>();
-                if (tm != null)
+                if (tm != null && (heldItem.isCustomerItem || tm.itemController == null))
                 {
                     tm.itemController = heldItem;
                     tm.stateManager = stateMgr;
                 }
                 
                 PartsBinUIController partsUI = FindFirstObjectByType<PartsBinUIController>();
-                if (partsUI != null)
+                if (partsUI != null && (heldItem.isCustomerItem || partsUI.stateManager == null))
                 {
                     partsUI.stateManager = stateMgr;
                     partsUI.CloseAndReset(); 

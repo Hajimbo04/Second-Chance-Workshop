@@ -1,4 +1,4 @@
-﻿using UnityEngine;
+using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
@@ -239,15 +239,17 @@ public class RepairSummaryUIController : MonoBehaviour
         
         if (pendingDeliveryItem != null)
         {
+            ItemPickupController pickup = pendingDeliveryItem.GetComponent<ItemPickupController>();
             WorkshopDropZone zone = pendingDeliveryItem.GetComponentInParent<WorkshopDropZone>();
-            if (zone != null) zone.ClearOccupancy();
+            if (zone != null) zone.ClearOccupancy(pickup);
             Destroy(pendingDeliveryItem);
             pendingDeliveryItem = null;
         }
         else if (jobManager != null && jobManager.currentActiveItem != null)
         {
+            ItemPickupController pickup = jobManager.currentActiveItem.GetComponent<ItemPickupController>();
             WorkshopDropZone zone = jobManager.currentActiveItem.GetComponentInParent<WorkshopDropZone>();
-            if (zone != null) zone.ClearOccupancy();
+            if (zone != null) zone.ClearOccupancy(pickup);
             Destroy(jobManager.currentActiveItem);
             jobManager.currentActiveItem = null;
         }

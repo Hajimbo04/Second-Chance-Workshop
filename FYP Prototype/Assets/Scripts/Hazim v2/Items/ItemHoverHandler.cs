@@ -4,6 +4,7 @@ public class ItemHoverHandler : MonoBehaviour
 {
     [Header("References")]
     public WorkshopViewManager viewManager;
+    private ItemPickupController pickupController;
 
     [Header("Hover Visuals (Placeholder)")]
     public Color hoverTint = new Color(0.7f, 0.9f, 1f);
@@ -16,6 +17,7 @@ public class ItemHoverHandler : MonoBehaviour
     {
         itemRenderer = GetComponent<Renderer>();
         dirtyObject = GetComponent<DirtyObject>();
+        pickupController = GetComponent<ItemPickupController>();
         if (itemRenderer != null)
         {
             originalColor = itemRenderer.material.color;
@@ -35,6 +37,15 @@ public class ItemHoverHandler : MonoBehaviour
             
             return;
         }
+
+        // F26: Don't highlight table items while another item is currently being inspected
+        if (pickupController != null && !pickupController.isPickedUp && ItemPickupController.IsAnyOtherItemInspected(pickupController))
+        {
+            if (IsHovered)
+                SetOutlineState(false);
+            return;
+        }
+
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         bool hittingThisObject = false;
         if (Physics.Raycast(ray, out RaycastHit hit))

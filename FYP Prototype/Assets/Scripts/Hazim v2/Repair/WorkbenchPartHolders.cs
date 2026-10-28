@@ -9,6 +9,12 @@ public class WorkbenchPartHolders : MonoBehaviour
     [Tooltip("The center point of the tray/bowl where screws will randomly scatter.")]
     public Transform screwHolderPos;
 
+    [Header("Donor Part Offset (F26)")]
+    [Tooltip("Optional separate transform for Donor Back Panel. If unassigned, uses donorBackPanelOffset from backPanelHolderPos.")]
+    public Transform donorBackPanelHolderPos;
+    [Tooltip("World offset applied to Donor Back Panels so they don't clip into Customer Back Panels.")]
+    public Vector3 donorBackPanelOffset = new Vector3(0.28f, 0f, 0f);
+
     [Header("Scatter Settings")]
     [Tooltip("How far screws can randomly scatter from the center of the Screw Holder.")]
     public float screwScatterRadius = 0.15f;
@@ -18,14 +24,21 @@ public class WorkbenchPartHolders : MonoBehaviour
     [Tooltip("Random attempts per screw to find a free spot before using the least crowded one.")]
     public int placementAttempts = 30;
 
-    public Vector3 GetBackPanelPosition()
+    public Vector3 GetBackPanelPosition(bool isCustomerItem = true)
     {
+        if (!isCustomerItem)
+        {
+            if (donorBackPanelHolderPos != null) return donorBackPanelHolderPos.position;
+            if (backPanelHolderPos != null) return backPanelHolderPos.position + donorBackPanelOffset;
+            return transform.position + Vector3.up * 0.1f + donorBackPanelOffset;
+        }
         if (backPanelHolderPos != null) return backPanelHolderPos.position;
         return transform.position + Vector3.up * 0.1f;
     }
 
-    public Quaternion GetBackPanelRotation()
+    public Quaternion GetBackPanelRotation(bool isCustomerItem = true)
     {
+        if (!isCustomerItem && donorBackPanelHolderPos != null) return donorBackPanelHolderPos.rotation;
         if (backPanelHolderPos != null) return backPanelHolderPos.rotation;
         return Quaternion.identity;
     }

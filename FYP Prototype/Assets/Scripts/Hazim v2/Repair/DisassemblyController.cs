@@ -102,6 +102,11 @@ public class DisassemblyController : MonoBehaviour
     private Image progressBarBackImage;
     private Image progressBarFillImage;
 
+    public bool IsOwnBolt(GameObject bolt)
+    {
+        return bolt != null && boltObjects != null && boltObjects.Contains(bolt);
+    }
+
     void Start()
     {
         if (itemController == null) itemController = GetComponent<ItemPickupController>();
@@ -587,8 +592,9 @@ public class DisassemblyController : MonoBehaviour
     {
         Vector3 startPos = panel.transform.position;
         Quaternion startRot = panel.transform.rotation;
-        Vector3 targetPos = holders.GetBackPanelPosition();
-        Quaternion targetRot = holders.GetBackPanelRotation() * Quaternion.Euler(coverRotationOffset);
+        bool isCustomer = itemController == null || itemController.isCustomerItem;
+        Vector3 targetPos = holders.GetBackPanelPosition(isCustomer);
+        Quaternion targetRot = holders.GetBackPanelRotation(isCustomer) * Quaternion.Euler(coverRotationOffset);
         Collider col = panel.GetComponent<Collider>();
         if (col != null) col.enabled = false;
         float duration = 0.5f; 
