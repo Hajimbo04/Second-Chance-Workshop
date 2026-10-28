@@ -14,7 +14,10 @@ public class DisassemblyController : MonoBehaviour
     [Header("Removable Cover (Radio/Walkman/Toaster)")]
     [Tooltip("Drag BackPanel_Mesh / CassetteShell_Mesh here so it auto-hides when unbolted and reappears during Reassembly.")]
     public GameObject accessCoverMesh;
-
+    /// <summary>True while the detached cover is flying to the workbench holder (not pickable yet).</summary>
+    [HideInInspector] public bool isPanelFlying = false;
+    /// <summary>Frame on which the cover was last detached.</summary>
+    [HideInInspector] public int lastPanelExtractFrame = -100;
     [Header("Disassembly & Reassembly Settings")]
     public string boltTag = "Bolt";
     public int clicksToRemove = 3;
@@ -196,11 +199,29 @@ public class DisassemblyController : MonoBehaviour
 
     private void OnDestroy()
     {
-        SweepDetachedParts();
+        // Only sweep loose parts on destroy if this was a customer item or if no active job is using the workbench
+        JobManager jm = FindFirstObjectByType<JobManager>();
+        bool hasActiveJob = jm != null && jm.currentActiveItem != null && jm.currentActiveItem != this.gameObject;
+        if (!hasActiveJob)
+        {
+            SweepDetachedParts();
+        }
         if (progressCanvas != null)
         {
             Destroy(progressCanvas.gameObject);
         }
+    }
+
+    private GameObject FindBoltInHierarchy(Transform t)
+    {
+        Transform curr = t;
+        while (curr != null)
+        {
+            if (curr.CompareTag(boltTag))
+                return curr.gameObject;
+            curr = curr.parent;
+        }
+        return null;
     }
 
     private void HandleMouseDownRaycast()
@@ -210,16 +231,44 @@ public class DisassemblyController : MonoBehaviour
         if (tm != null && tm.isToolModeActive) return;
 
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        // 1. First priority: any attached bolt on THIS item (even if child collider is Untagged or behind root collider)
+        foreach (RaycastHit hit in hits)
         {
-            if (hit.collider.CompareTag(boltTag))
+            if (hit.collider == null) continue;
+            GameObject bolt = FindBoltInHierarchy(hit.collider.transform);
+            if (bolt != null && bolt.transform.IsChildOf(this.transform))
             {
                 if (Time.frameCount == boltPlacedFrame) return;
-                TryBeginBoltHold(hit.collider.gameObject);
+                TryBeginBoltHold(bolt);
+                return;
             }
-            else if (accessCoverMesh != null && hit.collider.gameObject == accessCoverMesh && isBackPanelReadyToRemove)
+        }
+
+        // 2. Second priority: if the ray hits a loose bolt on the tray, do NOT detach the back panel!
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null) continue;
+            GameObject bolt = FindBoltInHierarchy(hit.collider.transform);
+            if (bolt != null && !bolt.transform.IsChildOf(this.transform))
             {
-                ExtractBackPanel();
+                return;
+            }
+        }
+
+        // 3. Third priority: removable cover / back panel on THIS item
+        if (accessCoverMesh != null && isBackPanelReadyToRemove && accessCoverMesh.transform.IsChildOf(this.transform))
+        {
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null) continue;
+                if (hit.collider.gameObject == accessCoverMesh || hit.collider.transform.IsChildOf(accessCoverMesh.transform))
+                {
+                    ExtractBackPanel();
+                    return;
+                }
             }
         }
     }
@@ -443,10 +492,12 @@ public class DisassemblyController : MonoBehaviour
 
     private bool IsCursorStillOnBolt(GameObject bolt)
     {
-        if (Camera.main == null) return false;
+        if (Camera.main == null || bolt == null) return false;
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        foreach (RaycastHit hit in hits)
         {
+            if (hit.collider == null) continue;
             if (hit.collider.gameObject == bolt || hit.collider.transform.IsChildOf(bolt.transform))
                 return true;
         }
@@ -557,6 +608,8 @@ public class DisassemblyController : MonoBehaviour
     private void ExtractBackPanel()
     {
         isBackPanelReadyToRemove = false; 
+        lastPanelExtractFrame = Time.frameCount;
+        isPanelFlying = true;
         Vector3 panelPos = accessCoverMesh != null ? accessCoverMesh.transform.position : transform.position;
         OnPanelExtracted?.Invoke(panelPos);
 
@@ -586,8 +639,8 @@ public class DisassemblyController : MonoBehaviour
         bool isCustomer = itemController == null || itemController.isCustomerItem;
         Vector3 targetPos = holders.GetBackPanelPosition(isCustomer);
         Quaternion targetRot = holders.GetBackPanelRotation(isCustomer) * Quaternion.Euler(coverRotationOffset);
-        Collider col = panel.GetComponent<Collider>();
-        if (col != null) col.enabled = false;
+        Collider[] cols = panel.GetComponentsInChildren<Collider>(true);
+        foreach (Collider c in cols) if (c != null) c.enabled = false;
         float duration = 0.5f; 
         float elapsed = 0f;
         while (elapsed < duration)
@@ -603,7 +656,12 @@ public class DisassemblyController : MonoBehaviour
         }
         panel.transform.position = targetPos;
         panel.transform.rotation = targetRot;
-        if (col != null) col.enabled = true;
+        foreach (Collider c in cols) if (c != null) c.enabled = true;
+        isPanelFlying = false;
+        if (cols.Length == 0 && panel.GetComponent<Collider>() == null)
+        {
+            panel.AddComponent<BoxCollider>();
+        }
         if (stateManager != null)
         {
             stateManager.EvaluateOverallItemState();
@@ -617,8 +675,8 @@ public class DisassemblyController : MonoBehaviour
         Quaternion startRot = bolt.transform.rotation;
         Vector3 targetPos = holders.GetRandomScrewPosition(boltTag, bolt);
         Quaternion targetRot = holders.GetRandomScrewRotation() * Quaternion.Euler(boltRotationOffset);
-        Collider col = bolt.GetComponent<Collider>();
-        if (col != null) col.enabled = false;
+        Collider[] cols = bolt.GetComponentsInChildren<Collider>(true);
+        foreach (Collider c in cols) if (c != null) c.enabled = false;
         float duration = 0.4f; 
         float elapsed = 0f;
         while (elapsed < duration)
@@ -634,7 +692,7 @@ public class DisassemblyController : MonoBehaviour
         }
         bolt.transform.position = targetPos;
         bolt.transform.rotation = targetRot;
-        if (col != null) col.enabled = true;
+        foreach (Collider c in cols) if (c != null) c.enabled = true;
         OnBoltLandedInTray?.Invoke(targetPos);
     }
 
@@ -647,6 +705,10 @@ public class DisassemblyController : MonoBehaviour
 
         if (bolt != null)
         {
+            if (boltObjects != null && !boltObjects.Contains(bolt))
+            {
+                boltObjects.Add(bolt);
+            }
             Vector3 worldUnscrewOffset = bolt.transform.TransformDirection(GetUnscrewDirection()) * GetTotalUnscrewDistance();
             Vector3 tightenedWorldPos = bolt.transform.position - worldUnscrewOffset;
             Vector3 tightenedLocalPos = bolt.transform.parent != null

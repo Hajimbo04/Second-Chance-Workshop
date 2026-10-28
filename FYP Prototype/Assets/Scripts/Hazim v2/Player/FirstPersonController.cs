@@ -21,6 +21,7 @@ public class FirstPersonController : MonoBehaviour
     public bool canMove = true; 
     private CharacterController characterController;
     private Renderer[] playerRenderers;
+    private System.Collections.Generic.Dictionary<Transform, int> originalLayers = new System.Collections.Generic.Dictionary<Transform, int>();
     private float verticalRotation = 0f;
     private Vector3 velocity;
 
@@ -98,6 +99,27 @@ public class FirstPersonController : MonoBehaviour
                     playerRenderers[i].enabled = isVisible;
                 }
             }
+        }
+
+        // Move player colliders to Ignore Raycast (layer 2) while hidden in Workbench/Computer view
+        // so the invisible player capsule standing beside the table never blocks mouse raycasts
+        int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
+        if (ignoreRaycastLayer >= 0)
+        {
+            foreach (Transform t in GetComponentsInChildren<Transform>(true))
+            {
+                if (t == null) continue;
+                if (!isVisible)
+                {
+                    if (!originalLayers.ContainsKey(t)) originalLayers[t] = t.gameObject.layer;
+                    t.gameObject.layer = ignoreRaycastLayer;
+                }
+                else if (originalLayers.TryGetValue(t, out int origLayer))
+                {
+                    t.gameObject.layer = origLayer;
+                }
+            }
+            if (isVisible) originalLayers.Clear();
         }
     }
 }

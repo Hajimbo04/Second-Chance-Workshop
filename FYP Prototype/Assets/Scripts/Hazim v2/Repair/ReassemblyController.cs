@@ -187,7 +187,7 @@ public class ReassemblyController : MonoBehaviour
         if (disassemblyController == null) return;
 
         bool coverAttached = stateManager.IsCoverAttached();
-        bool holdingCover = heldPart != null && heldPart == disassemblyController.accessCoverMesh;
+        bool holdingCover = heldPart != null && IsCoverMatching(heldPart);
         bool holdingBolt = heldPart != null && heldPart.CompareTag(disassemblyController.boltTag);
         PhysicalReplacementPart heldRepPart = heldPart != null ? heldPart.GetComponent<PhysicalReplacementPart>() : null;
 
@@ -320,29 +320,200 @@ public class ReassemblyController : MonoBehaviour
         }
     }
 
-    private void TryPickUpPart()
+    public bool IsCoverMatching(GameObject part)
     {
-        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        if (part == null || disassemblyController == null) return false;
+        if (disassemblyController.accessCoverMesh != null)
         {
-            GameObject clickedObj = hit.collider.gameObject;
-            PhysicalReplacementPart repPart = clickedObj.GetComponent<PhysicalReplacementPart>();
-            if (repPart != null)
+            if (part == disassemblyController.accessCoverMesh ||
+                part.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
+                disassemblyController.accessCoverMesh.transform.IsChildOf(part.transform))
             {
-                PickUp(clickedObj);
-                return;
+                return true;
             }
-            if (clickedObj.transform.IsChildOf(this.transform)) return; 
-            
-            if (disassemblyController != null && disassemblyController.accessCoverMesh == clickedObj)
+
+            string ownCoverName = disassemblyController.accessCoverMesh.name.Replace("(Clone)", "").Trim();
+            string partName = part.name.Replace("(Clone)", "").Trim();
+            if (string.Equals(partName, ownCoverName, StringComparison.OrdinalIgnoreCase) ||
+                partName.IndexOf("BackPanel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                partName.IndexOf("Cover", StringComparison.OrdinalIgnoreCase) >= 0)
             {
-                PickUp(clickedObj);
-            }
-            else if (disassemblyController != null && clickedObj.CompareTag(disassemblyController.boltTag) && disassemblyController.IsOwnBolt(clickedObj))
-            {
-                PickUp(clickedObj);
+                return true;
             }
         }
+        else
+        {
+            string partName = part.name.Replace("(Clone)", "").Trim();
+            if (partName.IndexOf("BackPanel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                partName.IndexOf("Cover", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private bool IsCompatibleCover(GameObject clickedObj, out GameObject coverRoot)
+    {
+        coverRoot = null;
+        if (disassemblyController == null || clickedObj == null) return false;
+
+        // Never pick up something still attached to the item currently being inspected
+        if (clickedObj.transform.IsChildOf(this.transform)) return false;
+
+        if (disassemblyController.accessCoverMesh != null)
+        {
+            if (clickedObj == disassemblyController.accessCoverMesh ||
+                clickedObj.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
+                disassemblyController.accessCoverMesh.transform.IsChildOf(clickedObj.transform))
+            {
+                coverRoot = disassemblyController.accessCoverMesh;
+                return true;
+            }
+        }
+
+        Transform curr = clickedObj.transform;
+        while (curr != null)
+        {
+            string currName = curr.name.Replace("(Clone)", "").Trim();
+            string ownCoverName = disassemblyController.accessCoverMesh != null
+                ? disassemblyController.accessCoverMesh.name.Replace("(Clone)", "").Trim()
+                : "BackPanel";
+
+            if (string.Equals(currName, ownCoverName, StringComparison.OrdinalIgnoreCase) ||
+                currName.IndexOf("BackPanel", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                currName.IndexOf("Cover", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                ItemPickupController parentItem = curr.GetComponentInParent<ItemPickupController>();
+                if (parentItem == null || parentItem.transform == curr)
+                {
+                    coverRoot = curr.gameObject;
+                    return true;
+                }
+            }
+            curr = curr.parent;
+        }
+
+        return false;
+    }
+
+    private bool IsCompatibleBolt(GameObject clickedObj, out GameObject boltRoot)
+    {
+        boltRoot = null;
+        if (disassemblyController == null || clickedObj == null) return false;
+
+        // Walk up hierarchy so child colliders (e.g. Radio_Body 1 screw 'Cylinder' mesh) match parent 'Bolt' tag
+        Transform curr = clickedObj.transform;
+        while (curr != null)
+        {
+            if (curr.CompareTag(disassemblyController.boltTag))
+            {
+                if (curr.IsChildOf(this.transform)) return false;
+                ItemPickupController parentItem = curr.GetComponentInParent<ItemPickupController>();
+                if (parentItem != null && parentItem.transform != curr) return false;
+
+                boltRoot = curr.gameObject;
+                return true;
+            }
+            curr = curr.parent;
+        }
+        return false;
+    }
+
+    private void TryPickUpPart()
+    {
+        if (Camera.main == null) return;
+        Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+        // Bug a58: Collide with triggers too (bolt colliders may be triggers); non-part triggers are skipped below
+        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        // 1. Physical Replacement Part (e.g. from drawer miniature or shelf)
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null) continue;
+            GameObject clickedObj = hit.collider.gameObject;
+            PhysicalReplacementPart repPart = clickedObj.GetComponentInParent<PhysicalReplacementPart>();
+            if (repPart != null)
+            {
+                PickUp(repPart.gameObject);
+                return;
+            }
+        }
+
+        // 2. Bolt (own bolt or compatible donor bolt) - checked BEFORE cover so screws near/over cover take priority
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null) continue;
+            GameObject clickedObj = hit.collider.gameObject;
+            if (clickedObj.transform.IsChildOf(this.transform)) continue;
+
+            if (IsCompatibleBolt(clickedObj, out GameObject boltRoot))
+            {
+                PickUp(boltRoot);
+                return;
+            }
+        }
+
+        // 3. Back Panel Cover (original customer cover or compatible donor cover)
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null) continue;
+            GameObject clickedObj = hit.collider.gameObject;
+            if (clickedObj.transform.IsChildOf(this.transform)) continue;
+
+            if (IsCompatibleCover(clickedObj, out GameObject coverRoot))
+            {
+                PickUp(coverRoot);
+                return;
+            }
+        }
+
+        // Bug a58: Forgiving fallback - pick the nearest loose cover/bolt on screen near the cursor
+        GameObject nearest = FindNearestLoosePartOnScreen(Input.mousePosition);
+        if (nearest != null) PickUp(nearest);
+    }
+
+    [Header("Click Forgiveness (Bug a58)")]
+    [Tooltip("Pixel radius around the cursor used to grab loose back panels/screws when the click misses the collider.")]
+    public float screenPickRadius = 45f;
+
+    private GameObject FindNearestLoosePartOnScreen(Vector3 mousePos)
+    {
+        Camera cam = Camera.main;
+        if (cam == null || disassemblyController == null) return null;
+
+        List<GameObject> candidates = new List<GameObject>();
+        try
+        {
+            foreach (GameObject b in GameObject.FindGameObjectsWithTag(disassemblyController.boltTag))
+                if (IsCompatibleBolt(b, out GameObject r)) candidates.Add(r);
+        }
+        catch (UnityException) { }
+
+        foreach (DisassemblyController dc in FindObjectsByType<DisassemblyController>(FindObjectsSortMode.None))
+        {
+            GameObject cover = dc != null ? dc.accessCoverMesh : null;
+            if (cover == null || !cover.activeInHierarchy || cover.transform.IsChildOf(dc.transform)) continue;
+            if (dc.isPanelFlying || Time.frameCount - dc.lastPanelExtractFrame <= 2) continue;
+            if (cover.transform.IsChildOf(this.transform)) continue;
+            candidates.Add(cover);
+        }
+
+        GameObject best = null;
+        float bestDist = screenPickRadius;
+        foreach (GameObject c in candidates)
+        {
+            if (c == null || c == heldPart) continue;
+            Renderer rend = c.GetComponentInChildren<Renderer>();
+            Vector3 world = rend != null ? rend.bounds.center : c.transform.position;
+            Vector3 sp = cam.WorldToScreenPoint(world);
+            if (sp.z <= 0f) continue;
+            float d = Vector2.Distance(new Vector2(sp.x, sp.y), new Vector2(mousePos.x, mousePos.y));
+
+            if (d < bestDist) { bestDist = d; best = c; }
+        }
+        return best;
     }
 
     private void TryInstallPart()
@@ -449,22 +620,40 @@ public class ReassemblyController : MonoBehaviour
         }
         else
         {
-            foreach (var kvp in ghostToOriginalMap)
+            if (IsCoverMatching(heldPart))
             {
-                if (kvp.Value == heldPart)
+                if (backPanelGhost != null && backPanelGhost.activeInHierarchy)
                 {
-                    targetGhost = kvp.Key;
-                    break;
+                    float distance = Vector3.Distance(heldPart.transform.position, backPanelGhost.transform.position);
+                    if (distance <= magneticSnapRadius)
+                    {
+                        targetGhost = backPanelGhost;
+                    }
+                    else
+                    {
+                        Debug.Log($"Too far away to install cover! Distance was {distance:F2} (Needs to be < {magneticSnapRadius})");
+                    }
                 }
             }
-
-            if (targetGhost != null && targetGhost.activeInHierarchy)
+            else
             {
-                float distance = Vector3.Distance(heldPart.transform.position, targetGhost.transform.position);
-                if (distance > magneticSnapRadius)
+                foreach (var kvp in ghostToOriginalMap)
                 {
-                    Debug.Log($"Too far away to install! Distance was {distance:F2} (Needs to be < {magneticSnapRadius})");
-                    targetGhost = null;
+                    if (kvp.Value == heldPart)
+                    {
+                        targetGhost = kvp.Key;
+                        break;
+                    }
+                }
+
+                if (targetGhost != null && targetGhost.activeInHierarchy)
+                {
+                    float distance = Vector3.Distance(heldPart.transform.position, targetGhost.transform.position);
+                    if (distance > magneticSnapRadius)
+                    {
+                        Debug.Log($"Too far away to install! Distance was {distance:F2} (Needs to be < {magneticSnapRadius})");
+                        targetGhost = null;
+                    }
                 }
             }
         }
@@ -527,8 +716,12 @@ public class ReassemblyController : MonoBehaviour
         Debug.Log($"[Reassembly] Placed {heldPart.name} in position!");
         ghostSocket.SetActive(false);
 
-        if (disassemblyController != null && heldPart == disassemblyController.accessCoverMesh)
+        if (disassemblyController != null && IsCoverMatching(heldPart))
         {
+            if (disassemblyController.accessCoverMesh != heldPart)
+            {
+                disassemblyController.accessCoverMesh = heldPart;
+            }
             isBackPanelInstalled = true;
             Debug.Log("[Reassembly] Back Panel secured! Pick up a screw to see the bolt sockets.");
             if (stateManager != null) stateManager.EvaluateOverallItemState();

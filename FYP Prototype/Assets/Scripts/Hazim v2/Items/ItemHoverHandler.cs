@@ -48,11 +48,22 @@ public class ItemHoverHandler : MonoBehaviour
 
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
         bool hittingThisObject = false;
-        if (Physics.Raycast(ray, out RaycastHit hit))
+        RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (RaycastHit hit in hits)
         {
-            if (hit.collider.GetComponentInParent<ItemHoverHandler>() == this)
+            if (hit.collider == null) continue;
+
+            // Ignore invisible drop-point marker cubes (e.g. 'Drop Point workbench') that have a disabled MeshRenderer
+            MeshRenderer mr = hit.collider.GetComponent<MeshRenderer>();
+            if (mr != null && !mr.enabled && hit.collider.GetComponentInParent<ItemHoverHandler>() == null)
+                continue;
+
+            ItemHoverHandler hitHover = hit.collider.GetComponentInParent<ItemHoverHandler>();
+            if (hitHover != null)
             {
-                hittingThisObject = true;
+                hittingThisObject = (hitHover == this);
+                break;
             }
         }
         if (hittingThisObject && !IsHovered)

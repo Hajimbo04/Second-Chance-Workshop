@@ -1849,7 +1849,6 @@ RectTransform:
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 2028291388}
-  - {fileID: 682244096}
   - {fileID: 1184684129}
   - {fileID: 1720588138}
   m_Father: {fileID: 0}
@@ -4273,6 +4272,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d5a7175c3f56484bb2dc2f375810be4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorkshopViewManager
+  showClickDebugger: 1
+  toggleDebuggerKey: 284
   fpc: {fileID: 7838612808607315986}
   playerCamera: {fileID: 7275975446379084569}
   workbenchCamera: {fileID: 1396220433}
@@ -9292,18 +9293,18 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 682244095}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0}
-  m_LocalScale: {x: 0.5853009, y: 0.5853009, z: 0.5853009}
+  m_LocalPosition: {x: 0, y: 0, z: -0.00014782257}
+  m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 37650623}
   - {fileID: 1126505033}
-  m_Father: {fileID: 114847426}
+  m_Father: {fileID: 2028291388}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -1395, y: 0}
-  m_SizeDelta: {x: 796.37964, y: 447.7865}
+  m_AnchoredPosition: {x: -2383.3896, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &682244097
 MonoBehaviour:
@@ -27224,6 +27225,7 @@ RectTransform:
   m_LocalScale: {x: 0.5853009, y: 0.5853009, z: 0.5853009}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 682244096}
   - {fileID: 1525404232}
   - {fileID: 1848748132}
   - {fileID: 444609176}

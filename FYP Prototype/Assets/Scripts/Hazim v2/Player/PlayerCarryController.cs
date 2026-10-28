@@ -41,14 +41,8 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (isCarrying || item == null) return;
         
-        // F37: Allowed moving customer jobs at any stage (even unfinished/disassembled)
-        // Sweep loose detached screws or panels left behind if carried away
-        DisassemblyController disasm = item.GetComponent<DisassemblyController>();
-        if (disasm != null)
-        {
-            disasm.SweepDetachedParts();
-        }
-
+        // Customer item stays tracked as currentActiveItem while carried so it isn't lost if placed on a shelf or delivery tray,
+        // unless another system clears it on delivery/abort.
         isCarrying = true;
         heldItem = item;
         
@@ -105,15 +99,6 @@ public class PlayerCarryController : MonoBehaviour
             if (!col.isTrigger) col.enabled = false;
         }
 
-        if (!heldItem.isCustomerItem)
-        {
-            DisassemblyController disassembly = heldItem.GetComponent<DisassemblyController>();
-            if (disassembly != null)
-            {
-                disassembly.SweepDetachedParts();
-            }
-        }
-        
         if (ghostController != null)
         {
             ghostController.CreateGhost(heldItem.gameObject);
