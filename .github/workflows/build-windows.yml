@@ -1,4 +1,3 @@
-
 name: Build Standalone Windows 64
 
 on:
@@ -8,6 +7,11 @@ on:
         description: 'Optional note for this build'
         required: false
         default: 'Manual test build'
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
 
 jobs:
   buildWindows:
@@ -55,7 +59,7 @@ jobs:
           key: Library-${{ hashFiles('FYP Prototype/Assets/**', 'FYP Prototype/Packages/**', 'FYP Prototype/ProjectSettings/**') }}
           restore-keys: |
             Library-
-          
+
       - name: Build Unity Player
         uses: game-ci/unity-builder@v4
         env:
@@ -80,3 +84,71 @@ jobs:
           name: StandaloneWindows64_Build
           path: FYP Prototype/build/StandaloneWindows64/**
           if-no-files-found: error
+
+  buildWebGL:
+    name: Build for WebGL
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: true
+
+      - name: Restore LFS cache
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: ${{ runner.os }}-lfs-${{ hashFiles('.gitattributes') }}
+          restore-keys: |
+            ${{ runner.os }}-lfs-
+
+      - name: Git LFS Pull
+        run: git lfs pull
+
+      - name: Prepare Unity writable cache dirs
+        run: |
+          mkdir -p "${{ github.workspace }}/.unity-cache"
+          mkdir -p "${{ github.workspace }}/.unity-temp"
+          chmod -R 777 "${{ github.workspace }}/.unity-cache"
+          chmod -R 777 "${{ github.workspace }}/.unity-temp"
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: FYP Prototype/Library
+          key: WebGL-Library-${{ hashFiles('FYP Prototype/Assets/**', 'FYP Prototype/Packages/**', 'FYP Prototype/ProjectSettings/**') }}
+          restore-keys: |
+            WebGL-Library-
+
+      - name: Build Unity WebGL Player
+        uses: game-ci/unity-builder@v4
+        env:
+          HOME: ${{ github.workspace }}
+          UNITY_CACHE_DIR: ${{ github.workspace }}/.unity-cache
+          UNITY_TMP_DIR: ${{ github.workspace }}/.unity-temp
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: FYP Prototype
+          targetPlatform: WebGL
+          unityVersion: 6000.4.1f1
+          versioning: None
+          buildMethod: CustomBuilderAction.CustomBuildScript.BuildWebGL
+
+      - name: Upload WebGL artifact for Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: FYP Prototype/build/WebGL
+
+  deployPages:
+    needs: buildWebGL
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
