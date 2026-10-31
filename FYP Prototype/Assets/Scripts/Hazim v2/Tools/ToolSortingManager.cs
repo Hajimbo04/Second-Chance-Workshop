@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>
+/// Central manager for the tool organization and packing challenge (Phase 1).
+/// Tracks total tools sorted across all ToolPlacementZones, checks quotas against shift rules,
+/// and awards eco/efficiency bonuses upon completion.
+/// </summary>
+public class ToolSortingManager : MonoBehaviour
+{
+    public static ToolSortingManager Instance { get; private set; }
+
+    [System.Serializable]
+    public class DaySortingQuota
+    {
+        public int dayNumber = 1;
+        public int requiredToolsToOrganize = 15;
+        public int organizationBonusCash = 30;
+        public int organizationBonusEcoPoints = 50;
+    }
+
+    [Header("Day Sorting Quotas")]
+    public List<DaySortingQuota> dayQuotas = new List<DaySortingQuota>()
+    {
+        new DaySortingQuota { dayNumber = 1, requiredToolsToOrganize = 15, organizationBonusCash = 30, organizationBonusEcoPoints = 50 },
+        new DaySortingQuota { dayNumber = 2, requiredToolsToOrganize = 30, organizationBonusCash = 50, organizationBonusEcoPoints = 80 },
+        new DaySortingQuota { dayNumber = 3, requiredToolsToOrganize = 50, organizationBonusCash = 80, organizationBonusEcoPoints = 120 }
+    };
+
+    [Header("Current Progress (Read Only)")]
+    [SerializeField] private int toolsSortedCount = 0;
+    [SerializeField] private int currentRequiredQuota = 15;
+    [SerializeField] private bool hasAwardedBonusToday = false;
+
+    [Header("Dependencies")]
+    public ShiftTimerManager timerManager;
+    public SaveManager saveManager;
+    public EcoLedgerManager ecoLedger;
+
+    public int ToolsSorted => toolsSortedCount;
+    public int ToolsRequired => currentRequiredQuota;
+    public float Progress => currentRequiredQuota > 0 ? Mathf.Clamp01((float)toolsSortedCount / currentRequiredQuota) : 1f;
+    public bool IsQuotaMet => toolsSortedCount >= currentRequiredQuota;
+
+    public static event Action<int, int, float> OnSortingProgressChanged; // (sorted, required, normalizedProgress)
+    public static event Action<int> OnSortingQuotaAchieved;                // (bonusCashAwarded)
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else if (Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+    }
+
+    private void Start()
+    {
+        if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
+
+        InitializeDayQuota();
+        RecalculateGlobalSortedCount();
+    }
+
+    private void OnEnable()
+    {
+        ToolPlacementZone.OnToolPlacedInZone += HandleToolPlaced;
+        ToolPlacementZone.OnToolRemovedFromZone += HandleToolRemoved;
+        ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
+    }
+
+    private void OnDisable()
+    {
+        ToolPlacementZone.OnToolPlacedInZone -= HandleToolPlaced;
+        ToolPlacementZone.OnToolRemovedFromZone -= HandleToolRemoved;
+        ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
+    }
+
+    private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
+    {
+        InitializeDayQuota();
+        hasAwardedBonusToday = false;
+        RecalculateGlobalSortedCount();
+    }
+
+    public void InitializeDayQuota()
+    {
+        int dayNum = (timerManager != null && timerManager.CurrentConfig != null)
+            ? timerManager.CurrentConfig.dayNumber
+            : (saveManager != null ? saveManager.CurrentDay : 1);
+
+        DaySortingQuota quota = dayQuotas.Find(q => q.dayNumber == dayNum);
+        if (quota != null)
+        {
+            currentRequiredQuota = quota.requiredToolsToOrganize;
+        }
+        else
+        {
+            currentRequiredQuota = Mathf.Min(54, 15 + ((dayNum - 1) * 15));
+        }
+
+        Debug.Log($"[Tool Sorting] Day {dayNum} Quota set: {currentRequiredQuota} tools must be organized.");
+    }
+
+    private void HandleToolPlaced(ToolPlacementZone zone, SortableTool tool)
+    {
+        RecalculateGlobalSortedCount();
+    }
+
+    private void HandleToolRemoved(ToolPlacementZone zone, SortableTool tool)
+    {
+        RecalculateGlobalSortedCount();
+    }
+
+    /// <summary>
+    /// Scans all placement zones in the workshop to get the verified count of sorted tools.
+    /// </summary>
+    public void RecalculateGlobalSortedCount()
+    {
+        ToolPlacementZone[] zones = FindObjectsByType<ToolPlacementZone>(FindObjectsSortMode.None);
+        int total = 0;
+        foreach (ToolPlacementZone z in zones)
+        {
+            if (z != null) total += z.PlacedCount;
+        }
+
+        toolsSortedCount = total;
+        float progress = Progress;
+
+        OnSortingProgressChanged?.Invoke(toolsSortedCount, currentRequiredQuota, progress);
+
+        if (IsQuotaMet && !hasAwardedBonusToday)
+        {
+            AwardSortingBonus();
+        }
+    }
+
+    private void AwardSortingBonus()
+    {
+        hasAwardedBonusToday = true;
+
+        int dayNum = (timerManager != null && timerManager.CurrentConfig != null) ? timerManager.CurrentConfig.dayNumber : 1;
+        DaySortingQuota quota = dayQuotas.Find(q => q.dayNumber == dayNum);
+
+        int bonusCash = quota != null ? quota.organizationBonusCash : 30;
+        int bonusEco = quota != null ? quota.organizationBonusEcoPoints : 50;
+
+        if (saveManager != null && saveManager.currentData != null)
+        {
+            saveManager.currentData.playerCash += bonusCash;
+            saveManager.currentData.totalEcoPoints += bonusEco;
+            saveManager.UpdateAccreditationHUD();
+        }
+
+        if (ecoLedger != null)
+        {
+            ecoLedger.UpdateLedgerUI();
+        }
+
+        Debug.Log($"[Tool Sorting] WORKBENCH ORGANIZED! Awarded Organization Bonus: +${bonusCash}, +{bonusEco} EP!");
+        OnSortingQuotaAchieved?.Invoke(bonusCash);
+    }
+}
+

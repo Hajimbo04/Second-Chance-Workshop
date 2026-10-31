@@ -18,6 +18,12 @@ public class ShiftTimerHUD : MonoBehaviour
     [Tooltip("Optional TextMeshPro component displaying player cash vs. daily rent target.")]
     public TMP_Text rentProgressText;
 
+    [Header("Tool Sorting Quota UI (Optional)")]
+    [Tooltip("Optional TextMeshPro displaying tools organized vs required quota.")]
+    public TMP_Text toolSortingText;
+    [Tooltip("Optional slider displaying tool sorting progress.")]
+    public Slider toolSortingSlider;
+
     [Header("Visual Progress (Optional)")]
     [Tooltip("Optional fill image or slider representing remaining shift duration.")]
     public Image timerFillImage;
@@ -56,6 +62,7 @@ public class ShiftTimerHUD : MonoBehaviour
     {
         ShiftTimerManager.OnTimeUpdated += HandleTimeUpdated;
         ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
+        ToolSortingManager.OnSortingProgressChanged += HandleSortingProgressChanged;
         isSubscribed = true;
     }
 
@@ -65,8 +72,14 @@ public class ShiftTimerHUD : MonoBehaviour
         {
             ShiftTimerManager.OnTimeUpdated -= HandleTimeUpdated;
             ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
+            ToolSortingManager.OnSortingProgressChanged -= HandleSortingProgressChanged;
             isSubscribed = false;
         }
+    }
+
+    private void HandleSortingProgressChanged(int sorted, int required, float normalizedProgress)
+    {
+        UpdateSortingDisplay(sorted, required, normalizedProgress);
     }
 
     private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
@@ -144,6 +157,26 @@ public class ShiftTimerHUD : MonoBehaviour
         else
         {
             rentProgressText.text = $"Rent Quota: ${currentCash} / ${targetRent}";
+        }
+    }
+
+    private void UpdateSortingDisplay(int sorted, int required, float normalized)
+    {
+        if (toolSortingText != null)
+        {
+            if (sorted >= required)
+            {
+                toolSortingText.text = $"Tools Organized: <color=#66FF66>{sorted} / {required} (Complete!)</color>";
+            }
+            else
+            {
+                toolSortingText.text = $"Tools Organized: {sorted} / {required}";
+            }
+        }
+
+        if (toolSortingSlider != null)
+        {
+            toolSortingSlider.value = normalized;
         }
     }
 }

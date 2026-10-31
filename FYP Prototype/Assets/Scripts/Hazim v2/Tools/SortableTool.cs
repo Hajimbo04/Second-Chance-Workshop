@@ -1,0 +1,234 @@
+using System.Collections;
+using UnityEngine;
+
+/// <summary>
+/// Attached to any tidy-able workshop tool (screwdrivers, wrenches, pliers, brushes, hammers, multimeters, etc.).
+/// Manages physical dimensions, carry states, and smooth gap-filling animation when organized in zones.
+/// </summary>
+[RequireComponent(typeof(Collider))]
+public class SortableTool : MonoBehaviour
+{
+    [Header("Tool Identity")]
+    public string toolName = "Workshop Tool";
+    [Tooltip("Visual category used for categorization or metrics.")]
+    public string toolCategory = "General";
+
+    [Header("Physical Footprint")]
+    [Tooltip("Size in meters of this tool along its local axes (auto-calculated from bounds if zero).")]
+    public Vector3 localSize = Vector3.zero;
+    [Tooltip("Custom rotation offset applied when placed flat inside a placement zone.")]
+    public Vector3 placementRotationOffset = Vector3.zero;
+
+    [Header("Runtime State (Read Only)")]
+    [SerializeField] private bool isCarried = false;
+    [SerializeField] private bool isPlacedInZone = false;
+    [SerializeField] private ToolPlacementZone currentZone = null;
+
+    public bool IsCarried => isCarried;
+    public bool IsPlacedInZone => isPlacedInZone;
+    public ToolPlacementZone CurrentZone => currentZone;
+
+    private Rigidbody rb;
+    private Collider[] toolColliders;
+    private InteractableOutline outline;
+    private Coroutine currentGlideCoroutine;
+
+    private void Awake()
+    {
+        rb = GetComponent<Rigidbody>();
+        toolColliders = GetComponentsInChildren<Collider>(true);
+        outline = GetComponent<InteractableOutline>();
+
+        CalculateLocalBounds();
+    }
+
+    /// <summary>
+    /// Computes the local bounding box of the tool from its colliders or renderers.
+    /// </summary>
+    public void CalculateLocalBounds()
+    {
+        if (localSize != Vector3.zero) return;
+
+        Bounds b = new Bounds();
+        bool foundBounds = false;
+
+        if (toolColliders != null && toolColliders.Length > 0)
+        {
+            foreach (Collider col in toolColliders)
+            {
+                if (col.isTrigger) continue;
+                if (!foundBounds)
+                {
+                    b = col.bounds;
+                    foundBounds = true;
+                }
+                else
+                {
+                    b.Encapsulate(col.bounds);
+                }
+            }
+        }
+
+        if (!foundBounds)
+        {
+            Renderer rend = GetComponentInChildren<Renderer>();
+            if (rend != null)
+            {
+                b = rend.bounds;
+                foundBounds = true;
+            }
+        }
+
+        if (foundBounds)
+        {
+            // Transform world bounds extents into local object scale
+            Vector3 worldSize = b.size;
+            Vector3 lossy = transform.lossyScale;
+            localSize = new Vector3(
+                lossy.x > 0f ? worldSize.x / lossy.x : worldSize.x,
+                lossy.y > 0f ? worldSize.y / lossy.y : worldSize.y,
+                lossy.z > 0f ? worldSize.z / lossy.z : worldSize.z
+            );
+        }
+        else
+        {
+            localSize = new Vector3(0.08f, 0.05f, 0.25f); // Reasonable default tool size
+        }
+    }
+
+    /// <summary>
+    /// Called when the player scoops this tool into their multi-tool hand stack.
+    /// </summary>
+    public void OnPickedUpIntoHand()
+    {
+        StopCurrentGlide();
+
+        if (currentZone != null)
+        {
+            currentZone.NotifyToolRemoved(this);
+            currentZone = null;
+        }
+
+        isCarried = true;
+        isPlacedInZone = false;
+
+        SetPhysicsEnabled(false);
+        SetOutline(false);
+    }
+
+    /// <summary>
+    /// Called when placed neatly into a ToolPlacementZone.
+    /// </summary>
+    public void OnPlacedIntoZone(ToolPlacementZone zone, Vector3 targetWorldPos, Quaternion targetWorldRot, float slideDuration = 0.25f)
+    {
+        StopCurrentGlide();
+
+        currentZone = zone;
+        isCarried = false;
+        isPlacedInZone = true;
+
+        SetPhysicsEnabled(false);
+        SetOutline(false);
+
+        transform.SetParent(zone.transform);
+        GlideTo(targetWorldPos, targetWorldRot, slideDuration);
+    }
+
+    /// <summary>
+    /// Called when tossed or dropped with loose physics onto the floor or workbench.
+    /// </summary>
+    public void OnDroppedLoose(Vector3 dropPosition, Vector3 velocity = default)
+    {
+        StopCurrentGlide();
+
+        if (currentZone != null)
+        {
+            currentZone.NotifyToolRemoved(this);
+            currentZone = null;
+        }
+
+        isCarried = false;
+        isPlacedInZone = false;
+
+        transform.SetParent(null);
+        transform.position = dropPosition;
+
+        SetPhysicsEnabled(true);
+        if (rb != null)
+        {
+            rb.linearVelocity = velocity;
+        }
+    }
+
+    /// <summary>
+    /// Smoothly glides the tool to target coordinates (for auto-sorting & gap-shifting).
+    /// </summary>
+    public void GlideTo(Vector3 targetWorldPos, Quaternion targetWorldRot, float duration = 0.25f)
+    {
+        StopCurrentGlide();
+        currentGlideCoroutine = StartCoroutine(GlideRoutine(targetWorldPos, targetWorldRot, duration));
+    }
+
+    private IEnumerator GlideRoutine(Vector3 endPos, Quaternion endRot, float duration)
+    {
+        Vector3 startPos = transform.position;
+        Quaternion startRot = transform.rotation;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            transform.position = Vector3.Lerp(startPos, endPos, smoothT);
+            transform.rotation = Quaternion.Slerp(startRot, endRot, smoothT);
+            yield return null;
+        }
+
+        transform.position = endPos;
+        transform.rotation = endRot;
+        currentGlideCoroutine = null;
+    }
+
+    private void StopCurrentGlide()
+    {
+        if (currentGlideCoroutine != null)
+        {
+            StopCoroutine(currentGlideCoroutine);
+            currentGlideCoroutine = null;
+        }
+    }
+
+    public void SetPhysicsEnabled(bool enabled)
+    {
+        if (rb != null)
+        {
+            rb.isKinematic = !enabled;
+            rb.useGravity = enabled;
+            if (!enabled)
+            {
+                rb.linearVelocity = Vector3.zero;
+                rb.angularVelocity = Vector3.zero;
+            }
+        }
+
+        if (toolColliders != null)
+        {
+            foreach (Collider c in toolColliders)
+            {
+                if (c != null) c.enabled = true; // Keep enabled so raycast can detect it to pick it up again
+            }
+        }
+    }
+
+    public void SetOutline(bool active)
+    {
+        if (outline != null)
+        {
+            if (active) outline.ShowOutline();
+            else outline.HideOutline();
+        }
+    }
+}
+
