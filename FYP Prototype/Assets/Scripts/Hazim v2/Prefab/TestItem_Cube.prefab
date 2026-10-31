@@ -749,6 +749,7 @@ GameObject:
   - component: {fileID: 8308804915626755053}
   - component: {fileID: 8886934895153919577}
   - component: {fileID: 3528547921212499915}
+  - component: {fileID: -1902611030663394025}
   m_Layer: 0
   m_Name: TestItem_Cube
   m_TagString: Untagged
@@ -939,6 +940,8 @@ MonoBehaviour:
   itemController: {fileID: 5143559416946714895}
   stateManager: {fileID: 0}
   accessCoverMesh: {fileID: 4875336203147492971}
+  isPanelFlying: 0
+  lastPanelExtractFrame: -100
   boltTag: Bolt
   clicksToRemove: 3
   movePerClick: 0.05
@@ -1093,6 +1096,11 @@ MonoBehaviour:
     Path: event:/SFX_PartExtract
   allowFadeOutOnRelease: 1
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  boltHoldLoopClip: {fileID: 0}
+  boltRemovedClip: {fileID: 8300000, guid: 838ef19dfabbd9546b9ee388e30b8f2f, type: 3}
+  screwTrayClip: {fileID: 0}
+  panelExtractedClip: {fileID: 0}
 --- !u!114 &8145461302139230636
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1113,6 +1121,7 @@ MonoBehaviour:
       Data4: 1951425930
     Path: event:/SFX_BoxHover
   useFMOD: 1
+  hoverClip: {fileID: 0}
   hoverCooldown: 0.08
 --- !u!114 &6100693823272333743
 MonoBehaviour:
@@ -1150,6 +1159,10 @@ MonoBehaviour:
   maxSlideSpeed: 5
   slideFadeThreshold: 0.05
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  itemPickupClip: {fileID: 0}
+  itemPutDownClip: {fileID: 0}
+  tableSlideClip: {fileID: 0}
 --- !u!114 &4739343115133775360
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1180,6 +1193,9 @@ MonoBehaviour:
   maxScreenDelta: 1200
   stopInactivityTimeout: 0.12
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  scrubbingClip: {fileID: 0}
+  completionChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
 --- !u!114 &-2083935569682536544
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1207,6 +1223,9 @@ MonoBehaviour:
       Data4: -390591833
     Path: event:/SFX_CleanDone
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  sprayLoopClip: {fileID: 0}
+  finishChimeClip: {fileID: 0}
 --- !u!114 &-3538219153808449161
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1226,7 +1245,15 @@ MonoBehaviour:
       Data3: -1525546096
       Data4: 1792646200
     Path: event:/SFX_PartExtract
-  useFMOD: 1
+  useFMOD: 0
+  unityAudioSource: {fileID: -1902611030663394025}
+  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
+  materialExtractionClips:
+  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
+  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
+  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
+  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
+  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
 --- !u!114 &1580451493402581339
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1254,6 +1281,9 @@ MonoBehaviour:
       Data4: 0
     Path: 
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  installSuccessClip: {fileID: 0}
+  installRejectClip: {fileID: 0}
 --- !u!114 &8308804915626755053
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1296,6 +1326,7 @@ MonoBehaviour:
   magneticSnapRadius: 0.25
   boltSnapRadius: 0.1
   showSnapGizmos: 1
+  screenPickRadius: 45
 --- !u!114 &3528547921212499915
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1319,6 +1350,103 @@ MonoBehaviour:
   brushRadius: 0.04
   brushSizeMultiplier: 1
   brushDepth: 0.008
+--- !u!82 &-1902611030663394025
+AudioSource:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3750550585398485894}
+  m_Enabled: 1
+  serializedVersion: 4
+  OutputAudioMixerGroup: {fileID: 0}
+  m_audioClip: {fileID: 0}
+  m_Resource: {fileID: 0}
+  m_PlayOnAwake: 1
+  m_Volume: 1
+  m_Pitch: 1
+  Loop: 0
+  Mute: 0
+  Spatialize: 0
+  SpatializePostEffects: 0
+  Priority: 128
+  DopplerLevel: 1
+  MinDistance: 1
+  MaxDistance: 500
+  Pan2D: 0
+  rolloffMode: 0
+  BypassEffects: 0
+  BypassListenerEffects: 0
+  BypassReverbZones: 0
+  rolloffCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    - serializedVersion: 3
+      time: 1
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  panLevelCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  spreadCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
+  reverbZoneMixCustomCurve:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0.33333334
+      outWeight: 0.33333334
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &3814303779059921655
 GameObject:
   m_ObjectHideFlags: 0

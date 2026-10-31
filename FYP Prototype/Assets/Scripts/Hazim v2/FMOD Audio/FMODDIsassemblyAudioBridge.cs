@@ -29,6 +29,31 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Tooltip("Enable for FMOD procedural audio. Disable for baseline test conditions.")]
     public bool useFMOD = true;
 
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource for Unity native audio loop. Auto-created if null.")]
+    [SerializeField] private AudioSource unityAudioSource;
+    [Tooltip("Looping clip played while holding/turning bolt.")]
+    [SerializeField] private AudioClip boltHoldLoopClip;
+    [Tooltip("One-shot played when a screw is completely extracted and pops out.")]
+    [SerializeField] private AudioClip boltRemovedClip;
+    [Tooltip("One-shot played when an extracted screw lands in the parts tray.")]
+    [SerializeField] private AudioClip screwTrayClip;
+    [Tooltip("One-shot played when the access cover / back panel is detached and extracted.")]
+    [SerializeField] private AudioClip panelExtractedClip;
+
+    public bool IsFMODActive
+    {
+        get
+        {
+            if (!useFMOD) return false;
+            if (AudioManager.Instance != null)
+            {
+                return AudioManager.Instance.CurrentBackend == AudioBackend.FMOD;
+            }
+            return useFMOD;
+        }
+    }
+
     private DisassemblyController disassemblyController;
     private EventInstance holdLoopInstance;
     private bool isLoopInstanceValid = false;
@@ -37,6 +62,15 @@ public class DisassemblyAudioBridge : MonoBehaviour
     private void Awake()
     {
         disassemblyController = GetComponent<DisassemblyController>();
+
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = gameObject.AddComponent<AudioSource>();
+            unityAudioSource.playOnAwake = false;
+            unityAudioSource.spatialBlend = 1f;
+            unityAudioSource.minDistance = 0.5f;
+            unityAudioSource.maxDistance = 15f;
+        }
     }
 
     private void Start()
@@ -67,31 +101,43 @@ public class DisassemblyAudioBridge : MonoBehaviour
             disassemblyController.OnPanelExtracted -= HandlePanelExtracted;
         }
         StopHoldLoop(immediate: true);
+        StopUnityHoldLoop();
     }
 
     private void Update()
     {
-        if (!isLoopInstanceValid || disassemblyController == null) return;
+        if (disassemblyController == null) return;
 
-        // The controller owns the hold state, so the loop follows it exactly:
-        // starts on press, keeps looping while held, stops on release / cursor leaving
-        // the bolt / bolt finished / item put down.
-        bool shouldPlay = useFMOD && disassemblyController.IsHoldingBolt;
+        bool shouldPlay = disassemblyController.IsHoldingBolt;
+        bool fmodActive = IsFMODActive;
 
         if (shouldPlay)
         {
-            StartHoldLoop();
-            holdLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(disassemblyController.ActiveBoltPosition));
+            if (fmodActive)
+            {
+                StopUnityHoldLoop();
+                if (isLoopInstanceValid)
+                {
+                    StartHoldLoop();
+                    holdLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(disassemblyController.ActiveBoltPosition));
+                }
+            }
+            else
+            {
+                StopHoldLoop(immediate: false);
+                StartUnityHoldLoop();
+            }
         }
         else
         {
             StopHoldLoop(immediate: false);
+            StopUnityHoldLoop();
         }
     }
 
     private void StartHoldLoop()
     {
-        if (isLoopPlaying) return;
+        if (isLoopPlaying || !isLoopInstanceValid) return;
 
         holdLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(disassemblyController.ActiveBoltPosition));
         holdLoopInstance.start();
@@ -107,29 +153,90 @@ public class DisassemblyAudioBridge : MonoBehaviour
         isLoopPlaying = false;
     }
 
+    private void StartUnityHoldLoop()
+    {
+        if (boltHoldLoopClip == null || unityAudioSource == null) return;
+
+        if (!unityAudioSource.isPlaying || unityAudioSource.clip != boltHoldLoopClip)
+        {
+            unityAudioSource.clip = boltHoldLoopClip;
+            unityAudioSource.loop = true;
+            unityAudioSource.volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+            if (disassemblyController != null)
+            {
+                unityAudioSource.transform.position = disassemblyController.ActiveBoltPosition;
+            }
+            unityAudioSource.Play();
+        }
+    }
+
+    private void StopUnityHoldLoop()
+    {
+        if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == boltHoldLoopClip)
+        {
+            unityAudioSource.Stop();
+        }
+    }
+
     private void HandleBoltRemoved()
     {
-        if (!useFMOD || boltRemovedEvent.IsNull) return;
-
-        // Play 3D one-shot at the bolt's location
         Vector3 pos = disassemblyController != null ? disassemblyController.ActiveBoltPosition : transform.position;
-        RuntimeManager.PlayOneShot(boltRemovedEvent, pos);
+
+        if (IsFMODActive)
+        {
+            if (!boltRemovedEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(boltRemovedEvent, pos);
+            }
+        }
+        else
+        {
+            PlayUnityClip(boltRemovedClip, pos);
+        }
     }
 
     private void HandleBoltLandedInTray(Vector3 trayPosition)
     {
-        if (!useFMOD || screwTrayEvent.IsNull) return;
-
-        // Play 3D one-shot at the tray drop point
-        RuntimeManager.PlayOneShot(screwTrayEvent, trayPosition);
+        if (IsFMODActive)
+        {
+            if (!screwTrayEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(screwTrayEvent, trayPosition);
+            }
+        }
+        else
+        {
+            PlayUnityClip(screwTrayClip, trayPosition);
+        }
     }
 
     private void HandlePanelExtracted(Vector3 panelPosition)
     {
-        if (!useFMOD || panelExtractedEvent.IsNull) return;
+        if (IsFMODActive)
+        {
+            if (!panelExtractedEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(panelExtractedEvent, panelPosition);
+            }
+        }
+        else
+        {
+            PlayUnityClip(panelExtractedClip, panelPosition);
+        }
+    }
 
-        // Play 3D one-shot at the panel's location
-        RuntimeManager.PlayOneShot(panelExtractedEvent, panelPosition);
+    private void PlayUnityClip(AudioClip clip, Vector3 position)
+    {
+        if (clip == null) return;
+        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        if (unityAudioSource != null)
+        {
+            unityAudioSource.PlayOneShot(clip, volume);
+        }
+        else
+        {
+            AudioSource.PlayClipAtPoint(clip, position, volume);
+        }
     }
 
     private void OnDestroy()

@@ -11,9 +11,17 @@ public class ItemHoverAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     public bool useFMOD = true;
 
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("One-shot played when cursor enters this object.")]
+    [SerializeField] private AudioClip hoverClip;
+
     [Header("Cooldown Settings")]
     [Tooltip("Prevents rapid audio fluttering if the cursor jitters on the boundary.")]
     [SerializeField] private float hoverCooldown = 0.08f;
+
+    public bool IsFMODActive => AudioManager.Instance != null
+        ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
+        : useFMOD;
 
     private ItemHoverHandler hoverHandler;
     private bool wasHoveredLastFrame = false;
@@ -26,7 +34,7 @@ public class ItemHoverAudioBridge : MonoBehaviour
 
     private void Update()
     {
-        if (!useFMOD || hoverHandler == null) return;
+        if (hoverHandler == null) return;
 
         bool currentlyHovered = hoverHandler.IsHovered;
 
@@ -45,9 +53,20 @@ public class ItemHoverAudioBridge : MonoBehaviour
 
     private void PlayHoverAudio()
     {
-        if (hoverEnterEvent.IsNull) return;
-
-        // Play 2D or local one-shot for crisp UI-style responsiveness
-        RuntimeManager.PlayOneShot(hoverEnterEvent, transform.position);
+        if (IsFMODActive)
+        {
+            if (!hoverEnterEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(hoverEnterEvent, transform.position);
+            }
+        }
+        else
+        {
+            if (hoverClip != null)
+            {
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                AudioSource.PlayClipAtPoint(hoverClip, transform.position, volume);
+            }
+        }
     }
 }

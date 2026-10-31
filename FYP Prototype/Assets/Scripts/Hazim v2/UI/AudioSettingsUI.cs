@@ -40,6 +40,19 @@ public class AudioSettingsUI : MonoBehaviour
     [Tooltip("Optional button to reset volumes to default factory levels.")]
     [SerializeField] private Button resetDefaultsButton;
 
+    [Header("A/B Comparative Testing Engine (Optional)")]
+    [Tooltip("Optional dropdown to select FMOD vs Unity Native Audio.")]
+    [SerializeField] private TMP_Dropdown audioBackendDropdown;
+
+    [Tooltip("Optional toggle for FMOD audio engine (Checked = FMOD, Unchecked = Unity Native).")]
+    [SerializeField] private Toggle fmodToggle;
+
+    [Tooltip("Optional button that toggles between FMOD and Unity Native.")]
+    [SerializeField] private Button backendToggleButton;
+
+    [Tooltip("Optional text element to display current audio engine name.")]
+    [SerializeField] private TMP_Text backendStatusText;
+
     private bool isUpdatingUI = false;
 
     private void Awake()
@@ -78,7 +91,26 @@ public class AudioSettingsUI : MonoBehaviour
             resetDefaultsButton.onClick.AddListener(ResetToDefaults);
         }
 
+        if (audioBackendDropdown != null)
+        {
+            audioBackendDropdown.onValueChanged.RemoveListener(OnAudioBackendDropdownChanged);
+            audioBackendDropdown.onValueChanged.AddListener(OnAudioBackendDropdownChanged);
+        }
+
+        if (fmodToggle != null)
+        {
+            fmodToggle.onValueChanged.RemoveListener(OnFmodToggleChanged);
+            fmodToggle.onValueChanged.AddListener(OnFmodToggleChanged);
+        }
+
+        if (backendToggleButton != null)
+        {
+            backendToggleButton.onClick.RemoveListener(OnBackendToggleClicked);
+            backendToggleButton.onClick.AddListener(OnBackendToggleClicked);
+        }
+
         AudioManager.OnVolumeChanged += HandleExternalVolumeChanged;
+        AudioManager.OnAudioBackendChanged += HandleExternalBackendChanged;
 
         // Synchronize UI values with current AudioManager state
         RefreshUI();
@@ -92,11 +124,16 @@ public class AudioSettingsUI : MonoBehaviour
 
         if (resetDefaultsButton != null) resetDefaultsButton.onClick.RemoveListener(ResetToDefaults);
 
+        if (audioBackendDropdown != null) audioBackendDropdown.onValueChanged.RemoveListener(OnAudioBackendDropdownChanged);
+        if (fmodToggle != null) fmodToggle.onValueChanged.RemoveListener(OnFmodToggleChanged);
+        if (backendToggleButton != null) backendToggleButton.onClick.RemoveListener(OnBackendToggleClicked);
+
         AudioManager.OnVolumeChanged -= HandleExternalVolumeChanged;
+        AudioManager.OnAudioBackendChanged -= HandleExternalBackendChanged;
     }
 
     /// <summary>
-    /// Synchronizes all sliders and text labels with current AudioManager levels.
+    /// Synchronizes all sliders, text labels, and engine controls with current AudioManager levels.
     /// </summary>
     public void RefreshUI()
     {
@@ -107,6 +144,7 @@ public class AudioSettingsUI : MonoBehaviour
         float master = AudioManager.Instance.MasterVolume;
         float music = AudioManager.Instance.MusicVolume;
         float sfx = AudioManager.Instance.SFXVolume;
+        AudioBackend backend = AudioManager.Instance.CurrentBackend;
 
         if (masterSlider != null) masterSlider.value = master;
         if (musicSlider != null)  musicSlider.value = music;
@@ -115,6 +153,51 @@ public class AudioSettingsUI : MonoBehaviour
         UpdateLabel(masterValueText, master);
         UpdateLabel(musicValueText, music);
         UpdateLabel(sfxValueText, sfx);
+
+        // Update Backend UI
+        if (audioBackendDropdown != null) audioBackendDropdown.value = (int)backend;
+        if (fmodToggle != null) fmodToggle.isOn = (backend == AudioBackend.FMOD);
+        UpdateBackendLabel(backend);
+
+        isUpdatingUI = false;
+    }
+
+    private void UpdateBackendLabel(AudioBackend backend)
+    {
+        if (backendStatusText == null) return;
+        backendStatusText.text = (backend == AudioBackend.FMOD)
+            ? "Audio Engine: FMOD HD Procedural"
+            : "Audio Engine: Unity Native Audio";
+    }
+
+    private void OnAudioBackendDropdownChanged(int index)
+    {
+        if (isUpdatingUI || AudioManager.Instance == null) return;
+        AudioManager.Instance.SetAudioBackend((AudioBackend)index);
+        UpdateBackendLabel(AudioManager.Instance.CurrentBackend);
+    }
+
+    private void OnFmodToggleChanged(bool isFmod)
+    {
+        if (isUpdatingUI || AudioManager.Instance == null) return;
+        AudioManager.Instance.SetAudioBackend(isFmod ? AudioBackend.FMOD : AudioBackend.UnityNative);
+        UpdateBackendLabel(AudioManager.Instance.CurrentBackend);
+    }
+
+    private void OnBackendToggleClicked()
+    {
+        if (AudioManager.Instance == null) return;
+        AudioManager.Instance.ToggleAudioBackend();
+    }
+
+    private void HandleExternalBackendChanged(AudioBackend backend)
+    {
+        if (isUpdatingUI) return;
+        isUpdatingUI = true;
+
+        if (audioBackendDropdown != null) audioBackendDropdown.value = (int)backend;
+        if (fmodToggle != null) fmodToggle.isOn = (backend == AudioBackend.FMOD);
+        UpdateBackendLabel(backend);
 
         isUpdatingUI = false;
     }

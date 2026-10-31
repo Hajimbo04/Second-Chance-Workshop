@@ -2392,6 +2392,8 @@ MonoBehaviour:
   itemController: {fileID: 8044205723585318389}
   stateManager: {fileID: 0}
   accessCoverMesh: {fileID: 9045057602863113462}
+  isPanelFlying: 0
+  lastPanelExtractFrame: -100
   boltTag: Bolt
   clicksToRemove: 3
   movePerClick: 0.05
@@ -2432,6 +2434,7 @@ MonoBehaviour:
   magneticSnapRadius: 0.25
   boltSnapRadius: 0.1
   showSnapGizmos: 1
+  screenPickRadius: 45
 --- !u!114 &8764119390016030513
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2546,6 +2549,11 @@ MonoBehaviour:
     Path: event:/SFX_PartExtract
   allowFadeOutOnRelease: 1
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  boltHoldLoopClip: {fileID: 0}
+  boltRemovedClip: {fileID: 0}
+  screwTrayClip: {fileID: 0}
+  panelExtractedClip: {fileID: 0}
 --- !u!114 &8842227731024973202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2566,6 +2574,7 @@ MonoBehaviour:
       Data4: 1951425930
     Path: event:/Box Audio/SFX_BoxHover
   useFMOD: 1
+  hoverClip: {fileID: 0}
   hoverCooldown: 0.08
 --- !u!114 &8842227731024973203
 MonoBehaviour:
@@ -2603,6 +2612,10 @@ MonoBehaviour:
   maxSlideSpeed: 5
   slideFadeThreshold: 0.05
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  itemPickupClip: {fileID: 0}
+  itemPutDownClip: {fileID: 0}
+  tableSlideClip: {fileID: 0}
 --- !u!114 &8842227731024973204
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2633,6 +2646,9 @@ MonoBehaviour:
   maxScreenDelta: 1200
   stopInactivityTimeout: 0.12
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  scrubbingClip: {fileID: 0}
+  completionChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
 --- !u!114 &8842227731024973205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2660,6 +2676,9 @@ MonoBehaviour:
       Data4: -390591833
     Path: event:/SFX_CleanDone
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  sprayLoopClip: {fileID: 0}
+  finishChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
 --- !u!114 &8842227731024973206
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2680,6 +2699,13 @@ MonoBehaviour:
       Data4: 1792646200
     Path: event:/SFX_PartExtract
   useFMOD: 1
+  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
+  materialExtractionClips:
+  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
+  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
+  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
+  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
+  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
 --- !u!114 &8842227731024973207
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2707,6 +2733,8 @@ MonoBehaviour:
       Data4: 0
     Path: 
   useFMOD: 1
+  installSuccessClip: {fileID: 0}
+  installRejectClip: {fileID: 0}
 --- !u!114 &1767709292406796749
 MonoBehaviour:
   m_ObjectHideFlags: 0

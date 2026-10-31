@@ -23,6 +23,20 @@ public class ItemPickupAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     public bool useFMOD = true;
 
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource for continuous table slide loop. Auto-created if null.")]
+    [SerializeField] private AudioSource unityAudioSource;
+    [Tooltip("One-shot played when lifting item.")]
+    [SerializeField] private AudioClip itemPickupClip;
+    [Tooltip("One-shot played when item impacts and rests back down.")]
+    [SerializeField] private AudioClip itemPutDownClip;
+    [Tooltip("Continuous looping clip while dragging item across desk.")]
+    [SerializeField] private AudioClip tableSlideClip;
+
+    public bool IsFMODActive => AudioManager.Instance != null
+        ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
+        : useFMOD;
+
     private ItemPickupController pickupController;
     private EventInstance slideInstance;
     private bool isSlideInstanceValid = false;
@@ -34,6 +48,15 @@ public class ItemPickupAudioBridge : MonoBehaviour
     private void Awake()
     {
         pickupController = GetComponent<ItemPickupController>();
+
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = gameObject.AddComponent<AudioSource>();
+            unityAudioSource.playOnAwake = false;
+            unityAudioSource.spatialBlend = 1f;
+            unityAudioSource.minDistance = 0.5f;
+            unityAudioSource.maxDistance = 15f;
+        }
     }
 
     private void Start()
@@ -49,7 +72,7 @@ public class ItemPickupAudioBridge : MonoBehaviour
 
     private void Update()
     {
-        if (!useFMOD || pickupController == null) return;
+        if (pickupController == null) return;
 
         HandlePickupPutDownAudio();
         HandleTableSlideAudio();
@@ -64,18 +87,33 @@ public class ItemPickupAudioBridge : MonoBehaviour
         // Transition 1: Lift from desk
         if (currentlyPickedUp && !wasPickedUpLastFrame)
         {
-            if (!itemPickupEvent.IsNull)
+            if (IsFMODActive)
             {
-                RuntimeManager.PlayOneShot(itemPickupEvent, transform.position);
+                if (!itemPickupEvent.IsNull)
+                {
+                    RuntimeManager.PlayOneShot(itemPickupEvent, transform.position);
+                }
+            }
+            else
+            {
+                PlayUnityClip(itemPickupClip, transform.position);
             }
             StopSlideLoop();
+            StopUnitySlideLoop();
         }
         // Transition 2: Dropped back onto desk
         else if (!currentlyPickedUp && wasPickedUpLastFrame)
         {
-            if (!itemPutDownEvent.IsNull)
+            if (IsFMODActive)
             {
-                RuntimeManager.PlayOneShot(itemPutDownEvent, transform.position);
+                if (!itemPutDownEvent.IsNull)
+                {
+                    RuntimeManager.PlayOneShot(itemPutDownEvent, transform.position);
+                }
+            }
+            else
+            {
+                PlayUnityClip(itemPutDownClip, transform.position);
             }
         }
 
@@ -84,28 +122,41 @@ public class ItemPickupAudioBridge : MonoBehaviour
 
     private void HandleTableSlideAudio()
     {
-        if (!isSlideInstanceValid) return;
+        bool isDragging = pickupController.isDraggingOnTable && !pickupController.isPickedUp;
 
-        // Only slide when actively in table-drag mode and not picked up
-        if (pickupController.isDraggingOnTable && !pickupController.isPickedUp)
+        if (isDragging)
         {
             float speed = (transform.position - previousPosition).magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
             float normalizedSpeed = Mathf.Clamp01(speed / maxSlideSpeed);
 
             if (normalizedSpeed > slideFadeThreshold)
             {
-                StartSlideLoop();
-                slideInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
-                slideInstance.setParameterByName("Slide_Speed", normalizedSpeed);
+                if (IsFMODActive)
+                {
+                    StopUnitySlideLoop();
+                    if (isSlideInstanceValid)
+                    {
+                        StartSlideLoop();
+                        slideInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+                        slideInstance.setParameterByName("Slide_Speed", normalizedSpeed);
+                    }
+                }
+                else
+                {
+                    StopSlideLoop();
+                    StartUnitySlideLoop(normalizedSpeed);
+                }
             }
             else
             {
                 StopSlideLoop();
+                StopUnitySlideLoop();
             }
         }
         else
         {
             StopSlideLoop();
+            StopUnitySlideLoop();
         }
     }
 
@@ -123,11 +174,42 @@ public class ItemPickupAudioBridge : MonoBehaviour
 
     private void StopSlideLoop()
     {
-        if (!isSliding) return;
+        if (!isSliding || !isSlideInstanceValid) return;
 
         slideInstance.setParameterByName("Slide_Speed", 0f);
         slideInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
         isSliding = false;
+    }
+
+    private void StartUnitySlideLoop(float normalizedSpeed)
+    {
+        if (tableSlideClip == null || unityAudioSource == null) return;
+
+        if (!unityAudioSource.isPlaying || unityAudioSource.clip != tableSlideClip)
+        {
+            unityAudioSource.clip = tableSlideClip;
+            unityAudioSource.loop = true;
+            unityAudioSource.Play();
+        }
+
+        float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        unityAudioSource.volume = Mathf.Clamp01(normalizedSpeed) * sfxVol;
+        unityAudioSource.pitch = Mathf.Lerp(0.85f, 1.15f, normalizedSpeed);
+    }
+
+    private void StopUnitySlideLoop()
+    {
+        if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == tableSlideClip)
+        {
+            unityAudioSource.Stop();
+        }
+    }
+
+    private void PlayUnityClip(AudioClip clip, Vector3 position)
+    {
+        if (clip == null) return;
+        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        AudioSource.PlayClipAtPoint(clip, position, volume);
     }
 
     private void OnDestroy()
@@ -137,5 +219,6 @@ public class ItemPickupAudioBridge : MonoBehaviour
             slideInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
             slideInstance.release();
         }
+        StopUnitySlideLoop();
     }
 }

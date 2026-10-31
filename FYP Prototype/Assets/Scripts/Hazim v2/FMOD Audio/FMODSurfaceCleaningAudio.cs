@@ -20,8 +20,20 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     public bool useFMOD = true;
 
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource for scrubbing loop. Auto-created if null.")]
+    [SerializeField] private AudioSource unityAudioSource;
+    [Tooltip("Looping scrubbing clip for Unity Native Audio.")]
+    [SerializeField] private AudioClip scrubbingClip;
+    [Tooltip("One-shot played when cleaning reaches 100%.")]
+    [SerializeField] private AudioClip completionChimeClip;
+
+    public bool IsFMODActive => AudioManager.Instance != null
+        ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
+        : useFMOD;
+
     private SurfaceCleaning surfaceCleaning;
-    private CleanableSurface cleanableSurface; // Optional: if object also has material identity
+    private CleanableSurface cleanableSurface;
     private EventInstance scrubbingInstance;
     private bool isInstanceValid = false;
     private bool isScrubbing = false;
@@ -35,6 +47,15 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     {
         surfaceCleaning = GetComponent<SurfaceCleaning>();
         cleanableSurface = GetComponent<CleanableSurface>();
+
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = gameObject.AddComponent<AudioSource>();
+            unityAudioSource.playOnAwake = false;
+            unityAudioSource.spatialBlend = 1f;
+            unityAudioSource.minDistance = 0.5f;
+            unityAudioSource.maxDistance = 15f;
+        }
     }
 
     private void Start()
@@ -50,7 +71,7 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
 
     private void Update()
     {
-        if (!useFMOD || !isInstanceValid || surfaceCleaning == null) return;
+        if (surfaceCleaning == null) return;
 
         Vector2 currentMousePos = Input.mousePosition;
 
@@ -60,11 +81,9 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
 
         if (isToolActive && isHoldingClick && !surfaceCleaning.isClean)
         {
-            // Verify mouse is hovering/hitting this object
             Ray ray = Camera.main.ScreenPointToRay(currentMousePos);
             if (Physics.Raycast(ray, out RaycastHit hit) && hit.collider.gameObject == gameObject)
             {
-                // Calculate continuous drag velocity
                 float pixelDelta = (currentMousePos - previousMousePos).magnitude;
                 float instantSpeed = pixelDelta / Mathf.Max(Time.deltaTime, 0.0001f);
                 float targetVelocity = Mathf.Clamp01(instantSpeed / maxScreenDelta) * 10f;
@@ -77,15 +96,25 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
                     StartScrubbingAudio();
                 }
 
-                // Push real-time parameters to FMOD DSP
-                // Dirt Level: 1.0 (filthy) down to 0.0 (spotless)
-                float dirtLevel = Mathf.Clamp01(1.0f - surfaceCleaning.cleanProgress);
-                int materialID = cleanableSurface != null ? cleanableSurface.MaterialID : 0; // Default 0 (Metal)
+                if (IsFMODActive)
+                {
+                    StopUnityScrubbingAudio();
+                    if (isInstanceValid)
+                    {
+                        float dirtLevel = Mathf.Clamp01(1.0f - surfaceCleaning.cleanProgress);
+                        int materialID = cleanableSurface != null ? cleanableSurface.MaterialID : 0;
 
-                scrubbingInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
-                scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
-                scrubbingInstance.setParameterByName("Rust_Level", dirtLevel);
-                scrubbingInstance.setParameterByName("Material_ID", materialID);
+                        scrubbingInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+                        scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
+                        scrubbingInstance.setParameterByName("Rust_Level", dirtLevel);
+                        scrubbingInstance.setParameterByName("Material_ID", materialID);
+                    }
+                }
+                else
+                {
+                    StopFMODScrubbingAudio();
+                    UpdateUnityScrubbingTelemetry(currentVelocityNormalized);
+                }
             }
             else
             {
@@ -97,13 +126,12 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             StopScrubbingAudio();
         }
 
-        // Auto-fade if player holds click down but stops moving the cursor
         if (isScrubbing && (Time.time - lastWipeTime > stopInactivityTimeout))
         {
             StopScrubbingAudio();
         }
 
-        // Check for 100% completion chime (Section 3.3.4 PowerWash "Ding")
+        // Check for 100% completion chime
         if (surfaceCleaning.isClean && !hasPlayedCompletionSound)
         {
             hasPlayedCompletionSound = true;
@@ -121,28 +149,90 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     {
         if (isScrubbing) return;
 
-        scrubbingInstance.getPlaybackState(out PLAYBACK_STATE state);
-        if (state != PLAYBACK_STATE.PLAYING)
+        if (IsFMODActive)
         {
-            scrubbingInstance.start();
+            if (isInstanceValid)
+            {
+                scrubbingInstance.getPlaybackState(out PLAYBACK_STATE state);
+                if (state != PLAYBACK_STATE.PLAYING)
+                {
+                    scrubbingInstance.start();
+                }
+            }
         }
+        else
+        {
+            StartUnityScrubbingAudio();
+        }
+
         isScrubbing = true;
+    }
+
+    private void StartUnityScrubbingAudio()
+    {
+        if (scrubbingClip == null || unityAudioSource == null) return;
+
+        if (!unityAudioSource.isPlaying || unityAudioSource.clip != scrubbingClip)
+        {
+            unityAudioSource.clip = scrubbingClip;
+            unityAudioSource.loop = true;
+            unityAudioSource.Play();
+        }
+    }
+
+    private void UpdateUnityScrubbingTelemetry(float velocityNormalized)
+    {
+        if (unityAudioSource == null) return;
+        float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        unityAudioSource.volume = Mathf.Clamp01(velocityNormalized / 6f) * sfxVol;
+        unityAudioSource.pitch = Mathf.Lerp(0.85f, 1.25f, velocityNormalized / 10f);
     }
 
     private void StopScrubbingAudio()
     {
         if (!isScrubbing) return;
 
-        currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, 0f, Time.deltaTime * 15f);
-        scrubbingInstance.setParameterByName("Tool_Velocity", 0f);
-        scrubbingInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        StopFMODScrubbingAudio();
+        StopUnityScrubbingAudio();
+
         isScrubbing = false;
+    }
+
+    private void StopFMODScrubbingAudio()
+    {
+        if (isInstanceValid)
+        {
+            currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, 0f, Time.deltaTime * 15f);
+            scrubbingInstance.setParameterByName("Tool_Velocity", 0f);
+            scrubbingInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        }
+    }
+
+    private void StopUnityScrubbingAudio()
+    {
+        if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == scrubbingClip)
+        {
+            unityAudioSource.Stop();
+        }
     }
 
     private void PlayCompletionChime()
     {
-        if (completionChimeEvent.IsNull) return;
-        RuntimeManager.PlayOneShot(completionChimeEvent, transform.position);
+        if (IsFMODActive)
+        {
+            if (!completionChimeEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(completionChimeEvent, transform.position);
+            }
+        }
+        else
+        {
+            if (completionChimeClip != null)
+            {
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                AudioSource.PlayClipAtPoint(completionChimeClip, transform.position, volume);
+            }
+        }
     }
 
     private void OnDestroy()
@@ -152,5 +242,6 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             scrubbingInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
             scrubbingInstance.release();
         }
+        StopUnityScrubbingAudio();
     }
 }

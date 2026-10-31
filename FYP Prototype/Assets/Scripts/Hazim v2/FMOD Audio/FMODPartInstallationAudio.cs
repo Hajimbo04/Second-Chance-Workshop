@@ -12,7 +12,31 @@ public class PartInstallationAudioBridge : MonoBehaviour
     [SerializeField] private EventReference installRejectEvent;
 
     [Header("A/B Comparative Toggle")]
+    [Tooltip("Uncheck to force Unity Native Audio on this object. Check to follow the global Audio Manager.")]
     public bool useFMOD = true;
+
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource component on this object. Auto-assigned or added if unassigned.")]
+    [SerializeField] private AudioSource unityAudioSource;
+
+    [Tooltip("One-shot played when a replacement part seats and locks in.")]
+    [SerializeField] private AudioClip installSuccessClip;
+
+    [Tooltip("One-shot played when clicking socket with wrong part.")]
+    [SerializeField] private AudioClip installRejectClip;
+
+    public bool IsFMODActive
+    {
+        get
+        {
+            if (!useFMOD) return false;
+            if (AudioManager.Instance != null)
+            {
+                return AudioManager.Instance.CurrentBackend == AudioBackend.FMOD;
+            }
+            return useFMOD;
+        }
+    }
 
     private PartInstallationController installationController;
     private ItemStateManager stateManager;
@@ -22,6 +46,17 @@ public class PartInstallationAudioBridge : MonoBehaviour
     {
         installationController = GetComponent<PartInstallationController>();
         stateManager = GetComponent<ItemStateManager>();
+
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = GetComponent<AudioSource>();
+            if (unityAudioSource == null)
+            {
+                unityAudioSource = gameObject.AddComponent<AudioSource>();
+                unityAudioSource.playOnAwake = false;
+            }
+        }
+        unityAudioSource.spatialBlend = 0f;
     }
 
     private void OnEnable()
@@ -42,10 +77,7 @@ public class PartInstallationAudioBridge : MonoBehaviour
 
     private void HandlePartInstalledEvent(string partID)
     {
-        if (useFMOD)
-        {
-            PlayInstallSuccessAudio();
-        }
+        PlayInstallSuccessAudio();
     }
 
     private void Start()
@@ -55,7 +87,6 @@ public class PartInstallationAudioBridge : MonoBehaviour
             stateManager = FindFirstObjectByType<ItemStateManager>();
         }
 
-        // Initialize state flag based on whether the clean object is already active
         if (installationController != null && installationController.cleanPartObject != null)
         {
             wasInstalled = installationController.cleanPartObject.activeSelf;
@@ -64,9 +95,8 @@ public class PartInstallationAudioBridge : MonoBehaviour
 
     private void Update()
     {
-        if (!useFMOD || installationController == null) return;
+        if (installationController == null) return;
 
-        // Detection: Clean part object was just enabled by PartInstallationController
         if (installationController.cleanPartObject != null)
         {
             bool isCurrentlyInstalled = installationController.cleanPartObject.activeSelf;
@@ -82,28 +112,46 @@ public class PartInstallationAudioBridge : MonoBehaviour
             }
         }
 
-        // Optional Error Handling: Player clicks a GhostSocket with the wrong part
         DetectInvalidClick();
     }
 
     private void PlayInstallSuccessAudio()
     {
-        if (installSuccessEvent.IsNull) return;
-
-        // Play 3D one-shot at socket location
         Transform socketTransform = installationController.cleanPartObject != null
             ? installationController.cleanPartObject.transform
             : transform;
 
-        RuntimeManager.PlayOneShot(installSuccessEvent, socketTransform.position);
-        Debug.Log("[Audio Bridge] Part Installed! Triggered SFX_PartInstall_Success");
+        if (IsFMODActive)
+        {
+            if (!installSuccessEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(installSuccessEvent, socketTransform.position);
+                Debug.Log("[Audio Bridge] Part Installed! Triggered FMOD installSuccessEvent");
+            }
+        }
+        else
+        {
+            if (installSuccessClip != null)
+            {
+                if (unityAudioSource == null)
+                {
+                    unityAudioSource = GetComponent<AudioSource>();
+                    if (unityAudioSource == null)
+                    {
+                        unityAudioSource = gameObject.AddComponent<AudioSource>();
+                        unityAudioSource.playOnAwake = false;
+                        unityAudioSource.spatialBlend = 0f;
+                    }
+                }
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                unityAudioSource.PlayOneShot(installSuccessClip, volume);
+                Debug.Log($"[Audio Bridge] Part Installed (Unity): Triggered '{installSuccessClip.name}'");
+            }
+        }
     }
 
     private void DetectInvalidClick()
     {
-        if (installRejectEvent.IsNull) return;
-
-        // Check for click during Reassembly phase on a ghost socket that fails validation
         if (Input.GetMouseButtonDown(0) && stateManager != null && stateManager.currentState == ItemState.Reassembly)
         {
             Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -111,12 +159,25 @@ public class PartInstallationAudioBridge : MonoBehaviour
             {
                 if (hit.collider.CompareTag(installationController.ghostSocketTag))
                 {
-                    // Check if parts bin has wrong or missing part
                     if (installationController.partsBin == null ||
                         !installationController.partsBin.isPartSelected ||
                         installationController.partsBin.selectedPartName != installationController.requiredPartID)
                     {
-                        RuntimeManager.PlayOneShot(installRejectEvent, hit.point);
+                        if (IsFMODActive)
+                        {
+                            if (!installRejectEvent.IsNull)
+                            {
+                                RuntimeManager.PlayOneShot(installRejectEvent, hit.point);
+                            }
+                        }
+                        else
+                        {
+                            if (installRejectClip != null && unityAudioSource != null)
+                            {
+                                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                                unityAudioSource.PlayOneShot(installRejectClip, volume);
+                            }
+                        }
                     }
                 }
             }

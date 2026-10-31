@@ -20,6 +20,16 @@ public class WorkbenchCleaningAudio : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     public bool useFMOD = true;
 
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource for scrubbing loop. Auto-created if null.")]
+    [SerializeField] private AudioSource unityAudioSource;
+    [Tooltip("Looping scrubbing clip for Unity Native Audio.")]
+    [SerializeField] private AudioClip scrubbingClip;
+
+    public bool IsFMODActive => AudioManager.Instance != null
+        ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
+        : useFMOD;
+
     private EventInstance scrubbingInstance;
     private bool isInstanceValid = false;
     private bool isScrubbing = false;
@@ -36,6 +46,17 @@ public class WorkbenchCleaningAudio : MonoBehaviour
             workbenchManager = FindFirstObjectByType<PrecisionWorkbenchManager>();
         }
 
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = GetComponent<AudioSource>();
+            if (unityAudioSource == null)
+            {
+                unityAudioSource = gameObject.AddComponent<AudioSource>();
+                unityAudioSource.playOnAwake = false;
+                unityAudioSource.spatialBlend = 1f;
+            }
+        }
+
         if (!scrubbingEvent.IsNull)
         {
             scrubbingInstance = RuntimeManager.CreateInstance(scrubbingEvent);
@@ -45,23 +66,20 @@ public class WorkbenchCleaningAudio : MonoBehaviour
 
     void Update()
     {
-        // 1. Safety Guard Checks First
-        if (!useFMOD || !isInstanceValid || Mouse.current == null)
-            return;
+        if (Mouse.current == null) return;
 
         Vector2 currentMousePos = Mouse.current.position.ReadValue();
 
-        // 2. Check if player is holding Left Click and moving
+        // Check if player is holding Left Click and moving
         if (Mouse.current.leftButton.isPressed)
         {
             DetectCleaningTarget(currentMousePos);
 
             if (activeSurface != null && !activeSurface.IsFullyClean)
             {
-                // Calculate real-time continuous mouse velocity
                 float pixelDelta = (currentMousePos - previousMousePosition).magnitude;
                 float instantSpeed = pixelDelta / Mathf.Max(Time.deltaTime, 0.0001f);
-                float targetVelocity = Mathf.Clamp01(instantSpeed / maxScreenSpeed) * 10f; // Scale 0 to 10 for FMOD
+                float targetVelocity = Mathf.Clamp01(instantSpeed / maxScreenSpeed) * 10f;
 
                 currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, targetVelocity, Time.deltaTime * velocitySmoothing);
 
@@ -71,10 +89,21 @@ public class WorkbenchCleaningAudio : MonoBehaviour
                     StartScrubbingAudio();
                 }
 
-                // Push continuous parameters safely to FMOD DSP
-                scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
-                scrubbingInstance.setParameterByName("Rust_Level", activeSurface.DirtPercentage);
-                scrubbingInstance.setParameterByName("Material_ID", activeSurface.MaterialID);
+                if (IsFMODActive)
+                {
+                    StopUnityScrubbingAudio();
+                    if (isInstanceValid)
+                    {
+                        scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
+                        scrubbingInstance.setParameterByName("Rust_Level", activeSurface.DirtPercentage);
+                        scrubbingInstance.setParameterByName("Material_ID", activeSurface.MaterialID);
+                    }
+                }
+                else
+                {
+                    StopFMODScrubbingAudio();
+                    UpdateUnityScrubbingTelemetry(currentVelocityNormalized);
+                }
             }
             else
             {
@@ -86,7 +115,6 @@ public class WorkbenchCleaningAudio : MonoBehaviour
             StopScrubbingAudio();
         }
 
-        // Auto-fade if user holds the click down but stops moving the mouse
         if (isScrubbing && (Time.time - lastWipeTime > stopInactivityTimeout))
         {
             StopScrubbingAudio();
@@ -115,24 +143,71 @@ public class WorkbenchCleaningAudio : MonoBehaviour
     {
         if (isScrubbing) return;
 
-        scrubbingInstance.getPlaybackState(out PLAYBACK_STATE state);
-        if (state != PLAYBACK_STATE.PLAYING)
+        if (IsFMODActive)
         {
-            scrubbingInstance.start();
+            if (isInstanceValid)
+            {
+                scrubbingInstance.getPlaybackState(out PLAYBACK_STATE state);
+                if (state != PLAYBACK_STATE.PLAYING)
+                {
+                    scrubbingInstance.start();
+                }
+            }
+        }
+        else
+        {
+            StartUnityScrubbingAudio();
         }
 
         isScrubbing = true;
+    }
+
+    private void StartUnityScrubbingAudio()
+    {
+        if (scrubbingClip == null || unityAudioSource == null) return;
+
+        if (!unityAudioSource.isPlaying || unityAudioSource.clip != scrubbingClip)
+        {
+            unityAudioSource.clip = scrubbingClip;
+            unityAudioSource.loop = true;
+            unityAudioSource.Play();
+        }
+    }
+
+    private void UpdateUnityScrubbingTelemetry(float velocityNormalized)
+    {
+        if (unityAudioSource == null) return;
+        float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        unityAudioSource.volume = Mathf.Clamp01(velocityNormalized / 6f) * sfxVol;
+        unityAudioSource.pitch = Mathf.Lerp(0.85f, 1.25f, velocityNormalized / 10f);
     }
 
     private void StopScrubbingAudio()
     {
         if (!isScrubbing) return;
 
-        currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, 0f, Time.deltaTime * 15f);
-        scrubbingInstance.setParameterByName("Tool_Velocity", 0f);
-        scrubbingInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        StopFMODScrubbingAudio();
+        StopUnityScrubbingAudio();
 
         isScrubbing = false;
+    }
+
+    private void StopFMODScrubbingAudio()
+    {
+        if (isInstanceValid)
+        {
+            currentVelocityNormalized = Mathf.Lerp(currentVelocityNormalized, 0f, Time.deltaTime * 15f);
+            scrubbingInstance.setParameterByName("Tool_Velocity", 0f);
+            scrubbingInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        }
+    }
+
+    private void StopUnityScrubbingAudio()
+    {
+        if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == scrubbingClip)
+        {
+            unityAudioSource.Stop();
+        }
     }
 
     private void OnDestroy()
@@ -142,5 +217,6 @@ public class WorkbenchCleaningAudio : MonoBehaviour
             scrubbingInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
             scrubbingInstance.release();
         }
+        StopUnityScrubbingAudio();
     }
 }

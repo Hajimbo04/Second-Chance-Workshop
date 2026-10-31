@@ -37,16 +37,12 @@ public class ContextAudioManager : MonoBehaviour
     void Awake()
     {
         audioSource = GetComponent<AudioSource>();
-        // Ensure playOnAwake is off so it doesn't fire when the scene loads
         audioSource.playOnAwake = false;
-
-        // Initialize the AudioSource volume based on your Inspector setting
         audioSource.volume = sfxVolume;
     }
 
     private void OnEnable()
     {
-        // Subscribe to the Workbench events
         if (workbench != null)
         {
             workbench.OnFoleyEvent += PlayRandomInteraction;
@@ -62,12 +58,11 @@ public class ContextAudioManager : MonoBehaviour
 
     private void OnDisable()
     {
-        // Unsubscribe to prevent memory leaks
         if (workbench != null)
         {
             workbench.OnFoleyEvent -= PlayRandomInteraction;
             workbench.OnSnapEvent -= PlaySuccessSnap;
-            workbench.OnDetachEvent -= PlayDetachSound; // FIXED: Changed += to -=
+            workbench.OnDetachEvent -= PlayDetachSound;
         }
 
         if (simpleSnap != null)
@@ -76,13 +71,8 @@ public class ContextAudioManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Call this from UI sliders or a Game Manager to adjust the volume dynamically.
-    /// </summary>
-    /// <param name="newVolume">A float between 0.0 and 1.0</param>
     public void SetVolume(float newVolume)
     {
-        // Clamp it to make sure no other script accidentally sets it above 1 or below 0
         sfxVolume = Mathf.Clamp01(newVolume);
 
         if (audioSource != null)
@@ -91,35 +81,53 @@ public class ContextAudioManager : MonoBehaviour
         }
     }
 
+    private bool ShouldSkipForFMOD()
+    {
+        return AudioManager.Instance != null && AudioManager.Instance.CurrentBackend == AudioBackend.FMOD;
+    }
+
     private void PlayRandomInteraction()
     {
-        if (interactionClips.Length == 0) return;
+        if (ShouldSkipForFMOD()) return;
+        if (interactionClips == null || interactionClips.Length == 0) return;
 
         int randomIndex = Random.Range(0, interactionClips.Length);
         AudioClip clipToPlay = interactionClips[randomIndex];
 
-        audioSource.pitch = Random.Range(minPitch, maxPitch);
-        audioSource.PlayOneShot(clipToPlay);
+        if (clipToPlay != null)
+        {
+            audioSource.pitch = Random.Range(minPitch, maxPitch);
+            audioSource.volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : sfxVolume;
+            audioSource.PlayOneShot(clipToPlay);
+        }
     }
 
     private void PlaySuccessSnap()
     {
+        if (ShouldSkipForFMOD()) return;
+
         audioSource.pitch = 1.0f;
 
         if (attachmentClips != null)
         {
+            audioSource.volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : sfxVolume;
             audioSource.PlayOneShot(attachmentClips);
         }
     }
 
     private void PlayDetachSound()
     {
+        if (ShouldSkipForFMOD()) return;
         if (detachmentClips == null || detachmentClips.Length == 0) return;
 
         int randomIndex = Random.Range(0, detachmentClips.Length);
         AudioClip clipToPlay = detachmentClips[randomIndex];
 
-        audioSource.pitch = Random.Range(0.8f, 0.95f);
-        audioSource.PlayOneShot(clipToPlay);
+        if (clipToPlay != null)
+        {
+            audioSource.pitch = Random.Range(0.8f, 0.95f);
+            audioSource.volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : sfxVolume;
+            audioSource.PlayOneShot(clipToPlay);
+        }
     }
 }

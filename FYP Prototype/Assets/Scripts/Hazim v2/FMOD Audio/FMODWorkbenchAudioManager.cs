@@ -16,6 +16,10 @@ public class FMODWorkbenchAudioManager : MonoBehaviour
     [Tooltip("Check this to route through FMOD. Uncheck to leave audio silent here (so ContextAudioManager can play).")]
     public bool useFMOD = true;
 
+    public bool IsFMODActive => AudioManager.Instance != null
+        ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
+        : useFMOD;
+
     private void OnEnable()
     {
         if (workbench != null)
@@ -48,19 +52,19 @@ public class FMODWorkbenchAudioManager : MonoBehaviour
 
     private void PlayFoley()
     {
-        if (!useFMOD || foleyEvent.IsNull) return;
+        if (!IsFMODActive || foleyEvent.IsNull) return;
         RuntimeManager.PlayOneShot(foleyEvent, transform.position);
     }
 
     private void PlaySnap()
     {
-        if (!useFMOD || snapEvent.IsNull) return;
+        if (!IsFMODActive || snapEvent.IsNull) return;
         RuntimeManager.PlayOneShot(snapEvent, transform.position);
     }
 
     private void PlayDetach()
     {
-        if (!useFMOD || detachEvent.IsNull) return;
+        if (!IsFMODActive || detachEvent.IsNull) return;
         RuntimeManager.PlayOneShot(detachEvent, transform.position);
     }
 }

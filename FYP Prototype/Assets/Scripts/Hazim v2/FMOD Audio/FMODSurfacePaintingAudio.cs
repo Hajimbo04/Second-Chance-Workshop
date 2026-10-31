@@ -15,6 +15,18 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     public bool useFMOD = true;
 
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource for continuous spray loop. Auto-created if null.")]
+    [SerializeField] private AudioSource unityAudioSource;
+    [Tooltip("Looping spray/hiss clip for Unity Native Audio.")]
+    [SerializeField] private AudioClip sprayLoopClip;
+    [Tooltip("One-shot played when painting reaches 100%.")]
+    [SerializeField] private AudioClip finishChimeClip;
+
+    public bool IsFMODActive => AudioManager.Instance != null
+        ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
+        : useFMOD;
+
     private SurfacePainting surfacePainting;
     private EventInstance sprayInstance;
     private bool isInstanceValid = false;
@@ -24,6 +36,15 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     private void Awake()
     {
         surfacePainting = GetComponent<SurfacePainting>();
+
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = gameObject.AddComponent<AudioSource>();
+            unityAudioSource.playOnAwake = false;
+            unityAudioSource.spatialBlend = 1f;
+            unityAudioSource.minDistance = 0.5f;
+            unityAudioSource.maxDistance = 15f;
+        }
     }
 
     private void Start()
@@ -37,7 +58,6 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
 
     private void OnEnable()
     {
-        // Subscribe directly to Hazim's static events
         SurfacePainting.OnSprayStart += HandleSprayStart;
         SurfacePainting.OnSprayStop += HandleSprayStop;
     }
@@ -51,10 +71,10 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
 
     private void Update()
     {
-        if (!useFMOD || surfacePainting == null) return;
+        if (surfacePainting == null) return;
 
         // Keep 3D spatial position locked to the object/can
-        if (isSpraying && isInstanceValid)
+        if (isSpraying && IsFMODActive && isInstanceValid)
         {
             sprayInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
         }
@@ -73,28 +93,86 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
 
     private void HandleSprayStart()
     {
-        if (!useFMOD || !isInstanceValid || isSpraying) return;
+        if (isSpraying) return;
 
-        sprayInstance.getPlaybackState(out PLAYBACK_STATE state);
-        if (state != PLAYBACK_STATE.PLAYING)
+        if (IsFMODActive)
         {
-            sprayInstance.start();
+            StopUnitySprayAudio();
+            if (isInstanceValid)
+            {
+                sprayInstance.getPlaybackState(out PLAYBACK_STATE state);
+                if (state != PLAYBACK_STATE.PLAYING)
+                {
+                    sprayInstance.start();
+                }
+            }
         }
+        else
+        {
+            StopFMODSprayAudio();
+            StartUnitySprayAudio();
+        }
+
         isSpraying = true;
     }
 
     private void HandleSprayStop()
     {
-        if (!isSpraying || !isInstanceValid) return;
+        if (!isSpraying) return;
 
-        sprayInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        StopFMODSprayAudio();
+        StopUnitySprayAudio();
+
         isSpraying = false;
+    }
+
+    private void StartUnitySprayAudio()
+    {
+        if (sprayLoopClip == null || unityAudioSource == null) return;
+
+        if (!unityAudioSource.isPlaying || unityAudioSource.clip != sprayLoopClip)
+        {
+            unityAudioSource.clip = sprayLoopClip;
+            unityAudioSource.loop = true;
+            float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+            unityAudioSource.volume = volume;
+            unityAudioSource.Play();
+        }
+    }
+
+    private void StopUnitySprayAudio()
+    {
+        if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == sprayLoopClip)
+        {
+            unityAudioSource.Stop();
+        }
+    }
+
+    private void StopFMODSprayAudio()
+    {
+        if (isInstanceValid)
+        {
+            sprayInstance.stop(FMOD.Studio.STOP_MODE.ALLOWFADEOUT);
+        }
     }
 
     private void PlayFinishChime()
     {
-        if (finishChimeEvent.IsNull) return;
-        RuntimeManager.PlayOneShot(finishChimeEvent, transform.position);
+        if (IsFMODActive)
+        {
+            if (!finishChimeEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(finishChimeEvent, transform.position);
+            }
+        }
+        else
+        {
+            if (finishChimeClip != null)
+            {
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                AudioSource.PlayClipAtPoint(finishChimeClip, transform.position, volume);
+            }
+        }
     }
 
     private void StopSprayAudioImmediate()
@@ -102,8 +180,9 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
         if (isInstanceValid && isSpraying)
         {
             sprayInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
-            isSpraying = false;
         }
+        StopUnitySprayAudio();
+        isSpraying = false;
     }
 
     private void OnDestroy()
@@ -113,5 +192,6 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             sprayInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
             sprayInstance.release();
         }
+        StopUnitySprayAudio();
     }
 }

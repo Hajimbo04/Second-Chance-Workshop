@@ -14,6 +14,12 @@ public enum AudioChannelType
     SFX
 }
 
+public enum AudioBackend
+{
+    FMOD = 0,
+    UnityNative = 1
+}
+
 /// <summary>
 /// Central manager for audio volume, persistence, and routing to both FMOD and Unity Audio.
 /// Provides static events, lazy-loading singleton access, and automatic bank synchronization.
@@ -46,10 +52,19 @@ public class AudioManager : MonoBehaviour
     public const string KEY_MASTER_VOLUME = "Audio_MasterVolume";
     public const string KEY_MUSIC_VOLUME = "Audio_MusicVolume";
     public const string KEY_SFX_VOLUME = "Audio_SFXVolume";
+    public const string KEY_AUDIO_BACKEND = "Audio_BackendType";
 
     public const float DEFAULT_MASTER = 1.0f;
     public const float DEFAULT_MUSIC = 0.8f;
     public const float DEFAULT_SFX = 1.0f;
+
+    [Header("A/B Comparative Testing Engine")]
+    [Tooltip("Default audio backend for comparative testing (FMOD HD Procedural vs Unity Native Audio).")]
+    [SerializeField] private AudioBackend defaultBackend = AudioBackend.FMOD;
+    [Tooltip("Global hotkey to toggle between FMOD and Unity Native Audio in real-time mid-game.")]
+    [SerializeField] private KeyCode toggleBackendKey = KeyCode.P;
+    [Tooltip("Display a visual indicator banner on screen when switching backends.")]
+    [SerializeField] private bool showOnScreenNotification = true;
 
     [Header("Default Volumes")]
     [Range(0f, 1f)] [SerializeField] private float defaultMasterVolume = DEFAULT_MASTER;
@@ -79,10 +94,16 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string mixerMusicParam = "MusicVolume";
     [SerializeField] private string mixerSFXParam = "SFXVolume";
 
+    public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
     public float MasterVolume { get; private set; } = DEFAULT_MASTER;
     public float MusicVolume { get; private set; } = DEFAULT_MUSIC;
     public float SFXVolume { get; private set; } = DEFAULT_SFX;
     public bool IsInitialized => isInitialized;
+
+    /// <summary>
+    /// Event invoked whenever the audio backend is switched (FMOD vs UnityNative).
+    /// </summary>
+    public static event Action<AudioBackend> OnAudioBackendChanged;
 
     /// <summary>
     /// Event invoked whenever any audio channel volume changes.
@@ -96,6 +117,8 @@ public class AudioManager : MonoBehaviour
     public static event Action OnAudioSettingsLoaded;
 
     private bool isInitialized = false;
+    private float notificationTimer = 0f;
+    private string notificationText = "";
 
     private void Awake()
     {
@@ -109,6 +132,79 @@ public class AudioManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
 
         LoadSettings();
+    }
+
+    private void Update()
+    {
+        if (Input.GetKeyDown(toggleBackendKey))
+        {
+            ToggleAudioBackend();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        EnsureActiveAudioListener();
+    }
+
+    /// <summary>
+    /// Automatically ensures that whichever camera is currently active in the scene (e.g. Workbench Camera, Player Camera)
+    /// has an enabled AudioListener, preventing Unity Native Audio from dropping silent when switching views.
+    /// </summary>
+    public void EnsureActiveAudioListener()
+    {
+        AudioListener activeListener = null;
+#if UNITY_2023_1_OR_NEWER
+        activeListener = FindAnyObjectByType<AudioListener>();
+#else
+        activeListener = FindFirstObjectByType<AudioListener>();
+#endif
+
+        if (activeListener == null || !activeListener.isActiveAndEnabled)
+        {
+            Camera[] allCameras = Camera.allCameras;
+            foreach (Camera cam in allCameras)
+            {
+                if (cam != null && cam.gameObject.activeInHierarchy)
+                {
+                    AudioListener al = cam.GetComponent<AudioListener>();
+                    if (al != null)
+                    {
+                        al.enabled = true;
+                        activeListener = al;
+                        Debug.Log($"[AudioManager] Enabled AudioListener on active camera: {cam.name}");
+                        break;
+                    }
+                    else
+                    {
+                        activeListener = cam.gameObject.AddComponent<AudioListener>();
+                        Debug.Log($"[AudioManager] Added AudioListener to active camera: {cam.name}");
+                        break;
+                    }
+                }
+            }
+
+            if (activeListener == null)
+            {
+                Camera mainCam = Camera.main;
+                if (mainCam != null)
+                {
+                    activeListener = mainCam.GetComponent<AudioListener>();
+                    if (activeListener == null) activeListener = mainCam.gameObject.AddComponent<AudioListener>();
+                    activeListener.enabled = true;
+                }
+            }
+        }
+
+        if (AudioListener.volume <= 0.001f && MasterVolume > 0.001f)
+        {
+            AudioListener.volume = MasterVolume;
+        }
+
+        if (AudioListener.pause)
+        {
+            AudioListener.pause = false;
+        }
     }
 
     private void Start()
@@ -133,17 +229,80 @@ public class AudioManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Loads saved volume preferences from PlayerPrefs or falls back to defaults.
+    /// Loads saved volume preferences and audio backend from PlayerPrefs or falls back to defaults.
     /// </summary>
     public void LoadSettings()
     {
         MasterVolume = PlayerPrefs.GetFloat(KEY_MASTER_VOLUME, defaultMasterVolume);
         MusicVolume = PlayerPrefs.GetFloat(KEY_MUSIC_VOLUME, defaultMusicVolume);
         SFXVolume = PlayerPrefs.GetFloat(KEY_SFX_VOLUME, defaultSFXVolume);
+        CurrentBackend = (AudioBackend)PlayerPrefs.GetInt(KEY_AUDIO_BACKEND, (int)defaultBackend);
 
         ApplyAllVolumes();
+        ApplyBackendRouting();
         isInitialized = true;
         OnAudioSettingsLoaded?.Invoke();
+    }
+
+    /// <summary>
+    /// Toggles between FMOD HD Procedural Audio and Unity Native AudioSource.
+    /// </summary>
+    public void ToggleAudioBackend()
+    {
+        AudioBackend newBackend = (CurrentBackend == AudioBackend.FMOD) ? AudioBackend.UnityNative : AudioBackend.FMOD;
+        SetAudioBackend(newBackend);
+    }
+
+    /// <summary>
+    /// Sets the active audio engine backend and saves preference.
+    /// </summary>
+    public void SetAudioBackend(AudioBackend backend)
+    {
+        CurrentBackend = backend;
+        PlayerPrefs.SetInt(KEY_AUDIO_BACKEND, (int)CurrentBackend);
+        PlayerPrefs.Save();
+
+        ApplyBackendRouting();
+
+        notificationText = (CurrentBackend == AudioBackend.FMOD)
+            ? "[A/B Test] Audio Engine: FMOD HD Procedural"
+            : "[A/B Test] Audio Engine: Unity Native AudioSource";
+        notificationTimer = 3.0f;
+
+        OnAudioBackendChanged?.Invoke(CurrentBackend);
+        Debug.Log($"[AudioManager] Switched Audio Backend to: {CurrentBackend}");
+    }
+
+    /// <summary>
+    /// Routes audio behavior based on active backend.
+    /// In Unity Native mode, mutes FMOD Master Bus so FMOD events do not double-play.
+    /// </summary>
+    public void ApplyBackendRouting()
+    {
+        bool muteFMOD = (CurrentBackend == AudioBackend.UnityNative);
+        TrySetFMODBusMute(masterBusPath, muteFMOD);
+    }
+
+    private void OnGUI()
+    {
+        if (!showOnScreenNotification || notificationTimer <= 0f) return;
+
+        notificationTimer -= Time.unscaledDeltaTime;
+
+        GUIStyle boxStyle = new GUIStyle(GUI.skin.box);
+        boxStyle.fontSize = 14;
+        boxStyle.fontStyle = FontStyle.Bold;
+        boxStyle.alignment = TextAnchor.MiddleCenter;
+        boxStyle.normal.textColor = (CurrentBackend == AudioBackend.FMOD)
+            ? new Color(0.2f, 0.95f, 1f)
+            : new Color(1f, 0.88f, 0.25f);
+
+        float width = 430f;
+        float height = 40f;
+        float x = (Screen.width - width) / 2f;
+        float y = 20f;
+
+        GUI.Box(new Rect(x, y, width, height), notificationText, boxStyle);
     }
 
     /// <summary>
@@ -277,6 +436,31 @@ public class AudioManager : MonoBehaviour
         }
 
         ApplyAllVolumes();
+        ApplyBackendRouting();
+    }
+
+    private bool TrySetFMODBusMute(string busPath, bool mute)
+    {
+        if (string.IsNullOrEmpty(busPath)) return false;
+
+        try
+        {
+            if (FMODUnity.RuntimeManager.IsInitialized)
+            {
+                FMOD.Studio.Bus bus = FMODUnity.RuntimeManager.GetBus(busPath);
+                if (bus.isValid())
+                {
+                    bus.setMute(mute);
+                    return true;
+                }
+            }
+        }
+        catch (System.Exception)
+        {
+            // Bus path does not exist in FMOD project or banks not ready
+        }
+
+        return false;
     }
 
     private bool TrySetFMODBusVolume(string busPath, float volume)
