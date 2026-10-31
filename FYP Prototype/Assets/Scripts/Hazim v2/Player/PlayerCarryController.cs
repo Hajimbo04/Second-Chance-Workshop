@@ -40,6 +40,11 @@ public class PlayerCarryController : MonoBehaviour
     public void PickUpItem(ItemPickupController item)
     {
         if (isCarrying || item == null) return;
+        if (ToolHandStack.Instance != null && !ToolHandStack.Instance.IsEmpty)
+        {
+            Debug.LogWarning("[Carry System] Hands full holding tools! Put down tools before carrying appliances.");
+            return;
+        }
         
         // Customer item stays tracked as currentActiveItem while carried so it isn't lost if placed on a shelf or delivery tray,
         // unless another system clears it on delivery/abort.

@@ -14,7 +14,9 @@ public class WorkshopViewManager : MonoBehaviour
     public GameObject clipboardPanel;
     public GameObject partsBinPanel;
     public GameObject summaryPanel;
-    public GameObject shopPanel; 
+    public GameObject shopPanel;
+    public GameObject winPopupPanel;
+    public GameObject losePopupPanel; 
 
     [Header("Workbench State")]
     public bool isItemOnTable = true;
@@ -79,6 +81,16 @@ public class WorkshopViewManager : MonoBehaviour
         {
             ShopUIController shopUI = FindFirstObjectByType<ShopUIController>();
             if (shopUI != null) shopPanel = shopUI.shopPanel;
+        }
+        if (winPopupPanel == null)
+        {
+            WinPopupUI winUI = FindFirstObjectByType<WinPopupUI>();
+            if (winUI != null) winPopupPanel = winUI.popupPanel != null ? winUI.popupPanel : winUI.gameObject;
+        }
+        if (losePopupPanel == null)
+        {
+            LosePopupUI loseUI = FindFirstObjectByType<LosePopupUI>();
+            if (loseUI != null) losePopupPanel = loseUI.popupPanel != null ? loseUI.popupPanel : loseUI.gameObject;
         }
         
         StartCoroutine(DelayedCursorRefresh());
@@ -262,7 +274,9 @@ public class WorkshopViewManager : MonoBehaviour
             (clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
             (partsBinPanel != null && partsBinPanel.activeInHierarchy) ||
             (summaryPanel != null && summaryPanel.activeInHierarchy) ||
-            (shopPanel != null && shopPanel.activeInHierarchy);
+            (shopPanel != null && shopPanel.activeInHierarchy) ||
+            (winPopupPanel != null && winPopupPanel.activeInHierarchy) ||
+            (losePopupPanel != null && losePopupPanel.activeInHierarchy);
 
         bool shouldFreeCursor = IsInWorkshopMode || IsInComputerMode || isAnyUIPanelOpen;
         

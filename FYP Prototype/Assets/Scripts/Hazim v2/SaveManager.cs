@@ -35,6 +35,8 @@ public class WorkshopSaveData
     public float savedCarbonKg = 0f;
     public int savedPartsReused = 0;
     public int savedPartsTrashed = 0;
+    public int currentDay = 1;
+    public int dayStartCash = 0;
 }
 
 [DefaultExecutionOrder(50)]
@@ -170,6 +172,29 @@ public class SaveManager : MonoBehaviour
     public int GetRequiredXPForNextLevel()
     {
         return Mathf.Max(50, currentData.playerLevel * xpPerLevel);
+    }
+
+    public int CurrentDay => currentData != null ? Mathf.Max(1, currentData.currentDay) : 1;
+
+    public void AdvanceDay(int nextDayNumber)
+    {
+        if (currentData == null) currentData = new WorkshopSaveData();
+        currentData.currentDay = nextDayNumber;
+        currentData.dayStartCash = currentData.playerCash;
+        SaveGame();
+    }
+
+    public void RecordDayStartSnapshot()
+    {
+        if (currentData == null) currentData = new WorkshopSaveData();
+        currentData.dayStartCash = currentData.playerCash;
+    }
+
+    public void RestoreDayStartCash()
+    {
+        if (currentData == null) return;
+        currentData.playerCash = currentData.dayStartCash;
+        if (ecoLedger != null) ecoLedger.UpdateCashUI();
     }
 
     private void CheckToolUnlocks()
@@ -463,8 +488,12 @@ public class SaveManager : MonoBehaviour
                     }
                 }
             }
+            if (currentData.dayStartCash == 0 && currentData.playerCash > 0)
+            {
+                currentData.dayStartCash = currentData.playerCash;
+            }
             UpdateAccreditationHUD();
-            Debug.Log($"[SaveManager] Save Loaded from Slot {activeSlot}! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash}");
+            Debug.Log($"[SaveManager] Save Loaded from Slot {activeSlot}! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash} | Day: {CurrentDay}");
         }
         catch (System.Exception e)
         {
