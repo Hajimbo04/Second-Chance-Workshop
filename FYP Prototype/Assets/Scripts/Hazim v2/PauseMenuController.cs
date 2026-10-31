@@ -127,6 +127,11 @@ public class PauseMenuController : MonoBehaviour
 
         if (!isPaused)
         {
+            if (viewManager != null && ((viewManager.winPopupPanel != null && viewManager.winPopupPanel.activeInHierarchy) || (viewManager.losePopupPanel != null && viewManager.losePopupPanel.activeInHierarchy)))
+            {
+                return;
+            }
+
             if (viewManager != null && viewManager.IsInComputerMode)
             {
                 ComputerOSController os = FindFirstObjectByType<ComputerOSController>();

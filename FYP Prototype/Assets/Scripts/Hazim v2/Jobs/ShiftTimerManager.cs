@@ -1,0 +1,410 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+#if FMOD_UNITY
+using FMODUnity;
+#endif
+
+/// <summary>
+/// Controls the global shift countdown timer, day progression (Days 1 to 3+),
+/// rent evaluation, and coordinates Win/Lose evaluation popups.
+/// </summary>
+public class ShiftTimerManager : MonoBehaviour
+{
+    public static ShiftTimerManager Instance { get; private set; }
+
+    public enum ShiftState
+    {
+        NotStarted,
+        Active,
+        Paused,
+        DayWon,
+        DayLostEviction
+    }
+
+    [System.Serializable]
+    public class DayConfig
+    {
+        public int dayNumber = 1;
+        public string dayTitle = "Grandpa's Legacy";
+        [TextArea(2, 3)]
+        public string targetAppliance = "Vintage Radio (Analog circuitry)";
+        [Tooltip("Shift duration in seconds (e.g. 180s = 3 minutes).")]
+        public float shiftDurationSeconds = 180f;
+        [Tooltip("Target daily rent needed to avoid eviction.")]
+        public int dailyRentTarget = 50;
+    }
+
+    [Header("Day Shift Configurations")]
+    public List<DayConfig> dayConfigs = new List<DayConfig>()
+    {
+        new DayConfig { dayNumber = 1, dayTitle = "Grandpa's Legacy", targetAppliance = "Vintage Radio (Analog circuitry)", shiftDurationSeconds = 180f, dailyRentTarget = 50 },
+        new DayConfig { dayNumber = 2, dayTitle = "The Portable Craze", targetAppliance = "Cassette Walkman (Miniature audio)", shiftDurationSeconds = 150f, dailyRentTarget = 90 },
+        new DayConfig { dayNumber = 3, dayTitle = "High-Heat Hazard", targetAppliance = "Pop-up Toaster (Mains AC thermal)", shiftDurationSeconds = 120f, dailyRentTarget = 140 }
+    };
+
+    [Header("Timer State")]
+    [SerializeField] private ShiftState currentState = ShiftState.NotStarted;
+    public ShiftState CurrentState => currentState;
+
+    [Tooltip("Whether the shift countdown begins immediately on start.")]
+    public bool autoStartShift = true;
+
+    [Tooltip("Threshold in seconds where low-time visual warnings and audio ticking start.")]
+    public float lowTimeThreshold = 30f;
+
+    [Header("System References (Auto-located if null)")]
+    public SaveManager saveManager;
+    public EcoLedgerManager ecoLedger;
+    public JobManager jobManager;
+    public WorkshopViewManager viewManager;
+    public WinPopupUI winPopupUI;
+    public LosePopupUI losePopupUI;
+
+    [Header("Audio SFX Hooks (Unity Audio / Low Yong Seng)")]
+    public AudioSource audioSource;
+    public AudioClip lowTimeTickClip;
+    public AudioClip winFanfareClip;
+    public AudioClip loseBuzzerClip;
+
+    [Header("FMOD Event Hooks (Optional)")]
+    [Tooltip("Optional FMOD event path for clock ticking, e.g. 'event:/SFX/ClockTick'")]
+    public string fmodClockTickEvent = "";
+    [Tooltip("Optional FMOD event path for shift win fanfare")]
+    public string fmodWinFanfareEvent = "";
+    [Tooltip("Optional FMOD event path for eviction buzzer")]
+    public string fmodLoseBuzzerEvent = "";
+
+    // Runtime state
+    private DayConfig currentDayConfig;
+    private float timeRemaining = 0f;
+    private float totalShiftDuration = 180f;
+    private int lastTickedSecond = -1;
+
+    // Day Start Snapshots (for Eco-Ledger delta & Day Retry rollback)
+    private int dayStartCash = 0;
+    private float dayStartEWaste = 0f;
+    private float dayStartCarbon = 0f;
+    private int dayStartPartsReused = 0;
+    private int dayStartPartsTrashed = 0;
+
+    // Public properties
+    public float TimeRemaining => Mathf.Max(0f, timeRemaining);
+    public float TotalDuration => totalShiftDuration;
+    public float NormalizedProgress => totalShiftDuration > 0f ? Mathf.Clamp01(timeRemaining / totalShiftDuration) : 0f;
+    public bool IsLowTime => currentState == ShiftState.Active && timeRemaining <= lowTimeThreshold;
+    public DayConfig CurrentConfig => currentDayConfig;
+    public int DayStartCash => dayStartCash;
+
+    // Environmental metrics earned during today's shift
+    public float TodayEWaste => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalEWastePreventedKg - dayStartEWaste) : 0f;
+    public float TodayCarbon => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalCarbonSavedKg - dayStartCarbon) : 0f;
+    public int TodayPartsReused => ecoLedger != null ? Mathf.Max(0, ecoLedger.partsReusedCount - dayStartPartsReused) : 0;
+    public int TodayPartsTrashed => ecoLedger != null ? Mathf.Max(0, ecoLedger.partsTrashedCount - dayStartPartsTrashed) : 0;
+
+    // Static events
+    public static event Action<float, float> OnTimeUpdated; // (timeRemaining, totalDuration)
+    public static event Action<int> OnLowTimeTick;          // (remainingSeconds)
+    public static event Action<DayConfig> OnShiftStarted;
+    public static event Action<DayConfig> OnShiftWon;
+    public static event Action<DayConfig> OnShiftLost;
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else if (Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        if (audioSource == null) audioSource = GetComponent<AudioSource>();
+    }
+
+    private void Start()
+    {
+        LocateDependencies();
+        InitializeCurrentDay();
+
+        if (autoStartShift)
+        {
+            StartShift();
+        }
+    }
+
+    private void LocateDependencies()
+    {
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        if (winPopupUI == null) winPopupUI = FindFirstObjectByType<WinPopupUI>();
+        if (losePopupUI == null) losePopupUI = FindFirstObjectByType<LosePopupUI>();
+    }
+
+    /// <summary>
+    /// Loads the configuration for the player's saved current day and takes an initial state snapshot.
+    /// </summary>
+    public void InitializeCurrentDay()
+    {
+        int dayNum = (saveManager != null) ? saveManager.CurrentDay : 1;
+        currentDayConfig = GetConfigForDay(dayNum);
+        totalShiftDuration = currentDayConfig.shiftDurationSeconds;
+        timeRemaining = totalShiftDuration;
+        lastTickedSecond = Mathf.CeilToInt(timeRemaining);
+
+        RecordDaySnapshot();
+    }
+
+    private DayConfig GetConfigForDay(int day)
+    {
+        if (dayConfigs != null && dayConfigs.Count > 0)
+        {
+            DayConfig found = dayConfigs.Find(c => c.dayNumber == day);
+            if (found != null) return found;
+
+            // Fallback for days beyond configured list: scale rent and keep 120s timer
+            DayConfig last = dayConfigs[dayConfigs.Count - 1];
+            int rentScale = last.dailyRentTarget + ((day - last.dayNumber) * 40);
+            return new DayConfig
+            {
+                dayNumber = day,
+                dayTitle = $"Shift Day {day}",
+                targetAppliance = "Advanced Circular Restorations",
+                shiftDurationSeconds = 120f,
+                dailyRentTarget = rentScale
+            };
+        }
+
+        return new DayConfig { dayNumber = day, dayTitle = $"Day {day}", shiftDurationSeconds = 180f, dailyRentTarget = 50 };
+    }
+
+    /// <summary>
+    /// Records a snapshot of player assets at morning start to calculate daily deltas and support clean day retries.
+    /// </summary>
+    public void RecordDaySnapshot()
+    {
+        if (saveManager != null && saveManager.currentData != null)
+        {
+            dayStartCash = saveManager.currentData.playerCash;
+            saveManager.RecordDayStartSnapshot();
+        }
+        else
+        {
+            dayStartCash = 0;
+        }
+
+        if (ecoLedger != null)
+        {
+            dayStartEWaste = ecoLedger.totalEWastePreventedKg;
+            dayStartCarbon = ecoLedger.totalCarbonSavedKg;
+            dayStartPartsReused = ecoLedger.partsReusedCount;
+            dayStartPartsTrashed = ecoLedger.partsTrashedCount;
+        }
+    }
+
+    public void StartShift()
+    {
+        currentState = ShiftState.Active;
+        timeRemaining = totalShiftDuration;
+        lastTickedSecond = Mathf.CeilToInt(timeRemaining);
+
+        Debug.Log($"[Shift Timer] Shift Started: Day {currentDayConfig.dayNumber} ('{currentDayConfig.dayTitle}'). Duration: {totalShiftDuration}s | Rent Target: ${currentDayConfig.dailyRentTarget}");
+        OnShiftStarted?.Invoke(currentDayConfig);
+        OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
+    }
+
+    public void PauseShift(bool paused)
+    {
+        if (currentState == ShiftState.Active && paused)
+        {
+            currentState = ShiftState.Paused;
+        }
+        else if (currentState == ShiftState.Paused && !paused)
+        {
+            currentState = ShiftState.Active;
+        }
+    }
+
+    private void Update()
+    {
+        if (currentState != ShiftState.Active) return;
+
+        timeRemaining -= Time.deltaTime;
+        OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
+
+        // Final seconds countdown tick
+        if (timeRemaining <= lowTimeThreshold && timeRemaining > 0f)
+        {
+            int currentSecond = Mathf.CeilToInt(timeRemaining);
+            if (currentSecond != lastTickedSecond)
+            {
+                lastTickedSecond = currentSecond;
+                PlayClockTickAudio(currentSecond);
+                OnLowTimeTick?.Invoke(currentSecond);
+            }
+        }
+
+        if (timeRemaining <= 0f)
+        {
+            timeRemaining = 0f;
+            OnTimeUpdated?.Invoke(0f, totalShiftDuration);
+            EvaluateShiftEnd();
+        }
+    }
+
+    /// <summary>
+    /// Evaluates player earnings against the landlord's daily rent when shift expires or quota is finalized.
+    /// </summary>
+    public void EvaluateShiftEnd()
+    {
+        if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
+
+        int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+        int rentTarget = currentDayConfig.dailyRentTarget;
+
+        Debug.Log($"[Shift Timer] Evaluating Shift End. Current Cash: ${playerCash} | Daily Rent Target: ${rentTarget}");
+
+        if (playerCash >= rentTarget)
+        {
+            TriggerWin(playerCash, rentTarget);
+        }
+        else
+        {
+            TriggerEviction(playerCash, rentTarget);
+        }
+    }
+
+    private void TriggerWin(int playerCash, int rentTarget)
+    {
+        currentState = ShiftState.DayWon;
+        PlayWinAudio();
+        OnShiftWon?.Invoke(currentDayConfig);
+
+        if (winPopupUI != null)
+        {
+            winPopupUI.ShowWinPopup(currentDayConfig, playerCash, rentTarget, TodayEWaste, TodayCarbon, TodayPartsReused, TodayPartsTrashed);
+        }
+        else
+        {
+            Debug.LogWarning("[Shift Timer] WinPopupUI reference not found! Rent met.");
+        }
+
+        if (viewManager != null) viewManager.RefreshCursorState();
+    }
+
+    private void TriggerEviction(int playerCash, int rentTarget)
+    {
+        currentState = ShiftState.DayLostEviction;
+        PlayLoseAudio();
+        OnShiftLost?.Invoke(currentDayConfig);
+
+        int deficit = rentTarget - playerCash;
+        if (losePopupUI != null)
+        {
+            losePopupUI.ShowLosePopup(currentDayConfig, playerCash, rentTarget, deficit);
+        }
+        else
+        {
+            Debug.LogWarning("[Shift Timer] LosePopupUI reference not found! Eviction notice.");
+        }
+
+        if (viewManager != null) viewManager.RefreshCursorState();
+    }
+
+    /// <summary>
+    /// Pays rent, advances day, saves game progress, and launches next shift.
+    /// </summary>
+    public void AdvanceToNextDay()
+    {
+        int rent = currentDayConfig.dailyRentTarget;
+        if (saveManager != null && saveManager.currentData != null)
+        {
+            saveManager.currentData.playerCash = Mathf.Max(0, saveManager.currentData.playerCash - rent);
+            int nextDay = saveManager.CurrentDay + 1;
+            saveManager.AdvanceDay(nextDay);
+        }
+
+        if (jobManager != null)
+        {
+            jobManager.GenerateNewJobs();
+        }
+
+        InitializeCurrentDay();
+        StartShift();
+
+        if (viewManager != null) viewManager.RefreshCursorState();
+    }
+
+    /// <summary>
+    /// Restores player state to morning start of current day and restarts timer.
+    /// </summary>
+    public void RetryCurrentDay()
+    {
+        if (saveManager != null)
+        {
+            saveManager.RestoreDayStartCash();
+        }
+
+        if (jobManager != null)
+        {
+            if (jobManager.HasActiveCustomerJob() || jobManager.currentActiveItem != null)
+            {
+                jobManager.AbortJob();
+            }
+            jobManager.GenerateNewJobs();
+        }
+
+        InitializeCurrentDay();
+        StartShift();
+
+        if (viewManager != null) viewManager.RefreshCursorState();
+    }
+
+    // --- Audio Feedback Integrations ---
+    private void PlayClockTickAudio(int second)
+    {
+        if (audioSource != null && lowTimeTickClip != null)
+        {
+            audioSource.PlayOneShot(lowTimeTickClip);
+        }
+
+#if FMOD_UNITY
+        if (!string.IsNullOrEmpty(fmodClockTickEvent))
+        {
+            RuntimeManager.PlayOneShot(fmodClockTickEvent);
+        }
+#endif
+    }
+
+    private void PlayWinAudio()
+    {
+        if (audioSource != null && winFanfareClip != null)
+        {
+            audioSource.PlayOneShot(winFanfareClip);
+        }
+
+#if FMOD_UNITY
+        if (!string.IsNullOrEmpty(fmodWinFanfareEvent))
+        {
+            RuntimeManager.PlayOneShot(fmodWinFanfareEvent);
+        }
+#endif
+    }
+
+    private void PlayLoseAudio()
+    {
+        if (audioSource != null && loseBuzzerClip != null)
+        {
+            audioSource.PlayOneShot(loseBuzzerClip);
+        }
+
+#if FMOD_UNITY
+        if (!string.IsNullOrEmpty(fmodLoseBuzzerEvent))
+        {
+            RuntimeManager.PlayOneShot(fmodLoseBuzzerEvent);
+        }
+#endif
+    }
+}
+

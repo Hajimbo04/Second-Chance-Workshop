@@ -1,0 +1,150 @@
+using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
+
+/// <summary>
+/// Heads-Up Display (HUD) controller for the Shift Countdown Timer,
+/// Day Information, and Daily Rent Progress.
+/// </summary>
+public class ShiftTimerHUD : MonoBehaviour
+{
+    [Header("Timer Text References")]
+    [Tooltip("Main TextMeshPro component displaying the remaining shift countdown MM:SS.")]
+    public TMP_Text timerCountdownText;
+
+    [Tooltip("Optional TextMeshPro component displaying the current Day and Title.")]
+    public TMP_Text dayTitleText;
+
+    [Tooltip("Optional TextMeshPro component displaying player cash vs. daily rent target.")]
+    public TMP_Text rentProgressText;
+
+    [Header("Visual Progress (Optional)")]
+    [Tooltip("Optional fill image or slider representing remaining shift duration.")]
+    public Image timerFillImage;
+    public Slider timerSlider;
+
+    [Header("Low-Time Warning Effects (Final 30s)")]
+    public Color normalColor = Color.white;
+    public Color warningColor = new Color(1f, 0.25f, 0.25f, 1f); // Vibrant Red
+    public float pulseSpeed = 4f;
+    public float pulseScaleAmount = 1.12f;
+
+    [Header("Dependencies")]
+    public ShiftTimerManager timerManager;
+    public SaveManager saveManager;
+
+    private Vector3 originalCountdownScale = Vector3.one;
+    private bool isSubscribed = false;
+
+    private void Awake()
+    {
+        if (timerCountdownText != null)
+        {
+            originalCountdownScale = timerCountdownText.transform.localScale;
+        }
+    }
+
+    private void Start()
+    {
+        if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+
+        UpdateHeaderInfo();
+    }
+
+    private void OnEnable()
+    {
+        ShiftTimerManager.OnTimeUpdated += HandleTimeUpdated;
+        ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
+        isSubscribed = true;
+    }
+
+    private void OnDisable()
+    {
+        if (isSubscribed)
+        {
+            ShiftTimerManager.OnTimeUpdated -= HandleTimeUpdated;
+            ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
+            isSubscribed = false;
+        }
+    }
+
+    private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
+    {
+        UpdateHeaderInfo();
+    }
+
+    private void HandleTimeUpdated(float timeRemaining, float totalDuration)
+    {
+        UpdateTimerDisplay(timeRemaining, totalDuration);
+    }
+
+    private void Update()
+    {
+        // Polling fallback if event missed or direct inspection
+        if (timerManager == null)
+        {
+            timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        }
+
+        if (timerManager != null)
+        {
+            UpdateTimerDisplay(timerManager.TimeRemaining, timerManager.TotalDuration);
+            UpdateRentProgress();
+        }
+    }
+
+    private void UpdateTimerDisplay(float remaining, float total)
+    {
+        if (timerCountdownText != null)
+        {
+            int minutes = Mathf.FloorToInt(remaining / 60f);
+            int seconds = Mathf.FloorToInt(remaining % 60f);
+            timerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+
+            // Low-time visual urgency pulse
+            bool isLowTime = timerManager != null && timerManager.IsLowTime;
+            if (isLowTime && remaining > 0f)
+            {
+                float sine = (Mathf.Sin(Time.time * pulseSpeed) + 1f) * 0.5f;
+                timerCountdownText.color = Color.Lerp(normalColor, warningColor, sine);
+                timerCountdownText.transform.localScale = originalCountdownScale * Mathf.Lerp(1f, pulseScaleAmount, sine);
+            }
+            else
+            {
+                timerCountdownText.color = normalColor;
+                timerCountdownText.transform.localScale = originalCountdownScale;
+            }
+        }
+
+        float normalized = total > 0f ? Mathf.Clamp01(remaining / total) : 0f;
+        if (timerFillImage != null) timerFillImage.fillAmount = normalized;
+        if (timerSlider != null) timerSlider.value = normalized;
+    }
+
+    private void UpdateHeaderInfo()
+    {
+        if (dayTitleText != null && timerManager != null && timerManager.CurrentConfig != null)
+        {
+            dayTitleText.text = $"Day {timerManager.CurrentConfig.dayNumber}: {timerManager.CurrentConfig.dayTitle}";
+        }
+    }
+
+    private void UpdateRentProgress()
+    {
+        if (rentProgressText == null || timerManager == null || timerManager.CurrentConfig == null) return;
+
+        int currentCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+        int targetRent = timerManager.CurrentConfig.dailyRentTarget;
+
+        if (currentCash >= targetRent)
+        {
+            rentProgressText.text = $"Rent Met: <color=#66FF66>${currentCash}</color> / ${targetRent}";
+        }
+        else
+        {
+            rentProgressText.text = $"Rent Quota: ${currentCash} / ${targetRent}";
+        }
+    }
+}
+
