@@ -4371,6 +4371,8 @@ MonoBehaviour:
   partsBinPanel: {fileID: 751311585}
   summaryPanel: {fileID: 513369401}
   shopPanel: {fileID: 1184684128}
+  winPopupPanel: {fileID: 0}
+  losePopupPanel: {fileID: 0}
   isItemOnTable: 0
   isPlayerInWorkbenchZone: 0
   isPlayerInComputerZone: 0
@@ -4549,6 +4551,8 @@ MonoBehaviour:
     savedCarbonKg: 0
     savedPartsReused: 0
     savedPartsTrashed: 0
+    currentDay: 1
+    dayStartCash: 0
 --- !u!1 &316780254
 GameObject:
   m_ObjectHideFlags: 0
@@ -19306,7 +19310,7 @@ AudioListener:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1396220429}
-  m_Enabled: 0
+  m_Enabled: 1
 --- !u!20 &1396220433
 Camera:
   m_ObjectHideFlags: 0
@@ -19623,6 +19627,10 @@ MonoBehaviour:
   showAsPercentage: 1
   displayFormat: '{0}%'
   resetDefaultsButton: {fileID: 462669301}
+  audioBackendDropdown: {fileID: 0}
+  fmodToggle: {fileID: 0}
+  backendToggleButton: {fileID: 0}
+  backendStatusText: {fileID: 0}
 --- !u!1 &1435146261
 GameObject:
   m_ObjectHideFlags: 0
@@ -34449,6 +34457,12 @@ MonoBehaviour:
     m_Bits: 4294967295
   groundCheckDistance: 1.2
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  metalFootstepClips: []
+  woodFootstepClips: []
+  glassTileFootstepClips: []
+  defaultFootstepClips:
+  - {fileID: 8300000, guid: 3e23d293bc86faf4e81e6190e80979b3, type: 3}
 --- !u!224 &6753360876430204462
 RectTransform:
   m_ObjectHideFlags: 0

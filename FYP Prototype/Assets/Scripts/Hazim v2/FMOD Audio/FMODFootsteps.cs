@@ -142,6 +142,7 @@ public class PlayerFootstepAudio : MonoBehaviour
             {
                 unityAudioSource.pitch = Random.Range(0.92f, 1.08f);
                 float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                if (volume <= 0.001f) volume = 1.0f;
                 unityAudioSource.PlayOneShot(clip, volume);
             }
         }

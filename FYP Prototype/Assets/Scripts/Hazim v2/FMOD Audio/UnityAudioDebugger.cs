@@ -217,21 +217,35 @@ public class UnityAudioDebugger : MonoBehaviour
 
         EnsureActiveAudioListener();
 
-        // Play 2D directly on camera
-        Camera targetCam = Camera.main != null ? Camera.main : FindFirstObjectByType<Camera>();
-        if (targetCam != null)
+        // Always find the currently ACTIVE rendering camera (e.g. Workbench Camera or Player Camera)
+        Camera targetCam = null;
+        foreach (Camera cam in Camera.allCameras)
+        {
+            if (cam != null && cam.gameObject.activeInHierarchy)
+            {
+                targetCam = cam;
+                break;
+            }
+        }
+        if (targetCam == null) targetCam = Camera.main != null && Camera.main.gameObject.activeInHierarchy ? Camera.main : FindFirstObjectByType<Camera>();
+
+        if (targetCam != null && targetCam.gameObject.activeInHierarchy)
         {
             AudioSource src = targetCam.GetComponent<AudioSource>();
             if (src == null) src = targetCam.gameObject.AddComponent<AudioSource>();
             src.spatialBlend = 0f;
+            src.mute = false;
             src.volume = 1f;
             src.PlayOneShot(proceduralTestBeep);
-            Debug.Log("[AudioDebugger] Playing 2D Diagnostic Sine Wave Beep on: " + targetCam.name);
+            Debug.Log($"[AudioDebugger] Playing 2D Diagnostic Sine Wave Beep on active camera: {targetCam.name}");
         }
         else
         {
-            AudioSource.PlayClipAtPoint(proceduralTestBeep, Vector3.zero, 1f);
-            Debug.Log("[AudioDebugger] Playing Diagnostic Sine Wave Beep via PlayClipAtPoint");
+            // Fallback to active AudioListener transform or PlayClipAtPoint
+            AudioListener al = FindFirstObjectByType<AudioListener>();
+            Vector3 pos = (al != null && al.gameObject.activeInHierarchy) ? al.transform.position : Vector3.zero;
+            AudioSource.PlayClipAtPoint(proceduralTestBeep, pos, 1f);
+            Debug.Log("[AudioDebugger] Playing Diagnostic Sine Wave Beep at: " + pos);
         }
     }
 

@@ -209,6 +209,13 @@ public class ItemPickupAudioBridge : MonoBehaviour
     {
         if (clip == null) return;
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        if (volume <= 0.001f) volume = 1.0f;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.EnsureActiveAudioListener();
+        }
+
         AudioSource.PlayClipAtPoint(clip, position, volume);
     }
 

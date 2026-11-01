@@ -140,10 +140,20 @@ public class PartInstallationAudioBridge : MonoBehaviour
                     {
                         unityAudioSource = gameObject.AddComponent<AudioSource>();
                         unityAudioSource.playOnAwake = false;
-                        unityAudioSource.spatialBlend = 0f;
                     }
                 }
+
+                unityAudioSource.spatialBlend = 0f;
+                unityAudioSource.mute = false;
+
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.EnsureActiveAudioListener();
+                }
+
                 float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                if (volume <= 0.001f) volume = 1.0f;
+
                 unityAudioSource.PlayOneShot(installSuccessClip, volume);
                 Debug.Log($"[Audio Bridge] Part Installed (Unity): Triggered '{installSuccessClip.name}'");
             }

@@ -137,11 +137,22 @@ public class PartExtractionAudioBridge : MonoBehaviour
                     {
                         unityAudioSource = gameObject.AddComponent<AudioSource>();
                         unityAudioSource.playOnAwake = false;
-                        unityAudioSource.spatialBlend = 0f;
                     }
                 }
 
+                // Force 2D spatial blend, unmute, and full audible properties
+                unityAudioSource.spatialBlend = 0f;
+                unityAudioSource.mute = false;
+
+                // Ensure AudioListener is active
+                if (AudioManager.Instance != null)
+                {
+                    AudioManager.Instance.EnsureActiveAudioListener();
+                }
+
                 float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                if (volume <= 0.001f) volume = 1.0f; // Guard against 0 volume in PlayerPrefs
+
                 unityAudioSource.pitch = Random.Range(0.95f, 1.05f);
                 unityAudioSource.PlayOneShot(clipToPlay, volume);
                 Debug.Log($"[Audio Bridge] Part Extracted (Unity): {partName} -> Playing '{clipToPlay.name}' on {unityAudioSource.gameObject.name} (Vol={volume})");

@@ -67,10 +67,8 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             unityAudioSource = gameObject.AddComponent<AudioSource>();
             unityAudioSource.playOnAwake = false;
-            unityAudioSource.spatialBlend = 1f;
-            unityAudioSource.minDistance = 0.5f;
-            unityAudioSource.maxDistance = 15f;
         }
+        unityAudioSource.spatialBlend = 0f;
     }
 
     private void Start()
@@ -155,17 +153,24 @@ public class DisassemblyAudioBridge : MonoBehaviour
 
     private void StartUnityHoldLoop()
     {
-        if (boltHoldLoopClip == null || unityAudioSource == null) return;
+        if (boltHoldLoopClip == null) return;
+
+        if (unityAudioSource == null)
+        {
+            unityAudioSource = gameObject.AddComponent<AudioSource>();
+            unityAudioSource.playOnAwake = false;
+        }
+
+        unityAudioSource.spatialBlend = 0f;
+        unityAudioSource.mute = false;
 
         if (!unityAudioSource.isPlaying || unityAudioSource.clip != boltHoldLoopClip)
         {
             unityAudioSource.clip = boltHoldLoopClip;
             unityAudioSource.loop = true;
-            unityAudioSource.volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
-            if (disassemblyController != null)
-            {
-                unityAudioSource.transform.position = disassemblyController.ActiveBoltPosition;
-            }
+            float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+            if (volume <= 0.001f) volume = 1f;
+            unityAudioSource.volume = volume;
             unityAudioSource.Play();
         }
     }
@@ -229,8 +234,17 @@ public class DisassemblyAudioBridge : MonoBehaviour
     {
         if (clip == null) return;
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        if (volume <= 0.001f) volume = 1.0f;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.EnsureActiveAudioListener();
+        }
+
         if (unityAudioSource != null)
         {
+            unityAudioSource.spatialBlend = 0f;
+            unityAudioSource.mute = false;
             unityAudioSource.PlayOneShot(clip, volume);
         }
         else

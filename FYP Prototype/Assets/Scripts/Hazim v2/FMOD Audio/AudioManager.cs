@@ -120,6 +120,15 @@ public class AudioManager : MonoBehaviour
     private float notificationTimer = 0f;
     private string notificationText = "";
 
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    private static void AutoInitialize()
+    {
+        if (instance == null)
+        {
+            _ = Instance;
+        }
+    }
+
     private void Awake()
     {
         if (instance != null && instance != this)

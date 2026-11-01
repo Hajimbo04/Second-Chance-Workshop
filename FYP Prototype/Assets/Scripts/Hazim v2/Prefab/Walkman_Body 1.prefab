@@ -1026,6 +1026,8 @@ MonoBehaviour:
   itemController: {fileID: 5255932106152153341}
   stateManager: {fileID: 0}
   accessCoverMesh: {fileID: 5919521140748973459}
+  isPanelFlying: 0
+  lastPanelExtractFrame: -100
   boltTag: Bolt
   clicksToRemove: 3
   movePerClick: 0.05
@@ -1066,6 +1068,7 @@ MonoBehaviour:
   magneticSnapRadius: 0.25
   boltSnapRadius: 0.1
   showSnapGizmos: 1
+  screenPickRadius: 45
 --- !u!114 &1803583883910435637
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1200,14 +1203,12 @@ MonoBehaviour:
       Data4: 1792646200
     Path: event:/SFX_PartExtract
   allowFadeOutOnRelease: 1
-  useFMOD: 1
-  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  materialExtractionClips:
-  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
-  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
-  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
-  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
+  useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  boltHoldLoopClip: {fileID: 8300000, guid: 6ed0b7272c89f01438ce777812dbf963, type: 3}
+  boltRemovedClip: {fileID: 8300000, guid: 98b95f5da7959d9479e1b731e48872a7, type: 3}
+  screwTrayClip: {fileID: 8300000, guid: acd4f31512769124f8eb9d68978f19b5, type: 3}
+  panelExtractedClip: {fileID: 0}
 --- !u!114 &3675549253470611502
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1227,14 +1228,8 @@ MonoBehaviour:
       Data3: -2039917942
       Data4: 1951425930
     Path: event:/SFX_BoxHover
-  useFMOD: 1
-  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  materialExtractionClips:
-  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
-  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
-  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
-  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
+  useFMOD: 1
+  hoverClip: {fileID: 0}
   hoverCooldown: 0.08
 --- !u!114 &3675549253470611503
 MonoBehaviour:
@@ -1271,14 +1266,11 @@ MonoBehaviour:
     Path: event:/SFX_BoxSlide
   maxSlideSpeed: 5
   slideFadeThreshold: 0.05
-  useFMOD: 1
-  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  materialExtractionClips:
-  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
-  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
-  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
-  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
+  useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  itemPickupClip: {fileID: 0}
+  itemPutDownClip: {fileID: 0}
+  tableSlideClip: {fileID: 0}
 --- !u!114 &3675549253470611504
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1308,14 +1300,10 @@ MonoBehaviour:
   velocitySmoothing: 10
   maxScreenDelta: 1200
   stopInactivityTimeout: 0.12
-  useFMOD: 1
-  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  materialExtractionClips:
-  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
-  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
-  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
-  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
+  useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  scrubbingClip: {fileID: 0}
+  completionChimeClip: {fileID: 0}
 --- !u!114 &3675549253470611505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1342,14 +1330,10 @@ MonoBehaviour:
       Data3: -1334248773
       Data4: -390591833
     Path: event:/SFX_CleanDone
-  useFMOD: 1
-  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  materialExtractionClips:
-  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
-  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
-  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
-  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
+  useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  sprayLoopClip: {fileID: 0}
+  finishChimeClip: {fileID: 0}
 --- !u!114 &3675549253470611506
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1369,7 +1353,8 @@ MonoBehaviour:
       Data3: -1525546096
       Data4: 1792646200
     Path: event:/SFX_PartExtract
-  useFMOD: 1
+  useFMOD: 1
+  unityAudioSource: {fileID: 0}
   extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
   materialExtractionClips:
   - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
@@ -1403,14 +1388,10 @@ MonoBehaviour:
       Data3: 0
       Data4: 0
     Path: 
-  useFMOD: 1
-  extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  materialExtractionClips:
-  - {fileID: 8300000, guid: 4942198e972716b43a7ee0568265494f, type: 3}
-  - {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
-  - {fileID: 8300000, guid: 433620ebf86857e43bd64068c7a164ac, type: 3}
-  - {fileID: 8300000, guid: 7e5a6c36012a5d74193b166872da91c5, type: 3}
-  - {fileID: 8300000, guid: 4e2c9bf27ee12db4f9386440cfc2e398, type: 3}
+  useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  installSuccessClip: {fileID: 0}
+  installRejectClip: {fileID: 0}
 --- !u!114 &475246704768176491
 MonoBehaviour:
   m_ObjectHideFlags: 0
