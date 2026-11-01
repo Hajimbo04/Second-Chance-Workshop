@@ -4605,6 +4605,7 @@ GameObject:
   - component: {fileID: 309191750}
   - component: {fileID: 309191751}
   - component: {fileID: 309191752}
+  - component: {fileID: 309191753}
   m_Layer: 0
   m_Name: Game Manager
   m_TagString: Untagged
@@ -4905,6 +4906,31 @@ MonoBehaviour:
   timerManager: {fileID: 0}
   saveManager: {fileID: 0}
   ecoLedger: {fileID: 0}
+--- !u!114 &309191753
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309191741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5091c515d95844d489d31439aed5be5b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DisassemblySpeedChallenge
+  secondsPerBolt: 4.5
+  panelStripGraceSeconds: 4
+  bonusCashReward: 25
+  bonusEcoReward: 30
+  badgeRoot: {fileID: 0}
+  speedTimerText: {fileID: 0}
+  successNoticeText: {fileID: 0}
+  audioSource: {fileID: 0}
+  challengeSuccessClip: {fileID: 0}
+  fmodSuccessEvent: 
+  saveManager: {fileID: 0}
+  ecoLedger: {fileID: 0}
+  viewManager: {fileID: 0}
 --- !u!1 &316780254
 GameObject:
   m_ObjectHideFlags: 0
@@ -21724,6 +21750,10 @@ MonoBehaviour:
   showAsPercentage: 1
   displayFormat: '{0}%'
   resetDefaultsButton: {fileID: 462669301}
+  audioBackendDropdown: {fileID: 0}
+  fmodToggle: {fileID: 0}
+  backendToggleButton: {fileID: 0}
+  backendStatusText: {fileID: 0}
 --- !u!1 &1435146261
 GameObject:
   m_ObjectHideFlags: 0
@@ -38123,6 +38153,11 @@ MonoBehaviour:
     m_Bits: 4294967295
   groundCheckDistance: 1.2
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  metalFootstepClips: []
+  woodFootstepClips: []
+  glassTileFootstepClips: []
+  defaultFootstepClips: []
 --- !u!224 &6753360876430204462
 RectTransform:
   m_ObjectHideFlags: 0
