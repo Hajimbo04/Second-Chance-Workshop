@@ -57,6 +57,18 @@ public class PartInstallationAudioBridge : MonoBehaviour
             }
         }
         unityAudioSource.spatialBlend = 0f;
+        unityAudioSource.volume = 1f;
+
+        PreloadClip(installSuccessClip);
+        PreloadClip(installRejectClip);
+    }
+
+    private void PreloadClip(AudioClip clip)
+    {
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
     }
 
     private void OnEnable()
@@ -145,6 +157,12 @@ public class PartInstallationAudioBridge : MonoBehaviour
 
                 unityAudioSource.spatialBlend = 0f;
                 unityAudioSource.mute = false;
+                unityAudioSource.volume = 1f;
+
+                if (installSuccessClip.loadState == AudioDataLoadState.Unloaded)
+                {
+                    installSuccessClip.LoadAudioData();
+                }
 
                 if (AudioManager.Instance != null)
                 {

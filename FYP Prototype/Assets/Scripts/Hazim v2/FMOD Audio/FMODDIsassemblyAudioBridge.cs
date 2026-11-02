@@ -59,16 +59,47 @@ public class DisassemblyAudioBridge : MonoBehaviour
     private bool isLoopInstanceValid = false;
     private bool isLoopPlaying = false;
 
+    // Dedicated sources for loop vs one-shots to prevent voice cannibalization
+    private AudioSource unityLoopSource;
+    private AudioSource unityOneShotSource;
+    private bool isUnityLoopPlaying = false;
+
     private void Awake()
     {
         disassemblyController = GetComponent<DisassemblyController>();
 
-        if (unityAudioSource == null)
+        // 1. Setup looping AudioSource (for bolt turn loop)
+        if (unityAudioSource != null)
         {
-            unityAudioSource = gameObject.AddComponent<AudioSource>();
-            unityAudioSource.playOnAwake = false;
+            unityLoopSource = unityAudioSource;
         }
-        unityAudioSource.spatialBlend = 0f;
+        else
+        {
+            unityLoopSource = gameObject.AddComponent<AudioSource>();
+            unityLoopSource.playOnAwake = false;
+        }
+        unityLoopSource.spatialBlend = 0f;
+        unityLoopSource.loop = true;
+
+        // 2. Setup dedicated one-shot AudioSource (so PlayOneShot is never killed by StopUnityHoldLoop)
+        unityOneShotSource = gameObject.AddComponent<AudioSource>();
+        unityOneShotSource.playOnAwake = false;
+        unityOneShotSource.spatialBlend = 0f;
+        unityOneShotSource.volume = 1f;
+
+        // Preload clips into memory so PlayOneShot never drops them
+        PreloadClip(boltHoldLoopClip);
+        PreloadClip(boltRemovedClip);
+        PreloadClip(screwTrayClip);
+        PreloadClip(panelExtractedClip);
+    }
+
+    private void PreloadClip(AudioClip clip)
+    {
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
     }
 
     private void Start()
@@ -153,34 +184,35 @@ public class DisassemblyAudioBridge : MonoBehaviour
 
     private void StartUnityHoldLoop()
     {
-        if (boltHoldLoopClip == null) return;
+        if (boltHoldLoopClip == null || isUnityLoopPlaying) return;
 
-        if (unityAudioSource == null)
+        if (unityLoopSource == null)
         {
-            unityAudioSource = gameObject.AddComponent<AudioSource>();
-            unityAudioSource.playOnAwake = false;
+            unityLoopSource = gameObject.AddComponent<AudioSource>();
+            unityLoopSource.playOnAwake = false;
         }
 
-        unityAudioSource.spatialBlend = 0f;
-        unityAudioSource.mute = false;
+        unityLoopSource.spatialBlend = 0f;
+        unityLoopSource.mute = false;
+        unityLoopSource.clip = boltHoldLoopClip;
+        unityLoopSource.loop = true;
 
-        if (!unityAudioSource.isPlaying || unityAudioSource.clip != boltHoldLoopClip)
-        {
-            unityAudioSource.clip = boltHoldLoopClip;
-            unityAudioSource.loop = true;
-            float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
-            if (volume <= 0.001f) volume = 1f;
-            unityAudioSource.volume = volume;
-            unityAudioSource.Play();
-        }
+        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+        if (volume <= 0.001f) volume = 1f;
+        unityLoopSource.volume = volume;
+        unityLoopSource.Play();
+        isUnityLoopPlaying = true;
     }
 
     private void StopUnityHoldLoop()
     {
-        if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == boltHoldLoopClip)
+        if (!isUnityLoopPlaying) return;
+
+        if (unityLoopSource != null && unityLoopSource.isPlaying)
         {
-            unityAudioSource.Stop();
+            unityLoopSource.Stop();
         }
+        isUnityLoopPlaying = false;
     }
 
     private void HandleBoltRemoved()
@@ -241,16 +273,24 @@ public class DisassemblyAudioBridge : MonoBehaviour
             AudioManager.Instance.EnsureActiveAudioListener();
         }
 
-        if (unityAudioSource != null)
+        if (clip.loadState == AudioDataLoadState.Unloaded)
         {
-            unityAudioSource.spatialBlend = 0f;
-            unityAudioSource.mute = false;
-            unityAudioSource.PlayOneShot(clip, volume);
+            clip.LoadAudioData();
         }
-        else
+
+        if (unityOneShotSource == null)
         {
-            AudioSource.PlayClipAtPoint(clip, position, volume);
+            unityOneShotSource = gameObject.AddComponent<AudioSource>();
+            unityOneShotSource.playOnAwake = false;
+            unityOneShotSource.spatialBlend = 0f;
         }
+
+        // Dedicated one-shot source guarantees no interference with the hold loop
+        unityOneShotSource.volume = 1f;
+        unityOneShotSource.spatialBlend = 0f;
+        unityOneShotSource.mute = false;
+        unityOneShotSource.PlayOneShot(clip, volume);
+        Debug.Log($"[Audio Bridge] Disassembly Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {unityOneShotSource.gameObject.name}");
     }
 
     private void OnDestroy()

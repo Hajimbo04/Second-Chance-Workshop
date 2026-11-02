@@ -52,6 +52,21 @@ public class PartExtractionAudioBridge : MonoBehaviour
         }
         // Set to 0 for 2D crisp clarity at workbench, avoiding 3D distance dropoff
         unityAudioSource.spatialBlend = 0f;
+        unityAudioSource.volume = 1f;
+
+        PreloadClip(extractionClip);
+        if (materialExtractionClips != null)
+        {
+            foreach (var clip in materialExtractionClips) PreloadClip(clip);
+        }
+    }
+
+    private void PreloadClip(AudioClip clip)
+    {
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
     }
 
     private void OnEnable()
@@ -140,14 +155,20 @@ public class PartExtractionAudioBridge : MonoBehaviour
                     }
                 }
 
-                // Force 2D spatial blend, unmute, and full audible properties
+                // Force 2D spatial blend, unmute, full volume property for PlayOneShot
                 unityAudioSource.spatialBlend = 0f;
                 unityAudioSource.mute = false;
+                unityAudioSource.volume = 1f;
 
                 // Ensure AudioListener is active
                 if (AudioManager.Instance != null)
                 {
                     AudioManager.Instance.EnsureActiveAudioListener();
+                }
+
+                if (clipToPlay.loadState == AudioDataLoadState.Unloaded)
+                {
+                    clipToPlay.LoadAudioData();
                 }
 
                 float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;

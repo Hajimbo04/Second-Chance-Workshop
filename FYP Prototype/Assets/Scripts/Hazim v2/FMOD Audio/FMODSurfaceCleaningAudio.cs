@@ -213,6 +213,7 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
         if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == scrubbingClip)
         {
             unityAudioSource.Stop();
+            unityAudioSource.volume = 1f;
         }
     }
 

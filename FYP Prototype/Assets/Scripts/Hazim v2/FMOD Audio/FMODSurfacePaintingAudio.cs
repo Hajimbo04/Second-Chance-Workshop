@@ -145,6 +145,7 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
         if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == sprayLoopClip)
         {
             unityAudioSource.Stop();
+            unityAudioSource.volume = 1f;
         }
     }
 

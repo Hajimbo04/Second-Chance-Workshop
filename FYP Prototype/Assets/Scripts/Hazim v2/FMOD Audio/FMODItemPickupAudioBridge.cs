@@ -202,6 +202,7 @@ public class ItemPickupAudioBridge : MonoBehaviour
         if (unityAudioSource != null && unityAudioSource.isPlaying && unityAudioSource.clip == tableSlideClip)
         {
             unityAudioSource.Stop();
+            unityAudioSource.volume = 1f;
         }
     }
 
