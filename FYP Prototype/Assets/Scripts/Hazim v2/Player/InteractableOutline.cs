@@ -11,7 +11,7 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class InteractableOutline : MonoBehaviour
 {
-    private const string DefaultMaterialPath = "Assets/Shaders/M_InteractableOutline.mat";
+    private const string DefaultMaterialPath = "Assets/Scripts/Hazim v2/Shaders/M_InteractableOutline.mat";
     private const string ShaderName = "Shader Graphs/SG_InteractableOutline";
 
     [Header("Outline Material")]
