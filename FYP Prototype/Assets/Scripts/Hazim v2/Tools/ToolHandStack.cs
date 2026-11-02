@@ -20,12 +20,16 @@ public class ToolHandStack : MonoBehaviour
     public float carrySmoothSpeed = 14f;
 
     [Header("Mini Dock Settings (Bottom Right HUD Preview)")]
-    [Tooltip("Anchor for background tools in the bottom-right corner. Auto-created if empty.")]
+    [Tooltip("Optional: Drag a UI RectTransform (empty GameObject on your Canvas) here! The 3D mini tools will lock to this UI position on your screen.")]
+    public RectTransform uiDockAnchor;
+    [Tooltip("Anchor for background tools in 3D camera space. Used if uiDockAnchor is unassigned.")]
     public Transform miniDockAnchor;
+    [Tooltip("Distance from the camera in meters when positioning mini tools via UI anchor.")]
+    public float uiDockDistance = 0.5f;
     [Tooltip("Scale multiplier for background docked tools (e.g. 0.25 = 25% size).")]
     public float miniToolScale = 0.28f;
-    [Tooltip("Horizontal spacing between docked miniature tools from left to right.")]
-    public float miniSpacingX = 0.08f;
+    [Tooltip("Horizontal spacing between docked miniature tools from left to right (in screen pixels if uiDockAnchor is used, or meters if 3D anchor is used).")]
+    public float miniSpacingX = 55f;
     [Tooltip("Slight forward rotation tilt so mini tools are facing nicely towards the player camera.")]
     public Vector3 miniToolRotationOffset = new Vector3(20f, -15f, 5f);
 
@@ -71,15 +75,14 @@ public class ToolHandStack : MonoBehaviour
             }
         }
 
-        // Auto-create miniDockAnchor at bottom right of the camera if not assigned
-        if (miniDockAnchor == null)
+        // Auto-create miniDockAnchor only if neither uiDockAnchor nor miniDockAnchor is assigned
+        if (uiDockAnchor == null && miniDockAnchor == null)
         {
             Camera cam = Camera.main;
             if (cam != null)
             {
                 GameObject dockGO = new GameObject("ToolMiniDockAnchor");
                 dockGO.transform.SetParent(cam.transform);
-                // Positioned on the bottom right in viewport
                 dockGO.transform.localPosition = new Vector3(0.24f, -0.28f, 0.55f);
                 dockGO.transform.localRotation = Quaternion.identity;
                 miniDockAnchor = dockGO.transform;
@@ -116,11 +119,39 @@ public class ToolHandStack : MonoBehaviour
             }
             else
             {
-                // Background tools: Line up from left to right at miniDockAnchor
-                Transform dock = miniDockAnchor != null ? miniDockAnchor : handAnchor;
-                Vector3 localDockOffset = new Vector3(i * miniSpacingX, 0f, 0f);
-                Vector3 targetWorldPos = dock.TransformPoint(localDockOffset);
-                Quaternion targetWorldRot = dock.rotation * Quaternion.Euler(miniToolRotationOffset);
+                Vector3 targetWorldPos;
+                Quaternion targetWorldRot;
+
+                if (uiDockAnchor != null)
+                {
+                    Camera cam = Camera.main;
+                    Canvas parentCanvas = uiDockAnchor.GetComponentInParent<Canvas>();
+                    Camera eventCam = (parentCanvas != null && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay) ? parentCanvas.worldCamera : null;
+
+                    // Get screen position of the UI element, offset each tool horizontally
+                    Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(eventCam, uiDockAnchor.position);
+                    screenPos.x += i * miniSpacingX;
+
+                    if (cam != null)
+                    {
+                        targetWorldPos = cam.ScreenToWorldPoint(new Vector3(screenPos.x, screenPos.y, uiDockDistance));
+                        targetWorldRot = cam.transform.rotation * Quaternion.Euler(miniToolRotationOffset);
+                    }
+                    else
+                    {
+                        targetWorldPos = uiDockAnchor.position;
+                        targetWorldRot = Quaternion.Euler(miniToolRotationOffset);
+                    }
+                }
+                else
+                {
+                    // Fallback to 3D anchor
+                    Transform dock = miniDockAnchor != null ? miniDockAnchor : handAnchor;
+                    Vector3 localDockOffset = new Vector3(i * (miniSpacingX > 1f ? miniSpacingX * 0.001f : miniSpacingX), 0f, 0f);
+                    targetWorldPos = dock.TransformPoint(localDockOffset);
+                    targetWorldRot = dock.rotation * Quaternion.Euler(miniToolRotationOffset);
+                }
+
                 Vector3 targetMiniScale = tool.OriginalLocalScale * miniToolScale;
 
                 tool.transform.position = Vector3.Lerp(tool.transform.position, targetWorldPos, Time.deltaTime * carrySmoothSpeed);
