@@ -143,7 +143,7 @@ public class ToolRaycastController : MonoBehaviour
             if (nextTool != null)
             {
                 bool fits = currentHoveredZone.TryCalculateNextSlot(nextTool, out Vector3 nextPos, out Quaternion nextRot);
-                UpdateGhostPreview(nextTool.gameObject, nextPos, nextRot, fits);
+                UpdateGhostPreview(nextTool.gameObject, nextPos, nextRot, fits, currentHoveredZone.transform);
 
                 if (fits)
                 {
@@ -292,7 +292,7 @@ public class ToolRaycastController : MonoBehaviour
         }
     }
 
-    private void UpdateGhostPreview(GameObject sourceTool, Vector3 targetPos, Quaternion targetRot, bool isValid)
+    private void UpdateGhostPreview(GameObject sourceTool, Vector3 targetPos, Quaternion targetRot, bool isValid, Transform zoneTransform = null)
     {
         if (sourceTool == null)
         {
@@ -302,14 +302,35 @@ public class ToolRaycastController : MonoBehaviour
 
         if (currentGhostInstance == null || lastGhostToolName != sourceTool.name)
         {
-            CreateGhostInstance(sourceTool);
+            CreateGhostInstance(sourceTool, zoneTransform);
         }
 
         if (currentGhostInstance != null)
         {
+            if (zoneTransform != null && currentGhostInstance.transform.parent != zoneTransform)
+            {
+                currentGhostInstance.transform.SetParent(zoneTransform, true);
+            }
+
             if (!currentGhostInstance.activeSelf) currentGhostInstance.SetActive(true);
             currentGhostInstance.transform.position = targetPos;
             currentGhostInstance.transform.rotation = targetRot;
+
+            // Ensure the ghost precisely retains the original tool's true world scale
+            Vector3 sourceLossy = sourceTool.transform.lossyScale;
+            if (currentGhostInstance.transform.parent != null)
+            {
+                Vector3 parentLossy = currentGhostInstance.transform.parent.lossyScale;
+                currentGhostInstance.transform.localScale = new Vector3(
+                    Mathf.Abs(parentLossy.x) > 1e-5f ? sourceLossy.x / parentLossy.x : sourceLossy.x,
+                    Mathf.Abs(parentLossy.y) > 1e-5f ? sourceLossy.y / parentLossy.y : sourceLossy.y,
+                    Mathf.Abs(parentLossy.z) > 1e-5f ? sourceLossy.z / parentLossy.z : sourceLossy.z
+                );
+            }
+            else
+            {
+                currentGhostInstance.transform.localScale = sourceLossy;
+            }
 
             Material mat = isValid ? validGhostMaterial : invalidGhostMaterial;
             if (mat != null && ghostRenderers != null)
@@ -328,13 +349,29 @@ public class ToolRaycastController : MonoBehaviour
         }
     }
 
-    private void CreateGhostInstance(GameObject sourceTool)
+    private void CreateGhostInstance(GameObject sourceTool, Transform parentTransform = null)
     {
         if (currentGhostInstance != null) Destroy(currentGhostInstance);
 
-        currentGhostInstance = Instantiate(sourceTool);
+        currentGhostInstance = Instantiate(sourceTool, parentTransform);
         currentGhostInstance.name = "[Tool_Ghost_Preview]";
         lastGhostToolName = sourceTool.name;
+
+        // Copy source lossy scale
+        Vector3 sourceLossy = sourceTool.transform.lossyScale;
+        if (parentTransform != null)
+        {
+            Vector3 parentLossy = parentTransform.lossyScale;
+            currentGhostInstance.transform.localScale = new Vector3(
+                Mathf.Abs(parentLossy.x) > 1e-5f ? sourceLossy.x / parentLossy.x : sourceLossy.x,
+                Mathf.Abs(parentLossy.y) > 1e-5f ? sourceLossy.y / parentLossy.y : sourceLossy.y,
+                Mathf.Abs(parentLossy.z) > 1e-5f ? sourceLossy.z / parentLossy.z : sourceLossy.z
+            );
+        }
+        else
+        {
+            currentGhostInstance.transform.localScale = sourceLossy;
+        }
 
         foreach (Collider c in currentGhostInstance.GetComponentsInChildren<Collider>(true)) Destroy(c);
         foreach (Rigidbody r in currentGhostInstance.GetComponentsInChildren<Rigidbody>(true)) Destroy(r);
