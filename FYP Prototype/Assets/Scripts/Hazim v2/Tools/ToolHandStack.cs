@@ -18,7 +18,9 @@ public class ToolHandStack : MonoBehaviour
     [Tooltip("Transform child of the camera where carried tools float. If left empty, it will auto-link to PlayerCarryController's holdPosition or create an anchor.")]
     public Transform handAnchor;
     public float carrySmoothSpeed = 14f;
-    [Tooltip("Offset per item when fanning tools in hand.")]
+    [Tooltip("If true, only the most recently picked up tool is shown in hand; older tools are temporarily hidden from view.")]
+    public bool showOnlyLatestTool = true;
+    [Tooltip("Offset per item when fanning tools in hand (only used when showOnlyLatestTool is false).")]
     public Vector3 stackOffsetPerItem = new Vector3(0.04f, 0.03f, 0.05f);
     public Vector3 stackRotationOffset = new Vector3(-10f, 15f, 0f);
 
@@ -77,20 +79,58 @@ public class ToolHandStack : MonoBehaviour
     {
         if (handAnchor == null || carriedTools.Count == 0) return;
 
+        int latestIdx = carriedTools.Count - 1;
+
         for (int i = 0; i < carriedTools.Count; i++)
         {
             SortableTool tool = carriedTools[i];
             if (tool == null) continue;
 
-            // Offset each tool slightly so they stack neatly like cards/tools in hand
-            Vector3 targetLocalPos = stackOffsetPerItem * i;
-            Quaternion targetLocalRot = Quaternion.Euler(stackRotationOffset * i);
+            if (showOnlyLatestTool)
+            {
+                // Only latest tool in stack is rendered and moved
+                if (i == latestIdx)
+                {
+                    tool.transform.position = Vector3.Lerp(tool.transform.position, handAnchor.position, Time.deltaTime * carrySmoothSpeed);
+                    tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, handAnchor.rotation, Time.deltaTime * carrySmoothSpeed);
+                }
+            }
+            else
+            {
+                // Offset each tool slightly so they stack neatly like cards/tools in hand
+                Vector3 targetLocalPos = stackOffsetPerItem * i;
+                Quaternion targetLocalRot = Quaternion.Euler(stackRotationOffset * i);
 
-            Vector3 targetWorldPos = handAnchor.TransformPoint(targetLocalPos);
-            Quaternion targetWorldRot = handAnchor.rotation * targetLocalRot;
+                Vector3 targetWorldPos = handAnchor.TransformPoint(targetLocalPos);
+                Quaternion targetWorldRot = handAnchor.rotation * targetLocalRot;
 
-            tool.transform.position = Vector3.Lerp(tool.transform.position, targetWorldPos, Time.deltaTime * carrySmoothSpeed);
-            tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, targetWorldRot, Time.deltaTime * carrySmoothSpeed);
+                tool.transform.position = Vector3.Lerp(tool.transform.position, targetWorldPos, Time.deltaTime * carrySmoothSpeed);
+                tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, targetWorldRot, Time.deltaTime * carrySmoothSpeed);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Updates renderer visibility so only the active top tool is visible in first-person view.
+    /// </summary>
+    private void RefreshHandVisibility()
+    {
+        if (!showOnlyLatestTool)
+        {
+            for (int i = 0; i < carriedTools.Count; i++)
+            {
+                if (carriedTools[i] != null) carriedTools[i].SetVisible(true);
+            }
+            return;
+        }
+
+        int latestIdx = carriedTools.Count - 1;
+        for (int i = 0; i < carriedTools.Count; i++)
+        {
+            if (carriedTools[i] != null)
+            {
+                carriedTools[i].SetVisible(i == latestIdx);
+            }
         }
     }
 
@@ -105,6 +145,7 @@ public class ToolHandStack : MonoBehaviour
         tool.transform.SetParent(handAnchor != null ? handAnchor : transform);
         carriedTools.Add(tool);
 
+        RefreshHandVisibility();
         OnHandCountChanged?.Invoke(carriedTools.Count, maxCapacity);
         return true;
     }
@@ -129,6 +170,10 @@ public class ToolHandStack : MonoBehaviour
         SortableTool tool = carriedTools[lastIdx];
         carriedTools.RemoveAt(lastIdx);
 
+        // Ensure popped tool is visible as it leaves hand
+        if (tool != null) tool.SetVisible(true);
+
+        RefreshHandVisibility();
         OnHandCountChanged?.Invoke(carriedTools.Count, maxCapacity);
         return tool;
     }

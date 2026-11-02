@@ -147,6 +147,7 @@ public class SortableTool : MonoBehaviour
 
         SetPhysicsEnabled(false);
         SetOutline(false);
+        SetVisible(true);
     }
 
     /// <summary>
@@ -183,6 +184,7 @@ public class SortableTool : MonoBehaviour
         isCarried = false;
         isPlacedInZone = false;
 
+        SetVisible(true);
         transform.SetParent(null);
         transform.position = dropPosition;
 
@@ -261,6 +263,18 @@ public class SortableTool : MonoBehaviour
         {
             if (active) outline.ShowOutline();
             else outline.HideOutline();
+        }
+    }
+
+    /// <summary>
+    /// Shows or hides all renderers of this tool (useful for hiding older tools in hand stack).
+    /// </summary>
+    public void SetVisible(bool visible)
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(true);
+        foreach (Renderer r in renderers)
+        {
+            if (r != null) r.enabled = visible;
         }
     }
 }
