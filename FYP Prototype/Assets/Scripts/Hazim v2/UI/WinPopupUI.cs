@@ -64,7 +64,8 @@ public class WinPopupUI : MonoBehaviour
         float eWasteKg,
         float carbonKg,
         int partsReused,
-        int partsTrashed)
+        int partsTrashed,
+        string customSubtitle = "")
     {
         int remainingSavings = Mathf.Max(0, totalCash - rentPaid);
 
@@ -75,7 +76,14 @@ public class WinPopupUI : MonoBehaviour
 
         if (subtitleText != null)
         {
-            subtitleText.text = $"'{config.dayTitle}' — Daily Rent Paid!";
+            if (!string.IsNullOrEmpty(customSubtitle))
+            {
+                subtitleText.text = customSubtitle;
+            }
+            else
+            {
+                subtitleText.text = $"'{config.dayTitle}' — Workshop Organized!";
+            }
         }
 
         if (grossCashText != null)

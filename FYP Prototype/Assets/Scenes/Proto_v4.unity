@@ -3634,7 +3634,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 3743198630103929929, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_Name
-      value: Door
+      value: Door with collider
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalScale.x
@@ -3650,7 +3650,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -3.39471
+      value: -2.18
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalPosition.y
@@ -3658,7 +3658,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -4.10306
+      value: -14.67
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalRotation.w
@@ -3691,7 +3691,13 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 3743198630103929929, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 737339119}
+    - targetCorrespondingSourceObject: {fileID: 3743198630103929929, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 737339120}
   m_SourcePrefab: {fileID: 100100000, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
 --- !u!4 &216839662 stripped
 Transform:
@@ -5293,7 +5299,7 @@ MonoBehaviour:
   - dayNumber: 1
     dayTitle: Grandpa's Legacy
     targetAppliance: Vintage Radio (Analog circuitry)
-    shiftDurationSeconds: 180
+    shiftDurationSeconds: 18
     dailyRentTarget: 50
   - dayNumber: 2
     dayTitle: The Portable Craze
@@ -5306,14 +5312,15 @@ MonoBehaviour:
     shiftDurationSeconds: 120
     dailyRentTarget: 140
   currentState: 0
-  autoStartShift: 1
+  autoStartShift: 0
   lowTimeThreshold: 30
-  saveManager: {fileID: 0}
-  ecoLedger: {fileID: 0}
-  jobManager: {fileID: 0}
-  viewManager: {fileID: 0}
-  winPopupUI: {fileID: 0}
-  losePopupUI: {fileID: 0}
+  toolSortingManager: {fileID: 309191752}
+  saveManager: {fileID: 309191750}
+  ecoLedger: {fileID: 309191748}
+  jobManager: {fileID: 309191746}
+  viewManager: {fileID: 309191743}
+  winPopupUI: {fileID: 787525218}
+  losePopupUI: {fileID: 1160801372}
   audioSource: {fileID: 0}
   lowTimeTickClip: {fileID: 0}
   winFanfareClip: {fileID: 0}
@@ -5349,9 +5356,9 @@ MonoBehaviour:
   toolsSortedCount: 0
   currentRequiredQuota: 15
   hasAwardedBonusToday: 0
-  timerManager: {fileID: 0}
-  saveManager: {fileID: 0}
-  ecoLedger: {fileID: 0}
+  timerManager: {fileID: 309191751}
+  saveManager: {fileID: 309191750}
+  ecoLedger: {fileID: 309191748}
 --- !u!114 &309191753
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -11538,6 +11545,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 727655353}
   m_CullTransparentMesh: 1
+--- !u!1 &737339116 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 3743198630103929929, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
+  m_PrefabInstance: {fileID: 216839661}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &737339119
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737339116}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 1
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.038113903, y: 0.00780008, z: 0.043635983}
+  m_Center: {x: -0.018684465, y: -0.0003937237, z: -0.00030273147}
+--- !u!114 &737339120
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 737339116}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9367ba3d4182921409c57d80c211624a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShiftDoorTrigger
+  playerTag: Player
+  triggerOnce: 1
+  timerManager: {fileID: 309191751}
+  audioSource: {fileID: 0}
+  triggerSound: {fileID: 0}
+  onShiftTriggered:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &744699320
 GameObject:
   m_ObjectHideFlags: 0
@@ -18601,7 +18654,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchoredPosition: {x: 0, y: -300}
   m_SizeDelta: {x: 600, y: 300}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1200648383
@@ -18654,9 +18707,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d3a65085f4cd9064daffbca5c98a29f7, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShiftTimerHUD
-  timerCountdownText: {fileID: 0}
-  dayTitleText: {fileID: 0}
-  rentProgressText: {fileID: 0}
+  timerCountdownText: {fileID: 1502729030}
+  dayTitleText: {fileID: 796953228}
+  rentProgressText: {fileID: 393228049}
   toolSortingText: {fileID: 0}
   toolSortingSlider: {fileID: 0}
   timerFillImage: {fileID: 0}
@@ -18665,8 +18718,8 @@ MonoBehaviour:
   warningColor: {r: 1, g: 0.25, b: 0.25, a: 1}
   pulseSpeed: 4
   pulseScaleAmount: 1.12
-  timerManager: {fileID: 0}
-  saveManager: {fileID: 0}
+  timerManager: {fileID: 309191751}
+  saveManager: {fileID: 309191750}
 --- !u!1 &1207555126
 GameObject:
   m_ObjectHideFlags: 0
@@ -21094,7 +21147,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalPosition.x
-      value: -1.2497101
+      value: -0.035000086
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalPosition.y
@@ -21102,7 +21155,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalPosition.z
-      value: -4.10306
+      value: -14.67
       objectReference: {fileID: 0}
     - target: {fileID: 4681943131243741205, guid: 9b305ee31ec8c964abf8e6d5b0ce6b7f, type: 3}
       propertyPath: m_LocalRotation.w
@@ -40064,7 +40117,7 @@ GameObject:
   - component: {fileID: 6699062569341864740}
   m_Layer: 0
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
