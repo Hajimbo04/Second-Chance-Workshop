@@ -8,6 +8,10 @@ public class SalvageSpawnerButton : MonoBehaviour
     [Tooltip("Drag the StorageLocker GameObject in your scene here.")]
     public StorageLocker targetLocker;
 
+    [Header("Optional Tool Spawning")]
+    [Tooltip("Assign a ToolSpawnManager to spawn tools instead of cycling a locker. Leave empty for existing salvage buttons.")]
+    public ToolSpawnManager targetToolSpawner;
+
     [Header("Interaction Settings")]
     [Tooltip("Key to press while looking at the 3D button in First-Person mode.")]
     public KeyCode interactKey = KeyCode.E;
@@ -42,16 +46,20 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     void Start()
     {
-        if (targetLocker == null)
+        if (targetToolSpawner == null && targetLocker == null)
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
         }
-        if (StorageGenerator.Instance == null)
+        if (targetToolSpawner == null && StorageGenerator.Instance == null)
         {
             GameObject genObj = new GameObject("StorageGenerator_AutoCreated");
             genObj.AddComponent<StorageGenerator>();
             Debug.Log("[SalvageSpawnerButton] Auto-created StorageGenerator singleton instance in scene.");
         }
+    }
+
+    void Awake()
+    {
         if (buttonPlungerTransform == null)
         {
             buttonPlungerTransform = this.transform;
@@ -91,9 +99,13 @@ public class SalvageSpawnerButton : MonoBehaviour
         }
         if (buttonPromptUI != null)
         {
-            buttonPromptUI.SetActive(isHoveredByPlayer);
+            buttonPromptUI.SetActive(isHoveredByPlayer && targetToolSpawner == null);
         }
-        if (isHoveredByPlayer && rarityPreviewText != null && targetLocker != null)
+        if (isHoveredByPlayer && rarityPreviewText != null && targetToolSpawner != null)
+        {
+            rarityPreviewText.text = string.Empty;
+        }
+        else if (isHoveredByPlayer && rarityPreviewText != null && targetLocker != null)
         {
             string rarityBreakdown = targetLocker.GetLiveRarityPreview();
             rarityPreviewText.text = $"Press [{interactKey}] or Left-Click to Roll Salvage Locker\n{rarityBreakdown}";
@@ -101,16 +113,22 @@ public class SalvageSpawnerButton : MonoBehaviour
     }
 
     /// <summary>
-    /// Resets Li Xuan's StorageLocker state and immediately rolls a fresh batch of DonorDevice items.
+    /// Spawns tools when a manager is assigned; otherwise cycles the salvage locker.
     /// </summary>
     [ContextMenu("Test Press Salvage Button")]
     public void PressButton()
     {
-        if (isCoolingDown) return;
-        if (targetLocker == null)
+        if (isCoolingDown || !isActiveAndEnabled) return;
+        if (targetToolSpawner != null)
+        {
+            if (targetToolSpawner.TrySpawnTools())
+                StartCoroutine(AnimateButtonPressCoroutine());
+            return;
+        }
+        if (targetToolSpawner == null && targetLocker == null)
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
-            if (targetLocker == null)
+            if (targetToolSpawner == null && targetLocker == null)
             {
                 Debug.LogError("[SalvageSpawnerButton] No StorageLocker found in the scene! Assign targetLocker in the Inspector.");
                 return;
@@ -120,6 +138,14 @@ public class SalvageSpawnerButton : MonoBehaviour
         targetLocker.CycleLocker();
         string preview = targetLocker.GetLiveRarityPreview().Replace("\n", " | ");
         Debug.Log($"[SalvageSpawnerButton] Physical Button Pressed! Triggered CycleLocker() on '{targetLocker.name}'. Odds: {preview}");
+    }
+
+    private void OnDisable()
+    {
+        StopAllCoroutines();
+        isCoolingDown = false;
+        if (buttonPlungerTransform != null) buttonPlungerTransform.localPosition = initialLocalPos;
+        SetPlayerLooking(false);
     }
 
     private IEnumerator AnimateButtonPressCoroutine()
