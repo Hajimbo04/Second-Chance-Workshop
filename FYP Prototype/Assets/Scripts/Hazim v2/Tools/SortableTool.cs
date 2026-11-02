@@ -29,6 +29,10 @@ public class SortableTool : MonoBehaviour
     public ToolPlacementZone CurrentZone => currentZone;
 
     private Rigidbody rb;
+    private static readonly System.Collections.Generic.List<SortableTool> allTools = new System.Collections.Generic.List<SortableTool>();
+
+    /// <summary>Offset (tool-local units) from the pivot to the geometric center of the tool's bounds.</summary>
+    [HideInInspector] public Vector3 localCenterOffset = Vector3.zero;
     private Collider[] toolColliders;
     private InteractableOutline outline;
     private Coroutine currentGlideCoroutine;
@@ -40,6 +44,33 @@ public class SortableTool : MonoBehaviour
         outline = GetComponent<InteractableOutline>();
 
         CalculateLocalBounds();
+        RegisterAndIgnoreOtherTools();
+    }
+
+    private void OnDestroy()
+    {
+        allTools.Remove(this);
+    }
+
+    /// <summary>
+    /// Makes this tool's colliders never collide with any other SortableTool's colliders
+    /// (they still collide with the world and can still be hit by raycasts).
+    /// </summary>
+    private void RegisterAndIgnoreOtherTools()
+    {
+        foreach (SortableTool other in allTools)
+        {
+            if (other == null || other == this) continue;
+            foreach (Collider a in toolColliders)
+            {
+                if (a == null) continue;
+                foreach (Collider b in other.toolColliders)
+                {
+                    if (b != null) Physics.IgnoreCollision(a, b, true);
+                }
+            }
+        }
+        allTools.Add(this);
     }
 
     /// <summary>
@@ -81,6 +112,8 @@ public class SortableTool : MonoBehaviour
 
         if (foundBounds)
         {
+            localCenterOffset = transform.InverseTransformPoint(b.center);
+
             // Transform world bounds extents into local object scale
             Vector3 worldSize = b.size;
             Vector3 lossy = transform.lossyScale;

@@ -69,7 +69,7 @@ public class ToolPlacementZone : MonoBehaviour
 
         if (boxCollider == null || candidateTool == null) return false;
 
-        Vector3 toolFootprint = candidateTool.localSize;
+        Vector3 toolFootprint = GetZoneLocalFootprint(candidateTool, out Vector3 pivotOffsetZoneLocal);
         Vector3 colliderSize = boxCollider.size;
         Vector3 colliderCenter = boxCollider.center;
 
@@ -91,7 +91,7 @@ public class ToolPlacementZone : MonoBehaviour
                 for (int i = 0; i < placedTools.Count; i++)
                 {
                     SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? existing.localSize : toolFootprint;
+                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
 
                     if (currentX + size.x > maxBound.x)
                     {
@@ -125,7 +125,7 @@ public class ToolPlacementZone : MonoBehaviour
                 for (int i = 0; i < placedTools.Count; i++)
                 {
                     SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? existing.localSize : toolFootprint;
+                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
 
                     if (currentZ + size.z > maxBound.z)
                     {
@@ -159,7 +159,7 @@ public class ToolPlacementZone : MonoBehaviour
                 for (int i = 0; i < placedTools.Count; i++)
                 {
                     SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? existing.localSize : toolFootprint;
+                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
 
                     if (currentX + size.x > maxBound.x)
                     {
@@ -192,7 +192,7 @@ public class ToolPlacementZone : MonoBehaviour
                 for (int i = 0; i < placedTools.Count; i++)
                 {
                     SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? existing.localSize : toolFootprint;
+                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
 
                     if (currentZ + size.z > maxBound.z)
                     {
@@ -218,8 +218,43 @@ public class ToolPlacementZone : MonoBehaviour
             }
         }
 
-        worldPos = transform.TransformPoint(nextLocalPos);
+        // Slot is the footprint center; shift so the tool's mesh center (not its pivot) lands there
+        worldPos = transform.TransformPoint(nextLocalPos - pivotOffsetZoneLocal);
         return true;
+    }
+
+    /// <summary>
+    /// Returns the tool's footprint (as rotated for this zone) in the zone's local units,
+    /// plus the offset from the tool's pivot to its geometric center in zone-local units.
+    /// </summary>
+    private Vector3 GetZoneLocalFootprint(SortableTool tool, out Vector3 pivotOffsetZoneLocal)
+    {
+        Quaternion toolWorldRot = transform.rotation * Quaternion.Euler(defaultToolRotation + tool.placementRotationOffset);
+        Quaternion relRot = Quaternion.Inverse(transform.rotation) * toolWorldRot;
+
+        Vector3 toolScale = tool.transform.lossyScale;
+        Vector3 worldSize = Vector3.Scale(tool.localSize, toolScale);
+        Vector3 zoneScale = transform.lossyScale;
+
+        // Rotate the box size into zone space (abs of rotation matrix * size)
+        Vector3 r0 = relRot * Vector3.right;
+        Vector3 r1 = relRot * Vector3.up;
+        Vector3 r2 = relRot * Vector3.forward;
+        Vector3 rotated = new Vector3(
+            Mathf.Abs(r0.x) * worldSize.x + Mathf.Abs(r1.x) * worldSize.y + Mathf.Abs(r2.x) * worldSize.z,
+            Mathf.Abs(r0.y) * worldSize.x + Mathf.Abs(r1.y) * worldSize.y + Mathf.Abs(r2.y) * worldSize.z,
+            Mathf.Abs(r0.z) * worldSize.x + Mathf.Abs(r1.z) * worldSize.y + Mathf.Abs(r2.z) * worldSize.z);
+
+        pivotOffsetZoneLocal = DivideSafe(relRot * Vector3.Scale(tool.localCenterOffset, toolScale), zoneScale);
+        return DivideSafe(rotated, zoneScale);
+    }
+
+    private static Vector3 DivideSafe(Vector3 v, Vector3 s)
+    {
+        return new Vector3(
+            Mathf.Abs(s.x) > 1e-5f ? v.x / s.x : v.x,
+            Mathf.Abs(s.y) > 1e-5f ? v.y / s.y : v.y,
+            Mathf.Abs(s.z) > 1e-5f ? v.z / s.z : v.z);
     }
 
     /// <summary>
