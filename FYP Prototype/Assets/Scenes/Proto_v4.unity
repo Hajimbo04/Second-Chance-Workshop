@@ -23237,7 +23237,7 @@ GameObject:
   - component: {fileID: 1537431057}
   - component: {fileID: 1537431058}
   m_Layer: 0
-  m_Name: GameObject
+  m_Name: Cube Collider
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -23251,12 +23251,13 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1537431055}
   serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalRotation: {x: -0, y: -0.99969363, z: -0, w: 0.02475077}
+  m_LocalPosition: {x: -4.5061707, y: 2.671, z: -18.039783}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 2020996400}
+  m_Children:
+  - {fileID: 2020996400}
+  m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &1537431057
 BoxCollider:
@@ -23277,8 +23278,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 4.0485787, y: 1, z: 1}
-  m_Center: {x: -2.709524, y: 0, z: 0.000000003072752}
+  m_Size: {x: 1, y: 1, z: 1.0000001}
+  m_Center: {x: -0.46, y: 0, z: -0.000000064730656}
 --- !u!114 &1537431058
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -23342,7 +23343,6 @@ Transform:
   - {fileID: 285603269}
   - {fileID: 4312695898488301580}
   - {fileID: 1435146265}
-  - {fileID: 2020996400}
   - {fileID: 964186861}
   - {fileID: 1957548347}
   m_Father: {fileID: 0}
@@ -31183,13 +31183,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2020996399}
   serializedVersion: 2
-  m_LocalRotation: {x: -0, y: -0.70710677, z: -0, w: 0.7071068}
-  m_LocalPosition: {x: -2.55, y: 1.171, z: 0.36}
-  m_LocalScale: {x: 0.06175, y: 1.6364658, z: 1.9976964}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.06175001, y: 1.6364658, z: 1.9976965}
   m_ConstrainProportionsScale: 0
-  m_Children:
-  - {fileID: 1537431056}
-  m_Father: {fileID: 1542206973}
+  m_Children: []
+  m_Father: {fileID: 1537431056}
   m_LocalEulerAnglesHint: {x: 0, y: -90, z: 0}
 --- !u!65 &2020996401
 BoxCollider:
@@ -37205,7 +37204,7 @@ Transform:
   m_GameObject: {fileID: 7392790592522851305}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 1.34, y: 1.626, z: -4.02}
+  m_LocalPosition: {x: 1.34, y: 1.626, z: -23.69}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -38273,8 +38272,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e408f968bbb72304983bd8aa19757df5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SortableTool
-  toolName: Workshop Tool
-  toolCategory: General
+  toolName: Workshop Tool 2
+  toolCategory: General 2
   localSize: {x: 0, y: 0, z: 0}
   placementRotationOffset: {x: 0, y: 0, z: 0}
   isCarried: 0
@@ -39695,9 +39694,9 @@ MonoBehaviour:
   validGhostMaterial: {fileID: 0}
   invalidGhostMaterial: {fileID: 0}
   interactionPromptText: {fileID: 1659015526}
-  handStack: {fileID: 0}
-  viewManager: {fileID: 0}
-  carryController: {fileID: 0}
+  handStack: {fileID: 8464151184742325817}
+  viewManager: {fileID: 309191743}
+  carryController: {fileID: 6823220035743540822}
 --- !u!114 &8464151184742325817
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -39711,7 +39710,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToolHandStack
   maxCapacity: 5
-  handAnchor: {fileID: 0}
+  handAnchor: {fileID: 4902619216501841612}
   carrySmoothSpeed: 14
   stackOffsetPerItem: {x: 0.04, y: 0.03, z: 0.05}
   stackRotationOffset: {x: -10, y: 15, z: 0}
@@ -40191,4 +40190,5 @@ SceneRoots:
   - {fileID: 261709577}
   - {fileID: 2133307884}
   - {fileID: 1327232541}
+  - {fileID: 1537431056}
   - {fileID: 1542206973}

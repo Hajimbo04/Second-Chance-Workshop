@@ -15,7 +15,7 @@ public class ToolHandStack : MonoBehaviour
     public int maxCapacity = 5;
 
     [Header("First Person Visual Anchor")]
-    [Tooltip("Transform child of the camera where carried tools float.")]
+    [Tooltip("Transform child of the camera where carried tools float. If left empty, it will auto-link to PlayerCarryController's holdPosition or create an anchor.")]
     public Transform handAnchor;
     public float carrySmoothSpeed = 14f;
     [Tooltip("Offset per item when fanning tools in hand.")]
@@ -42,16 +42,25 @@ public class ToolHandStack : MonoBehaviour
             return;
         }
 
+        // Auto-find PlayerCarryController's holdPosition if handAnchor is not assigned
         if (handAnchor == null)
         {
-            Camera cam = Camera.main;
-            if (cam != null)
+            PlayerCarryController carryController = FindFirstObjectByType<PlayerCarryController>();
+            if (carryController != null && carryController.holdPosition != null)
             {
-                GameObject anchorGO = new GameObject("ToolHandAnchor");
-                anchorGO.transform.SetParent(cam.transform);
-                anchorGO.transform.localPosition = new Vector3(0.32f, -0.3f, 0.55f);
-                anchorGO.transform.localRotation = Quaternion.Euler(15f, -10f, 5f);
-                handAnchor = anchorGO.transform;
+                handAnchor = carryController.holdPosition;
+            }
+            else
+            {
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    GameObject anchorGO = new GameObject("ToolHandAnchor");
+                    anchorGO.transform.SetParent(cam.transform);
+                    anchorGO.transform.localPosition = new Vector3(0.32f, -0.3f, 0.55f);
+                    anchorGO.transform.localRotation = Quaternion.Euler(15f, -10f, 5f);
+                    handAnchor = anchorGO.transform;
+                }
             }
         }
     }
@@ -147,4 +156,3 @@ public class ToolHandStack : MonoBehaviour
         OnHandCountChanged?.Invoke(0, maxCapacity);
     }
 }
-
