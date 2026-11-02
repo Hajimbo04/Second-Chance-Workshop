@@ -57,13 +57,13 @@ public class LosePopupUI : MonoBehaviour
     }
 
     /// <summary>
-    /// Displays the Eviction Notice modal with financial shortfall and rent requirements.
+    /// Displays the Eviction Notice modal with financial shortfall, tool status, or custom reason.
     /// </summary>
-    public void ShowLosePopup(ShiftTimerManager.DayConfig config, int totalCash, int rentTarget, int deficit)
+    public void ShowLosePopup(ShiftTimerManager.DayConfig config, int totalCash, int rentTarget, int deficit, string customReason = "")
     {
         if (titleText != null)
         {
-            titleText.text = "EVICTION NOTICE: WORKSHOP FORECLOSED";
+            titleText.text = !string.IsNullOrEmpty(customReason) ? "SHIFT FAILED: DISORGANIZED WORKSHOP" : "EVICTION NOTICE: WORKSHOP FORECLOSED";
         }
 
         if (timeExpiredNoticeText != null)
@@ -73,12 +73,26 @@ public class LosePopupUI : MonoBehaviour
 
         if (noticeBodyText != null)
         {
-            noticeBodyText.text = "To the Tenant:\nYour daily lease payment has defaulted. Without meeting your rent obligation, grandfather's workshop cannot remain open.";
+            if (!string.IsNullOrEmpty(customReason))
+            {
+                noticeBodyText.text = customReason;
+            }
+            else
+            {
+                noticeBodyText.text = "To the Tenant:\nYour daily lease payment has defaulted. Without meeting your rent obligation, grandfather's workshop cannot remain open.";
+            }
         }
 
         if (shortfallText != null)
         {
-            shortfallText.text = $"Rent Target: ${rentTarget} | Total Cash: ${totalCash}\n<color=#FF4444>Deficit: -${deficit} Needed</color>";
+            if (!string.IsNullOrEmpty(customReason))
+            {
+                shortfallText.text = "<color=#FF4444>Please tidy up and organize all tools into racks before the shift ends!</color>";
+            }
+            else
+            {
+                shortfallText.text = $"Rent Target: ${rentTarget} | Total Cash: ${totalCash}\n<color=#FF4444>Deficit: -${deficit} Needed</color>";
+            }
         }
 
         if (slidePanel != null)

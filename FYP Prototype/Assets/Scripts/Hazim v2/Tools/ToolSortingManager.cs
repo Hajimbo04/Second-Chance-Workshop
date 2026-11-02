@@ -117,6 +117,27 @@ public class ToolSortingManager : MonoBehaviour
     }
 
     /// <summary>
+    /// Checks whether all SortableTools in the scene have been neatly placed into placement zones.
+    /// Returns true if every tool is in a zone, or false if any tool remains loose on the ground or carried.
+    /// </summary>
+    public bool AreAllToolsSorted(out int unsortedCount, out int totalCount)
+    {
+        SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
+        totalCount = tools.Length;
+        unsortedCount = 0;
+
+        foreach (SortableTool tool in tools)
+        {
+            if (tool != null && !tool.IsPlacedInZone)
+            {
+                unsortedCount++;
+            }
+        }
+
+        return totalCount > 0 && unsortedCount == 0;
+    }
+
+    /// <summary>
     /// Scans all placement zones in the workshop to get the verified count of sorted tools.
     /// </summary>
     public void RecalculateGlobalSortedCount()

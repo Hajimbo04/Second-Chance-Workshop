@@ -47,13 +47,14 @@ public class ShiftTimerManager : MonoBehaviour
     [SerializeField] private ShiftState currentState = ShiftState.NotStarted;
     public ShiftState CurrentState => currentState;
 
-    [Tooltip("Whether the shift countdown begins immediately on start.")]
-    public bool autoStartShift = true;
+    [Tooltip("Whether the shift countdown begins immediately on start. Set to false if using ShiftDoorTrigger.")]
+    public bool autoStartShift = false;
 
     [Tooltip("Threshold in seconds where low-time visual warnings and audio ticking start.")]
     public float lowTimeThreshold = 30f;
 
     [Header("System References (Auto-located if null)")]
+    public ToolSortingManager toolSortingManager;
     public SaveManager saveManager;
     public EcoLedgerManager ecoLedger;
     public JobManager jobManager;
@@ -134,6 +135,7 @@ public class ShiftTimerManager : MonoBehaviour
 
     private void LocateDependencies()
     {
+        if (toolSortingManager == null) toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
@@ -254,28 +256,59 @@ public class ShiftTimerManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Evaluates player earnings against the landlord's daily rent when shift expires or quota is finalized.
+    /// Evaluates workshop status when the shift countdown reaches 0:
+    /// - WIN: If all tools are organized in ToolPlacementZones (no tools left on the ground).
+    /// - LOSE: If any tools remain unsorted on the ground or in hand.
     /// </summary>
     public void EvaluateShiftEnd()
     {
         if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
 
-        int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
-        int rentTarget = currentDayConfig.dailyRentTarget;
-
-        Debug.Log($"[Shift Timer] Evaluating Shift End. Current Cash: ${playerCash} | Daily Rent Target: ${rentTarget}");
-
-        if (playerCash >= rentTarget)
+        if (toolSortingManager == null)
         {
-            TriggerWin(playerCash, rentTarget);
+            toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
+        }
+
+        int unsortedCount = 0;
+        int totalToolsCount = 0;
+        bool allToolsSorted = true;
+
+        if (toolSortingManager != null)
+        {
+            allToolsSorted = toolSortingManager.AreAllToolsSorted(out unsortedCount, out totalToolsCount);
         }
         else
         {
-            TriggerEviction(playerCash, rentTarget);
+            // Fallback: Check SortableTools directly if ToolSortingManager is not in scene
+            SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
+            totalToolsCount = tools.Length;
+            foreach (SortableTool tool in tools)
+            {
+                if (tool != null && !tool.IsPlacedInZone) unsortedCount++;
+            }
+            allToolsSorted = (totalToolsCount > 0 && unsortedCount == 0);
+        }
+
+        int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+        int rentTarget = currentDayConfig.dailyRentTarget;
+
+        Debug.Log($"[Shift Timer] Evaluating Shift End. Total Tools: {totalToolsCount}, Unsorted: {unsortedCount}. All Sorted: {allToolsSorted}");
+
+        if (allToolsSorted)
+        {
+            TriggerWin(playerCash, rentTarget, totalToolsCount);
+        }
+        else
+        {
+            string failReason = totalToolsCount > 0
+                ? $"Time expired! You left {unsortedCount} tool(s) scattered on the floor or unorganized. All tools must be placed into tool racks/zones before the shift ends."
+                : "No tools found in the workshop or setup incomplete.";
+
+            TriggerLose(playerCash, rentTarget, failReason);
         }
     }
 
-    private void TriggerWin(int playerCash, int rentTarget)
+    private void TriggerWin(int playerCash, int rentTarget, int totalToolsSorted = 0)
     {
         currentState = ShiftState.DayWon;
         PlayWinAudio();
@@ -283,30 +316,34 @@ public class ShiftTimerManager : MonoBehaviour
 
         if (winPopupUI != null)
         {
-            winPopupUI.ShowWinPopup(currentDayConfig, playerCash, rentTarget, TodayEWaste, TodayCarbon, TodayPartsReused, TodayPartsTrashed);
+            string winMsg = totalToolsSorted > 0
+                ? $"All {totalToolsSorted} tools neatly sorted and organized!"
+                : "All tools neatly sorted in placement zones!";
+
+            winPopupUI.ShowWinPopup(currentDayConfig, playerCash, rentTarget, TodayEWaste, TodayCarbon, TodayPartsReused, TodayPartsTrashed, winMsg);
         }
         else
         {
-            Debug.LogWarning("[Shift Timer] WinPopupUI reference not found! Rent met.");
+            Debug.LogWarning("[Shift Timer] WinPopupUI reference not found! Shift Won.");
         }
 
         if (viewManager != null) viewManager.RefreshCursorState();
     }
 
-    private void TriggerEviction(int playerCash, int rentTarget)
+    private void TriggerLose(int playerCash, int rentTarget, string reason = "")
     {
         currentState = ShiftState.DayLostEviction;
         PlayLoseAudio();
         OnShiftLost?.Invoke(currentDayConfig);
 
-        int deficit = rentTarget - playerCash;
+        int deficit = Mathf.Max(0, rentTarget - playerCash);
         if (losePopupUI != null)
         {
-            losePopupUI.ShowLosePopup(currentDayConfig, playerCash, rentTarget, deficit);
+            losePopupUI.ShowLosePopup(currentDayConfig, playerCash, rentTarget, deficit, reason);
         }
         else
         {
-            Debug.LogWarning("[Shift Timer] LosePopupUI reference not found! Eviction notice.");
+            Debug.LogWarning($"[Shift Timer] LosePopupUI reference not found! Shift Failed: {reason}");
         }
 
         if (viewManager != null) viewManager.RefreshCursorState();

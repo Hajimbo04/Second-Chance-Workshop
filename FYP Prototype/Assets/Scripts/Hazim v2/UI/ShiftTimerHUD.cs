@@ -113,6 +113,17 @@ public class ShiftTimerHUD : MonoBehaviour
         {
             int minutes = Mathf.FloorToInt(remaining / 60f);
             int seconds = Mathf.FloorToInt(remaining % 60f);
+
+            if (timerManager != null && timerManager.CurrentState == ShiftTimerManager.ShiftState.NotStarted)
+            {
+                timerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+                timerCountdownText.color = normalColor;
+                timerCountdownText.transform.localScale = originalCountdownScale;
+                if (timerFillImage != null) timerFillImage.fillAmount = 1f;
+                if (timerSlider != null) timerSlider.value = 1f;
+                return;
+            }
+
             timerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
 
             // Low-time visual urgency pulse
