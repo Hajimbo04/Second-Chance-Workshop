@@ -95,13 +95,15 @@ public class LosePopupUI : MonoBehaviour
             }
         }
 
-        if (slidePanel != null)
-        {
-            slidePanel.Show();
-        }
-        else if (popupPanel != null)
+        if (popupPanel != null)
         {
             popupPanel.SetActive(true);
+        }
+
+        if (slidePanel != null)
+        {
+            slidePanel.gameObject.SetActive(true);
+            slidePanel.Show();
         }
 
         if (viewManager != null)
