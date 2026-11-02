@@ -2,20 +2,17 @@ using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
-/// Interactive highlight component (outer silhouette hull).
-/// Uses a Shader Graph based material (SG_InteractableOutline / M_InteractableOutline).
-/// The hull is extruded along smoothed normals (stored in mesh tangents by <see cref="MeshNormalSmoother"/>)
-/// so hard-edged meshes get a continuous outline with no gaps.
-/// Tweak the look directly on the assigned material, or tick "Override Material Properties" to drive it from here.
+/// Look-at silhouette with a subtle per-object pulse. Supports the 3D outline graph
+/// and legacy outline materials. The new graph keeps the item's current mesh intact.
 /// </summary>
 [DisallowMultipleComponent]
 public class InteractableOutline : MonoBehaviour
 {
-    private const string DefaultMaterialPath = "Assets/Scripts/Hazim v2/Shaders/M_InteractableOutline.mat";
-    private const string ShaderName = "Shader Graphs/SG_InteractableOutline";
+    private const string DefaultMaterialPath = "Assets/Scripts/Hazim v2/3D outline/Outline Mat.mat";
+    private const string ShaderName = "Shader Graphs/Outline";
 
     [Header("Outline Material")]
-    [Tooltip("Material using the SG_InteractableOutline Shader Graph. Edit this material to change the look.")]
+    [Tooltip("Assign 3D outline/Outline Mat. Expansion and pulse are controlled below.")]
     [SerializeField] private Material outlineMaterial;
 
     [Header("Optional Per-Object Override")]
@@ -32,6 +29,14 @@ public class InteractableOutline : MonoBehaviour
     [Tooltip("Subtle pulse animation speed (0 = steady).")]
     [Range(0.0f, 5.0f)]
     public float pulseSpeed = 1.5f;
+
+    [Tooltip("Fraction of outline thickness varied by the pulse. 0 = steady.")]
+    [Range(0f, 0.5f)] public float pulseAmount = 0.15f;
+
+    [Tooltip("Expansion of the new outline shader: 0.025 = 2.5% larger.")]
+    [Range(0.001f, 0.15f)] public float outlineExpansion = 0.025f;
+
+    private float pulseStartedAt;
 
     private class RendererCache
     {
@@ -91,7 +96,7 @@ public class InteractableOutline : MonoBehaviour
             cache.originalMaterials = r.sharedMaterials;
             cache.meshFilter = mf;
             cache.originalMesh = mf.sharedMesh;
-            cache.smoothedMesh = MeshNormalSmoother.GetSmoothedMesh(mf.sharedMesh);
+            cache.smoothedMesh = runtimeMaterial.HasProperty("_Outline_Size") ? null : MeshNormalSmoother.GetSmoothedMesh(mf.sharedMesh);
 
             // Append outline hull material as an extra pass
             Material[] withOutline = new Material[cache.originalMaterials.Length + 1];
@@ -111,6 +116,11 @@ public class InteractableOutline : MonoBehaviour
     private bool ResolveMaterial()
     {
         Material source = outlineMaterial;
+#if UNITY_EDITOR
+        // Also resolves the default for components added during Play Mode.
+        if (source == null)
+            source = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(DefaultMaterialPath);
+#endif
 
         if (source == null)
         {
@@ -126,7 +136,7 @@ public class InteractableOutline : MonoBehaviour
             return true;
         }
 
-        if (overrideMaterialProperties)
+        if (overrideMaterialProperties || source.HasProperty("_Outline_Size"))
         {
             instancedMaterial = new Material(source);
             instancedMaterial.name = $"{gameObject.name}_OutlineMat_Instance";
@@ -142,6 +152,17 @@ public class InteractableOutline : MonoBehaviour
     public void UpdateMaterialProperties()
     {
         if (instancedMaterial == null) return;
+        if (instancedMaterial.HasProperty("_Outline_Size"))
+        {
+            float wave = pulseSpeed > 0f
+                ? Mathf.Sin((Time.unscaledTime - pulseStartedAt) * pulseSpeed * Mathf.PI * 2f) : 0f;
+            instancedMaterial.SetFloat("_Outline_Size", 1f + outlineExpansion * (1f + wave * pulseAmount));
+            Color color = overrideMaterialProperties ? outlineColor : instancedMaterial.GetColor("_Outline_Color");
+            // The supplied material starts black; give it a visible highlight by default.
+            if (color.maxColorComponent < 0.01f) color = outlineColor;
+            instancedMaterial.SetColor("_Outline_Color", color);
+            return;
+        }
         if (!overrideMaterialProperties && outlineMaterial != null) return;
 
         instancedMaterial.SetColor("_OutlineColor", outlineColor);
@@ -154,14 +175,26 @@ public class InteractableOutline : MonoBehaviour
         bool wasOutlined = isOutlined;
         if (wasOutlined) HideOutline();
         isInitialized = false;
+        if (instancedMaterial != null) Destroy(instancedMaterial);
+        instancedMaterial = null;
         InitializeRenderers();
         if (wasOutlined) ShowOutline();
     }
 
     public void ShowOutline()
     {
-        if (isOutlined) return;
+        if (isOutlined || !isActiveAndEnabled) return;
         if (!isInitialized) InitializeRenderers();
+        if (!isInitialized) return;
+        pulseStartedAt = Time.unscaledTime;
+        foreach (RendererCache cache in cachedRenderers)
+        {
+            if (cache.renderer == null) continue;
+            cache.originalMaterials = cache.renderer.sharedMaterials;
+            cache.outlinedMaterials = new Material[cache.originalMaterials.Length + 1];
+            cache.originalMaterials.CopyTo(cache.outlinedMaterials, 0);
+            cache.outlinedMaterials[cache.originalMaterials.Length] = runtimeMaterial;
+        }
 
         UpdateMaterialProperties();
 
@@ -192,7 +225,7 @@ public class InteractableOutline : MonoBehaviour
             if (c.renderer != null)
             {
                 // Restore original mesh
-                if (c.meshFilter != null && c.originalMesh != null)
+                if (c.smoothedMesh != null && c.meshFilter != null && c.originalMesh != null)
                 {
                     c.meshFilter.sharedMesh = c.originalMesh;
                 }
@@ -201,6 +234,11 @@ public class InteractableOutline : MonoBehaviour
         }
 
         isOutlined = false;
+    }
+
+    private void Update()
+    {
+        if (isOutlined) UpdateMaterialProperties();
     }
 
     private void OnDisable()
