@@ -143,7 +143,7 @@ public class ToolRaycastController : MonoBehaviour
             if (nextTool != null)
             {
                 bool fits = currentHoveredZone.TryCalculateNextSlot(nextTool, out Vector3 nextPos, out Quaternion nextRot);
-                UpdateGhostPreview(nextTool.gameObject, nextPos, nextRot, fits, currentHoveredZone.transform);
+                UpdateGhostPreview(nextTool, nextPos, nextRot, fits, currentHoveredZone.transform);
 
                 if (fits)
                 {
@@ -292,7 +292,7 @@ public class ToolRaycastController : MonoBehaviour
         }
     }
 
-    private void UpdateGhostPreview(GameObject sourceTool, Vector3 targetPos, Quaternion targetRot, bool isValid, Transform zoneTransform = null)
+    private void UpdateGhostPreview(SortableTool sourceTool, Vector3 targetPos, Quaternion targetRot, bool isValid, Transform zoneTransform = null)
     {
         if (sourceTool == null)
         {
@@ -316,20 +316,21 @@ public class ToolRaycastController : MonoBehaviour
             currentGhostInstance.transform.position = targetPos;
             currentGhostInstance.transform.rotation = targetRot;
 
-            // Ensure the ghost precisely retains the original tool's true world scale
-            Vector3 sourceLossy = sourceTool.transform.lossyScale;
+            // Ensure the ghost precisely retains the original tool's true unscaled size
+            // Use OriginalLocalScale to guarantee it is NEVER affected by the mini dock scaling!
+            Vector3 sourceOriginalLossy = sourceTool.OriginalLocalScale;
             if (currentGhostInstance.transform.parent != null)
             {
                 Vector3 parentLossy = currentGhostInstance.transform.parent.lossyScale;
                 currentGhostInstance.transform.localScale = new Vector3(
-                    Mathf.Abs(parentLossy.x) > 1e-5f ? sourceLossy.x / parentLossy.x : sourceLossy.x,
-                    Mathf.Abs(parentLossy.y) > 1e-5f ? sourceLossy.y / parentLossy.y : sourceLossy.y,
-                    Mathf.Abs(parentLossy.z) > 1e-5f ? sourceLossy.z / parentLossy.z : sourceLossy.z
+                    Mathf.Abs(parentLossy.x) > 1e-5f ? sourceOriginalLossy.x / parentLossy.x : sourceOriginalLossy.x,
+                    Mathf.Abs(parentLossy.y) > 1e-5f ? sourceOriginalLossy.y / parentLossy.y : sourceOriginalLossy.y,
+                    Mathf.Abs(parentLossy.z) > 1e-5f ? sourceOriginalLossy.z / parentLossy.z : sourceOriginalLossy.z
                 );
             }
             else
             {
-                currentGhostInstance.transform.localScale = sourceLossy;
+                currentGhostInstance.transform.localScale = sourceOriginalLossy;
             }
 
             Material mat = isValid ? validGhostMaterial : invalidGhostMaterial;
@@ -349,28 +350,28 @@ public class ToolRaycastController : MonoBehaviour
         }
     }
 
-    private void CreateGhostInstance(GameObject sourceTool, Transform parentTransform = null)
+    private void CreateGhostInstance(SortableTool sourceTool, Transform parentTransform = null)
     {
         if (currentGhostInstance != null) Destroy(currentGhostInstance);
 
-        currentGhostInstance = Instantiate(sourceTool, parentTransform);
+        currentGhostInstance = Instantiate(sourceTool.gameObject, parentTransform);
         currentGhostInstance.name = "[Tool_Ghost_Preview]";
         lastGhostToolName = sourceTool.name;
 
-        // Copy source lossy scale
-        Vector3 sourceLossy = sourceTool.transform.lossyScale;
+        // Copy source tool's true original scale (immune to mini-tool scaling)
+        Vector3 sourceOriginalLossy = sourceTool.OriginalLocalScale;
         if (parentTransform != null)
         {
             Vector3 parentLossy = parentTransform.lossyScale;
             currentGhostInstance.transform.localScale = new Vector3(
-                Mathf.Abs(parentLossy.x) > 1e-5f ? sourceLossy.x / parentLossy.x : sourceLossy.x,
-                Mathf.Abs(parentLossy.y) > 1e-5f ? sourceLossy.y / parentLossy.y : sourceLossy.y,
-                Mathf.Abs(parentLossy.z) > 1e-5f ? sourceLossy.z / parentLossy.z : sourceLossy.z
+                Mathf.Abs(parentLossy.x) > 1e-5f ? sourceOriginalLossy.x / parentLossy.x : sourceOriginalLossy.x,
+                Mathf.Abs(parentLossy.y) > 1e-5f ? sourceOriginalLossy.y / parentLossy.y : sourceOriginalLossy.y,
+                Mathf.Abs(parentLossy.z) > 1e-5f ? sourceOriginalLossy.z / parentLossy.z : sourceOriginalLossy.z
             );
         }
         else
         {
-            currentGhostInstance.transform.localScale = sourceLossy;
+            currentGhostInstance.transform.localScale = sourceOriginalLossy;
         }
 
         foreach (Collider c in currentGhostInstance.GetComponentsInChildren<Collider>(true)) Destroy(c);

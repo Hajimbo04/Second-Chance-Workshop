@@ -37,8 +37,17 @@ public class SortableTool : MonoBehaviour
     private InteractableOutline outline;
     private Coroutine currentGlideCoroutine;
 
+    private Vector3 originalLocalScale = Vector3.one;
+    private bool hasRecordedScale = false;
+
     private void Awake()
     {
+        if (!hasRecordedScale)
+        {
+            originalLocalScale = transform.localScale;
+            hasRecordedScale = true;
+        }
+
         rb = GetComponent<Rigidbody>();
         toolColliders = GetComponentsInChildren<Collider>(true);
         outline = GetComponent<InteractableOutline>();
@@ -147,6 +156,7 @@ public class SortableTool : MonoBehaviour
 
         SetPhysicsEnabled(false);
         SetOutline(false);
+        RestoreOriginalScale();
         SetVisible(true);
     }
 
@@ -163,7 +173,9 @@ public class SortableTool : MonoBehaviour
 
         SetPhysicsEnabled(false);
         SetOutline(false);
-
+        RestoreOriginalScale();
+        SetVisible(true);
+        EnableCollidersForRaycast();
         transform.SetParent(zone.transform);
         GlideTo(targetWorldPos, targetWorldRot, slideDuration);
     }
@@ -185,6 +197,7 @@ public class SortableTool : MonoBehaviour
         isPlacedInZone = false;
 
         SetVisible(true);
+        RestoreOriginalScale();
         transform.SetParent(null);
         transform.position = dropPosition;
 
@@ -252,7 +265,26 @@ public class SortableTool : MonoBehaviour
         {
             foreach (Collider c in toolColliders)
             {
-                if (c != null) c.enabled = true; // Keep enabled so raycast can detect it to pick it up again
+                // When carried or organized in hand, disable colliders so they don't push the player!
+                // When dropped or free, re-enable them so they collide with the world.
+                if (c != null)
+                {
+                    c.enabled = enabled;
+                }
+            }
+        }
+    }
+
+    /// <summary>
+    /// Re-enables colliders when placed in a zone so raycasting can detect the tool to pick it up again.
+    /// </summary>
+    public void EnableCollidersForRaycast()
+    {
+        if (toolColliders != null)
+        {
+            foreach (Collider c in toolColliders)
+            {
+                if (c != null) c.enabled = true;
             }
         }
     }
@@ -265,6 +297,22 @@ public class SortableTool : MonoBehaviour
             else outline.HideOutline();
         }
     }
+
+    /// <summary>
+    /// Restores the tool's original recorded local scale.
+    /// </summary>
+    public void RestoreOriginalScale()
+    {
+        if (hasRecordedScale)
+        {
+            transform.localScale = originalLocalScale;
+        }
+    }
+
+    /// <summary>
+    /// Gets the tool's recorded full scale.
+    /// </summary>
+    public Vector3 OriginalLocalScale => hasRecordedScale ? originalLocalScale : transform.localScale;
 
     /// <summary>
     /// Shows or hides all renderers of this tool (useful for hiding older tools in hand stack).

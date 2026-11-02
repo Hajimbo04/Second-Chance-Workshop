@@ -15,14 +15,19 @@ public class ToolHandStack : MonoBehaviour
     public int maxCapacity = 5;
 
     [Header("First Person Visual Anchor")]
-    [Tooltip("Transform child of the camera where carried tools float. If left empty, it will auto-link to PlayerCarryController's holdPosition or create an anchor.")]
+    [Tooltip("Transform child of the camera where the active tool floats. If left empty, it will auto-link to PlayerCarryController's holdPosition or create an anchor.")]
     public Transform handAnchor;
     public float carrySmoothSpeed = 14f;
-    [Tooltip("If true, only the most recently picked up tool is shown in hand; older tools are temporarily hidden from view.")]
-    public bool showOnlyLatestTool = true;
-    [Tooltip("Offset per item when fanning tools in hand (only used when showOnlyLatestTool is false).")]
-    public Vector3 stackOffsetPerItem = new Vector3(0.04f, 0.03f, 0.05f);
-    public Vector3 stackRotationOffset = new Vector3(-10f, 15f, 0f);
+
+    [Header("Mini Dock Settings (Bottom Right HUD Preview)")]
+    [Tooltip("Anchor for background tools in the bottom-right corner. Auto-created if empty.")]
+    public Transform miniDockAnchor;
+    [Tooltip("Scale multiplier for background docked tools (e.g. 0.25 = 25% size).")]
+    public float miniToolScale = 0.28f;
+    [Tooltip("Horizontal spacing between docked miniature tools from left to right.")]
+    public float miniSpacingX = 0.08f;
+    [Tooltip("Slight forward rotation tilt so mini tools are facing nicely towards the player camera.")]
+    public Vector3 miniToolRotationOffset = new Vector3(20f, -15f, 5f);
 
     [Header("Currently Carried Tools (Read Only)")]
     [SerializeField] private List<SortableTool> carriedTools = new List<SortableTool>();
@@ -65,6 +70,21 @@ public class ToolHandStack : MonoBehaviour
                 }
             }
         }
+
+        // Auto-create miniDockAnchor at bottom right of the camera if not assigned
+        if (miniDockAnchor == null)
+        {
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                GameObject dockGO = new GameObject("ToolMiniDockAnchor");
+                dockGO.transform.SetParent(cam.transform);
+                // Positioned on the bottom right in viewport
+                dockGO.transform.localPosition = new Vector3(0.24f, -0.28f, 0.55f);
+                dockGO.transform.localRotation = Quaternion.identity;
+                miniDockAnchor = dockGO.transform;
+            }
+        }
     }
 
     private void Update()
@@ -73,7 +93,8 @@ public class ToolHandStack : MonoBehaviour
     }
 
     /// <summary>
-    /// Smoothly updates the visual position of all tools held in the hand stack.
+    /// Smoothly updates the visual position and scale of all tools held in the hand stack.
+    /// The latest tool is full-sized at the handAnchor, while background tools are docked small at bottom-right.
     /// </summary>
     private void UpdateHandToolPositions()
     {
@@ -86,50 +107,25 @@ public class ToolHandStack : MonoBehaviour
             SortableTool tool = carriedTools[i];
             if (tool == null) continue;
 
-            if (showOnlyLatestTool)
+            if (i == latestIdx)
             {
-                // Only latest tool in stack is rendered and moved
-                if (i == latestIdx)
-                {
-                    tool.transform.position = Vector3.Lerp(tool.transform.position, handAnchor.position, Time.deltaTime * carrySmoothSpeed);
-                    tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, handAnchor.rotation, Time.deltaTime * carrySmoothSpeed);
-                }
+                // Active tool: Follow handAnchor at full original scale
+                tool.transform.position = Vector3.Lerp(tool.transform.position, handAnchor.position, Time.deltaTime * carrySmoothSpeed);
+                tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, handAnchor.rotation, Time.deltaTime * carrySmoothSpeed);
+                tool.transform.localScale = tool.OriginalLocalScale; // Snap to full original scale immediately!
             }
             else
             {
-                // Offset each tool slightly so they stack neatly like cards/tools in hand
-                Vector3 targetLocalPos = stackOffsetPerItem * i;
-                Quaternion targetLocalRot = Quaternion.Euler(stackRotationOffset * i);
-
-                Vector3 targetWorldPos = handAnchor.TransformPoint(targetLocalPos);
-                Quaternion targetWorldRot = handAnchor.rotation * targetLocalRot;
+                // Background tools: Line up from left to right at miniDockAnchor
+                Transform dock = miniDockAnchor != null ? miniDockAnchor : handAnchor;
+                Vector3 localDockOffset = new Vector3(i * miniSpacingX, 0f, 0f);
+                Vector3 targetWorldPos = dock.TransformPoint(localDockOffset);
+                Quaternion targetWorldRot = dock.rotation * Quaternion.Euler(miniToolRotationOffset);
+                Vector3 targetMiniScale = tool.OriginalLocalScale * miniToolScale;
 
                 tool.transform.position = Vector3.Lerp(tool.transform.position, targetWorldPos, Time.deltaTime * carrySmoothSpeed);
                 tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, targetWorldRot, Time.deltaTime * carrySmoothSpeed);
-            }
-        }
-    }
-
-    /// <summary>
-    /// Updates renderer visibility so only the active top tool is visible in first-person view.
-    /// </summary>
-    private void RefreshHandVisibility()
-    {
-        if (!showOnlyLatestTool)
-        {
-            for (int i = 0; i < carriedTools.Count; i++)
-            {
-                if (carriedTools[i] != null) carriedTools[i].SetVisible(true);
-            }
-            return;
-        }
-
-        int latestIdx = carriedTools.Count - 1;
-        for (int i = 0; i < carriedTools.Count; i++)
-        {
-            if (carriedTools[i] != null)
-            {
-                carriedTools[i].SetVisible(i == latestIdx);
+                tool.transform.localScale = Vector3.Lerp(tool.transform.localScale, targetMiniScale, Time.deltaTime * carrySmoothSpeed);
             }
         }
     }
@@ -142,10 +138,10 @@ public class ToolHandStack : MonoBehaviour
         if (tool == null || IsFull) return false;
 
         tool.OnPickedUpIntoHand();
-        tool.transform.SetParent(handAnchor != null ? handAnchor : transform);
+        tool.transform.SetParent(null); // Keep at root like PlayerCarryController to avoid inheriting camera scale!
+        tool.RestoreOriginalScale();
         carriedTools.Add(tool);
 
-        RefreshHandVisibility();
         OnHandCountChanged?.Invoke(carriedTools.Count, maxCapacity);
         return true;
     }
@@ -170,10 +166,12 @@ public class ToolHandStack : MonoBehaviour
         SortableTool tool = carriedTools[lastIdx];
         carriedTools.RemoveAt(lastIdx);
 
-        // Ensure popped tool is visible as it leaves hand
-        if (tool != null) tool.SetVisible(true);
+        // Ensure popped tool restores its full scale
+        if (tool != null)
+        {
+            tool.RestoreOriginalScale();
+        }
 
-        RefreshHandVisibility();
         OnHandCountChanged?.Invoke(carriedTools.Count, maxCapacity);
         return tool;
     }
