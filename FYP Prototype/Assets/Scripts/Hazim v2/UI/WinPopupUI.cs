@@ -117,13 +117,15 @@ public class WinPopupUI : MonoBehaviour
             partsRatioSummaryText.text = $"Circular Impact: {partsReused} Reused | {partsTrashed} Trashed";
         }
 
-        if (slidePanel != null)
-        {
-            slidePanel.Show();
-        }
-        else if (popupPanel != null)
+        if (popupPanel != null)
         {
             popupPanel.SetActive(true);
+        }
+
+        if (slidePanel != null)
+        {
+            slidePanel.gameObject.SetActive(true);
+            slidePanel.Show();
         }
 
         if (viewManager != null)
