@@ -60,6 +60,15 @@ public class FPCRaycaster : MonoBehaviour
         Vector3 exactHitPoint = Vector3.zero; 
         
         RaycastHit[] hits = Physics.RaycastAll(ray, interactionDistance);
+        float nearestVisibleDistance = float.MaxValue;
+        foreach (RaycastHit candidate in hits)
+        {
+            if (candidate.collider.isTrigger) continue;
+            MeshRenderer marker = candidate.collider.GetComponent<MeshRenderer>();
+            if (marker != null && !marker.enabled && candidate.collider.GetComponentInParent<InteractableOutline>() == null)
+                continue;
+            nearestVisibleDistance = Mathf.Min(nearestVisibleDistance, candidate.distance);
+        }
         float closestDist = float.MaxValue;
         float outlineClosestDist = float.MaxValue;
         float workbenchDist = float.MaxValue;
@@ -68,7 +77,7 @@ public class FPCRaycaster : MonoBehaviour
         foreach (RaycastHit hit in hits)
         {
             InteractableOutline outline = hit.collider.GetComponentInParent<InteractableOutline>();
-            if (outline != null && hit.distance < outlineClosestDist)
+            if (!hit.collider.isTrigger && outline != null && outline.isActiveAndEnabled && hit.distance <= nearestVisibleDistance + 0.001f && hit.distance < outlineClosestDist)
             {
                 outlineClosestDist = hit.distance;
                 hitOutline = outline;
@@ -335,6 +344,12 @@ public class FPCRaycaster : MonoBehaviour
             currentOutline.HideOutline();
             currentOutline = null;
         }
+    }
+
+    private void OnDisable()
+    {
+        ClearOutline();
+        ClearHoveredButton();
     }
 
     private void ClearHoveredButton()
