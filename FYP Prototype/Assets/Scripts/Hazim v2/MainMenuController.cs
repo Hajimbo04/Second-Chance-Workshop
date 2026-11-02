@@ -22,9 +22,10 @@ public class SaveSlotUIItem
 public class MainMenuController : MonoBehaviour
 {
     [Header("Panels")]
-    [SerializeField] private GameObject mainPanel;      // "UI Panel"
-    [SerializeField] private GameObject loadSavePanel;  // "Load Save Panel"
-    [SerializeField] private GameObject settingsPanel;  // "Settings UI Panel"
+    [SerializeField] private GameObject mainPanel;           // "UI Panel"
+    [SerializeField] private GameObject loadSavePanel;       // "Load Save Panel"
+    [SerializeField] private GameObject settingsPanel;       // "Settings UI Panel"
+    [SerializeField] private GameObject levelSelectionPanel; // "Level Selection Panel"
 
     [Header("Confirmation Popup")]
     [SerializeField] private GameObject confirmationPanel;
@@ -34,9 +35,13 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Main Panel Buttons")]
     [SerializeField] private Button playButton;
+    [SerializeField] private Button levelSelectButton;
     [SerializeField] private Button loadButton;
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button exitButton;
+
+    [Header("Level Selection Panel Buttons")]
+    [SerializeField] private Button levelSelectionReturnButton;
 
     [Header("Load Save Panel - Enhanced Slots")]
     [Tooltip("Configure save slots with buttons, info texts, and delete buttons.")]
@@ -59,6 +64,7 @@ public class MainMenuController : MonoBehaviour
     private void Awake()
     {
         if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
+        if (levelSelectButton != null) levelSelectButton.onClick.AddListener(OnLevelSelectClicked);
         if (loadButton != null) loadButton.onClick.AddListener(OnLoadClicked);
         if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
@@ -95,6 +101,7 @@ public class MainMenuController : MonoBehaviour
 
         if (loadReturnButton != null) loadReturnButton.onClick.AddListener(OnReturnClicked);
         if (settingsReturnButton != null) settingsReturnButton.onClick.AddListener(OnReturnClicked);
+        if (levelSelectionReturnButton != null) levelSelectionReturnButton.onClick.AddListener(OnReturnClicked);
         if (audioSettingsUI == null && settingsPanel != null) audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
 
         // Setup confirmation buttons
@@ -133,6 +140,11 @@ public class MainMenuController : MonoBehaviour
         PlayerPrefs.SetInt("SelectedSaveSlot", 0);
         PlayerPrefs.Save();
         SceneManager.LoadScene(gameSceneName);
+    }
+
+    public void OnLevelSelectClicked()
+    {
+        ShowPanel(levelSelectionPanel);
     }
 
     public void OnLoadClicked()
@@ -259,7 +271,7 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // ---- Shared Return button (Load Save + Settings) ----
+    // ---- Shared Return button (Load Save + Settings + Level Selection) ----
     public void OnReturnClicked()
     {
         HideConfirmation();
@@ -272,5 +284,6 @@ public class MainMenuController : MonoBehaviour
         if (mainPanel != null) mainPanel.SetActive(mainPanel == target);
         if (loadSavePanel != null) loadSavePanel.SetActive(loadSavePanel == target);
         if (settingsPanel != null) settingsPanel.SetActive(settingsPanel == target);
+        if (levelSelectionPanel != null) levelSelectionPanel.SetActive(levelSelectionPanel == target);
     }
 }
