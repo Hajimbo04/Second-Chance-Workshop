@@ -37,6 +37,17 @@ public class RepairSummaryUIController : MonoBehaviour
     [Tooltip("Eco-Point deduction applied when delivering an incomplete job.")]
     public int incompleteJobEcoPenalty = 50;
 
+    [Header("Shift Timer Link Settings")]
+    [Tooltip("If true, the summary screen is delayed until the shift countdown timer reaches 0.")]
+    public bool showSummaryOnlyOnShiftEnd = true;
+
+    // Delivery & Grading state tracked for ShiftTimerManager
+    public bool HasDeliveredJobOnTray { get; private set; } = false;
+    public bool IsGradeF { get; private set; } = false;
+    public string RecordedGrade { get; private set; } = "";
+    public float RecordedQualityPercent { get; private set; } = 0f;
+    private bool hasPreparedSummary = false;
+
     private GameObject trackedItem;
     private ItemStateManager trackedState;
     private ItemPickupController trackedPickup;
@@ -179,6 +190,7 @@ public class RepairSummaryUIController : MonoBehaviour
 
     public void ShowSummaryScreen(bool usedSprayPaint = true)
     {
+        hasPreparedSummary = true;
         float duration = Time.time - jobStartTime;
         int minutes = Mathf.FloorToInt(duration / 60f);
         int seconds = Mathf.FloorToInt(duration % 60f);
@@ -322,11 +334,35 @@ public class RepairSummaryUIController : MonoBehaviour
             Debug.Log($"[Repair Summary] Job Delivered! Quality: {qualityPercent:F0}% ({grade}). Earned ${cashEarned}, +{lastEarnedEcoPoints} EP.");
         }
         
-        if (slidePanel != null) slidePanel.Show();
-        else if (summaryPanel != null) summaryPanel.SetActive(true);
+        // Record final status for ShiftTimerManager
+        HasDeliveredJobOnTray = true;
+        IsGradeF = isIncompleteJob;
+        RecordedGrade = grade;
+        RecordedQualityPercent = qualityPercent;
+
+        // If configured to show only when shift ends, delay opening the panel until timer reaches 0
+        if (!showSummaryOnlyOnShiftEnd)
+        {
+            OpenSummaryPanel();
+        }
+        else
+        {
+            Debug.Log("[Repair Summary] Job evaluated and recorded! Summary panel will display at shift conclusion (Timer 0:00).");
+        }
+    }
+
+    /// <summary>
+    /// Displays the Summary panel visually. Can be called when shift ends.
+    /// </summary>
+    public void OpenSummaryPanel()
+    {
+        if (summaryPanel != null) summaryPanel.SetActive(true);
+        if (slidePanel != null)
+        {
+            slidePanel.gameObject.SetActive(true);
+            slidePanel.Show();
+        }
         if (viewManager != null) viewManager.RefreshCursorState();
-        
-        Debug.Log($"[Repair Summary] Job Delivered! Quality: {qualityPercent:F0}% ({grade}). Earned ${cashEarned}, +{lastEarnedEcoPoints} EP.");
     }
 
     private void OnCompleteJobClicked()

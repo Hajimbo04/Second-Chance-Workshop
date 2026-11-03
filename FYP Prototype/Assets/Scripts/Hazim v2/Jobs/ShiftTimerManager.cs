@@ -55,6 +55,7 @@ public class ShiftTimerManager : MonoBehaviour
 
     [Header("System References (Auto-located if null)")]
     public ToolSortingManager toolSortingManager;
+    public RepairSummaryUIController repairSummaryUI;
     public SaveManager saveManager;
     public EcoLedgerManager ecoLedger;
     public JobManager jobManager;
@@ -137,6 +138,7 @@ public class ShiftTimerManager : MonoBehaviour
     private void LocateDependencies()
     {
         if (toolSortingManager == null) toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
+        if (repairSummaryUI == null) repairSummaryUI = FindFirstObjectByType<RepairSummaryUIController>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
@@ -280,8 +282,10 @@ public class ShiftTimerManager : MonoBehaviour
 
     /// <summary>
     /// Evaluates workshop status when the shift countdown reaches 0:
-    /// - WIN: If all tools are organized in ToolPlacementZones (no tools left on the ground).
-    /// - LOSE: If any tools remain unsorted on the ground or in hand.
+    /// - WIN: All tools placed in zones AND job item delivered on tray with passing grade (!= F).
+    ///        Shows WinPopupUI and opens RepairSummaryUI panel!
+    /// - LOSE: Tools left unsorted OR job not placed on delivery tray OR job received Grade F.
+    ///        Shows LosePopupUI with specific failure explanation.
     /// </summary>
     public void EvaluateShiftEnd()
     {
@@ -292,6 +296,12 @@ public class ShiftTimerManager : MonoBehaviour
             toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
         }
 
+        if (repairSummaryUI == null)
+        {
+            repairSummaryUI = FindFirstObjectByType<RepairSummaryUIController>();
+        }
+
+        // 1. Tool Sorting Evaluation
         int unsortedCount = 0;
         int totalToolsCount = 0;
         bool allToolsSorted = true;
@@ -302,7 +312,6 @@ public class ShiftTimerManager : MonoBehaviour
         }
         else
         {
-            // Fallback: Check SortableTools directly if ToolSortingManager is not in scene
             SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
             totalToolsCount = tools.Length;
             foreach (SortableTool tool in tools)
@@ -312,22 +321,55 @@ public class ShiftTimerManager : MonoBehaviour
             allToolsSorted = (totalToolsCount > 0 && unsortedCount == 0);
         }
 
+        // 2. Job Delivery and Grade Evaluation
+        bool jobDelivered = (repairSummaryUI != null && repairSummaryUI.HasDeliveredJobOnTray);
+        bool jobFailedGradeF = (repairSummaryUI != null && repairSummaryUI.IsGradeF);
+
+        // Fallback check if repairSummaryUI wasn't directly triggered but item is in delivery tray
+        if (!jobDelivered)
+        {
+            WorkshopDropZone[] zones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
+            foreach (WorkshopDropZone zone in zones)
+            {
+                if (zone != null && zone.isDeliveryTray && zone.IsOccupied && zone.currentItem != null && zone.currentItem.isCustomerItem)
+                {
+                    jobDelivered = true;
+                    if (repairSummaryUI != null)
+                    {
+                        repairSummaryUI.TriggerPhysicalDelivery(zone.currentItem.gameObject);
+                        jobFailedGradeF = repairSummaryUI.IsGradeF;
+                    }
+                    break;
+                }
+            }
+        }
+
         int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
         int rentTarget = currentDayConfig.dailyRentTarget;
 
-        Debug.Log($"[Shift Timer] Evaluating Shift End. Total Tools: {totalToolsCount}, Unsorted: {unsortedCount}. All Sorted: {allToolsSorted}");
+        Debug.Log($"[Shift Timer] Evaluating Shift End. All Tools Sorted: {allToolsSorted} (Unsorted: {unsortedCount}), Job Delivered: {jobDelivered}, Grade F: {jobFailedGradeF}");
 
-        if (allToolsSorted)
+        // Decision Tree
+        if (!allToolsSorted)
         {
-            TriggerWin(playerCash, rentTarget, totalToolsCount);
+            string reason = $"Time expired! You left {unsortedCount} tool(s) scattered or unorganized. All tools must be in racks before shift end.";
+            TriggerLose(playerCash, rentTarget, reason);
+        }
+        else if (!jobDelivered)
+        {
+            string reason = "Shift ended! You did not place the customer's appliance onto the Delivery Tray.";
+            TriggerLose(playerCash, rentTarget, reason);
+        }
+        else if (jobFailedGradeF)
+        {
+            string gradeDetail = repairSummaryUI != null ? repairSummaryUI.RecordedGrade : "Grade F (Incomplete Restoration)";
+            string reason = $"Customer rejected the repair! {gradeDetail}.\nEnsure internal components, back cover, and screws are all secured.";
+            TriggerLose(playerCash, rentTarget, reason);
         }
         else
         {
-            string failReason = totalToolsCount > 0
-                ? $"Time expired! You left {unsortedCount} tool(s) scattered on the floor or unorganized. All tools must be placed into tool racks/zones before the shift ends."
-                : "No tools found in the workshop or setup incomplete.";
-
-            TriggerLose(playerCash, rentTarget, failReason);
+            // All tools sorted AND job delivered with passing grade (!= F)!
+            TriggerWin(playerCash, rentTarget, totalToolsCount);
         }
     }
 
@@ -337,11 +379,17 @@ public class ShiftTimerManager : MonoBehaviour
         PlayWinAudio();
         OnShiftWon?.Invoke(currentDayConfig);
 
+        // 1. Show Repair Summary Panel
+        if (repairSummaryUI != null)
+        {
+            repairSummaryUI.OpenSummaryPanel();
+        }
+
+        // 2. Show Win Popup UI
         if (winPopupUI != null)
         {
-            string winMsg = totalToolsSorted > 0
-                ? $"All {totalToolsSorted} tools neatly sorted and organized!"
-                : "All tools neatly sorted in placement zones!";
+            string gradeInfo = repairSummaryUI != null ? $"Job Grade: {repairSummaryUI.RecordedGrade}" : "Job Successfully Delivered!";
+            string winMsg = $"{gradeInfo}\nAll {totalToolsSorted} tools neatly sorted in placement zones!";
 
             winPopupUI.ShowWinPopup(currentDayConfig, playerCash, rentTarget, TodayEWaste, TodayCarbon, TodayPartsReused, TodayPartsTrashed, winMsg);
         }
