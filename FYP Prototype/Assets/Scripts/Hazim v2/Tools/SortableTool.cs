@@ -18,6 +18,8 @@ public class SortableTool : MonoBehaviour
     public Vector3 localSize = Vector3.zero;
     [Tooltip("Custom rotation offset applied when placed flat inside a placement zone.")]
     public Vector3 placementRotationOffset = Vector3.zero;
+    [Tooltip("If true and placementRotationOffset is (0,0,0), automatically derives the offset from its initial scene placement relative to the nearest zone or parent.")]
+    public bool autoDetectPlacementRotation = true;
 
     [Header("Runtime State (Read Only)")]
     [SerializeField] private bool isCarried = false;
@@ -53,6 +55,7 @@ public class SortableTool : MonoBehaviour
         outline = GetComponent<InteractableOutline>();
 
         CalculateLocalBounds();
+        AutoDetectPlacementRotationIfNeeded();
         RegisterAndIgnoreOtherTools();
     }
 
@@ -83,59 +86,129 @@ public class SortableTool : MonoBehaviour
     }
 
     /// <summary>
-    /// Computes the local bounding box of the tool from its colliders or renderers.
+    /// Computes the unrotated, object-space bounding box of the tool from its colliders or renderers.
+    /// Invariant to world rotation, guaranteeing localSize and localCenterOffset are true to the model.
     /// </summary>
     public void CalculateLocalBounds()
     {
         if (localSize != Vector3.zero) return;
 
-        Bounds b = new Bounds();
+        Bounds localBounds = new Bounds();
         bool foundBounds = false;
+
+        // Temporarily clear rotation to calculate unskewed, axis-aligned local bounds
+        Quaternion originalRot = transform.rotation;
+        transform.rotation = Quaternion.identity;
+        Physics.SyncTransforms();
 
         if (toolColliders != null && toolColliders.Length > 0)
         {
             foreach (Collider col in toolColliders)
             {
-                if (col.isTrigger) continue;
+                if (col == null || col.isTrigger) continue;
                 if (!foundBounds)
                 {
-                    b = col.bounds;
+                    localBounds = col.bounds;
                     foundBounds = true;
                 }
                 else
                 {
-                    b.Encapsulate(col.bounds);
+                    localBounds.Encapsulate(col.bounds);
                 }
             }
         }
 
         if (!foundBounds)
         {
-            Renderer rend = GetComponentInChildren<Renderer>();
-            if (rend != null)
+            Renderer[] rends = GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer rend in rends)
             {
-                b = rend.bounds;
-                foundBounds = true;
+                if (rend == null) continue;
+                if (!foundBounds)
+                {
+                    localBounds = rend.bounds;
+                    foundBounds = true;
+                }
+                else
+                {
+                    localBounds.Encapsulate(rend.bounds);
+                }
             }
         }
 
+        // Restore original rotation
+        transform.rotation = originalRot;
+        Physics.SyncTransforms();
+
         if (foundBounds)
         {
-            localCenterOffset = transform.InverseTransformPoint(b.center);
+            localCenterOffset = transform.InverseTransformPoint(localBounds.center);
 
-            // Transform world bounds extents into local object scale
-            Vector3 worldSize = b.size;
+            Vector3 worldSize = localBounds.size;
             Vector3 lossy = transform.lossyScale;
             localSize = new Vector3(
-                lossy.x > 0f ? worldSize.x / lossy.x : worldSize.x,
-                lossy.y > 0f ? worldSize.y / lossy.y : worldSize.y,
-                lossy.z > 0f ? worldSize.z / lossy.z : worldSize.z
+                Mathf.Abs(lossy.x) > 1e-5f ? worldSize.x / Mathf.Abs(lossy.x) : worldSize.x,
+                Mathf.Abs(lossy.y) > 1e-5f ? worldSize.y / Mathf.Abs(lossy.y) : worldSize.y,
+                Mathf.Abs(lossy.z) > 1e-5f ? worldSize.z / Mathf.Abs(lossy.z) : worldSize.z
             );
         }
         else
         {
-            localSize = new Vector3(0.08f, 0.05f, 0.25f); // Reasonable default tool size
+            localSize = new Vector3(0.08f, 0.05f, 0.25f);
         }
+    }
+
+    /// <summary>
+    /// Automatically detects and calculates placementRotationOffset if left at default (0,0,0).
+    /// Derives the offset relative to the nearest ToolPlacementZone or parent container.
+    /// </summary>
+    public void AutoDetectPlacementRotationIfNeeded()
+    {
+        if (!autoDetectPlacementRotation) return;
+        if (placementRotationOffset != Vector3.zero) return;
+
+        ToolPlacementZone targetZone = GetComponentInParent<ToolPlacementZone>();
+        if (targetZone == null)
+        {
+            // Search for nearest placement zone within 3 meters
+            ToolPlacementZone[] zones = FindObjectsByType<ToolPlacementZone>(FindObjectsSortMode.None);
+            float nearestDist = 3f;
+            foreach (ToolPlacementZone z in zones)
+            {
+                if (z == null) continue;
+                float d = Vector3.Distance(transform.position, z.transform.position);
+                if (d < nearestDist)
+                {
+                    nearestDist = d;
+                    targetZone = z;
+                }
+            }
+        }
+
+        if (targetZone != null)
+        {
+            Quaternion zoneBaseRot = targetZone.transform.rotation * Quaternion.Euler(targetZone.defaultToolRotation);
+            Quaternion rel = Quaternion.Inverse(zoneBaseRot) * transform.rotation;
+            placementRotationOffset = rel.eulerAngles;
+        }
+        else if (transform.parent != null)
+        {
+            placementRotationOffset = transform.localEulerAngles;
+        }
+    }
+
+    /// <summary>
+    /// Context menu shortcut to capture current editor rotation as the placement offset.
+    /// </summary>
+    [ContextMenu("Capture Current Rotation As Placement Offset")]
+    public void CaptureCurrentRotationAsOffset()
+    {
+        placementRotationOffset = Vector3.zero;
+        autoDetectPlacementRotation = true;
+        AutoDetectPlacementRotationIfNeeded();
+        #if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+        #endif
     }
 
     /// <summary>
