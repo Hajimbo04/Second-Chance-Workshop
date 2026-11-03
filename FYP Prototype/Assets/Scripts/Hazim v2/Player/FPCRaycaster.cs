@@ -17,6 +17,7 @@ public class FPCRaycaster : MonoBehaviour
     public WorkshopViewManager viewManager;
     public PlayerCarryController carryController;
     public GhostPlacementController ghostController;
+    public ToolRaycastController toolRaycastController;
     private Camera cam;
 
     [Header("Optional UI Prompts")]
@@ -30,6 +31,7 @@ public class FPCRaycaster : MonoBehaviour
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (carryController == null) carryController = FindFirstObjectByType<PlayerCarryController>();
         if (ghostController == null) ghostController = FindFirstObjectByType<GhostPlacementController>();
+        if (toolRaycastController == null) toolRaycastController = GetComponent<ToolRaycastController>();
     }
 
     void Update()
@@ -310,6 +312,12 @@ public class FPCRaycaster : MonoBehaviour
             {
                 currentPrompt = "Press [E] to Use Workbench";
             }
+        }
+
+        // If FPCRaycaster has no prompt, fall back to ToolRaycastController's prompt (tool pickup/place/scoop)
+        if (string.IsNullOrEmpty(currentPrompt) && toolRaycastController != null)
+        {
+            currentPrompt = toolRaycastController.CurrentPrompt;
         }
         
         if (interactionPromptText != null)
