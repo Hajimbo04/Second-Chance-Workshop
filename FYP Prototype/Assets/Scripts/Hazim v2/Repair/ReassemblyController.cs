@@ -47,6 +47,9 @@ public class ReassemblyController : MonoBehaviour
     private Collider heldPartCollider = null;
     private Collider[] heldPartColliders = null;
 
+    public event Action OnBackPanelInstalled;
+    public event Action<GameObject> OnPartSnapped;
+
     void Start()
     {
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
@@ -723,6 +726,8 @@ public class ReassemblyController : MonoBehaviour
                 disassemblyController.accessCoverMesh = heldPart;
             }
             isBackPanelInstalled = true;
+            OnBackPanelInstalled?.Invoke();
+            OnPartSnapped?.Invoke(heldPart);
             Debug.Log("[Reassembly] Back Panel secured! Pick up a screw to see the bolt sockets.");
             if (stateManager != null) stateManager.EvaluateOverallItemState();
         }

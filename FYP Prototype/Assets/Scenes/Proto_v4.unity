@@ -1688,6 +1688,8 @@ MonoBehaviour:
   outlineColor: {r: 0.2, g: 0.8, b: 1, a: 1}
   outlineWidth: 0.003
   pulseSpeed: 1.5
+  pulseAmount: 0.15
+  outlineExpansion: 0.025
 --- !u!1 &96120389
 GameObject:
   m_ObjectHideFlags: 0
@@ -5058,6 +5060,7 @@ GameObject:
   - component: {fileID: 309191751}
   - component: {fileID: 309191752}
   - component: {fileID: 309191753}
+  - component: {fileID: 309191754}
   m_Layer: 0
   m_Name: Game Manager
   m_TagString: Untagged
@@ -5375,6 +5378,31 @@ MonoBehaviour:
   panelStripGraceSeconds: 4
   bonusCashReward: 25
   bonusEcoReward: 30
+  badgeRoot: {fileID: 1963854900}
+  speedTimerText: {fileID: 1893442457}
+  successNoticeText: {fileID: 1929657303}
+  audioSource: {fileID: 0}
+  challengeSuccessClip: {fileID: 0}
+  fmodSuccessEvent: 
+  saveManager: {fileID: 309191750}
+  ecoLedger: {fileID: 309191748}
+  viewManager: {fileID: 309191743}
+--- !u!114 &309191754
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309191741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6bfd3f8c7ba772f41a46de33320c9a3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ReassemblySpeedChallenge
+  secondsPerBolt: 5
+  panelSnapGraceSeconds: 5
+  bonusCashReward: 30
+  bonusEcoReward: 35
   badgeRoot: {fileID: 1963854900}
   speedTimerText: {fileID: 1893442457}
   successNoticeText: {fileID: 1929657303}
@@ -26971,6 +26999,8 @@ MonoBehaviour:
   outlineColor: {r: 0, g: 0, b: 0, a: 1}
   outlineWidth: 0.01
   pulseSpeed: 0
+  pulseAmount: 0.15
+  outlineExpansion: 0.025
 --- !u!1 &1700780816
 GameObject:
   m_ObjectHideFlags: 0
@@ -29491,6 +29521,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SalvageSpawnerButton
   targetLocker: {fileID: 122734295}
+  targetToolSpawner: {fileID: 0}
   interactKey: 101
   allowLeftClick: 1
   pressCooldown: 0.6

@@ -72,6 +72,8 @@ public class DisassemblyController : MonoBehaviour
     public bool isReassemblingBolts = false;
     public event Action OnBoltTurned;
     public event Action OnBoltRemoved;
+    public event Action OnBoltTightened;
+    public event Action OnAllBoltsTightened;
     public event Action<Vector3> OnBoltLandedInTray;
     public event Action<Vector3> OnPanelExtracted;
     /// <summary>Read-only: true while Left-Click is held on a bolt (screwing or unscrewing). Used by DisassemblyAudioBridge.</summary>
@@ -438,6 +440,7 @@ public class DisassemblyController : MonoBehaviour
         }
 
         OnBoltTurned?.Invoke();
+        OnBoltTightened?.Invoke();
         remainingParts++;
         int boltsLeftToTighten = Mathf.Max(0, totalBolts - remainingParts);
         Debug.Log($"Bolt tightened! ({remainingParts}/{totalBolts} bolts secured, {boltsLeftToTighten} remaining).");
@@ -445,6 +448,7 @@ public class DisassemblyController : MonoBehaviour
         if (remainingParts >= totalBolts)
         {
             isReassemblingBolts = false;
+            OnAllBoltsTightened?.Invoke();
             ReassemblyController reassembly = GetComponent<ReassemblyController>();
             if (reassembly != null)
             {
