@@ -12,6 +12,12 @@ public class SalvageSpawnerButton : MonoBehaviour
     [Tooltip("Assign a ToolSpawnManager to spawn tools instead of cycling a locker. Leave empty for existing salvage buttons.")]
     public ToolSpawnManager targetToolSpawner;
 
+    [Header("Door / Object Toggle Mechanics")]
+    [Tooltip("GameObjects to hide (SetActive false) when this button is pressed.")]
+    public GameObject[] objectsToHide;
+    [Tooltip("GameObjects to show (SetActive true) when this button is pressed.")]
+    public GameObject[] objectsToShow;
+
     [Header("Interaction Settings")]
     [Tooltip("Key to press while looking at the 3D button in First-Person mode.")]
     public KeyCode interactKey = KeyCode.E;
@@ -114,11 +120,16 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     /// <summary>
     /// Spawns tools when a manager is assigned; otherwise cycles the salvage locker.
+    /// Also toggles specified door/scene objects.
     /// </summary>
     [ContextMenu("Test Press Salvage Button")]
     public void PressButton()
     {
         if (isCoolingDown || !isActiveAndEnabled) return;
+
+        // Toggle door / scene objects
+        ApplyObjectToggles();
+
         if (targetToolSpawner != null)
         {
             if (targetToolSpawner.TrySpawnTools())
@@ -130,6 +141,12 @@ public class SalvageSpawnerButton : MonoBehaviour
             targetLocker = FindFirstObjectByType<StorageLocker>();
             if (targetToolSpawner == null && targetLocker == null)
             {
+                // If there's no locker or spawner, but it's used solely as a door/toggle button, still animate press
+                if ((objectsToHide != null && objectsToHide.Length > 0) || (objectsToShow != null && objectsToShow.Length > 0))
+                {
+                    StartCoroutine(AnimateButtonPressCoroutine());
+                    return;
+                }
                 Debug.LogError("[SalvageSpawnerButton] No StorageLocker found in the scene! Assign targetLocker in the Inspector.");
                 return;
             }
@@ -138,6 +155,25 @@ public class SalvageSpawnerButton : MonoBehaviour
         targetLocker.CycleLocker();
         string preview = targetLocker.GetLiveRarityPreview().Replace("\n", " | ");
         Debug.Log($"[SalvageSpawnerButton] Physical Button Pressed! Triggered CycleLocker() on '{targetLocker.name}'. Odds: {preview}");
+    }
+
+    private void ApplyObjectToggles()
+    {
+        if (objectsToHide != null)
+        {
+            foreach (GameObject obj in objectsToHide)
+            {
+                if (obj != null) obj.SetActive(false);
+            }
+        }
+
+        if (objectsToShow != null)
+        {
+            foreach (GameObject obj in objectsToShow)
+            {
+                if (obj != null) obj.SetActive(true);
+            }
+        }
     }
 
     private void OnDisable()
