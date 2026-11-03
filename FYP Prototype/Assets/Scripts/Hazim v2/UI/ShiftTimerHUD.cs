@@ -35,6 +35,11 @@ public class ShiftTimerHUD : MonoBehaviour
     public float pulseSpeed = 4f;
     public float pulseScaleAmount = 1.12f;
 
+    [Header("Time Penalty Flash Settings")]
+    public Color penaltyFlashColor = new Color(1f, 0.1f, 0.1f, 1f);
+    public float penaltyFlashDuration = 1.0f;
+    private float penaltyFlashTimer = 0f;
+
     [Header("Dependencies")]
     public ShiftTimerManager timerManager;
     public SaveManager saveManager;
@@ -62,6 +67,7 @@ public class ShiftTimerHUD : MonoBehaviour
     {
         ShiftTimerManager.OnTimeUpdated += HandleTimeUpdated;
         ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
+        ShiftTimerManager.OnTimePenaltyApplied += HandleTimePenaltyApplied;
         ToolSortingManager.OnSortingProgressChanged += HandleSortingProgressChanged;
         isSubscribed = true;
     }
@@ -72,9 +78,15 @@ public class ShiftTimerHUD : MonoBehaviour
         {
             ShiftTimerManager.OnTimeUpdated -= HandleTimeUpdated;
             ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
+            ShiftTimerManager.OnTimePenaltyApplied -= HandleTimePenaltyApplied;
             ToolSortingManager.OnSortingProgressChanged -= HandleSortingProgressChanged;
             isSubscribed = false;
         }
+    }
+
+    private void HandleTimePenaltyApplied(float penaltySeconds)
+    {
+        penaltyFlashTimer = penaltyFlashDuration;
     }
 
     private void HandleSortingProgressChanged(int sorted, int required, float normalizedProgress)
@@ -126,18 +138,28 @@ public class ShiftTimerHUD : MonoBehaviour
 
             timerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
 
-            // Low-time visual urgency pulse
-            bool isLowTime = timerManager != null && timerManager.IsLowTime;
-            if (isLowTime && remaining > 0f)
+            // Penalty flash overrides or urgency pulse
+            if (penaltyFlashTimer > 0f)
             {
-                float sine = (Mathf.Sin(Time.time * pulseSpeed) + 1f) * 0.5f;
-                timerCountdownText.color = Color.Lerp(normalColor, warningColor, sine);
-                timerCountdownText.transform.localScale = originalCountdownScale * Mathf.Lerp(1f, pulseScaleAmount, sine);
+                penaltyFlashTimer -= Time.deltaTime;
+                timerCountdownText.color = penaltyFlashColor;
+                timerCountdownText.transform.localScale = originalCountdownScale * pulseScaleAmount;
             }
             else
             {
-                timerCountdownText.color = normalColor;
-                timerCountdownText.transform.localScale = originalCountdownScale;
+                // Low-time visual urgency pulse
+                bool isLowTime = timerManager != null && timerManager.IsLowTime;
+                if (isLowTime && remaining > 0f)
+                {
+                    float sine = (Mathf.Sin(Time.time * pulseSpeed) + 1f) * 0.5f;
+                    timerCountdownText.color = Color.Lerp(normalColor, warningColor, sine);
+                    timerCountdownText.transform.localScale = originalCountdownScale * Mathf.Lerp(1f, pulseScaleAmount, sine);
+                }
+                else
+                {
+                    timerCountdownText.color = normalColor;
+                    timerCountdownText.transform.localScale = originalCountdownScale;
+                }
             }
         }
 

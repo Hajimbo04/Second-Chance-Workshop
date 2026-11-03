@@ -21,9 +21,11 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     [Tooltip("Extra seconds allowed for positioning and snapping the back panel.")]
     public float panelSnapGraceSeconds = 5f;
 
-    [Header("Rewards")]
+    [Header("Rewards & Penalties")]
     public int bonusCashReward = 30;
     public int bonusEcoReward = 35;
+    [Tooltip("Seconds deducted from the shift timer if the player fails this speed challenge.")]
+    public float timePenaltySeconds = 15f;
 
     [Header("UI Feedback (Screen Space / Floating Badge)")]
     [Tooltip("Optional container GameObject for the speed challenge badge.")]
@@ -36,9 +38,12 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     [Header("Audio SFX")]
     public AudioSource audioSource;
     public AudioClip challengeSuccessClip;
+    public AudioClip challengePenaltyClip;
     public string fmodSuccessEvent = "";
+    public string fmodPenaltyEvent = "";
 
     [Header("Dependencies")]
+    public ShiftTimerManager timerManager;
     public SaveManager saveManager;
     public EcoLedgerManager ecoLedger;
     public WorkshopViewManager viewManager;
@@ -74,6 +79,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
 
     private void Start()
     {
+        if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
@@ -223,9 +229,17 @@ public class ReassemblySpeedChallenge : MonoBehaviour
         isChallengeActive = false;
         isChallengeCompleted = true;
 
-        if (badgeRoot != null) badgeRoot.SetActive(false);
+        // Apply shift timer penalty
+        if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        if (timerManager != null && timePenaltySeconds > 0f)
+        {
+            timerManager.ApplyTimePenalty(timePenaltySeconds);
+        }
 
-        Debug.Log("[Reassembly Challenge] Time expired for reassembly speed bonus.");
+        PlayPenaltyAudio();
+        ShowPenaltyFeedback();
+
+        Debug.Log($"[Reassembly Challenge] Time expired! Penalty of -{timePenaltySeconds}s deducted from shift clock.");
         OnReassemblySpeedExpired?.Invoke();
     }
 
@@ -233,6 +247,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     {
         isChallengeActive = false;
         if (badgeRoot != null) badgeRoot.SetActive(false);
+        if (successNoticeText != null) successNoticeText.gameObject.SetActive(false);
     }
 
     private void UpdateBadgeUI()
@@ -259,14 +274,48 @@ public class ReassemblySpeedChallenge : MonoBehaviour
         }
 
         // Fade after 3 seconds
-        CancelInvoke(nameof(HideSuccessFeedback));
-        Invoke(nameof(HideSuccessFeedback), 3f);
+        CancelInvoke(nameof(HideFeedback));
+        Invoke(nameof(HideFeedback), 3f);
     }
 
-    private void HideSuccessFeedback()
+    private void ShowPenaltyFeedback()
+    {
+        if (badgeRoot != null) badgeRoot.SetActive(true);
+        if (speedTimerText != null)
+        {
+            speedTimerText.text = $"<color=#FF4444>⚡ TIME EXPIRED! -{timePenaltySeconds:F0}s</color>";
+        }
+
+        if (successNoticeText != null)
+        {
+            successNoticeText.gameObject.SetActive(true);
+            successNoticeText.text = $"<color=#FF4444>PENALTY INFLICTED!\n-{timePenaltySeconds:F0}s SHIFT TIME</color>";
+        }
+
+        // Fade after 3 seconds
+        CancelInvoke(nameof(HideFeedback));
+        Invoke(nameof(HideFeedback), 3f);
+    }
+
+    private void HideFeedback()
     {
         if (badgeRoot != null) badgeRoot.SetActive(false);
         if (successNoticeText != null) successNoticeText.gameObject.SetActive(false);
+    }
+
+    private void PlayPenaltyAudio()
+    {
+        if (audioSource != null && challengePenaltyClip != null)
+        {
+            audioSource.PlayOneShot(challengePenaltyClip);
+        }
+
+#if FMOD_UNITY
+        if (!string.IsNullOrEmpty(fmodPenaltyEvent))
+        {
+            RuntimeManager.PlayOneShot(fmodPenaltyEvent);
+        }
+#endif
     }
 
     private void PlaySuccessAudio()

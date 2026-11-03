@@ -5300,9 +5300,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ShiftTimerManager
   dayConfigs:
   - dayNumber: 1
-    dayTitle: Grandpa's Legacy
+    dayTitle: '-'
     targetAppliance: Vintage Radio (Analog circuitry)
-    shiftDurationSeconds: 18
+    shiftDurationSeconds: 90
     dailyRentTarget: 50
   - dayNumber: 2
     dayTitle: The Portable Craze
@@ -5378,12 +5378,16 @@ MonoBehaviour:
   panelStripGraceSeconds: 4
   bonusCashReward: 25
   bonusEcoReward: 30
+  timePenaltySeconds: 15
   badgeRoot: {fileID: 1963854900}
   speedTimerText: {fileID: 1893442457}
   successNoticeText: {fileID: 1929657303}
   audioSource: {fileID: 0}
   challengeSuccessClip: {fileID: 0}
+  challengePenaltyClip: {fileID: 0}
   fmodSuccessEvent: 
+  fmodPenaltyEvent: 
+  timerManager: {fileID: 309191751}
   saveManager: {fileID: 309191750}
   ecoLedger: {fileID: 309191748}
   viewManager: {fileID: 309191743}
@@ -5403,12 +5407,16 @@ MonoBehaviour:
   panelSnapGraceSeconds: 5
   bonusCashReward: 30
   bonusEcoReward: 35
+  timePenaltySeconds: 15
   badgeRoot: {fileID: 1963854900}
   speedTimerText: {fileID: 1893442457}
   successNoticeText: {fileID: 1929657303}
   audioSource: {fileID: 0}
   challengeSuccessClip: {fileID: 0}
+  challengePenaltyClip: {fileID: 0}
   fmodSuccessEvent: 
+  fmodPenaltyEvent: 
+  timerManager: {fileID: 309191751}
   saveManager: {fileID: 309191750}
   ecoLedger: {fileID: 309191748}
   viewManager: {fileID: 309191743}
@@ -18746,6 +18754,8 @@ MonoBehaviour:
   warningColor: {r: 1, g: 0.25, b: 0.25, a: 1}
   pulseSpeed: 4
   pulseScaleAmount: 1.12
+  penaltyFlashColor: {r: 1, g: 0.1, b: 0.1, a: 1}
+  penaltyFlashDuration: 1
   timerManager: {fileID: 309191751}
   saveManager: {fileID: 309191750}
 --- !u!1 &1207555126

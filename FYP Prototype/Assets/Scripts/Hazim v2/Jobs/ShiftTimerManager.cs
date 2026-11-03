@@ -105,6 +105,7 @@ public class ShiftTimerManager : MonoBehaviour
 
     // Static events
     public static event Action<float, float> OnTimeUpdated; // (timeRemaining, totalDuration)
+    public static event Action<float> OnTimePenaltyApplied; // (penaltySeconds)
     public static event Action<int> OnLowTimeTick;          // (remainingSeconds)
     public static event Action<DayConfig> OnShiftStarted;
     public static event Action<DayConfig> OnShiftWon;
@@ -225,6 +226,28 @@ public class ShiftTimerManager : MonoBehaviour
         else if (currentState == ShiftState.Paused && !paused)
         {
             currentState = ShiftState.Active;
+        }
+    }
+
+    /// <summary>
+    /// Deducts a specified amount of penalty seconds from the remaining shift countdown timer.
+    /// Can be triggered by failing speed challenges, breaking parts, or errors.
+    /// </summary>
+    public void ApplyTimePenalty(float penaltySeconds)
+    {
+        if (currentState != ShiftState.Active || penaltySeconds <= 0f) return;
+
+        timeRemaining = Mathf.Max(0f, timeRemaining - penaltySeconds);
+        lastTickedSecond = Mathf.CeilToInt(timeRemaining);
+
+        Debug.Log($"[Shift Timer] TIME PENALTY APPLIED: -{penaltySeconds:F1}s! Remaining time: {timeRemaining:F1}s.");
+
+        OnTimePenaltyApplied?.Invoke(penaltySeconds);
+        OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
+
+        if (timeRemaining <= 0f)
+        {
+            EvaluateShiftEnd();
         }
     }
 
