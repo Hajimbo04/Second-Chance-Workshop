@@ -26,6 +26,10 @@ public class SortableTool : MonoBehaviour
     [SerializeField] private bool isPlacedInZone = false;
     [SerializeField] private ToolPlacementZone currentZone = null;
 
+    [Header("Audio Feedback Hooks")]
+    [Tooltip("Optional sound clip played when this tool is picked up or scooped into hand.")]
+    public AudioClip pickupSoundClip;
+
     public bool IsCarried => isCarried;
     public bool IsPlacedInZone => isPlacedInZone;
     public ToolPlacementZone CurrentZone => currentZone;
@@ -231,6 +235,28 @@ public class SortableTool : MonoBehaviour
         SetOutline(false);
         RestoreOriginalScale();
         SetVisible(true);
+
+        PlayPickupAudio();
+    }
+
+    private static int lastPickupAudioFrame = -1;
+
+    private void PlayPickupAudio()
+    {
+        if (pickupSoundClip == null) return;
+        if (Time.frameCount == lastPickupAudioFrame) return;
+        lastPickupAudioFrame = Time.frameCount;
+
+        if (pickupSoundClip.loadState == AudioDataLoadState.Unloaded)
+        {
+            pickupSoundClip.LoadAudioData();
+        }
+
+        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        if (volume <= 0.001f) volume = 1.0f;
+
+        Vector3 playPos = Camera.main != null ? Camera.main.transform.position : transform.position;
+        AudioSource.PlayClipAtPoint(pickupSoundClip, playPos, volume);
     }
 
     /// <summary>
