@@ -254,7 +254,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     {
         if (speedTimerText != null)
         {
-            speedTimerText.text = $"⚡ REASSEMBLY BONUS: {timeRemaining:F1}s";
+            speedTimerText.text = $"REASSEMBLY BONUS: {timeRemaining:F1}s";
             speedTimerText.color = timeRemaining <= 5f ? Color.red : Color.cyan;
         }
     }
@@ -264,7 +264,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
         if (badgeRoot != null) badgeRoot.SetActive(true);
         if (speedTimerText != null)
         {
-            speedTimerText.text = $"<color=#66FF66>⚡ REASSEMBLED IN TIME! +${bonusCashReward}</color>";
+            speedTimerText.text = $"<color=#66FF66>REASSEMBLED IN TIME! +${bonusCashReward}</color>";
         }
 
         if (successNoticeText != null)
@@ -283,7 +283,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
         if (badgeRoot != null) badgeRoot.SetActive(true);
         if (speedTimerText != null)
         {
-            speedTimerText.text = $"<color=#FF4444>⚡ TIME EXPIRED! -{timePenaltySeconds:F0}s</color>";
+            speedTimerText.text = $"<color=#FF4444>TIME EXPIRED! -{timePenaltySeconds:F0}s</color>";
         }
 
         if (successNoticeText != null)
