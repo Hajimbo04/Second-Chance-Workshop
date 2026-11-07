@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using TMPro;
 using System.Collections;
 
@@ -12,11 +13,20 @@ public class SalvageSpawnerButton : MonoBehaviour
     [Tooltip("Assign a ToolSpawnManager to spawn tools instead of cycling a locker. Leave empty for existing salvage buttons.")]
     public ToolSpawnManager targetToolSpawner;
 
-    [Header("Door / Object Toggle Mechanics")]
-    [Tooltip("GameObjects to hide (SetActive false) when this button is pressed.")]
-    public GameObject[] objectsToHide;
-    [Tooltip("GameObjects to show (SetActive true) when this button is pressed.")]
-    public GameObject[] objectsToShow;
+    [Header("Button Actions")]
+    [Tooltip("External actions such as DoorToggleController.OpenDoor. Invoked after the level check and before spawning.")]
+    public UnityEvent onButtonPressed = new UnityEvent();
+    [Tooltip("Only invoke the event and animate. Do not find a locker or spawn tools.")]
+    public bool eventOnly = false;
+    [Tooltip("Door-only buttons disappear with their prompt/text after the press animation. Applies only when Event Only is enabled.")]
+    public bool hideAfterDoorPress = true;
+    [Header("Workshop Level Requirement")]
+    [Tooltip("Disable only for buttons that should not be locked by workshop level.")]
+    public bool requireWorkshopLevel = true;
+    [Min(1)] public int requiredWorkshopLevel = 2;
+    [Tooltip("Uses the project's existing progression data. Automatically found if empty.")]
+    public SaveManager saveManager;
+    public Color lockedColor = new Color(0.4f, 0.4f, 0.4f);
 
     [Header("Interaction Settings")]
     [Tooltip("Key to press while looking at the 3D button in First-Person mode.")]
@@ -49,14 +59,21 @@ public class SalvageSpawnerButton : MonoBehaviour
     private Vector3 initialLocalPos;
     private bool isHoveredByPlayer = false;
     private bool isCoolingDown = false;
+    private bool lastLevelUnlocked;
+
+    public bool IsLevelUnlocked => !requireWorkshopLevel ||
+        (saveManager != null && saveManager.currentData != null &&
+         saveManager.currentData.playerLevel >= Mathf.Max(1, requiredWorkshopLevel));
 
     void Start()
     {
-        if (targetToolSpawner == null && targetLocker == null)
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        RefreshHoverVisuals();
+        if (!eventOnly && targetToolSpawner == null && targetLocker == null)
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
         }
-        if (targetToolSpawner == null && StorageGenerator.Instance == null)
+        if (!eventOnly && targetToolSpawner == null && StorageGenerator.Instance == null)
         {
             GameObject genObj = new GameObject("StorageGenerator_AutoCreated");
             genObj.AddComponent<StorageGenerator>();
@@ -84,6 +101,7 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     void Update()
     {
+        if (lastLevelUnlocked != IsLevelUnlocked) RefreshHoverVisuals();
         if (!isHoveredByPlayer || isCoolingDown)
             return;
         bool pressedKey = Input.GetKeyDown(interactKey);
@@ -99,9 +117,15 @@ public class SalvageSpawnerButton : MonoBehaviour
         if (isHoveredByPlayer == isLooking)
             return;
         isHoveredByPlayer = isLooking;
+        RefreshHoverVisuals();
+    }
+
+    private void RefreshHoverVisuals()
+    {
+        lastLevelUnlocked = IsLevelUnlocked;
         if (buttonRenderer != null)
         {
-            buttonRenderer.material.color = isHoveredByPlayer ? hoverHighlightColor : idleColor;
+            buttonRenderer.material.color = !lastLevelUnlocked ? lockedColor : (isHoveredByPlayer ? hoverHighlightColor : idleColor);
         }
         if (buttonPromptUI != null)
         {
@@ -113,40 +137,58 @@ public class SalvageSpawnerButton : MonoBehaviour
         }
         else if (isHoveredByPlayer && rarityPreviewText != null && targetLocker != null)
         {
-            string rarityBreakdown = targetLocker.GetLiveRarityPreview();
-            rarityPreviewText.text = $"Press [{interactKey}] or Left-Click to Roll Salvage Locker\n{rarityBreakdown}";
+            if (!lastLevelUnlocked)
+            {
+                rarityPreviewText.text = $"Locker locked - requires Workshop Level {Mathf.Max(1, requiredWorkshopLevel)}";
+            }
+            else
+            {
+                string rarityBreakdown = targetLocker.GetLiveRarityPreview();
+                rarityPreviewText.text = $"Press [{interactKey}] or Left-Click to Roll Salvage Locker\n{rarityBreakdown}";
+            }
         }
     }
 
     /// <summary>
     /// Spawns tools when a manager is assigned; otherwise cycles the salvage locker.
-    /// Also toggles specified door/scene objects.
+    /// External actions are configured through onButtonPressed.
     /// </summary>
     [ContextMenu("Test Press Salvage Button")]
     public void PressButton()
     {
         if (isCoolingDown || !isActiveAndEnabled) return;
+        if (saveManager == null && requireWorkshopLevel)
+            saveManager = FindFirstObjectByType<SaveManager>();
+        if (!IsLevelUnlocked)
+        {
+            RefreshHoverVisuals();
+            Debug.Log($"[SalvageSpawnerButton] Locked: Workshop Level {Mathf.Max(1, requiredWorkshopLevel)} required. Assign the scene SaveManager if it is missing.", this);
+            return;
+        }
 
-        // Toggle door / scene objects
-        ApplyObjectToggles();
+        // Reserve the press before invoking listeners to prevent recursive event presses.
+        isCoolingDown = true;
+        onButtonPressed?.Invoke();
+        if (!isActiveAndEnabled) return;
+        if (eventOnly)
+        {
+            StartCoroutine(AnimateButtonPressCoroutine());
+            return;
+        }
 
         if (targetToolSpawner != null)
         {
             if (targetToolSpawner.TrySpawnTools())
                 StartCoroutine(AnimateButtonPressCoroutine());
+            else isCoolingDown = false;
             return;
         }
-        if (targetToolSpawner == null && targetLocker == null)
+        if (!eventOnly && targetToolSpawner == null && targetLocker == null)
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
-            if (targetToolSpawner == null && targetLocker == null)
+            if (!eventOnly && targetToolSpawner == null && targetLocker == null)
             {
-                // If there's no locker or spawner, but it's used solely as a door/toggle button, still animate press
-                if ((objectsToHide != null && objectsToHide.Length > 0) || (objectsToShow != null && objectsToShow.Length > 0))
-                {
-                    StartCoroutine(AnimateButtonPressCoroutine());
-                    return;
-                }
+                isCoolingDown = false;
                 Debug.LogError("[SalvageSpawnerButton] No StorageLocker found in the scene! Assign targetLocker in the Inspector.");
                 return;
             }
@@ -155,25 +197,6 @@ public class SalvageSpawnerButton : MonoBehaviour
         targetLocker.CycleLocker();
         string preview = targetLocker.GetLiveRarityPreview().Replace("\n", " | ");
         Debug.Log($"[SalvageSpawnerButton] Physical Button Pressed! Triggered CycleLocker() on '{targetLocker.name}'. Odds: {preview}");
-    }
-
-    private void ApplyObjectToggles()
-    {
-        if (objectsToHide != null)
-        {
-            foreach (GameObject obj in objectsToHide)
-            {
-                if (obj != null) obj.SetActive(false);
-            }
-        }
-
-        if (objectsToShow != null)
-        {
-            foreach (GameObject obj in objectsToShow)
-            {
-                if (obj != null) obj.SetActive(true);
-            }
-        }
     }
 
     private void OnDisable()
@@ -204,6 +227,19 @@ public class SalvageSpawnerButton : MonoBehaviour
             yield return null;
         }
         buttonPlungerTransform.localPosition = initialLocalPos;
+        if (eventOnly && hideAfterDoorPress)
+        {
+            // Clear interaction and UI before disabling this button and its collider.
+            SetPlayerLooking(false);
+            if (buttonPromptUI != null) buttonPromptUI.SetActive(false);
+            if (rarityPreviewText != null)
+            {
+                rarityPreviewText.text = string.Empty;
+                rarityPreviewText.gameObject.SetActive(false);
+            }
+            gameObject.SetActive(false);
+            yield break;
+        }
         yield return new WaitForSeconds(Mathf.Max(0f, pressCooldown - pressAnimationDuration));
         isCoolingDown = false;
     }
