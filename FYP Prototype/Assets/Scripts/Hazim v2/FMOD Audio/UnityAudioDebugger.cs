@@ -6,14 +6,14 @@ using UnityEngine;
 /// Toggle visibility with F10, or leave visible in Play mode.
 /// </summary>
 public class UnityAudioDebugger : MonoBehaviour
-{
+{ 
     private static UnityAudioDebugger instance;
     public static UnityAudioDebugger Instance => instance;
 
     [Header("Display Settings")]
     [Tooltip("Hotkey to toggle the on-screen audio debugger HUD.")]
     [SerializeField] private KeyCode toggleHudKey = KeyCode.F10;
-    [SerializeField] private bool showHUD = true;
+    [SerializeField] private bool showHUD = false;
 
     private static readonly List<string> recentAudioLogs = new List<string>();
     private const int MaxLogs = 5;
@@ -77,137 +77,6 @@ public class UnityAudioDebugger : MonoBehaviour
         }
     }
 
-    private void OnGUI()
-    {
-        if (!showHUD)
-        {
-            if (GUI.Button(new Rect(10, 10, 140, 26), "Audio Debug (F10)"))
-            {
-                showHUD = true;
-            }
-            return;
-        }
-
-        // Draw main diagnostic panel
-        float panelWidth = 460f;
-        float panelHeight = 440f;
-        Rect panelRect = new Rect(10, 10, panelWidth, panelHeight);
-
-        GUI.Box(panelRect, "");
-        GUILayout.BeginArea(panelRect);
-        GUILayout.Space(6);
-
-        // Header
-        GUILayout.BeginHorizontal();
-        GUILayout.Label("<b><size=15>=== AUDIO ENGINE DIAGNOSTICS ===</size></b>");
-        if (GUILayout.Button("Close (F10)", GUILayout.Width(90), GUILayout.Height(22)))
-        {
-            showHUD = false;
-        }
-        GUILayout.EndHorizontal();
-
-        GUILayout.Space(4);
-
-        // 1. Project Audio Driver Status
-        int sampleRate = AudioSettings.outputSampleRate;
-        AudioConfiguration config = AudioSettings.GetConfiguration();
-        bool isEngineRunning = sampleRate > 0;
-
-        GUILayout.BeginVertical("box");
-        GUILayout.Label("<b>[Unity Audio Hardware Engine]</b>");
-        if (isEngineRunning)
-        {
-            GUILayout.Label($"<color=#44FF44>● Engine Running</color> | Rate: {sampleRate}Hz | DSP Buffer: {config.dspBufferSize}");
-            GUILayout.Label($"Speaker Mode: {config.speakerMode} | DSP Time: {AudioSettings.dspTime:F1}s");
-        }
-        else
-        {
-            GUILayout.Label("<color=#FF4444><b>CRITICAL ERROR: Unity Native Audio Engine is DISABLED!</b>\n(Check Project Settings -> Audio -> Disable Unity Audio)</color>");
-        }
-        GUILayout.EndVertical();
-
-        // 2. Active Audio Engine Backend
-        GUILayout.BeginVertical("box");
-        GUILayout.Label("<b>[Active Backend (Toggle: P)]</b>");
-        string backendName = AudioManager.Instance != null ? AudioManager.Instance.CurrentBackend.ToString() : "No AudioManager";
-        bool isFmod = AudioManager.Instance != null && AudioManager.Instance.CurrentBackend == AudioBackend.FMOD;
-        string backendColor = isFmod ? "#00D4FF" : "#FFD700";
-        GUILayout.Label($"Current Backend: <color={backendColor}><b>{backendName}</b></color>");
-        GUILayout.EndVertical();
-
-        // 3. AudioListener Diagnosis
-        AudioListener[] allListeners = FindObjectsByType<AudioListener>(FindObjectsInactive.Include, FindObjectsSortMode.None);
-        List<AudioListener> activeListeners = new List<AudioListener>();
-        foreach (var l in allListeners)
-        {
-            if (l != null && l.isActiveAndEnabled) activeListeners.Add(l);
-        }
-
-        GUILayout.BeginVertical("box");
-        GUILayout.Label("<b>[AudioListener Status]</b>");
-        if (activeListeners.Count == 0)
-        {
-            GUILayout.Label("<color=#FF4444><b>● ZERO Active AudioListeners in Scene! (Audio is MUTED)</b></color>");
-        }
-        else if (activeListeners.Count == 1)
-        {
-            AudioListener al = activeListeners[0];
-            GUILayout.Label($"<color=#44FF44>● Active Listener:</color> <b>{al.gameObject.name}</b>");
-        }
-        else
-        {
-            GUILayout.Label($"<color=#FFFF00>● Warning: {activeListeners.Count} Active Listeners (Multiple cameras)</color>");
-        }
-
-        GUILayout.Label($"Global Listener Vol: <b>{AudioListener.volume:F2}</b> | Paused: <b>{AudioListener.pause}</b>");
-        GUILayout.EndVertical();
-
-        // 4. Test Buttons
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("Play 2D Beep (Native)", GUILayout.Height(30)))
-        {
-            PlayTestBeep();
-        }
-
-        if (GUILayout.Button("Toggle Backend (P)", GUILayout.Height(30)))
-        {
-            if (AudioManager.Instance != null)
-            {
-                AudioManager.Instance.ToggleAudioBackend();
-            }
-        }
-
-        if (GUILayout.Button("Fix Listener", GUILayout.Height(30)))
-        {
-            EnsureActiveAudioListener();
-        }
-        GUILayout.EndHorizontal();
-
-        GUILayout.Space(4);
-
-        // 5. Recent Audio Event Logs
-        GUILayout.BeginVertical("box");
-        GUILayout.Label("<b>[Recent Audio Bridge Events]</b>");
-        if (recentAudioLogs.Count == 0)
-        {
-            GUILayout.Label("<color=#888888><i>No audio events triggered yet. Extract or turn a part...</i></color>");
-        }
-        else
-        {
-            for (int i = recentAudioLogs.Count - 1; i >= 0; i--)
-            {
-                GUILayout.Label($"<size=11>{recentAudioLogs[i]}</size>");
-            }
-        }
-        GUILayout.EndVertical();
-
-        GUILayout.EndArea();
-    }
-
-    /// <summary>
-    /// Generates a pure 440Hz sine wave AudioSource beep directly in memory and plays it on 2D space.
-    /// If you hear this beep, Unity Native Audio is 100% working and reaching your speakers!
-    /// </summary>
     public void PlayTestBeep()
     {
         if (proceduralTestBeep == null)
