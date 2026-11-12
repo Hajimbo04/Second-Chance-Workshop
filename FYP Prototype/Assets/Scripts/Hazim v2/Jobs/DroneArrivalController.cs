@@ -15,6 +15,22 @@ public class DroneArrivalController : MonoBehaviour
     [Min(0f)]
     public float turnDuration = 5f;
 
+    [Header("Hover Motion")]
+    public bool enableHover = true;
+    [Tooltip("Maximum vertical offset in world units. 0.025 is 2.5 cm at normal Unity scale.")]
+    [Min(0f)] public float hoverHeight = 0.025f;
+    [Tooltip("Maximum sideways offset relative to the drone facing direction.")]
+    [Min(0f)] public float sidewaysSway = 0.008f;
+    [Tooltip("Up/down cycles per second.")]
+    [Min(0f)] public float hoverFrequency = 0.6f;
+    [Tooltip("Left/right cycles per second.")]
+    [Min(0f)] public float swayFrequency = 0.35f;
+
+    private Vector3 routePosition;
+    private Quaternion routeRotation;
+    private bool hasRoutePose;
+    private float hoverTime;
+
     private void OnEnable()
     {
         ShiftTimerManager.OnTimeUpdated += UpdatePosition;
@@ -57,17 +73,37 @@ public class DroneArrivalController : MonoBehaviour
             ? Mathf.Clamp01((turn - remaining) / turn)
             : moveProgress;
 
-        transform.SetPositionAndRotation(
-            Vector3.Lerp(startPoint.position, windowPoint.position, moveProgress),
-            Quaternion.Slerp(startPoint.rotation, windowPoint.rotation, turnProgress)
-        );
+        routePosition = Vector3.Lerp(startPoint.position, windowPoint.position, moveProgress);
+        routeRotation = Quaternion.Slerp(startPoint.rotation, windowPoint.rotation, turnProgress);
+        hasRoutePose = true;
     }
+
+    private void LateUpdate()
+    {
+        if (!hasRoutePose) return;
+        var timer = ShiftTimerManager.Instance;
+        bool paused = timer != null && timer.CurrentState == ShiftTimerManager.ShiftState.Paused;
+        if (enableHover && !paused) hoverTime += Time.deltaTime;
+
+        Vector3 offset = Vector3.zero;
+        if (enableHover)
+        {
+            float vertical = Mathf.Sin(hoverTime * Mathf.Max(0f, hoverFrequency) * Mathf.PI * 2f)
+                * Mathf.Max(0f, hoverHeight);
+            float sideways = Mathf.Sin(hoverTime * Mathf.Max(0f, swayFrequency) * Mathf.PI * 2f)
+                * Mathf.Max(0f, sidewaysSway);
+            offset = Vector3.up * vertical + (routeRotation * Vector3.right) * sideways;
+        }
+        // Offset the timer-driven pose, never last frame's position, to prevent drift.
+        transform.SetPositionAndRotation(routePosition + offset, routeRotation);
+    }
+
     private void ResetPosition()
     {
-        if (startPoint != null)
-        {
-            transform.SetPositionAndRotation(
-                startPoint.position, startPoint.rotation);
-        }
+        if (startPoint == null) return;
+        routePosition = startPoint.position;
+        routeRotation = startPoint.rotation;
+        hasRoutePose = true;
+        transform.SetPositionAndRotation(routePosition, routeRotation);
     }
 }
