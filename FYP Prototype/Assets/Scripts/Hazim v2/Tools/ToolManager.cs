@@ -71,6 +71,7 @@ public class ToolManager : MonoBehaviour
 
     private void EquipTool(int toolID)
     {
+        if (PlayerToolInventory.Instance != null) PlayerToolInventory.Instance.UnequipScrewdriver();
         activeToolID = toolID;
         isToolModeActive = true;
         if (itemController != null) itemController.SetToolModeState(true);

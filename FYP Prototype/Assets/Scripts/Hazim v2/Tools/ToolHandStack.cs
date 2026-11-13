@@ -168,6 +168,8 @@ public class ToolHandStack : MonoBehaviour
     {
         if (tool == null || IsFull) return false;
 
+        ScrewdriverTool screwdriver = tool.GetComponent<ScrewdriverTool>();
+        if (screwdriver != null) screwdriver.RecordPickup(tool.CurrentZone);
         tool.OnPickedUpIntoHand();
         tool.transform.SetParent(null); // Keep at root like PlayerCarryController to avoid inheriting camera scale!
         tool.RestoreOriginalScale();

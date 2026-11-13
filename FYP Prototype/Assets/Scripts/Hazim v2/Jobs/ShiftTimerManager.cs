@@ -62,6 +62,8 @@ public class ShiftTimerManager : MonoBehaviour
     public WorkshopViewManager viewManager;
     public WinPopupUI winPopupUI;
     public LosePopupUI losePopupUI;
+    [Tooltip("Optional loss Timeline. The lose panel is shown after this sequence completes.")]
+    public LoseCutsceneController loseCutsceneController;
 
     [Header("Audio SFX Hooks (Unity Audio / Low Yong Seng)")]
     public AudioSource audioSource;
@@ -210,6 +212,7 @@ public class ShiftTimerManager : MonoBehaviour
 
     public void StartShift()
     {
+        if (loseCutsceneController != null) loseCutsceneController.RestoreGameplay();
         currentState = ShiftState.Active;
         timeRemaining = totalShiftDuration;
         lastTickedSecond = Mathf.CeilToInt(timeRemaining);
@@ -408,18 +411,26 @@ public class ShiftTimerManager : MonoBehaviour
         OnShiftLost?.Invoke(currentDayConfig);
 
         int deficit = Mathf.Max(0, rentTarget - playerCash);
-        if (losePopupUI != null)
+        DayConfig failedDay = currentDayConfig;
+        if (loseCutsceneController == null)
+            loseCutsceneController = FindFirstObjectByType<LoseCutsceneController>();
+
+        Action showLosePanel = () =>
         {
-            losePopupUI.ShowLosePopup(currentDayConfig, playerCash, rentTarget, deficit, reason);
-        }
+            // Ignore callbacks from a sequence cancelled by a retry or day change.
+            if (this == null || currentState != ShiftState.DayLostEviction || currentDayConfig != failedDay) return;
+            if (losePopupUI != null)
+                losePopupUI.ShowLosePopup(failedDay, playerCash, rentTarget, deficit, reason);
+            else
+                Debug.LogWarning($"[Shift Timer] LosePopupUI reference not found! Shift Failed: {reason}");
+            if (viewManager != null) viewManager.RefreshCursorState();
+        };
+
+        if (loseCutsceneController != null)
+            loseCutsceneController.Play(showLosePanel);
         else
-        {
-            Debug.LogWarning($"[Shift Timer] LosePopupUI reference not found! Shift Failed: {reason}");
-        }
-
-        if (viewManager != null) viewManager.RefreshCursorState();
+            showLosePanel();
     }
-
     /// <summary>
     /// Pays rent, advances day, saves game progress, and launches next shift.
     /// </summary>
@@ -449,6 +460,7 @@ public class ShiftTimerManager : MonoBehaviour
     /// </summary>
     public void RetryCurrentDay()
     {
+        if (loseCutsceneController != null) loseCutsceneController.RestoreGameplay();
         if (saveManager != null)
         {
             saveManager.RestoreDayStartCash();

@@ -20,6 +20,8 @@ public class DisassemblyController : MonoBehaviour
     [HideInInspector] public int lastPanelExtractFrame = -100;
     [Header("Disassembly & Reassembly Settings")]
     public string boltTag = "Bolt";
+    [Tooltip("Used for bolts without a ScrewTypeRequirement component. Individual bolts can override this.")]
+    public ScrewdriverType defaultScrewType = ScrewdriverType.Type1;
     public int clicksToRemove = 3;
     [Tooltip("How far the bolt moves out/in per click unit (total travel = movePerClick * clicksToRemove).")]
     public float movePerClick = 0.05f;
@@ -275,10 +277,22 @@ public class DisassemblyController : MonoBehaviour
         }
     }
 
+    private bool HasMatchingScrewdriver(GameObject bolt, bool logFailure)
+    {
+        ScrewTypeRequirement requirement = bolt != null ? bolt.GetComponent<ScrewTypeRequirement>() : null;
+        ScrewdriverType required = requirement != null ? requirement.requiredType : defaultScrewType;
+        PlayerToolInventory inventory = PlayerToolInventory.Instance;
+        bool matches = inventory != null && inventory.CanUseOn(itemController, required);
+        if (!matches && logFailure)
+            Debug.Log($"[Screwdriver] Cannot turn {bolt.name}. Required: {required}; equipped: {(inventory != null ? inventory.EquippedType : ScrewdriverType.None)}. Store the matching driver and equip it while holding this item at the workbench.", this);
+        return matches;
+    }
     private void TryBeginBoltHold(GameObject bolt)
     {
         if (bolt == null || !bolt.transform.IsChildOf(this.transform))
             return;
+
+        if (!HasMatchingScrewdriver(bolt, true)) return;
 
         EnsureBoltTracked(bolt);
 
@@ -313,6 +327,11 @@ public class DisassemblyController : MonoBehaviour
             return;
         }
 
+        if (!HasMatchingScrewdriver(activeHoldBolt, true))
+        {
+            StopHoldingBolt();
+            return;
+        }
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && tm.isToolModeActive)
         {

@@ -42,6 +42,7 @@ public class ToolSortingManager : MonoBehaviour
     public int ToolsRequired => currentRequiredQuota;
     public float Progress => currentRequiredQuota > 0 ? Mathf.Clamp01((float)toolsSortedCount / currentRequiredQuota) : 1f;
     public bool IsQuotaMet => toolsSortedCount >= currentRequiredQuota;
+    public bool HasCompletedSorting => hasAwardedBonusToday;
 
     public static event Action<int, int, float> OnSortingProgressChanged; // (sorted, required, normalizedProgress)
     public static event Action<int> OnSortingQuotaAchieved;                // (bonusCashAwarded)
@@ -123,7 +124,8 @@ public class ToolSortingManager : MonoBehaviour
     public bool AreAllToolsSorted(out int unsortedCount, out int totalCount)
     {
         SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
-        totalCount = tools.Length;
+        int storedCount = PlayerToolInventory.Instance != null ? PlayerToolInventory.Instance.StoredCount : 0;
+        totalCount = tools.Length + storedCount;
         unsortedCount = 0;
 
         foreach (SortableTool tool in tools)
@@ -143,7 +145,7 @@ public class ToolSortingManager : MonoBehaviour
     public void RecalculateGlobalSortedCount()
     {
         ToolPlacementZone[] zones = FindObjectsByType<ToolPlacementZone>(FindObjectsSortMode.None);
-        int total = 0;
+        int total = PlayerToolInventory.Instance != null ? PlayerToolInventory.Instance.StoredCount : 0;
         foreach (ToolPlacementZone z in zones)
         {
             if (z != null) total += z.PlacedCount;

@@ -59,9 +59,12 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         SyncPhysicalInventory();
     }
 
+    [Tooltip("Drawer shortcut (3-6 are reserved for screwdriver selection).") ]
+    public KeyCode toggleDrawerKey = KeyCode.Alpha7;
+
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.Alpha5))
+        if (Input.GetKeyDown(toggleDrawerKey))
         {
             ToggleDrawer();
         }
