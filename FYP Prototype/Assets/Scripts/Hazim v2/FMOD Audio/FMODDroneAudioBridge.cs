@@ -16,6 +16,9 @@ public class DroneAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when the drone executes its optical or radar scan.")]
     [SerializeField] private EventReference droneScanningEvent;
 
+    [Tooltip("One-shot played when the workshop explodes (called at explosion position, not drone).")]
+    [SerializeField] private EventReference workshopExplosionEvent;
+
     [Header("Stop Behaviour")]
     [Tooltip("ON = let FMOD's AHDSR release fade the engine loop out. OFF = cut instantly.")]
     [SerializeField] private bool allowFadeOutOnRelease = true;
@@ -23,6 +26,12 @@ public class DroneAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural audio. Disable for Unity Native baseline test conditions.")]
     public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for the drone engine/propeller loop (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float engineVolume = 1f;
+    [Tooltip("Volume multiplier for the workshop explosion one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float explosionVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for Unity native engine hum loop. Auto-created if null.")]
@@ -33,6 +42,8 @@ public class DroneAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip incomingMissileClip;
     [Tooltip("One-shot clip for the drone scanning sound.")]
     [SerializeField] private AudioClip droneScanningClip;
+    [Tooltip("One-shot clip for the workshop explosion sound.")]
+    [SerializeField] private AudioClip workshopExplosionClip;
 
     public bool IsFMODActive
     {
@@ -81,6 +92,7 @@ public class DroneAudioBridge : MonoBehaviour
         PreloadClip(droneEngineLoopClip);
         PreloadClip(incomingMissileClip);
         PreloadClip(droneScanningClip);
+        PreloadClip(workshopExplosionClip);
     }
 
     private void PreloadClip(AudioClip clip)
@@ -121,7 +133,15 @@ public class DroneAudioBridge : MonoBehaviour
             StopUnityEngineLoop();
             if (isEngineInstanceValid)
             {
-                StartEngineLoop();
+                if (!isEngineLoopPlaying)
+                {
+                    StartEngineLoop();
+                }
+                else
+                {
+                    // Update volume in real-time if slider changed
+                    engineLoopInstance.setVolume(engineVolume);
+                }
                 // Keep 3D attributes updated to the drone's moving position
                 engineLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
             }
@@ -139,6 +159,7 @@ public class DroneAudioBridge : MonoBehaviour
         if (isEngineLoopPlaying || !isEngineInstanceValid) return;
 
         engineLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+        engineLoopInstance.setVolume(engineVolume);
         engineLoopInstance.start();
         isEngineLoopPlaying = true;
     }
@@ -169,7 +190,7 @@ public class DroneAudioBridge : MonoBehaviour
 
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
         if (volume <= 0.001f) volume = 1f;
-        unityLoopSource.volume = volume;
+        unityLoopSource.volume = volume * engineVolume;
         unityLoopSource.Play();
         isUnityLoopPlaying = true;
     }
@@ -223,7 +244,31 @@ public class DroneAudioBridge : MonoBehaviour
         }
     }
 
-    private void PlayUnityClip(AudioClip clip, Vector3 position)
+    /// <label>Public Trigger: Workshop Explosion Sound</label>
+    /// <summary>Call this method when the workshop explodes. Position is the explosion point, not the drone.</summary>
+    public void PlayExplosionSound(Vector3 explosionPosition)
+    {
+        Vector3 pos = explosionPosition;
+
+        if (IsFMODActive)
+        {
+            if (!workshopExplosionEvent.IsNull)
+            {
+                // Create temporary instance for volume control
+                var instance = RuntimeManager.CreateInstance(workshopExplosionEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(explosionVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(workshopExplosionClip, pos, explosionVolume);
+        }
+    }
+
+    private void PlayUnityClip(AudioClip clip, Vector3 position, float volumeMultiplier = 1f)
     {
         if (clip == null) return;
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
@@ -249,8 +294,8 @@ public class DroneAudioBridge : MonoBehaviour
         unityOneShotSource.volume = 1f;
         unityOneShotSource.spatialBlend = 1f;
         unityOneShotSource.mute = false;
-        unityOneShotSource.PlayOneShot(clip, volume);
-        Debug.Log($"[Audio Bridge] Drone Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {unityOneShotSource.gameObject.name}");
+        unityOneShotSource.PlayOneShot(clip, volume * volumeMultiplier);
+        Debug.Log($"[Audio Bridge] Drone Clip (Unity): Playing '{clip.name}' (Vol={volume * volumeMultiplier}) on {unityOneShotSource.gameObject.name}");
     }
 
     private void OnDestroy()

@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 
 public class DroneArrivalController : MonoBehaviour
@@ -29,8 +30,17 @@ public class DroneArrivalController : MonoBehaviour
     [Header("Audio Integration")]
     [SerializeField] private DroneAudioBridge audioBridge;
 
+    [Header("Workshop Explosion")]
+    [Tooltip("Transform where the explosion VFX/sound will spawn (e.g., just beyond the workshop window).")]
+    public Transform explosionPoint;
+    [Tooltip("Explosion VFX prefab to instantiate at the explosion point.")]
+    public GameObject explosionVfxPrefab;
+    [Tooltip("Delay in seconds between missile trigger and explosion.")]
+    [Min(0f)] public float explosionDelay = 1.5f;
+
     private bool hasTriggeredScan = false;
     private bool hasTriggeredMissile = false;
+    private bool hasTriggeredExplosion = false;
 
     private Vector3 routePosition;
     private Quaternion routeRotation;
@@ -100,6 +110,19 @@ public class DroneArrivalController : MonoBehaviour
         {
             audioBridge.PlayIncomingMissile();
         }
+
+        // 3. Trigger delayed workshop explosion
+        if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null && explosionDelay > 0f)
+        {
+            hasTriggeredExplosion = true;
+            StartCoroutine(TriggerExplosionAfterDelay());
+        }
+        else if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null)
+        {
+            // No delay - trigger immediately
+            hasTriggeredExplosion = true;
+            TriggerExplosion();
+        }
     }
 
         routePosition = Vector3.Lerp(startPoint.position, windowPoint.position, moveProgress);
@@ -138,5 +161,39 @@ public class DroneArrivalController : MonoBehaviour
         // Reset audio triggers for the next arrival
         hasTriggeredScan = false;
         hasTriggeredMissile = false;
+        hasTriggeredExplosion = false;
+    }
+
+    private IEnumerator TriggerExplosionAfterDelay()
+    {
+        yield return new WaitForSeconds(explosionDelay);
+        TriggerExplosion();
+    }
+
+    private void TriggerExplosion()
+    {
+        if (explosionPoint == null || explosionVfxPrefab == null) return;
+
+        // Instantiate VFX at explosion point
+        GameObject vfxInstance = Instantiate(explosionVfxPrefab, explosionPoint.position, explosionPoint.rotation);
+
+        // Play explosion sound via audio bridge (at workshop position, not drone position)
+        if (audioBridge != null)
+        {
+            audioBridge.PlayExplosionSound(explosionPoint.position);
+        }
+
+        // Optional: auto-destroy VFX after some time (safety cleanup)
+        // Most VFX prefabs handle their own lifetime, but we can add a fallback
+        var ps = vfxInstance.GetComponent<ParticleSystem>();
+        if (ps != null)
+        {
+            float lifetime = ps.main.duration + ps.main.startLifetime.constantMax;
+            Destroy(vfxInstance, Mathf.Max(lifetime, 10f));
+        }
+        else
+        {
+            Destroy(vfxInstance, 10f);
+        }
     }
 }
