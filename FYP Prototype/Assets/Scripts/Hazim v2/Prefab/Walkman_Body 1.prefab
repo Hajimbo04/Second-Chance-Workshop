@@ -1029,6 +1029,7 @@ MonoBehaviour:
   isPanelFlying: 0
   lastPanelExtractFrame: -100
   boltTag: Bolt
+  defaultScrewType: 1
   clicksToRemove: 3
   movePerClick: 0.05
   unscrewDirection: {x: 0, y: 0, z: 1}
@@ -1202,6 +1203,20 @@ MonoBehaviour:
       Data3: -1525546096
       Data4: 1792646200
     Path: event:/SFX_PartExtract
+  screwFitEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  screwNotFitEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
   allowFadeOutOnRelease: 1
   useFMOD: 1
   unityAudioSource: {fileID: 0}
@@ -1209,6 +1224,8 @@ MonoBehaviour:
   boltRemovedClip: {fileID: 8300000, guid: 98b95f5da7959d9479e1b731e48872a7, type: 3}
   screwTrayClip: {fileID: 8300000, guid: acd4f31512769124f8eb9d68978f19b5, type: 3}
   panelExtractedClip: {fileID: 8300000, guid: daa285e9d2e08cb4faf58697ab64e8c8, type: 3}
+  screwFitClip: {fileID: 8300000, guid: 6ed8e396ba3cec14ebe54f613be3ae86, type: 3}
+  screwNotFitClip: {fileID: 8300000, guid: 430fc1d2cd3ed1d4cb2661aa6e4bd347, type: 3}
 --- !u!114 &3675549253470611502
 MonoBehaviour:
   m_ObjectHideFlags: 0
