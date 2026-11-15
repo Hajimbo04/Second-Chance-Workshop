@@ -26,6 +26,12 @@ public class DroneArrivalController : MonoBehaviour
     [Tooltip("Left/right cycles per second.")]
     [Min(0f)] public float swayFrequency = 0.35f;
 
+    [Header("Audio Integration")]
+    [SerializeField] private DroneAudioBridge audioBridge;
+
+    private bool hasTriggeredScan = false;
+    private bool hasTriggeredMissile = false;
+
     private Vector3 routePosition;
     private Quaternion routeRotation;
     private bool hasRoutePose;
@@ -73,6 +79,29 @@ public class DroneArrivalController : MonoBehaviour
             ? Mathf.Clamp01((turn - remaining) / turn)
             : moveProgress;
 
+    if (audioBridge == null) audioBridge = GetComponent<DroneAudioBridge>();
+
+    // 1. Trigger Scan when the drone has finished turning at the window (turnProgress reaches 1.0)
+    if (turnProgress >= 1f && !hasTriggeredScan)
+    {
+        hasTriggeredScan = true;
+        if (audioBridge != null)
+        {
+            audioBridge.PlayScanningSound();
+        }
+    }
+
+    // 2. Trigger Missile sound *after* the scan (e.g., slightly past turn completion or when moveProgress reaches max / arrival is fully settled)
+    if (turnProgress >= 1f && moveProgress >= 0.99f && !hasTriggeredMissile)
+    {
+        // Optional short delay check or immediate trigger depending on your timing preference
+        hasTriggeredMissile = true;
+        if (audioBridge != null)
+        {
+            audioBridge.PlayIncomingMissile();
+        }
+    }
+
         routePosition = Vector3.Lerp(startPoint.position, windowPoint.position, moveProgress);
         routeRotation = Quaternion.Slerp(startPoint.rotation, windowPoint.rotation, turnProgress);
         hasRoutePose = true;
@@ -105,5 +134,9 @@ public class DroneArrivalController : MonoBehaviour
         routeRotation = startPoint.rotation;
         hasRoutePose = true;
         transform.SetPositionAndRotation(routePosition, routeRotation);
+
+        // Reset audio triggers for the next arrival
+        hasTriggeredScan = false;
+        hasTriggeredMissile = false;
     }
 }

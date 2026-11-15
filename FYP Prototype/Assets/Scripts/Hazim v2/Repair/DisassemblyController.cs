@@ -78,6 +78,8 @@ public class DisassemblyController : MonoBehaviour
     public event Action OnAllBoltsTightened;
     public event Action<Vector3> OnBoltLandedInTray;
     public event Action<Vector3> OnPanelExtracted;
+    public event Action OnScrewFit;
+    public event Action OnScrewNotFit;
     /// <summary>Read-only: true while Left-Click is held on a bolt (screwing or unscrewing). Used by DisassemblyAudioBridge.</summary>
     public bool IsHoldingBolt => activeHoldBolt != null;
     /// <summary>Read-only: world position of the bolt currently being held (falls back to the item position).</summary>
@@ -292,7 +294,11 @@ public class DisassemblyController : MonoBehaviour
         if (bolt == null || !bolt.transform.IsChildOf(this.transform))
             return;
 
-        if (!HasMatchingScrewdriver(bolt, true)) return;
+        if (!HasMatchingScrewdriver(bolt, true))
+        {
+            OnScrewNotFit?.Invoke();
+            return;
+        }
 
         EnsureBoltTracked(bolt);
 
@@ -314,6 +320,7 @@ public class DisassemblyController : MonoBehaviour
         activeHoldBolt = bolt;
         lastTurnStep = GetTurnStep(boltProgress[bolt]);
         OnBoltTurned?.Invoke();
+        OnScrewFit?.Invoke();
 
         float displayProgress = isReassemblingBolts ? (1f - boltProgress[bolt]) : boltProgress[bolt];
         ShowProgressBar(bolt, displayProgress);

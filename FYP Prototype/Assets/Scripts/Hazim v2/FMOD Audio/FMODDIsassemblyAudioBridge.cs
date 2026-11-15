@@ -21,6 +21,12 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when the access cover / back panel is detached and extracted.")]
     [SerializeField] private EventReference panelExtractedEvent;
 
+    [Tooltip("One-shot played when the correct screwdriver is used on a screw.")]
+    [SerializeField] private EventReference screwFitEvent;
+
+    [Tooltip("One-shot played when an incorrect screwdriver is used on a screw.")]
+    [SerializeField] private EventReference screwNotFitEvent;
+
     [Header("Stop Behaviour")]
     [Tooltip("ON = let FMOD's AHDSR release fade the loop out (recommended, avoids clicks). OFF = cut instantly.")]
     [SerializeField] private bool allowFadeOutOnRelease = true;
@@ -40,6 +46,10 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip screwTrayClip;
     [Tooltip("One-shot played when the access cover / back panel is detached and extracted.")]
     [SerializeField] private AudioClip panelExtractedClip;
+    [Tooltip("One-shot played when the correct screwdriver is used on a screw.")]
+    [SerializeField] private AudioClip screwFitClip;
+    [Tooltip("One-shot played when an incorrect screwdriver is used on a screw.")]
+    [SerializeField] private AudioClip screwNotFitClip;
 
     public bool IsFMODActive
     {
@@ -92,6 +102,8 @@ public class DisassemblyAudioBridge : MonoBehaviour
         PreloadClip(boltRemovedClip);
         PreloadClip(screwTrayClip);
         PreloadClip(panelExtractedClip);
+        PreloadClip(screwFitClip);
+        PreloadClip(screwNotFitClip);
     }
 
     private void PreloadClip(AudioClip clip)
@@ -118,6 +130,8 @@ public class DisassemblyAudioBridge : MonoBehaviour
             disassemblyController.OnBoltRemoved += HandleBoltRemoved;
             disassemblyController.OnBoltLandedInTray += HandleBoltLandedInTray;
             disassemblyController.OnPanelExtracted += HandlePanelExtracted;
+            disassemblyController.OnScrewFit += HandleScrewFit;
+            disassemblyController.OnScrewNotFit += HandleScrewNotFit;
         }
     }
 
@@ -128,6 +142,8 @@ public class DisassemblyAudioBridge : MonoBehaviour
             disassemblyController.OnBoltRemoved -= HandleBoltRemoved;
             disassemblyController.OnBoltLandedInTray -= HandleBoltLandedInTray;
             disassemblyController.OnPanelExtracted -= HandlePanelExtracted;
+            disassemblyController.OnScrewFit -= HandleScrewFit;
+            disassemblyController.OnScrewNotFit -= HandleScrewNotFit;
         }
         StopHoldLoop(immediate: true);
         StopUnityHoldLoop();
@@ -259,6 +275,40 @@ public class DisassemblyAudioBridge : MonoBehaviour
         else
         {
             PlayUnityClip(panelExtractedClip, panelPosition);
+        }
+    }
+
+    private void HandleScrewFit()
+    {
+        Vector3 pos = disassemblyController != null ? disassemblyController.ActiveBoltPosition : transform.position;
+
+        if (IsFMODActive)
+        {
+            if (!screwFitEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(screwFitEvent, pos);
+            }
+        }
+        else
+        {
+            PlayUnityClip(screwFitClip, pos);
+        }
+    }
+
+    private void HandleScrewNotFit()
+    {
+        Vector3 pos = disassemblyController != null ? disassemblyController.ActiveBoltPosition : transform.position;
+
+        if (IsFMODActive)
+        {
+            if (!screwNotFitEvent.IsNull)
+            {
+                RuntimeManager.PlayOneShot(screwNotFitEvent, pos);
+            }
+        }
+        else
+        {
+            PlayUnityClip(screwNotFitClip, pos);
         }
     }
 
