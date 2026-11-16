@@ -44,6 +44,16 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
     [Tooltip("Enable for FMOD HD audio. Disable for Unity Native Audio baseline.")]
     public bool useFMOD = true;
 
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for timer tick sounds (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float timerTickVolume = 1f;
+    [Tooltip("Volume multiplier for timer expired alarm (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float timerExpiredVolume = 1f;
+    [Tooltip("Volume multiplier for win level fanfare (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float winVolume = 1f;
+    [Tooltip("Volume multiplier for lose level buzzer (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float loseVolume = 1f;
+
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource component for Unity native audio playback. Auto-created if null.")]
     [SerializeField] private AudioSource unityAudioSource;
@@ -149,13 +159,16 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
             EventReference targetEvent = isRushed ? timerTickRushedEvent : timerTickNormalEvent;
             if (!targetEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(targetEvent);
+                var instance = RuntimeManager.CreateInstance(targetEvent);
+                instance.setVolume(timerTickVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
             AudioClip targetClip = isRushed ? timerTickRushedClip : timerTickNormalClip;
-            PlayUnityClip(targetClip);
+            PlayUnityClip(targetClip, timerTickVolume);
         }
     }
 
@@ -165,12 +178,15 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         {
             if (!timerExpiredEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(timerExpiredEvent);
+                var instance = RuntimeManager.CreateInstance(timerExpiredEvent);
+                instance.setVolume(timerExpiredVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(timerExpiredClip);
+            PlayUnityClip(timerExpiredClip, timerExpiredVolume);
         }
     }
 
@@ -180,12 +196,15 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         {
             if (!winLevelEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(winLevelEvent);
+                var instance = RuntimeManager.CreateInstance(winLevelEvent);
+                instance.setVolume(winVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(winLevelClip);
+            PlayUnityClip(winLevelClip, winVolume);
         }
     }
 
@@ -195,16 +214,19 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         {
             if (!loseLevelEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(loseLevelEvent);
+                var instance = RuntimeManager.CreateInstance(loseLevelEvent);
+                instance.setVolume(loseVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(loseLevelClip);
+            PlayUnityClip(loseLevelClip, loseVolume);
         }
     }
 
-    private void PlayUnityClip(AudioClip clip)
+    private void PlayUnityClip(AudioClip clip, float volumeMultiplier = 1f)
     {
         if (clip == null) return;
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
@@ -217,8 +239,8 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
 
         if (unityAudioSource != null)
         {
-            unityAudioSource.PlayOneShot(clip, volume);
-            Debug.Log($"[Audio Bridge] ShiftTimer Clip (Unity): Playing '{clip.name}' (Vol={volume})");
+            unityAudioSource.PlayOneShot(clip, volume * volumeMultiplier);
+            Debug.Log($"[Audio Bridge] ShiftTimer Clip (Unity): Playing '{clip.name}' (Vol={volume * volumeMultiplier})");
         }
     }
 }

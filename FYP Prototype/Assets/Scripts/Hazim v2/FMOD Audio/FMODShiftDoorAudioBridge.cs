@@ -1,5 +1,6 @@
 using UnityEngine;
 using FMODUnity;
+using FMOD.Studio;
 
 /// <summary>
 /// FMOD and Unity Native comparative audio bridge for ShiftDoorTrigger / Industrial Door.
@@ -26,6 +27,10 @@ public class FMODShiftDoorAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural/spatialized audio. Disable for baseline test conditions.")]
     public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for industrial door open/close sounds (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float doorVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource component for door audio. Auto-created if null.")]
@@ -104,7 +109,11 @@ public class FMODShiftDoorAudioBridge : MonoBehaviour
         {
             if (!industrialDoorOpenEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(industrialDoorOpenEvent, pos);
+                var instance = RuntimeManager.CreateInstance(industrialDoorOpenEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(doorVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
@@ -123,7 +132,11 @@ public class FMODShiftDoorAudioBridge : MonoBehaviour
         {
             if (!industrialDoorCloseEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(industrialDoorCloseEvent, pos);
+                var instance = RuntimeManager.CreateInstance(industrialDoorCloseEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(doorVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
@@ -145,8 +158,8 @@ public class FMODShiftDoorAudioBridge : MonoBehaviour
 
         if (unityAudioSource != null)
         {
-            unityAudioSource.PlayOneShot(clip, volume);
-            Debug.Log($"[Audio Bridge] ShiftDoor Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {gameObject.name}");
+            unityAudioSource.PlayOneShot(clip, volume * doorVolume);
+            Debug.Log($"[Audio Bridge] ShiftDoor Clip (Unity): Playing '{clip.name}' (Vol={volume * doorVolume}) on {gameObject.name}");
         }
     }
 }

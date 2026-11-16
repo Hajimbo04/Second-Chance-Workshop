@@ -1,5 +1,6 @@
 using UnityEngine;
 using FMODUnity;
+using FMOD.Studio;
 
 /// <summary>
 /// FMOD and Unity Native comparative audio bridge for SalvageSpawnerButton.
@@ -17,6 +18,10 @@ public class FMODSpawnerButtonAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural/spatialized audio. Disable for baseline test conditions.")]
     public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for button click sound (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float buttonClickVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for button click sound. Auto-created if null.")]
@@ -85,7 +90,11 @@ public class FMODSpawnerButtonAudioBridge : MonoBehaviour
         {
             if (!buttonClickEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(buttonClickEvent, pos);
+                var instance = RuntimeManager.CreateInstance(buttonClickEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(buttonClickVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
@@ -107,8 +116,8 @@ public class FMODSpawnerButtonAudioBridge : MonoBehaviour
 
         if (unityAudioSource != null)
         {
-            unityAudioSource.PlayOneShot(clip, volume);
-            Debug.Log($"[Audio Bridge] SpawnerButton Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {gameObject.name}");
+            unityAudioSource.PlayOneShot(clip, volume * buttonClickVolume);
+            Debug.Log($"[Audio Bridge] SpawnerButton Clip (Unity): Playing '{clip.name}' (Vol={volume * buttonClickVolume}) on {gameObject.name}");
         }
     }
 }

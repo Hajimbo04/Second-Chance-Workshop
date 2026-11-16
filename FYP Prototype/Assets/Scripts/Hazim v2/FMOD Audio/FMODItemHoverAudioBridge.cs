@@ -1,5 +1,6 @@
 using UnityEngine;
 using FMODUnity;
+using FMOD.Studio;
 
 [RequireComponent(typeof(ItemHoverHandler))]
 public class ItemHoverAudioBridge : MonoBehaviour
@@ -10,6 +11,10 @@ public class ItemHoverAudioBridge : MonoBehaviour
 
     [Header("A/B Comparative Toggle")]
     public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for hover enter blip (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float hoverVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("One-shot played when cursor enters this object.")]
@@ -57,7 +62,11 @@ public class ItemHoverAudioBridge : MonoBehaviour
         {
             if (!hoverEnterEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(hoverEnterEvent, transform.position);
+                var instance = RuntimeManager.CreateInstance(hoverEnterEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+                instance.setVolume(hoverVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
@@ -65,7 +74,7 @@ public class ItemHoverAudioBridge : MonoBehaviour
             if (hoverClip != null)
             {
                 float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
-                AudioSource.PlayClipAtPoint(hoverClip, transform.position, volume);
+                AudioSource.PlayClipAtPoint(hoverClip, transform.position, volume * hoverVolume);
             }
         }
     }

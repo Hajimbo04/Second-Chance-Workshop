@@ -1,5 +1,6 @@
 using UnityEngine;
 using FMODUnity;
+using FMOD.Studio;
 
 /// <summary>
 /// FMOD and Unity Native comparative audio bridge for DoorToggleController.
@@ -20,6 +21,10 @@ public class FMODDoorToggleAudioBridge : MonoBehaviour
     [Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural/spatialized audio. Disable for baseline test conditions.")]
     public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for door open/close sounds (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float doorVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for open/close sound. Auto-created if null.")]
@@ -114,7 +119,12 @@ public class FMODDoorToggleAudioBridge : MonoBehaviour
             EventReference targetEvent = isOpen ? openEvent : closeEvent;
             if (!targetEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(targetEvent, pos);
+                // Create temporary instance for volume control
+                var instance = RuntimeManager.CreateInstance(targetEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(doorVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
@@ -137,8 +147,8 @@ public class FMODDoorToggleAudioBridge : MonoBehaviour
 
         if (unityAudioSource != null)
         {
-            unityAudioSource.PlayOneShot(clip, volume);
-            Debug.Log($"[Audio Bridge] DoorToggle Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {gameObject.name}");
+            unityAudioSource.PlayOneShot(clip, volume * doorVolume);
+            Debug.Log($"[Audio Bridge] DoorToggle Clip (Unity): Playing '{clip.name}' (Vol={volume * doorVolume}) on {gameObject.name}");
         }
     }
 }

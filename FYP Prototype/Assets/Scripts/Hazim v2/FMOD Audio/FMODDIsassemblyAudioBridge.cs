@@ -35,6 +35,20 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Tooltip("Enable for FMOD procedural audio. Disable for baseline test conditions.")]
     public bool useFMOD = true;
 
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for bolt hold/turn loop (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float boltHoldVolume = 1f;
+    [Tooltip("Volume multiplier for bolt removed one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float boltRemovedVolume = 1f;
+    [Tooltip("Volume multiplier for screw tray land one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float screwTrayVolume = 1f;
+    [Tooltip("Volume multiplier for panel extracted one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float panelExtractedVolume = 1f;
+    [Tooltip("Volume multiplier for screw fit one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float screwFitVolume = 1f;
+    [Tooltip("Volume multiplier for screw not fit one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float screwNotFitVolume = 1f;
+
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for Unity native audio loop. Auto-created if null.")]
     [SerializeField] private AudioSource unityAudioSource;
@@ -163,7 +177,15 @@ public class DisassemblyAudioBridge : MonoBehaviour
                 StopUnityHoldLoop();
                 if (isLoopInstanceValid)
                 {
-                    StartHoldLoop();
+                    if (!isLoopPlaying)
+                    {
+                        StartHoldLoop();
+                    }
+                    else
+                    {
+                        // Update volume in real-time if slider changed
+                        holdLoopInstance.setVolume(boltHoldVolume);
+                    }
                     holdLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(disassemblyController.ActiveBoltPosition));
                 }
             }
@@ -185,6 +207,7 @@ public class DisassemblyAudioBridge : MonoBehaviour
         if (isLoopPlaying || !isLoopInstanceValid) return;
 
         holdLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(disassemblyController.ActiveBoltPosition));
+        holdLoopInstance.setVolume(boltHoldVolume);
         holdLoopInstance.start();
         isLoopPlaying = true;
     }
@@ -215,7 +238,7 @@ public class DisassemblyAudioBridge : MonoBehaviour
 
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
         if (volume <= 0.001f) volume = 1f;
-        unityLoopSource.volume = volume;
+        unityLoopSource.volume = volume * boltHoldVolume;
         unityLoopSource.Play();
         isUnityLoopPlaying = true;
     }
@@ -239,12 +262,16 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             if (!boltRemovedEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(boltRemovedEvent, pos);
+                var instance = RuntimeManager.CreateInstance(boltRemovedEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(boltRemovedVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(boltRemovedClip, pos);
+            PlayUnityClip(boltRemovedClip, pos, boltRemovedVolume);
         }
     }
 
@@ -254,12 +281,16 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             if (!screwTrayEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(screwTrayEvent, trayPosition);
+                var instance = RuntimeManager.CreateInstance(screwTrayEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(trayPosition));
+                instance.setVolume(screwTrayVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(screwTrayClip, trayPosition);
+            PlayUnityClip(screwTrayClip, trayPosition, screwTrayVolume);
         }
     }
 
@@ -269,12 +300,16 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             if (!panelExtractedEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(panelExtractedEvent, panelPosition);
+                var instance = RuntimeManager.CreateInstance(panelExtractedEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(panelPosition));
+                instance.setVolume(panelExtractedVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(panelExtractedClip, panelPosition);
+            PlayUnityClip(panelExtractedClip, panelPosition, panelExtractedVolume);
         }
     }
 
@@ -286,12 +321,16 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             if (!screwFitEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(screwFitEvent, pos);
+                var instance = RuntimeManager.CreateInstance(screwFitEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(screwFitVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(screwFitClip, pos);
+            PlayUnityClip(screwFitClip, pos, screwFitVolume);
         }
     }
 
@@ -303,16 +342,20 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             if (!screwNotFitEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(screwNotFitEvent, pos);
+                var instance = RuntimeManager.CreateInstance(screwNotFitEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(screwNotFitVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(screwNotFitClip, pos);
+            PlayUnityClip(screwNotFitClip, pos, screwNotFitVolume);
         }
     }
 
-    private void PlayUnityClip(AudioClip clip, Vector3 position)
+    private void PlayUnityClip(AudioClip clip, Vector3 position, float volumeMultiplier = 1f)
     {
         if (clip == null) return;
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
@@ -339,8 +382,8 @@ public class DisassemblyAudioBridge : MonoBehaviour
         unityOneShotSource.volume = 1f;
         unityOneShotSource.spatialBlend = 0f;
         unityOneShotSource.mute = false;
-        unityOneShotSource.PlayOneShot(clip, volume);
-        Debug.Log($"[Audio Bridge] Disassembly Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {unityOneShotSource.gameObject.name}");
+        unityOneShotSource.PlayOneShot(clip, volume * volumeMultiplier);
+        Debug.Log($"[Audio Bridge] Disassembly Clip (Unity): Playing '{clip.name}' (Vol={volume * volumeMultiplier}) on {unityOneShotSource.gameObject.name}");
     }
 
     private void OnDestroy()

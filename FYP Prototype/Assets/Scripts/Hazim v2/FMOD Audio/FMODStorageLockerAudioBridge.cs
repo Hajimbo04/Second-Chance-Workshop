@@ -1,5 +1,6 @@
 using UnityEngine;
 using FMODUnity;
+using FMOD.Studio;
 
 /// <summary>
 /// FMOD and Unity Native comparative audio bridge for StorageLocker.
@@ -23,9 +24,15 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when an item is generated/spawned in the locker.")]
     [SerializeField] private EventReference itemSpawnEvent;
 
-    [Header("A/B Comparative Toggle")]
+[Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural/spatialized audio. Disable for baseline test conditions.")]
     public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for shutter open/close sounds (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float shutterVolume = 1f;
+    [Tooltip("Volume multiplier for item spawn sound (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float itemSpawnVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for locker shutter and item spawn audio. Auto-created if null.")]
@@ -200,12 +207,16 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         {
             if (!shutterCloseEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(shutterCloseEvent, pos);
+                var instance = RuntimeManager.CreateInstance(shutterCloseEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(shutterVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(shutterCloseClip, pos);
+            PlayUnityClip(shutterCloseClip, pos, shutterVolume);
         }
     }
 
@@ -216,12 +227,16 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         {
             if (!shutterOpenEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(shutterOpenEvent, pos);
+                var instance = RuntimeManager.CreateInstance(shutterOpenEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(shutterVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(shutterOpenClip, pos);
+            PlayUnityClip(shutterOpenClip, pos, shutterVolume);
         }
     }
 
@@ -231,16 +246,20 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         {
             if (!itemSpawnEvent.IsNull)
             {
-                RuntimeManager.PlayOneShot(itemSpawnEvent, spawnPosition);
+                var instance = RuntimeManager.CreateInstance(itemSpawnEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(spawnPosition));
+                instance.setVolume(itemSpawnVolume);
+                instance.start();
+                instance.release();
             }
         }
         else
         {
-            PlayUnityClip(itemSpawnClip, spawnPosition);
+            PlayUnityClip(itemSpawnClip, spawnPosition, itemSpawnVolume);
         }
     }
 
-    private void PlayUnityClip(AudioClip clip, Vector3 position)
+    private void PlayUnityClip(AudioClip clip, Vector3 position, float volumeMultiplier = 1f)
     {
         if (clip == null) return;
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
@@ -253,8 +272,8 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
 
         if (unityAudioSource != null)
         {
-            unityAudioSource.PlayOneShot(clip, volume);
-            Debug.Log($"[Audio Bridge] StorageLocker Clip (Unity): Playing '{clip.name}' (Vol={volume}) on {gameObject.name}");
+            unityAudioSource.PlayOneShot(clip, volume * volumeMultiplier);
+            Debug.Log($"[Audio Bridge] StorageLocker Clip (Unity): Playing '{clip.name}' (Vol={volume * volumeMultiplier}) on {gameObject.name}");
         }
     }
 }
