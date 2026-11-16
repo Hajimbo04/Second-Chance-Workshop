@@ -158,12 +158,22 @@ MonoBehaviour:
   toolCategory: Screwdriver
   localSize: {x: 0, y: 0, z: 0}
   placementRotationOffset: {x: 0, y: 0, z: 0}
+  autoDetectPlacementRotation: 1
   isCarried: 0
   isPlacedInZone: 0
   currentZone: {fileID: 0}
-  localCenterOffset: {x: 0, y: 0, z: 0}
   pickupSoundClip: {fileID: 8300000, guid: dd680bd50af6c7b4aa0e578330385ef0, type: 3}
-
+  placementSoundClip: {fileID: 8300000, guid: e20e771bb97b60341ad4204f142664ee, type: 3}
+  placementEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  placementVolume: 1
+  useFMOD: 1
+  localCenterOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &9000000000000000100
 MonoBehaviour:
   m_ObjectHideFlags: 0

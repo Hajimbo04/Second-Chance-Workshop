@@ -55,6 +55,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-7980762417456824128
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ShutterClose
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ShutterClose
+  Guid:
+    Data1: -806374885
+    Data2: 1237425006
+    Data3: -111727999
+    Data4: 1940574130
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1360
 --- !u!114 &-7152493045643795126
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -82,6 +109,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6903838038393371211
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ShutterSpawnerButton
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ShutterSpawnerButton
+  Guid:
+    Data1: 1320608014
+    Data2: 1205834860
+    Data3: 1637408652
+    Data4: 1570551662
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2049
 --- !u!114 &-6657038084917785579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -472,13 +526,17 @@ MonoBehaviour:
   - {fileID: -2018504282002354288}
   - {fileID: -6524393553357189389}
   - {fileID: 3870808799131342357}
+  - {fileID: -6903838038393371211}
+  - {fileID: -7980762417456824128}
+  - {fileID: 6963898945519276230}
+  - {fileID: 5019772180548602059}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639304471608414319
+  cacheTime: 639304577685590856
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -522,6 +580,14 @@ MonoBehaviour:
     index: 19
   - key: event:/SFX_ScrewFit
     index: 20
+  - key: event:/SFX_ScrewNotFit
+    index: 21
+  - key: event:/SFX_ShutterSpawnerButton
+    index: 22
+  - key: event:/SFX_ShutterClose
+    index: 23
+  - key: event:/SFX_ShutterOpen
+    index: 24
 --- !u!114 &1562060118237866033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -726,10 +792,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639304471608394106
+  lastModified: 639304577685555460
   FileSizes:
   - Name: Desktop
-    Value: 490592
+    Value: 685248
   Exists: 1
 --- !u!114 &4937915995606302892
 MonoBehaviour:
@@ -756,6 +822,33 @@ MonoBehaviour:
   Labels:
   - Concrete
   Exists: 1
+--- !u!114 &5019772180548602059
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ItemSpawn
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ItemSpawn
+  Guid:
+    Data1: 713156779
+    Data2: 1261851813
+    Data3: 1105096327
+    Data4: -448267372
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2623
 --- !u!114 &6141092873028648604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -771,11 +864,38 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639304471608414319
+  lastModified: 639304577685590856
   FileSizes:
   - Name: Desktop
-    Value: 2000
+    Value: 2172
   Exists: 1
+--- !u!114 &6963898945519276230
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ShutterOpen
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ShutterOpen
+  Guid:
+    Data1: -785365578
+    Data2: 1212391036
+    Data3: 1744485007
+    Data4: -2107087254
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2000
 --- !u!114 &7603973687822461220
 MonoBehaviour:
   m_ObjectHideFlags: 0
