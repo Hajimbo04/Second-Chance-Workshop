@@ -35,7 +35,6 @@ public class MainMenuController : MonoBehaviour
 
     [Header("Main Panel Buttons")]
     [SerializeField] private Button playButton;
-    [SerializeField] private Button levelSelectButton;
     [SerializeField] private Button loadButton;
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button exitButton;
@@ -64,7 +63,6 @@ public class MainMenuController : MonoBehaviour
     private void Awake()
     {
         if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
-        if (levelSelectButton != null) levelSelectButton.onClick.AddListener(OnLevelSelectClicked);
         if (loadButton != null) loadButton.onClick.AddListener(OnLoadClicked);
         if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
@@ -136,14 +134,6 @@ public class MainMenuController : MonoBehaviour
     // ---- Main panel buttons ----
     public void OnPlayClicked()
     {
-        // Auto-save slot is 0. Defaulting to 0 when starting a general "Play" session.
-        PlayerPrefs.SetInt("SelectedSaveSlot", 0);
-        PlayerPrefs.Save();
-        SceneManager.LoadScene(gameSceneName);
-    }
-
-    public void OnLevelSelectClicked()
-    {
         ShowPanel(levelSelectionPanel);
     }
 
@@ -178,8 +168,8 @@ public class MainMenuController : MonoBehaviour
 
         PlayerPrefs.SetInt("SelectedSaveSlot", slot);
         PlayerPrefs.Save();
-        Debug.Log($"[MainMenu] Load slot {slot} selected. Loading Scene...");
-        SceneManager.LoadScene(gameSceneName);
+        Debug.Log($"[MainMenu] Load slot {slot} selected. Showing Level Selection panel.");
+        ShowPanel(levelSelectionPanel);
     }
 
     // ---- Delete Slot Confirmation ----
