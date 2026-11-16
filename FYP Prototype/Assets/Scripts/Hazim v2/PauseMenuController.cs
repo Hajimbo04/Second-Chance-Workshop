@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
+using DG.Tweening;
 
 public class PauseMenuController : MonoBehaviour
 {
@@ -45,11 +46,25 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private KeyCode pauseKey = KeyCode.Escape;
     [SerializeField] private string mainMenuSceneName = "Main_Menu";
 
+    [Header("Cyberpunk Hand & Hologram Animation")]
+    [Tooltip("Transform of the player hand/watch model that raises when paused.")]
+    [SerializeField] private Transform handTransform;
+    [SerializeField] private float handHiddenLocalY = -1.006f;
+    [SerializeField] private float handRaisedLocalY = -0.788f;
+    [SerializeField] private float handAnimDuration = 0.3f;
+
+    [Tooltip("Transform of the pause canvas/panel to animate like a hologram popup. Defaults to pauseMenuPanel if unassigned.")]
+    [SerializeField] private Transform hologramTransform;
+    [Tooltip("Optional CanvasGroup on the pause canvas/panel for hologram fade-in/out.")]
+    [SerializeField] private CanvasGroup hologramCanvasGroup;
+    [SerializeField] private float hologramAnimDuration = 0.25f;
+
     public const int AutoSaveSlot = 0;
 
     private bool isPaused;
     private bool canMoveBeforePause = true;
     private System.Action pendingConfirmationAction;
+    private Vector3 hologramOriginalScale = Vector3.one;
 
     private void Awake()
     {
@@ -117,6 +132,24 @@ public class PauseMenuController : MonoBehaviour
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
+        if (hologramTransform == null && pauseMenuPanel != null)
+        {
+            hologramTransform = pauseMenuPanel.transform;
+        }
+
+        if (hologramTransform != null)
+        {
+            hologramOriginalScale = hologramTransform.localScale;
+        }
+
+        if (handTransform != null)
+        {
+            Vector3 pos = handTransform.localPosition;
+            pos.y = handHiddenLocalY;
+            handTransform.localPosition = pos;
+        }
+
         HideConfirmation();
         SetPausedState(false);
     }
@@ -201,13 +234,12 @@ public class PauseMenuController : MonoBehaviour
         {
             HideConfirmation();
             ShowPanel(pauseMenuPanel);
+            PlayOpenAnimations();
         }
         else
         {
             HideConfirmation();
-            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
-            if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
-            if (settingsPanel != null) settingsPanel.SetActive(false);
+            PlayCloseAnimations();
         }
     }
 
@@ -369,6 +401,76 @@ public class PauseMenuController : MonoBehaviour
     }
 
     // ---- Helpers ----
+    private void PlayOpenAnimations()
+    {
+        if (handTransform != null)
+        {
+            handTransform.DOKill();
+            handTransform.DOLocalMoveY(handRaisedLocalY, handAnimDuration)
+                .SetEase(Ease.OutCubic)
+                .SetUpdate(true);
+        }
+
+        if (hologramTransform != null)
+        {
+            hologramTransform.DOKill();
+            hologramTransform.localScale = new Vector3(hologramOriginalScale.x, hologramOriginalScale.y * 0.05f, hologramOriginalScale.z);
+            hologramTransform.DOScale(hologramOriginalScale, hologramAnimDuration)
+                .SetEase(Ease.OutBack)
+                .SetUpdate(true);
+        }
+
+        if (hologramCanvasGroup != null)
+        {
+            hologramCanvasGroup.DOKill();
+            hologramCanvasGroup.alpha = 0f;
+            hologramCanvasGroup.DOFade(1f, hologramAnimDuration * 0.8f)
+                .SetUpdate(true);
+        }
+    }
+
+    private void PlayCloseAnimations()
+    {
+        if (handTransform != null)
+        {
+            handTransform.DOKill();
+            handTransform.DOLocalMoveY(handHiddenLocalY, handAnimDuration)
+                .SetEase(Ease.InCubic)
+                .SetUpdate(true);
+        }
+
+        bool anyPanelActive = (pauseMenuPanel != null && pauseMenuPanel.activeSelf) ||
+                              (saveSlotPanel != null && saveSlotPanel.activeSelf) ||
+                              (settingsPanel != null && settingsPanel.activeSelf);
+
+        if (!anyPanelActive || hologramTransform == null)
+        {
+            HideAllPanels();
+            return;
+        }
+
+        if (hologramCanvasGroup != null)
+        {
+            hologramCanvasGroup.DOKill();
+            hologramCanvasGroup.DOFade(0f, hologramAnimDuration * 0.6f)
+                .SetUpdate(true);
+        }
+
+        hologramTransform.DOKill();
+        Vector3 collapsedScale = new Vector3(hologramOriginalScale.x, hologramOriginalScale.y * 0.05f, hologramOriginalScale.z);
+        hologramTransform.DOScale(collapsedScale, hologramAnimDuration * 0.7f)
+            .SetEase(Ease.InBack)
+            .SetUpdate(true)
+            .OnComplete(HideAllPanels);
+    }
+
+    private void HideAllPanels()
+    {
+        if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
+        if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
+        if (settingsPanel != null) settingsPanel.SetActive(false);
+    }
+
     private void ShowPanel(GameObject target)
     {
         HideConfirmation();
