@@ -431,6 +431,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 26685992}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &26685994
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -1028,6 +1030,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 752110917}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!114 &94930631
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1042,6 +1046,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPartHolders
   backPanelHolderPos: {fileID: 1879343893}
   screwHolderPos: {fileID: 1165813899}
+  donorBackPanelHolderPos: {fileID: 0}
+  donorBackPanelOffset: {x: 0.28, y: 0, z: 0}
+  trashBinSpot: {fileID: 0}
+  trashScatterRadius: 0.08
   screwScatterRadius: 0.15
   minScrewSpacing: 0.04
   placementAttempts: 30
@@ -1062,6 +1070,8 @@ MonoBehaviour:
   outlineColor: {r: 0.2, g: 0.8, b: 1, a: 1}
   outlineWidth: 0.003
   pulseSpeed: 1.5
+  pulseAmount: 0.15
+  outlineExpansion: 0.025
 --- !u!1 &102822806
 GameObject:
   m_ObjectHideFlags: 0
@@ -2221,6 +2231,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 0}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!1 &176005789
 GameObject:
   m_ObjectHideFlags: 0
@@ -2306,6 +2318,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 184922906}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &184922908
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -3421,6 +3435,8 @@ MonoBehaviour:
   partsBinPanel: {fileID: 751311585}
   summaryPanel: {fileID: 513369401}
   shopPanel: {fileID: 1184684128}
+  winPopupPanel: {fileID: 0}
+  losePopupPanel: {fileID: 0}
   isItemOnTable: 0
   isPlayerInWorkbenchZone: 0
   isPlayerInComputerZone: 0
@@ -3480,9 +3496,12 @@ MonoBehaviour:
   sceneInspectionPoint: {fileID: 176005790}
   workbenchTableCollider: {fileID: 94930626}
   currentActiveItem: {fileID: 0}
+  currentDonorItem: {fileID: 0}
   viewManager: {fileID: 309191743}
   abortCashPenalty: 50
   abortEcoPenalty: 20
+  activeJobIndicatorText: {fileID: 0}
+  activeJobIndicatorPanel: {fileID: 0}
 --- !u!114 &309191747
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3508,6 +3527,7 @@ MonoBehaviour:
   - titleText: {fileID: 143951214}
     detailsText: {fileID: 86094431}
     acceptButton: {fileID: 1490945439}
+  activeJobStatusText: {fileID: 0}
 --- !u!114 &309191748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3521,9 +3541,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EcoLedgerManager
   jobManager: {fileID: 309191746}
+  saveManager: {fileID: 0}
   eWasteText: {fileID: 1255271653}
   carbonSavedText: {fileID: 2117415675}
   partsRatioText: {fileID: 431660121}
+  cashText: {fileID: 0}
   totalEWastePreventedKg: 0
   totalCarbonSavedKg: 0
   partsReusedCount: 0
@@ -3558,6 +3580,9 @@ MonoBehaviour:
   xpRewardPerRepair: 100
   totalEcoPoints: 0
   lastEarnedEcoPoints: 0
+  incompleteJobCashPenalty: 25
+  incompleteJobEcoPenalty: 50
+  showSummaryOnlyOnShiftEnd: 1
 --- !u!114 &309191750
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3590,6 +3615,8 @@ MonoBehaviour:
     savedCarbonKg: 0
     savedPartsReused: 0
     savedPartsTrashed: 0
+    currentDay: 1
+    dayStartCash: 0
 --- !u!1 &369345724
 GameObject:
   m_ObjectHideFlags: 0
@@ -3834,6 +3861,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 377128722}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &377128724
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -6424,6 +6453,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 578375755}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &578375757
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -6753,6 +6784,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 590180095}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &590180097
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -7181,6 +7214,8 @@ MonoBehaviour:
   isInboxTray: 1
   dropPoint: {fileID: 0}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!1 &667514377
 GameObject:
   m_ObjectHideFlags: 0
@@ -7235,6 +7270,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 667514378}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &667514380
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -7367,6 +7404,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 690010924}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &690010926
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -7577,6 +7616,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 718168766}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!1 &727655353
 GameObject:
   m_ObjectHideFlags: 0
@@ -8783,31 +8824,55 @@ MonoBehaviour:
     buyButton: {fileID: 504051612}
     priceText: {fileID: 415000638}
     physicalPrefab: {fileID: 3686297169838823568}
+    minusButton: {fileID: 0}
+    plusButton: {fileID: 0}
+    quantityText: {fileID: 0}
+    currentQuantity: 1
   - partID: Battery_9v
     price: 15
     buyButton: {fileID: 1312123812}
     priceText: {fileID: 1800923353}
     physicalPrefab: {fileID: 6136689768449516792}
+    minusButton: {fileID: 0}
+    plusButton: {fileID: 0}
+    quantityText: {fileID: 0}
+    currentQuantity: 1
   - partID: Tuner_PCB
     price: 30
     buyButton: {fileID: 778550360}
     priceText: {fileID: 2090992222}
     physicalPrefab: {fileID: 8394465622941337982}
+    minusButton: {fileID: 0}
+    plusButton: {fileID: 0}
+    quantityText: {fileID: 0}
+    currentQuantity: 1
   - partID: Speaker_Driver
     price: 20
     buyButton: {fileID: 1865871458}
     priceText: {fileID: 1440013863}
     physicalPrefab: {fileID: 2092480300640486901}
+    minusButton: {fileID: 0}
+    plusButton: {fileID: 0}
+    quantityText: {fileID: 0}
+    currentQuantity: 1
   - partID: Audio_Jack
     price: 15
     buyButton: {fileID: 1177246151}
     priceText: {fileID: 1446294934}
     physicalPrefab: {fileID: 6753788389591803247}
+    minusButton: {fileID: 0}
+    plusButton: {fileID: 0}
+    quantityText: {fileID: 0}
+    currentQuantity: 1
   - partID: Tape_DriveMotor
     price: 20
     buyButton: {fileID: 1094112377}
     priceText: {fileID: 1641994122}
     physicalPrefab: {fileID: 4918709376719730725}
+    minusButton: {fileID: 0}
+    plusButton: {fileID: 0}
+    quantityText: {fileID: 0}
+    currentQuantity: 1
 --- !u!1 &844770999
 GameObject:
   m_ObjectHideFlags: 0
@@ -9846,6 +9911,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 929907284}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!1 &938385577
 GameObject:
   m_ObjectHideFlags: 0
@@ -11991,6 +12058,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1142954797}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1142954799
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -12820,6 +12889,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1198821343}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1198821345
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -13491,6 +13562,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1225129832}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1225129834
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14564,6 +14637,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1341084090}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1341084092
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -14886,6 +14961,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1379846797}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1379846799
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -15360,22 +15437,35 @@ MonoBehaviour:
   pauseMenuPanel: {fileID: 727655353}
   saveSlotPanel: {fileID: 422231379}
   settingsPanel: {fileID: 586688985}
+  confirmationPanel: {fileID: 0}
+  confirmationPromptText: {fileID: 0}
+  confirmYesButton: {fileID: 0}
+  confirmNoButton: {fileID: 0}
   resumeButton: {fileID: 865300554}
   saveSlotButton: {fileID: 442951586}
   settingsButton: {fileID: 1604847950}
   mainMenuButton: {fileID: 2127501318}
   exitButton: {fileID: 129401730}
+  saveSlots: []
   saveSlotButtons:
   - {fileID: 747177094}
   - {fileID: 948436780}
   - {fileID: 1964473335}
   saveSlotReturnButton: {fileID: 1019609988}
   settingsReturnButton: {fileID: 779373692}
+  audioSettingsUI: {fileID: 0}
   saveManager: {fileID: 0}
   playerController: {fileID: 7838612808607315986}
   viewManager: {fileID: 0}
   pauseKey: 27
   mainMenuSceneName: Main_Menu
+  handTransform: {fileID: 0}
+  handHiddenLocalY: -1.006
+  handRaisedLocalY: -0.788
+  handAnimDuration: 0.3
+  hologramTransform: {fileID: 0}
+  hologramCanvasGroup: {fileID: 0}
+  hologramAnimDuration: 0.25
 --- !u!1 &1440013861
 GameObject:
   m_ObjectHideFlags: 0
@@ -16237,26 +16327,44 @@ MonoBehaviour:
     miniaturePrefab: {fileID: 3686297169838823568}
     slotTransform: {fileID: 929216954}
     currentInstance: {fileID: 0}
+    countLabelText: {fileID: 0}
+    labelAnchor: {fileID: 0}
   - partID: Battery_9v
     miniaturePrefab: {fileID: 6136689768449516792}
     slotTransform: {fileID: 1723256440}
     currentInstance: {fileID: 0}
+    countLabelText: {fileID: 0}
+    labelAnchor: {fileID: 0}
   - partID: Tuner_PCB
     miniaturePrefab: {fileID: 8394465622941337982}
     slotTransform: {fileID: 369345725}
     currentInstance: {fileID: 0}
+    countLabelText: {fileID: 0}
+    labelAnchor: {fileID: 0}
   - partID: Speaker_Driver
     miniaturePrefab: {fileID: 2092480300640486901}
     slotTransform: {fileID: 1278003858}
     currentInstance: {fileID: 0}
+    countLabelText: {fileID: 0}
+    labelAnchor: {fileID: 0}
   - partID: Audio_Jack
     miniaturePrefab: {fileID: 6753788389591803247}
     slotTransform: {fileID: 1818405645}
     currentInstance: {fileID: 0}
+    countLabelText: {fileID: 0}
+    labelAnchor: {fileID: 0}
   - partID: Tape_DriveMotor
     miniaturePrefab: {fileID: 4918709376719730725}
     slotTransform: {fileID: 1188569110}
     currentInstance: {fileID: 0}
+    countLabelText: {fileID: 0}
+    labelAnchor: {fileID: 0}
+  hideLabelWhenEmpty: 1
+  labelLocalOffset: {x: 0, y: 0.08, z: -0.05}
+  autoLabelFontSize: 2.5
+  inStockColor: {r: 1, g: 1, b: 1, a: 1}
+  emptyColor: {r: 0.6, g: 0.6, b: 0.6, a: 0.5}
+  toggleDrawerKey: 55
 --- !u!1 &1593782620
 GameObject:
   m_ObjectHideFlags: 0
@@ -16867,6 +16975,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1637968962}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1637968964
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -17410,6 +17520,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1664763671}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1664763673
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18270,6 +18382,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 0}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1725498020
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18440,6 +18554,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1729165517}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1729165519
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -18787,6 +18903,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1776436587}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!1 &1794930620
 GameObject:
   m_ObjectHideFlags: 0
@@ -18839,6 +18957,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 0}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1794930623
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -19582,6 +19702,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SalvageSpawnerButton
   targetLocker: {fileID: 122734295}
+  targetToolSpawner: {fileID: 0}
+  onButtonPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  eventOnly: 0
+  hideAfterDoorPress: 1
+  requireWorkshopLevel: 1
+  requiredWorkshopLevel: 2
+  saveManager: {fileID: 0}
+  lockedColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   interactKey: 101
   allowLeftClick: 1
   pressCooldown: 0.6
@@ -20170,6 +20300,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 1891598192}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &1891598194
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -21684,6 +21816,8 @@ MonoBehaviour:
   isInboxTray: 0
   dropPoint: {fileID: 2063225679}
   currentItem: {fileID: 0}
+  customerItem: {fileID: 0}
+  donorItem: {fileID: 0}
 --- !u!65 &2063225681
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -23708,6 +23842,7 @@ MonoBehaviour:
   viewManager: {fileID: 309191743}
   carryController: {fileID: 6823220035743540822}
   ghostController: {fileID: 1475582332}
+  toolRaycastController: {fileID: 0}
   interactionPromptText: {fileID: 1659015526}
 --- !u!65 &4684168135245737020
 BoxCollider:
@@ -23880,6 +24015,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PhysicalReplacementPart
   partID: NewCircuitBoard
   heldRotationOffset: {x: 0, y: 0, z: 0}
+  stackQuantity: 1
+  stackBadgeText: {fileID: 0}
 --- !u!65 &5845712659144704288
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -24028,13 +24165,18 @@ MonoBehaviour:
       Data2: 1177403825
       Data3: 1281728918
       Data4: 1796727319
-    Path: event:/SFX_Footsteps
+    Path: event:/Player/SFX_Footsteps
   stepDistance: 3
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294967295
   groundCheckDistance: 1.2
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  metalFootstepClips: []
+  woodFootstepClips: []
+  glassTileFootstepClips: []
+  defaultFootstepClips: []
 --- !u!1 &6753788389591803247
 GameObject:
   m_ObjectHideFlags: 0

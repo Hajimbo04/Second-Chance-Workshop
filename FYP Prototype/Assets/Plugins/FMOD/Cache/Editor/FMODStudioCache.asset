@@ -1,5 +1,32 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9038051149735846155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Tool_Scrubbing/Material_ID
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Material_ID
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 3136968939
+    data2: 846471673
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Metal
+  - Wood
+  - Glass
+  Exists: 1
 --- !u!114 &-9037765881644199830
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27,7 +54,7 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-8731670096889618741
+--- !u!114 &-7625082324190687924
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -37,69 +64,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_Footsteps
+  m_Name: event:/PartsNComponents/SFX_PartExtract
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_Footsteps
+  Path: event:/PartsNComponents/SFX_PartExtract
   Guid:
-    Data1: 78305872
-    Data2: 1177403825
-    Data3: 1281728918
-    Data4: 1796727319
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 4937915995606302892}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-7980762417456824128
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ShutterClose
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ShutterClose
-  Guid:
-    Data1: -806374885
-    Data2: 1237425006
-    Data3: -111727999
-    Data4: 1940574130
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 1360
---- !u!114 &-7152493045643795126
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_PartReplace
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_PartReplace
-  Guid:
-    Data1: -35013207
-    Data2: 1091916102
-    Data3: -1996717159
-    Data4: -1984080109
+    Data1: 179988459
+    Data2: 1148538928
+    Data3: -1525546096
+    Data4: 1792646200
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -109,33 +81,6 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-6903838038393371211
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ShutterSpawnerButton
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ShutterSpawnerButton
-  Guid:
-    Data1: 1320608014
-    Data2: 1205834860
-    Data3: 1637408652
-    Data4: 1570551662
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2049
 --- !u!114 &-6657038084917785579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -163,33 +108,6 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-6524393553357189389
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ScrewFit
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ScrewFit
-  Guid:
-    Data1: 567906866
-    Data2: 1175315643
-    Data3: 1346145962
-    Data4: -1185143951
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 4000
 --- !u!114 &-6137877678752774799
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -217,6 +135,60 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6058553675999212243
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ItemSpawnerShutter/SFX_ItemSpawn
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ItemSpawnerShutter/SFX_ItemSpawn
+  Guid:
+    Data1: 713156779
+    Data2: 1261851813
+    Data3: 1105096327
+    Data4: -448267372
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2623
+--- !u!114 &-5685511299496816939
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ItemSpawnerShutter/SFX_ShutterClose
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ItemSpawnerShutter/SFX_ShutterClose
+  Guid:
+    Data1: -806374885
+    Data2: 1237425006
+    Data3: -111727999
+    Data4: 1940574130
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1360
 --- !u!114 &-5669287460121670689
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -244,7 +216,7 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-5143574851938520600
+--- !u!114 &-3846473926273264674
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -253,51 +225,21 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_Detach
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_Detach
-  Guid:
-    Data1: -59443329
-    Data2: 1234331182
-    Data3: 1792131739
-    Data4: 1027777706
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-5003788974173244241
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ScrewTray
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ScrewTray
-  Guid:
-    Data1: 1120548154
-    Data2: 1203896968
-    Data3: 1006577589
-    Data4: -225687778
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Tool_Scrubbing/Tool_Velocity
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Tool_Velocity
+  StudioPath: 
+  Min: 0
+  Max: 10
+  Default: 0
+  ID:
+    data1: 1012807385
+    data2: 1609748079
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-3545921840835465613
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -316,60 +258,6 @@ MonoBehaviour:
     Data2: 1102883547
     Data3: -1971705953
     Data4: -216650604
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 0
---- !u!114 &-2672226059281382738
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_Unscrew
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_Unscrew
-  Guid:
-    Data1: 672999368
-    Data2: 1210138899
-    Data3: -2060335460
-    Data4: -838750058
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 3875
---- !u!114 &-2018504282002354288
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_BoltOut
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_BoltOut
-  Guid:
-    Data1: -1251420221
-    Data2: 1338803738
-    Data3: 1755281333
-    Data4: 2072622060
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -434,6 +322,60 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-1641808503942695514
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/SFX_ScrewFit
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/SFX_ScrewFit
+  Guid:
+    Data1: 567906866
+    Data2: 1175315643
+    Data3: 1346145962
+    Data4: -1185143951
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4000
+--- !u!114 &-1275455980286661752
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/SFX_ScrewNotFit
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/SFX_ScrewNotFit
+  Guid:
+    Data1: -1307049087
+    Data2: 1184801397
+    Data3: 1479798192
+    Data4: -432879014
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4000
 --- !u!114 &-1016769258343022100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -461,7 +403,7 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &-303716568906326851
+--- !u!114 &-894383559072021784
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -471,20 +413,21 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_PartExtract
+  m_Name: event:/Player/SFX_Footsteps
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_PartExtract
+  Path: event:/Player/SFX_Footsteps
   Guid:
-    Data1: 179988459
-    Data2: 1148538928
-    Data3: -1525546096
-    Data4: 1792646200
+    Data1: 78305872
+    Data2: 1177403825
+    Data3: 1281728918
+    Data4: 1796727319
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
   Is3D: 0
   IsOneShot: 1
-  Parameters: []
+  Parameters:
+  - {fileID: 1569231838229111815}
   MinDistance: 1
   MaxDistance: 20
   Length: 0
@@ -505,14 +448,8 @@ MonoBehaviour:
   - {fileID: 4388927826829061715}
   EditorEvents:
   - {fileID: -6657038084917785579}
-  - {fileID: -5143574851938520600}
-  - {fileID: 4020463336281133041}
-  - {fileID: -8731670096889618741}
-  - {fileID: -2672226059281382738}
   - {fileID: 8425159958707922819}
   - {fileID: -5669287460121670689}
-  - {fileID: -7152493045643795126}
-  - {fileID: -303716568906326851}
   - {fileID: -1016769258343022100}
   - {fileID: -1683596354843625583}
   - {fileID: -9037765881644199830}
@@ -522,75 +459,135 @@ MonoBehaviour:
   - {fileID: -1772686939584370948}
   - {fileID: 1993568728923930044}
   - {fileID: -6137877678752774799}
-  - {fileID: -5003788974173244241}
-  - {fileID: -2018504282002354288}
-  - {fileID: -6524393553357189389}
-  - {fileID: 3870808799131342357}
-  - {fileID: -6903838038393371211}
-  - {fileID: -7980762417456824128}
-  - {fileID: 6963898945519276230}
-  - {fileID: 5019772180548602059}
+  - {fileID: 51911770367308539}
+  - {fileID: -5685511299496816939}
+  - {fileID: -1641808503942695514}
+  - {fileID: 3900433826659807927}
+  - {fileID: -894383559072021784}
+  - {fileID: 6726957234199331594}
+  - {fileID: -1275455980286661752}
+  - {fileID: 1140969946176247861}
+  - {fileID: 4357749708791378710}
+  - {fileID: -6058553675999212243}
+  - {fileID: 6201844759943057499}
+  - {fileID: 525298660777428380}
+  - {fileID: 6295872268697023421}
+  - {fileID: -7625082324190687924}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639304577685590856
+  cacheTime: 639304637169798661
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
-  - key: event:/SFX_Detach
-    index: 1
-  - key: event:/Tool_Scrubbing
-    index: 2
-  - key: event:/SFX_Footsteps
-    index: 3
-  - key: event:/SFX_Unscrew
-    index: 4
   - key: event:/SFX_CleanDone
-    index: 5
+    index: 1
   - key: event:/SFX_Painting
-    index: 6
-  - key: event:/SFX_PartReplace
-    index: 7
-  - key: event:/SFX_PartExtract
-    index: 8
+    index: 2
   - key: event:/Box Audio/SFX_BoxHover
-    index: 9
+    index: 3
   - key: event:/Box Audio/SFX_BoxSlide
-    index: 10
+    index: 4
   - key: event:/Box Audio/SFX_BoxPutDown
-    index: 11
+    index: 5
   - key: event:/Box Audio/SFX_BoxInteract
-    index: 12
+    index: 6
   - key: event:/Toaster Audio/SFX_ToasterDrop
-    index: 13
+    index: 7
   - key: event:/Toaster Audio/SFX_ToasterPickup
-    index: 14
+    index: 8
   - key: event:/Box Audio/SFX_BoxPickup
-    index: 15
+    index: 9
   - key: event:/Radio Audio/SFX_RadioPickup
-    index: 16
+    index: 10
   - key: event:/Radio Audio/SFX_RadioDrop
+    index: 11
+  - key: event:/ItemSpawnerShutter/SFX_ShutterSpawnerButton
+    index: 12
+  - key: event:/ItemSpawnerShutter/SFX_ShutterClose
+    index: 13
+  - key: event:/ToolsNScrews/SFX_ScrewFit
+    index: 14
+  - key: event:/ToolsNScrews/SFX_ScrewTray
+    index: 15
+  - key: event:/Player/SFX_Footsteps
+    index: 16
+  - key: event:/PartsNComponents/SFX_Detach
     index: 17
-  - key: event:/SFX_ScrewTray
+  - key: event:/ToolsNScrews/SFX_ScrewNotFit
     index: 18
-  - key: event:/SFX_BoltOut
+  - key: event:/ToolsNScrews/Tool_Scrubbing
     index: 19
-  - key: event:/SFX_ScrewFit
+  - key: event:/PartsNComponents/SFX_PartReplace
     index: 20
-  - key: event:/SFX_ScrewNotFit
+  - key: event:/ItemSpawnerShutter/SFX_ItemSpawn
     index: 21
-  - key: event:/SFX_ShutterSpawnerButton
+  - key: event:/ItemSpawnerShutter/SFX_ShutterOpen
     index: 22
-  - key: event:/SFX_ShutterClose
+  - key: event:/ToolsNScrews/SFX_BoltOut
     index: 23
-  - key: event:/SFX_ShutterOpen
+  - key: event:/ToolsNScrews/SFX_Unscrew
     index: 24
-  - key: event:/SFX_ItemSpawn
+  - key: event:/PartsNComponents/SFX_PartExtract
     index: 25
---- !u!114 &1562060118237866033
+--- !u!114 &51911770367308539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ItemSpawnerShutter/SFX_ShutterSpawnerButton
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ItemSpawnerShutter/SFX_ShutterSpawnerButton
+  Guid:
+    Data1: 1320608014
+    Data2: 1205834860
+    Data3: 1637408652
+    Data4: 1570551662
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2049
+--- !u!114 &525298660777428380
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/SFX_BoltOut
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/SFX_BoltOut
+  Guid:
+    Data1: -1251420221
+    Data2: 1338803738
+    Data3: 1755281333
+    Data4: 2072622060
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &810588835426702384
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -600,22 +597,74 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Tool_Scrubbing/Material_ID
+  m_Name: parameter:/Tool_Scrubbing/Rust_Level
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
-  Name: Material_ID
+  Name: Rust_Level
   StudioPath: 
   Min: 0
-  Max: 2
+  Max: 1
+  Default: 1
+  ID:
+    data1: 372436541
+    data2: 278326056
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
+--- !u!114 &1140969946176247861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/Tool_Scrubbing
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/Tool_Scrubbing
+  Guid:
+    Data1: 730043034
+    Data2: 1099309665
+    Data3: 1764873088
+    Data4: 667605790
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 810588835426702384}
+  - {fileID: -3846473926273264674}
+  - {fileID: -9038051149735846155}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 24000
+--- !u!114 &1569231838229111815
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/SFX_Footsteps/Footstep_Material_ID
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Footstep_Material_ID
+  StudioPath: 
+  Min: 0
+  Max: 0
   Default: 0
   ID:
-    data1: 3136968939
-    data2: 846471673
+    data1: 3468628215
+    data2: 4142071241
   Type: 2
   IsGlobal: 0
   Labels:
-  - Metal
-  - Wood
-  - Glass
+  - Concrete
   Exists: 1
 --- !u!114 &1993568728923930044
 MonoBehaviour:
@@ -644,30 +693,6 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &2848796438144197329
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Tool_Scrubbing/Tool_Velocity
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
-  Name: Tool_Velocity
-  StudioPath: 
-  Min: 0
-  Max: 10
-  Default: 0
-  ID:
-    data1: 1012807385
-    data2: 1609748079
-  Type: 0
-  IsGlobal: 0
-  Labels: []
-  Exists: 1
 --- !u!114 &3392193873309263484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -695,7 +720,7 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
---- !u!114 &3870808799131342357
+--- !u!114 &3900433826659807927
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -705,14 +730,14 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ScrewNotFit
+  m_Name: event:/ToolsNScrews/SFX_ScrewTray
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ScrewNotFit
+  Path: event:/ToolsNScrews/SFX_ScrewTray
   Guid:
-    Data1: -1307049087
-    Data2: 1184801397
-    Data3: 1479798192
-    Data4: -432879014
+    Data1: 1120548154
+    Data2: 1203896968
+    Data3: 1006577589
+    Data4: -225687778
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -721,37 +746,7 @@ MonoBehaviour:
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 4000
---- !u!114 &4020463336281133041
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/Tool_Scrubbing
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/Tool_Scrubbing
-  Guid:
-    Data1: 730043034
-    Data2: 1099309665
-    Data3: 1764873088
-    Data4: 667605790
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters:
-  - {fileID: 8100383760451784508}
-  - {fileID: 2848796438144197329}
-  - {fileID: 1562060118237866033}
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 24000
+  Length: 0
 --- !u!114 &4291716611489800236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -779,6 +774,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &4357749708791378710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PartsNComponents/SFX_PartReplace
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PartsNComponents/SFX_PartReplace
+  Guid:
+    Data1: -35013207
+    Data2: 1091916102
+    Data3: -1996717159
+    Data4: -1984080109
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &4388927826829061715
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -794,63 +816,11 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639304577685555460
+  lastModified: 639304637169743777
   FileSizes:
   - Name: Desktop
     Value: 685248
   Exists: 1
---- !u!114 &4937915995606302892
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/SFX_Footsteps/Footstep_Material_ID
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
-  Name: Footstep_Material_ID
-  StudioPath: 
-  Min: 0
-  Max: 0
-  Default: 0
-  ID:
-    data1: 3468628215
-    data2: 4142071241
-  Type: 2
-  IsGlobal: 0
-  Labels:
-  - Concrete
-  Exists: 1
---- !u!114 &5019772180548602059
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ItemSpawn
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ItemSpawn
-  Guid:
-    Data1: 713156779
-    Data2: 1261851813
-    Data3: 1105096327
-    Data4: -448267372
-  Banks:
-  - {fileID: 4388927826829061715}
-  IsStream: 0
-  Is3D: 0
-  IsOneShot: 1
-  Parameters: []
-  MinDistance: 1
-  MaxDistance: 20
-  Length: 2623
 --- !u!114 &6141092873028648604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -866,12 +836,12 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639304577685590856
+  lastModified: 639304637169798661
   FileSizes:
   - Name: Desktop
-    Value: 2172
+    Value: 2284
   Exists: 1
---- !u!114 &6963898945519276230
+--- !u!114 &6201844759943057499
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -881,9 +851,9 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
-  m_Name: event:/SFX_ShutterOpen
+  m_Name: event:/ItemSpawnerShutter/SFX_ShutterOpen
   m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
-  Path: event:/SFX_ShutterOpen
+  Path: event:/ItemSpawnerShutter/SFX_ShutterOpen
   Guid:
     Data1: -785365578
     Data2: 1212391036
@@ -898,6 +868,60 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 2000
+--- !u!114 &6295872268697023421
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/SFX_Unscrew
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/SFX_Unscrew
+  Guid:
+    Data1: 672999368
+    Data2: 1210138899
+    Data3: -2060335460
+    Data4: -838750058
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 3875
+--- !u!114 &6726957234199331594
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PartsNComponents/SFX_Detach
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PartsNComponents/SFX_Detach
+  Guid:
+    Data1: -59443329
+    Data2: 1234331182
+    Data3: 1792131739
+    Data4: 1027777706
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &7603973687822461220
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -918,30 +942,6 @@ MonoBehaviour:
   ID:
     data1: 156466035
     data2: 3102274284
-  Type: 0
-  IsGlobal: 0
-  Labels: []
-  Exists: 1
---- !u!114 &8100383760451784508
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
-  m_Name: parameter:/Tool_Scrubbing/Rust_Level
-  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
-  Name: Rust_Level
-  StudioPath: 
-  Min: 0
-  Max: 1
-  Default: 1
-  ID:
-    data1: 372436541
-    data2: 278326056
   Type: 0
   IsGlobal: 0
   Labels: []

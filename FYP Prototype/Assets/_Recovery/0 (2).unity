@@ -1465,6 +1465,8 @@ MonoBehaviour:
   outlineColor: {r: 0.2, g: 0.8, b: 1, a: 1}
   outlineWidth: 0.003
   pulseSpeed: 1.5
+  pulseAmount: 0.15
+  outlineExpansion: 0.025
 --- !u!1 &96120389
 GameObject:
   m_ObjectHideFlags: 0
@@ -4519,6 +4521,7 @@ MonoBehaviour:
   lastEarnedEcoPoints: 0
   incompleteJobCashPenalty: 25
   incompleteJobEcoPenalty: 50
+  showSummaryOnlyOnShiftEnd: 1
 --- !u!114 &309191750
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -19675,6 +19678,13 @@ MonoBehaviour:
   viewManager: {fileID: 0}
   pauseKey: 27
   mainMenuSceneName: Main_Menu
+  handTransform: {fileID: 0}
+  handHiddenLocalY: -1.006
+  handRaisedLocalY: -0.788
+  handAnimDuration: 0.3
+  hologramTransform: {fileID: 0}
+  hologramCanvasGroup: {fileID: 0}
+  hologramAnimDuration: 0.25
 --- !u!114 &1405493735
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -21028,6 +21038,7 @@ MonoBehaviour:
   autoLabelFontSize: 2.5
   inStockColor: {r: 1, g: 1, b: 1, a: 1}
   emptyColor: {r: 0.6, g: 0.6, b: 0.6, a: 0.5}
+  toggleDrawerKey: 55
 --- !u!1 &1593782620
 GameObject:
   m_ObjectHideFlags: 0
@@ -22792,6 +22803,8 @@ MonoBehaviour:
   outlineColor: {r: 0, g: 0, b: 0, a: 1}
   outlineWidth: 0.01
   pulseSpeed: 0
+  pulseAmount: 0.15
+  outlineExpansion: 0.025
 --- !u!1 &1700780816
 GameObject:
   m_ObjectHideFlags: 0
@@ -25054,6 +25067,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SalvageSpawnerButton
   targetLocker: {fileID: 122734295}
+  targetToolSpawner: {fileID: 0}
+  onButtonPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  eventOnly: 0
+  hideAfterDoorPress: 1
+  requireWorkshopLevel: 1
+  requiredWorkshopLevel: 2
+  saveManager: {fileID: 0}
+  lockedColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   interactKey: 101
   allowLeftClick: 1
   pressCooldown: 0.6
@@ -33092,6 +33115,7 @@ MonoBehaviour:
   viewManager: {fileID: 309191743}
   carryController: {fileID: 6823220035743540822}
   ghostController: {fileID: 1475582332}
+  toolRaycastController: {fileID: 0}
   interactionPromptText: {fileID: 1659015526}
 --- !u!114 &4486363749305527784
 MonoBehaviour:
@@ -34519,7 +34543,7 @@ MonoBehaviour:
       Data2: 1177403825
       Data3: 1281728918
       Data4: 1796727319
-    Path: event:/SFX_Footsteps
+    Path: event:/Player/SFX_Footsteps
   stepDistance: 3
   groundLayers:
     serializedVersion: 2

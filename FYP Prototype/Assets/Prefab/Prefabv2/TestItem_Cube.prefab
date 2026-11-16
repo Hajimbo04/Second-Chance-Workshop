@@ -1073,42 +1073,42 @@ MonoBehaviour:
       Data2: 1210138899
       Data3: -2060335460
       Data4: -838750058
-    Path: event:/SFX_Unscrew
+    Path: event:/ToolsNScrews/SFX_Unscrew
   boltRemovedEvent:
     Guid:
       Data1: -1251420221
       Data2: 1338803738
       Data3: 1755281333
       Data4: 2072622060
-    Path: event:/SFX_BoltOut
+    Path: event:/ToolsNScrews/SFX_BoltOut
   screwTrayEvent:
     Guid:
       Data1: 1120548154
       Data2: 1203896968
       Data3: 1006577589
       Data4: -225687778
-    Path: event:/SFX_ScrewTray
+    Path: event:/ToolsNScrews/SFX_ScrewTray
   panelExtractedEvent:
     Guid:
       Data1: 179988459
       Data2: 1148538928
       Data3: -1525546096
       Data4: 1792646200
-    Path: event:/SFX_PartExtract
+    Path: event:/PartsNComponents/SFX_PartExtract
   screwFitEvent:
     Guid:
       Data1: 567906866
       Data2: 1175315643
       Data3: 1346145962
       Data4: -1185143951
-    Path: event:/SFX_ScrewFit
+    Path: event:/ToolsNScrews/SFX_ScrewFit
   screwNotFitEvent:
     Guid:
       Data1: -1307049087
       Data2: 1184801397
       Data3: 1479798192
       Data4: -432879014
-    Path: event:/SFX_ScrewNotFit
+    Path: event:/ToolsNScrews/SFX_ScrewNotFit
   allowFadeOutOnRelease: 1
   useFMOD: 1
   boltHoldVolume: 1
@@ -1142,7 +1142,7 @@ MonoBehaviour:
       Data2: 1125948290
       Data3: -2039917942
       Data4: 1951425930
-    Path: event:/SFX_BoxHover
+    Path: event:/Box Audio/SFX_BoxHover
   useFMOD: 1
   hoverVolume: 1
   hoverClip: {fileID: 0}
@@ -1165,21 +1165,21 @@ MonoBehaviour:
       Data2: 1176395539
       Data3: 1862183838
       Data4: 1527816299
-    Path: event:/SFX_BoxPickup
+    Path: event:/Box Audio/SFX_BoxPickup
   itemPutDownEvent:
     Guid:
       Data1: -539972549
       Data2: 1163072472
       Data3: 2094312114
       Data4: 519129814
-    Path: event:/SFX_BoxPutDown
+    Path: event:/Box Audio/SFX_BoxPutDown
   tableSlideEvent:
     Guid:
       Data1: -1774463721
       Data2: 1302576280
       Data3: -1550664787
       Data4: 2045510616
-    Path: event:/SFX_BoxSlide
+    Path: event:/Box Audio/SFX_BoxSlide
   maxSlideSpeed: 5
   slideFadeThreshold: 0.05
   useFMOD: 1
@@ -1207,7 +1207,7 @@ MonoBehaviour:
       Data2: 1099309665
       Data3: 1764873088
       Data4: 667605790
-    Path: event:/Tool_Scrubbing
+    Path: event:/ToolsNScrews/Tool_Scrubbing
   completionChimeEvent:
     Guid:
       Data1: 716472110
@@ -1270,7 +1270,7 @@ MonoBehaviour:
       Data2: 1148538928
       Data3: -1525546096
       Data4: 1792646200
-    Path: event:/SFX_PartExtract
+    Path: event:/PartsNComponents/SFX_PartExtract
   useFMOD: 0
   unityAudioSource: {fileID: -1902611030663394025}
   extractionClip: {fileID: 8300000, guid: bb3c77aad26aff84085d44611cc4d7a0, type: 3}
@@ -1298,7 +1298,7 @@ MonoBehaviour:
       Data2: 1091916102
       Data3: -1996717159
       Data4: -1984080109
-    Path: event:/SFX_PartReplace
+    Path: event:/PartsNComponents/SFX_PartReplace
   installRejectEvent:
     Guid:
       Data1: 0

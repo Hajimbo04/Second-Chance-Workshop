@@ -267,8 +267,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::FPCRaycaster
   interactionDistance: 3
   workbenchTag: Workbench
+  workbenchEdgeMargin: 0.1
+  computerTag: Computer
+  interactKey: 101
   viewManager: {fileID: 0}
   carryController: {fileID: 5929481498006079185}
+  ghostController: {fileID: 0}
+  toolRaycastController: {fileID: 0}
   interactionPromptText: {fileID: 6980806957081599883}
 --- !u!114 &5929481498006079185
 MonoBehaviour:
@@ -286,7 +291,9 @@ MonoBehaviour:
   carrySmoothSpeed: 12
   viewManager: {fileID: 0}
   jobManager: {fileID: 0}
+  ghostController: {fileID: 0}
   isCarrying: 0
+  currentItemYOffset: 0
 --- !u!1 &7665484564430173038
 GameObject:
   m_ObjectHideFlags: 0
@@ -447,6 +454,8 @@ MonoBehaviour:
   playerCamera: {fileID: 7494068289326717854}
   mouseSensitivity: 2
   maxLookAngle: 85
+  controlsPromptUI: {fileID: 0}
+  togglePromptKey: 116
   canMove: 1
 --- !u!114 &5768807180267023267
 MonoBehaviour:
@@ -466,13 +475,18 @@ MonoBehaviour:
       Data2: 1177403825
       Data3: 1281728918
       Data4: 1796727319
-    Path: event:/SFX_Footsteps
+    Path: event:/Player/SFX_Footsteps
   stepDistance: 3
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294967295
   groundCheckDistance: 1.2
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  metalFootstepClips: []
+  woodFootstepClips: []
+  glassTileFootstepClips: []
+  defaultFootstepClips: []
 --- !u!1 &8831725449398459244
 GameObject:
   m_ObjectHideFlags: 0

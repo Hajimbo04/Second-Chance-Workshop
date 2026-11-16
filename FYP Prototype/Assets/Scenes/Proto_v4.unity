@@ -2271,21 +2271,21 @@ MonoBehaviour:
       Data2: 1237425006
       Data3: -111727999
       Data4: 1940574130
-    Path: event:/SFX_ShutterClose
+    Path: event:/ItemSpawnerShutter/SFX_ShutterClose
   shutterOpenEvent:
     Guid:
       Data1: -785365578
       Data2: 1212391036
       Data3: 1744485007
       Data4: -2107087254
-    Path: event:/SFX_ShutterOpen
+    Path: event:/ItemSpawnerShutter/SFX_ShutterOpen
   itemSpawnEvent:
     Guid:
       Data1: 713156779
       Data2: 1261851813
       Data3: 1105096327
       Data4: -448267372
-    Path: event:/SFX_ItemSpawn
+    Path: event:/ItemSpawnerShutter/SFX_ItemSpawn
   useFMOD: 1
   shutterVolume: 1
   itemSpawnVolume: 1
@@ -31023,7 +31023,7 @@ MonoBehaviour:
       Data2: 1205834860
       Data3: 1637408652
       Data4: 1570551662
-    Path: event:/SFX_ShutterSpawnerButton
+    Path: event:/ItemSpawnerShutter/SFX_ShutterSpawnerButton
   useFMOD: 1
   buttonClickVolume: 1
   unityAudioSource: {fileID: 1842276235}
@@ -40768,6 +40768,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
+    - target: {fileID: 594286873374786246, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: controlsPromptUI
+      value: 
+      objectReference: {fileID: 1224473794}
     - target: {fileID: 1403007761339864114, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
@@ -40775,46 +40779,6 @@ PrefabInstance:
     - target: {fileID: 1601160204120829240, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 4718735572171206462, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: jobManager
-      value: 
-      objectReference: {fileID: 309191746}
-    - target: {fileID: 4718735572171206462, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: viewManager
-      value: 
-      objectReference: {fileID: 309191743}
-    - target: {fileID: 5751795581853604567, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: viewManager
-      value: 
-      objectReference: {fileID: 309191743}
-    - target: {fileID: 5751795581853604567, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: interactionPromptText
-      value: 
-      objectReference: {fileID: 1659015526}
-    - target: {fileID: 594286873374786246, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: controlsPromptUI
-      value: 
-      objectReference: {fileID: 1224473794}
-    - target: {fileID: 5887334005552902317, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6825852391340712483, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: uiDockAnchor
-      value: 
-      objectReference: {fileID: 2033322838}
-    - target: {fileID: 6867833525412077837, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7202607722865878875, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: m_AnchorMax.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 7766480167228470145, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
-      propertyPath: m_Name
-      value: Player 1
       objectReference: {fileID: 0}
     - target: {fileID: 1713717703820487442, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
       propertyPath: viewManager
@@ -40863,6 +40827,42 @@ PrefabInstance:
     - target: {fileID: 1717152925756430065, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4718735572171206462, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: jobManager
+      value: 
+      objectReference: {fileID: 309191746}
+    - target: {fileID: 4718735572171206462, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: viewManager
+      value: 
+      objectReference: {fileID: 309191743}
+    - target: {fileID: 5751795581853604567, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: viewManager
+      value: 
+      objectReference: {fileID: 309191743}
+    - target: {fileID: 5751795581853604567, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: interactionPromptText
+      value: 
+      objectReference: {fileID: 1659015526}
+    - target: {fileID: 5887334005552902317, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6825852391340712483, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: uiDockAnchor
+      value: 
+      objectReference: {fileID: 2033322838}
+    - target: {fileID: 6867833525412077837, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7202607722865878875, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 7766480167228470145, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+      propertyPath: m_Name
+      value: Player 1
       objectReference: {fileID: 0}
     - target: {fileID: 8221926563553384040, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
       propertyPath: m_AnchorMax.y

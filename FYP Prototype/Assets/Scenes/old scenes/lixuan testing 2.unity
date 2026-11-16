@@ -585,6 +585,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 59fd1ea6f9819dd4bad65d0dcf21d663, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::CleanableSurface
+  surfaceMaterial: 0
   maxDirtAmount: 100
   currentDirtAmount: 0
   showDebugLogs: 1
@@ -607,11 +608,13 @@ MonoBehaviour:
       Data2: 1099309665
       Data3: 1764873088
       Data4: 667605790
-    Path: event:/Tool_Scrubbing
+    Path: event:/ToolsNScrews/Tool_Scrubbing
   velocitySmoothing: 8
   maxScreenSpeed: 1500
   stopInactivityTimeout: 0.15
   useFMOD: 1
+  unityAudioSource: {fileID: 0}
+  scrubbingClip: {fileID: 0}
 --- !u!114 &197867260
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -693,6 +696,7 @@ MonoBehaviour:
   deviceName: Unknown Device
   rarityGroup: Common
   isChassisUnbolted: 0
+  prefabKey: 
   internalComponents: []
 --- !u!114 &259693878 stripped
 MonoBehaviour:
