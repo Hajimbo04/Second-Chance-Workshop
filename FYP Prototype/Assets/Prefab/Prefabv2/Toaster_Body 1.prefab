@@ -1888,20 +1888,26 @@ MonoBehaviour:
     Path: event:/SFX_PartExtract
   screwFitEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 567906866
+      Data2: 1175315643
+      Data3: 1346145962
+      Data4: -1185143951
+    Path: event:/SFX_ScrewFit
   screwNotFitEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -1307049087
+      Data2: 1184801397
+      Data3: 1479798192
+      Data4: -432879014
+    Path: event:/SFX_ScrewNotFit
   allowFadeOutOnRelease: 1
   useFMOD: 1
+  boltHoldVolume: 1
+  boltRemovedVolume: 1
+  screwTrayVolume: 1
+  panelExtractedVolume: 1
+  screwFitVolume: 1
+  screwNotFitVolume: 1
   unityAudioSource: {fileID: 0}
   boltHoldLoopClip: {fileID: 8300000, guid: 6ed0b7272c89f01438ce777812dbf963, type: 3}
   boltRemovedClip: {fileID: 8300000, guid: 98b95f5da7959d9479e1b731e48872a7, type: 3}
@@ -1929,6 +1935,7 @@ MonoBehaviour:
       Data4: 1951425930
     Path: event:/SFX_BoxHover
   useFMOD: 1
+  hoverVolume: 1
   hoverClip: {fileID: 0}
   hoverCooldown: 0.08
 --- !u!114 &6744598445369040103
@@ -1967,6 +1974,8 @@ MonoBehaviour:
   maxSlideSpeed: 5
   slideFadeThreshold: 0.05
   useFMOD: 1
+  pickupVolume: 1
+  slideVolume: 1
   unityAudioSource: {fileID: 0}
   itemPickupClip: {fileID: 8300000, guid: f567729428ddff74f9a296b9a16a0351, type: 3}
   itemPutDownClip: {fileID: 8300000, guid: 9dd8d578661b2ea4aae2113bd8227880, type: 3}

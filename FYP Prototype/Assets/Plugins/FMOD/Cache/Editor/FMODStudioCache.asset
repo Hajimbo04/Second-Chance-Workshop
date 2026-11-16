@@ -109,6 +109,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6524393553357189389
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ScrewFit
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ScrewFit
+  Guid:
+    Data1: 567906866
+    Data2: 1175315643
+    Data3: 1346145962
+    Data4: -1185143951
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4000
 --- !u!114 &-6137877678752774799
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -443,13 +470,15 @@ MonoBehaviour:
   - {fileID: -6137877678752774799}
   - {fileID: -5003788974173244241}
   - {fileID: -2018504282002354288}
+  - {fileID: -6524393553357189389}
+  - {fileID: 3870808799131342357}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639287464793310160
+  cacheTime: 639304471608414319
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -491,6 +520,8 @@ MonoBehaviour:
     index: 18
   - key: event:/SFX_BoltOut
     index: 19
+  - key: event:/SFX_ScrewFit
+    index: 20
 --- !u!114 &1562060118237866033
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -596,6 +627,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &3870808799131342357
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_ScrewNotFit
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_ScrewNotFit
+  Guid:
+    Data1: -1307049087
+    Data2: 1184801397
+    Data3: 1479798192
+    Data4: -432879014
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4000
 --- !u!114 &4020463336281133041
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -668,10 +726,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639287464793265547
+  lastModified: 639304471608394106
   FileSizes:
   - Name: Desktop
-    Value: 429472
+    Value: 490592
   Exists: 1
 --- !u!114 &4937915995606302892
 MonoBehaviour:
@@ -713,10 +771,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639287464793310160
+  lastModified: 639304471608414319
   FileSizes:
   - Name: Desktop
-    Value: 1916
+    Value: 2000
   Exists: 1
 --- !u!114 &7603973687822461220
 MonoBehaviour:
