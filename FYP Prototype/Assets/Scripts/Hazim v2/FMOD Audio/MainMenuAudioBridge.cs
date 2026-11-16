@@ -1,0 +1,376 @@
+using System.Reflection;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+using FMODUnity;
+using FMOD.Studio;
+
+[RequireComponent(typeof(MainMenuController))]
+public class MainMenuAudioBridge : MonoBehaviour
+{
+    [Header("FMOD Event References")]
+    [Tooltip("One-shot played when any button is clicked.")]
+    [SerializeField] private EventReference clickEvent;
+
+    [Tooltip("One-shot played when mouse hovers over any button (PointerEnter).")]
+    [SerializeField] private EventReference hoverEvent;
+
+    [Header("A/B Comparative Toggle")]
+    [Tooltip("Enable for FMOD procedural audio. Disable for baseline test conditions.")]
+    public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for click sounds (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float clickVolume = 1f;
+
+    [Tooltip("Volume multiplier for hover sounds (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float hoverVolume = 0.5f;
+
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("AudioSource for Unity native audio. Auto-created if null.")]
+    [SerializeField] private AudioSource unityAudioSource;
+
+    [Tooltip("Audio clip played when any button is clicked.")]
+    [SerializeField] private AudioClip clickClip;
+
+    [Tooltip("Audio clip played when mouse hovers over any button.")]
+    [SerializeField] private AudioClip hoverClip;
+
+    [Header("Confirmation Panel Sounds (Unique)")]
+    [Tooltip("FMOD One-shot for CONFIRM button click (Yes).")]
+    [SerializeField] private EventReference confirmClickEvent;
+
+    [Tooltip("FMOD One-shot for CANCEL button click (No).")]
+    [SerializeField] private EventReference cancelClickEvent;
+
+    [Tooltip("Unity clip for CONFIRM button click.")]
+    [SerializeField] private AudioClip confirmClickClip;
+
+    [Tooltip("Unity clip for CANCEL button click.")]
+    [SerializeField] private AudioClip cancelClickClip;
+
+    [Tooltip("Volume multiplier for confirmation click sounds (0-1).")]
+    [Range(0f, 1f)] public float confirmClickVolume = 1f;
+
+    [Tooltip("Volume multiplier for cancel click sounds (0-1).")]
+    [Range(0f, 1f)] public float cancelClickVolume = 1f;
+
+    public bool IsFMODActive
+    {
+        get
+        {
+            if (!useFMOD)
+            {
+                Debug.Log("[MainMenuAudioBridge] IsFMODActive: false (useFMOD disabled)");
+                return false;
+            }
+            if (AudioManager.Instance != null)
+            {
+                var backend = AudioManager.Instance.CurrentBackend;
+                Debug.Log($"[MainMenuAudioBridge] IsFMODActive: {backend == AudioBackend.FMOD} (CurrentBackend={backend})");
+                return backend == AudioBackend.FMOD;
+            }
+            Debug.Log("[MainMenuAudioBridge] IsFMODActive: true (AudioManager not initialized, using useFMOD)");
+            return useFMOD;
+        }
+    }
+
+    private MainMenuController menuController;
+    private AudioSource unityOneShotSource;
+
+    private void Awake()
+    {
+        Debug.Log("[MainMenuAudioBridge] Awake called");
+        menuController = GetComponent<MainMenuController>();
+        if (menuController == null)
+        {
+            Debug.LogError("[MainMenuAudioBridge] MainMenuController not found on same GameObject!");
+            return;
+        }
+
+        if (unityAudioSource != null)
+        {
+            unityOneShotSource = unityAudioSource;
+        }
+        else
+        {
+            unityOneShotSource = gameObject.AddComponent<AudioSource>();
+            unityOneShotSource.playOnAwake = false;
+            unityOneShotSource.spatialBlend = 0f;
+            unityOneShotSource.volume = 1f;
+        }
+
+        PreloadClip(clickClip);
+        PreloadClip(hoverClip);
+        PreloadClip(confirmClickClip);
+        PreloadClip(cancelClickClip);
+
+        SubscribeToButtons();
+    }
+
+    private void PreloadClip(AudioClip clip)
+    {
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
+    }
+
+    private void SubscribeToButtons()
+    {
+        Debug.Log("[MainMenuAudioBridge] SubscribeToButtons called");
+        var buttons = new System.Collections.Generic.List<Button>();
+
+        // Use reflection to access private fields
+        var controllerType = menuController.GetType();
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+
+        // Main Panel Buttons
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "playButton") as Button, "playButton");
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "loadButton") as Button, "loadButton");
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsButton") as Button, "settingsButton");
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "exitButton") as Button, "exitButton");
+
+        // Return Buttons
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "loadReturnButton") as Button, "loadReturnButton");
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsReturnButton") as Button, "settingsReturnButton");
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "levelSelectionReturnButton") as Button, "levelSelectionReturnButton");
+
+        // Confirmation Buttons - unique click sounds, shared hover
+        var confirmYes = GetPrivateField(controllerType, flags, "confirmYesButton") as Button;
+        var confirmNo = GetPrivateField(controllerType, flags, "confirmNoButton") as Button;
+        if (confirmYes != null)
+        {
+            SubscribeButtonCustomClickSharedHover(confirmYes, "confirmYesButton",
+                confirmClickEvent, confirmClickClip, confirmClickVolume);
+        }
+        else
+        {
+            Debug.Log("[MainMenuAudioBridge] confirmYesButton is null");
+        }
+        if (confirmNo != null)
+        {
+            SubscribeButtonCustomClickSharedHover(confirmNo, "confirmNoButton",
+                cancelClickEvent, cancelClickClip, cancelClickVolume);
+        }
+        else
+        {
+            Debug.Log("[MainMenuAudioBridge] confirmNoButton is null");
+        }
+
+        // Save Slot Buttons (Enhanced)
+        // SaveSlotUIItem is a top-level class in the same file, not nested
+        var saveSlotsType = System.Type.GetType("SaveSlotUIItem, Assembly-CSharp");
+        if (saveSlotsType == null)
+        {
+            // Try getting from the same assembly as MainMenuController
+            var assembly = controllerType.Assembly;
+            saveSlotsType = assembly.GetType("SaveSlotUIItem");
+        }
+        var saveSlots = GetPrivateField(controllerType, flags, "saveSlots", saveSlotsType != null ? saveSlotsType.MakeArrayType() : null);
+        if (saveSlots != null)
+        {
+            var slotsArray = saveSlots as System.Array;
+            if (slotsArray != null)
+            {
+                foreach (var slot in slotsArray)
+                {
+                    if (slot != null)
+                    {
+                        var slotType = slot.GetType();
+                        var mainButton = slotType.GetField("mainButton", BindingFlags.Public | BindingFlags.Instance)?.GetValue(slot) as Button;
+                        var deleteButton = slotType.GetField("deleteButton", BindingFlags.Public | BindingFlags.Instance)?.GetValue(slot) as Button;
+                        AddIfNotNull(buttons, mainButton, "saveSlot.mainButton");
+                        AddIfNotNull(buttons, deleteButton, "saveSlot.deleteButton");
+                    }
+                }
+            }
+        }
+        // Legacy Load Slot Buttons (Fallback)
+        else
+        {
+            var loadSlotButtons = GetPrivateField(controllerType, flags, "loadSlotButtons") as Button[];
+            if (loadSlotButtons != null)
+            {
+                foreach (var btn in loadSlotButtons)
+                {
+                    AddIfNotNull(buttons, btn, "loadSlotButton");
+                }
+            }
+        }
+
+        Debug.Log($"[MainMenuAudioBridge] Found {buttons.Count} buttons to subscribe");
+        foreach (var btn in buttons)
+        {
+            if (btn == null) continue;
+
+            // Click sound
+            btn.onClick.AddListener(() => PlayClickSound());
+
+            // Hover sound (PointerEnter)
+            var trigger = btn.gameObject.GetComponent<EventTrigger>();
+            if (trigger == null)
+            {
+                trigger = btn.gameObject.AddComponent<EventTrigger>();
+            }
+
+            var entry = new EventTrigger.Entry();
+            entry.eventID = EventTriggerType.PointerEnter;
+            entry.callback.AddListener((data) => PlayHoverSound());
+            trigger.triggers.Add(entry);
+        }
+    }
+
+    private object GetPrivateField(System.Type type, BindingFlags flags, string fieldName, System.Type expectedType = null)
+    {
+        var field = type.GetField(fieldName, flags);
+        if (field != null)
+        {
+            var value = field.GetValue(menuController);
+            Debug.Log($"[MainMenuAudioBridge] Found field '{fieldName}' = {value}");
+            return value;
+        }
+        Debug.LogWarning($"[MainMenuAudioBridge] Field '{fieldName}' not found on {type.Name}");
+        return null;
+    }
+
+    private void AddIfNotNull(System.Collections.Generic.List<Button> list, Button btn, string fieldName)
+    {
+        if (btn != null)
+        {
+            list.Add(btn);
+            Debug.Log($"[MainMenuAudioBridge] Added button: {fieldName} ({btn.name})");
+        }
+        else
+        {
+            Debug.Log($"[MainMenuAudioBridge] Button is null: {fieldName}");
+        }
+    }
+
+    private void PlayClickSound()
+    {
+        Debug.Log($"[MainMenuAudioBridge] PlayClickSound called. IsFMODActive={IsFMODActive}, clickEvent.IsNull={clickEvent.IsNull}, clickClip={clickClip}");
+        if (IsFMODActive)
+        {
+            if (!clickEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(clickEvent);
+                instance.setVolume(clickVolume);
+                instance.start();
+                instance.release();
+                Debug.Log("[MainMenuAudioBridge] FMOD click played");
+            }
+            else
+            {
+                Debug.LogWarning("[MainMenuAudioBridge] FMOD clickEvent is null!");
+            }
+        }
+        else
+        {
+            PlayUnityClip(clickClip, clickVolume);
+        }
+    }
+
+    private void PlayHoverSound()
+    {
+        Debug.Log($"[MainMenuAudioBridge] PlayHoverSound called. IsFMODActive={IsFMODActive}, hoverEvent.IsNull={hoverEvent.IsNull}, hoverClip={hoverClip}");
+        if (IsFMODActive)
+        {
+            if (!hoverEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(hoverEvent);
+                instance.setVolume(hoverVolume);
+                instance.start();
+                instance.release();
+                Debug.Log("[MainMenuAudioBridge] FMOD hover played");
+            }
+            else
+            {
+                Debug.LogWarning("[MainMenuAudioBridge] FMOD hoverEvent is null!");
+            }
+        }
+        else
+        {
+            PlayUnityClip(hoverClip, hoverVolume);
+        }
+    }
+
+    private void PlayUnityClip(AudioClip clip, float volumeMultiplier)
+    {
+        Debug.Log($"[MainMenuAudioBridge] PlayUnityClip called. clip={clip}, volumeMultiplier={volumeMultiplier}");
+        if (clip == null)
+        {
+            Debug.LogWarning("[MainMenuAudioBridge] PlayUnityClip: clip is null!");
+            return;
+        }
+
+        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        if (volume <= 0.001f) volume = 1.0f;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.EnsureActiveAudioListener();
+        }
+
+        if (clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
+
+        if (unityOneShotSource != null)
+        {
+            unityOneShotSource.volume = 1f;
+            unityOneShotSource.spatialBlend = 0f;
+            unityOneShotSource.mute = false;
+            unityOneShotSource.PlayOneShot(clip, volume * volumeMultiplier);
+            Debug.Log($"[MainMenuAudioBridge] Unity clip played: '{clip.name}' (Vol={volume * volumeMultiplier}) on {gameObject.name}");
+        }
+        else
+        {
+            Debug.LogError("[MainMenuAudioBridge] unityOneShotSource is null!");
+        }
+    }
+
+    private void SubscribeButtonCustomClickSharedHover(Button btn, string name,
+        EventReference clickEvent, AudioClip clickClip, float clickVol)
+    {
+        Debug.Log($"[MainMenuAudioBridge] Subscribing custom click + shared hover for: {name}");
+
+        btn.onClick.AddListener(() => PlayCustomClick(clickEvent, clickClip, clickVol));
+
+        var trigger = btn.gameObject.GetComponent<EventTrigger>();
+        if (trigger == null)
+        {
+            trigger = btn.gameObject.AddComponent<EventTrigger>();
+        }
+
+        var entry = new EventTrigger.Entry();
+        entry.eventID = EventTriggerType.PointerEnter;
+        entry.callback.AddListener((data) => PlayHoverSound()); // Use generic hover
+        trigger.triggers.Add(entry);
+    }
+
+    private void PlayCustomClick(EventReference evt, AudioClip clip, float vol)
+    {
+        Debug.Log($"[MainMenuAudioBridge] PlayCustomClick (Confirm/Cancel). IsFMODActive={IsFMODActive}, evt.IsNull={evt.IsNull}, clip={clip}");
+        if (IsFMODActive)
+        {
+            if (!evt.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(evt);
+                instance.setVolume(vol);
+                instance.start();
+                instance.release();
+                Debug.Log("[MainMenuAudioBridge] FMOD custom click played");
+            }
+            else
+            {
+                Debug.LogWarning("[MainMenuAudioBridge] FMOD custom clickEvent is null!");
+            }
+        }
+        else
+        {
+            PlayUnityClip(clip, vol);
+        }
+    }
+}
