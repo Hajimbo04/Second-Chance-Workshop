@@ -81,6 +81,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6856194239527151860
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_PlayerHandUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_PlayerHandUp
+  Guid:
+    Data1: -1670331923
+    Data2: 1215679461
+    Data3: 349986958
+    Data4: 1655106115
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-6657038084917785579
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -294,6 +321,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-1734548053684068112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_HologramConfirm
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_HologramConfirm
+  Guid:
+    Data1: -700936572
+    Data2: 1240008872
+    Data3: 1073472429
+    Data4: -1449880539
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-1683596354843625583
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -473,13 +527,21 @@ MonoBehaviour:
   - {fileID: 525298660777428380}
   - {fileID: 6295872268697023421}
   - {fileID: -7625082324190687924}
+  - {fileID: 6156823655364172100}
+  - {fileID: -1734548053684068112}
+  - {fileID: 6530041033492682289}
+  - {fileID: 3667901124497319922}
+  - {fileID: 5901138742749961394}
+  - {fileID: -6856194239527151860}
+  - {fileID: 1114606053063056314}
+  - {fileID: 799269196245868269}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639304637169798661
+  cacheTime: 639304647385251855
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -533,6 +595,22 @@ MonoBehaviour:
     index: 24
   - key: event:/PartsNComponents/SFX_PartExtract
     index: 25
+  - key: event:/Player/PauseMenu/SFX_PlayerHandDown
+    index: 26
+  - key: event:/Player/PauseMenu/SFX_HologramConfirm
+    index: 27
+  - key: event:/Player/PauseMenu/SFX_HologramHover
+    index: 28
+  - key: event:/Player/PauseMenu/SFX_HologramClick
+    index: 29
+  - key: event:/Player/PauseMenu/SFX_HologramActive
+    index: 30
+  - key: event:/Player/PauseMenu/SFX_PlayerHandUp
+    index: 31
+  - key: event:/Player/PauseMenu/SFX_HologramCancel
+    index: 32
+  - key: event:/PartsNComponents/SFX_PartReplaceFail
+    index: 33
 --- !u!114 &51911770367308539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -587,6 +665,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &799269196245868269
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PartsNComponents/SFX_PartReplaceFail
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PartsNComponents/SFX_PartReplaceFail
+  Guid:
+    Data1: 1468727335
+    Data2: 1326274688
+    Data3: -1348266354
+    Data4: -1398380945
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &810588835426702384
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -611,6 +716,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &1114606053063056314
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_HologramCancel
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_HologramCancel
+  Guid:
+    Data1: -1094035458
+    Data2: 1147241389
+    Data3: 1135106473
+    Data4: -779128754
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1140969946176247861
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -720,6 +852,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &3667901124497319922
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_HologramClick
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_HologramClick
+  Guid:
+    Data1: -1166499118
+    Data2: 1181306580
+    Data3: -1231197252
+    Data4: -1144431869
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &3900433826659807927
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -816,11 +975,38 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639304637169743777
+  lastModified: 639304647385159483
   FileSizes:
   - Name: Desktop
-    Value: 685248
+    Value: 749056
   Exists: 1
+--- !u!114 &5901138742749961394
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_HologramActive
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_HologramActive
+  Guid:
+    Data1: 2146285267
+    Data2: 1168048951
+    Data3: 1864756141
+    Data4: -1783988838
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &6141092873028648604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -836,11 +1022,38 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639304637169798661
+  lastModified: 639304647385251855
   FileSizes:
   - Name: Desktop
-    Value: 2284
+    Value: 2672
   Exists: 1
+--- !u!114 &6156823655364172100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_PlayerHandDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_PlayerHandDown
+  Guid:
+    Data1: -1780294347
+    Data2: 1213331250
+    Data3: 108442559
+    Data4: 1346592635
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &6201844759943057499
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -895,6 +1108,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 3875
+--- !u!114 &6530041033492682289
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/PauseMenu/SFX_HologramHover
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/PauseMenu/SFX_HologramHover
+  Guid:
+    Data1: 797583053
+    Data2: 1133298490
+    Data3: -761479004
+    Data4: 92452700
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &6726957234199331594
 MonoBehaviour:
   m_ObjectHideFlags: 0
