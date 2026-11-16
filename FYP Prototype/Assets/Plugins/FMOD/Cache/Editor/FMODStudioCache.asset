@@ -243,6 +243,60 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-5227724544434249248
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/MainMenu/SFX_MenuCancel
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/MainMenu/SFX_MenuCancel
+  Guid:
+    Data1: 1413219299
+    Data2: 1197863128
+    Data3: 305494975
+    Data4: 1055331110
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-4211726049395424992
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/MainMenu/SFX_MenuVolumeSlider
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/MainMenu/SFX_MenuVolumeSlider
+  Guid:
+    Data1: 2025922619
+    Data2: 1267030638
+    Data3: 505834394
+    Data4: -1338720658
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-3846473926273264674
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -430,6 +484,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 4000
+--- !u!114 &-1057657397321093363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/MainMenu/SFX_MenuHover
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/MainMenu/SFX_MenuHover
+  Guid:
+    Data1: -1892928268
+    Data2: 1173941849
+    Data3: 696251272
+    Data4: -102668707
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-1016769258343022100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -485,6 +566,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-268436806390633311
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/MainMenu/SFX_MenuClick
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/MainMenu/SFX_MenuClick
+  Guid:
+    Data1: -127837128
+    Data2: 1292091787
+    Data3: -1797500796
+    Data4: -1978796355
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -535,13 +643,18 @@ MonoBehaviour:
   - {fileID: -6856194239527151860}
   - {fileID: 1114606053063056314}
   - {fileID: 799269196245868269}
+  - {fileID: -268436806390633311}
+  - {fileID: 7252515295822456927}
+  - {fileID: -5227724544434249248}
+  - {fileID: -1057657397321093363}
+  - {fileID: -4211726049395424992}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639304647385251855
+  cacheTime: 639304664182999552
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -611,6 +724,16 @@ MonoBehaviour:
     index: 32
   - key: event:/PartsNComponents/SFX_PartReplaceFail
     index: 33
+  - key: event:/MainMenu/SFX_MenuClick
+    index: 34
+  - key: event:/MainMenu/SFX_MenuConfirm
+    index: 35
+  - key: event:/MainMenu/SFX_MenuCancel
+    index: 36
+  - key: event:/MainMenu/SFX_MenuHover
+    index: 37
+  - key: event:/MainMenu/SFX_MenuVolumeSlider
+    index: 38
 --- !u!114 &51911770367308539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -975,10 +1098,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639304647385159483
+  lastModified: 639304664182934272
   FileSizes:
   - Name: Desktop
-    Value: 749056
+    Value: 799424
   Exists: 1
 --- !u!114 &5901138742749961394
 MonoBehaviour:
@@ -1022,10 +1145,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639304647385251855
+  lastModified: 639304664182999552
   FileSizes:
   - Name: Desktop
-    Value: 2672
+    Value: 2900
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -1153,6 +1276,33 @@ MonoBehaviour:
     Data2: 1234331182
     Data3: 1792131739
     Data4: 1027777706
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &7252515295822456927
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/MainMenu/SFX_MenuConfirm
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/MainMenu/SFX_MenuConfirm
+  Guid:
+    Data1: 751039922
+    Data2: 1149425979
+    Data3: 179557029
+    Data4: -1743726829
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0

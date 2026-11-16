@@ -2392,18 +2392,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuAudioBridge
   clickEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -127837128
+      Data2: 1292091787
+      Data3: -1797500796
+      Data4: -1978796355
+    Path: event:/MainMenu/SFX_MenuClick
   hoverEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -1892928268
+      Data2: 1173941849
+      Data3: 696251272
+      Data4: -102668707
+    Path: event:/MainMenu/SFX_MenuHover
   useFMOD: 1
   clickVolume: 1
   hoverVolume: 0.5
@@ -2412,22 +2412,31 @@ MonoBehaviour:
   hoverClip: {fileID: 8300000, guid: a8ea4db0b48a36341bc3c04f23923920, type: 3}
   confirmClickEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 751039922
+      Data2: 1149425979
+      Data3: 179557029
+      Data4: -1743726829
+    Path: event:/MainMenu/SFX_MenuConfirm
   cancelClickEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 1413219299
+      Data2: 1197863128
+      Data3: 305494975
+      Data4: 1055331110
+    Path: event:/MainMenu/SFX_MenuCancel
   confirmClickClip: {fileID: 8300000, guid: 6cf726aa13786b945af2cc123089bdfb, type: 3}
   cancelClickClip: {fileID: 8300000, guid: 42931c4c4d0039c4eb6b3adf92d57343, type: 3}
   confirmClickVolume: 1
   cancelClickVolume: 1
+  sliderTickEvent:
+    Guid:
+      Data1: 2025922619
+      Data2: 1267030638
+      Data3: 505834394
+      Data4: -1338720658
+    Path: event:/MainMenu/SFX_MenuVolumeSlider
+  sliderTickClip: {fileID: 8300000, guid: 2161c5c8d183e8b49b3d2f9661898754, type: 3}
+  sliderTickVolume: 1
 --- !u!82 &949739520
 AudioSource:
   m_ObjectHideFlags: 0

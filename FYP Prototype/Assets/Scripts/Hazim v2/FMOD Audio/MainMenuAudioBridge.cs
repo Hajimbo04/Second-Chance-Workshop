@@ -55,6 +55,16 @@ public class MainMenuAudioBridge : MonoBehaviour
     [Tooltip("Volume multiplier for cancel click sounds (0-1).")]
     [Range(0f, 1f)] public float cancelClickVolume = 1f;
 
+    [Header("Settings Volume Slider Sound")]
+    [Tooltip("FMOD One-shot played when a volume slider value changes by 1%.")]
+    [SerializeField] private EventReference sliderTickEvent;
+
+    [Tooltip("Unity clip played when a volume slider value changes by 1%.")]
+    [SerializeField] private AudioClip sliderTickClip;
+
+    [Tooltip("Volume multiplier for slider tick sound (0-1).")]
+    [Range(0f, 1f)] public float sliderTickVolume = 1f;
+
     public bool IsFMODActive
     {
         get
@@ -77,6 +87,7 @@ public class MainMenuAudioBridge : MonoBehaviour
 
     private MainMenuController menuController;
     private AudioSource unityOneShotSource;
+    private readonly System.Collections.Generic.Dictionary<Slider, int> sliderLastPercent = new System.Collections.Generic.Dictionary<Slider, int>();
 
     private void Awake()
     {
@@ -104,8 +115,10 @@ public class MainMenuAudioBridge : MonoBehaviour
         PreloadClip(hoverClip);
         PreloadClip(confirmClickClip);
         PreloadClip(cancelClickClip);
+        PreloadClip(sliderTickClip);
 
         SubscribeToButtons();
+        SubscribeToVolumeSliders();
     }
 
     private void PreloadClip(AudioClip clip)
@@ -292,6 +305,91 @@ public class MainMenuAudioBridge : MonoBehaviour
         else
         {
             PlayUnityClip(hoverClip, hoverVolume);
+        }
+    }
+
+    private void SubscribeToVolumeSliders()
+    {
+        var controllerType = menuController.GetType();
+        var flags = BindingFlags.NonPublic | BindingFlags.Instance;
+
+        // Try to get AudioSettingsUI from MainMenuController field or settings panel
+        AudioSettingsUI audioSettingsUI = GetPrivateField(controllerType, flags, "audioSettingsUI") as AudioSettingsUI;
+        if (audioSettingsUI == null)
+        {
+            var settingsPanel = GetPrivateField(controllerType, flags, "settingsPanel") as GameObject;
+            if (settingsPanel != null)
+            {
+                audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
+            }
+        }
+        if (audioSettingsUI == null)
+        {
+            audioSettingsUI = GetComponentInChildren<AudioSettingsUI>(true);
+        }
+        if (audioSettingsUI == null)
+        {
+            Debug.Log("[MainMenuAudioBridge] AudioSettingsUI not found, skipping slider sound subscription.");
+            return;
+        }
+
+        var uiType = typeof(AudioSettingsUI);
+        var uiFlags = BindingFlags.NonPublic | BindingFlags.Instance;
+        SubscribeSlider(GetPrivateField(uiType, uiFlags, "masterSlider", audioSettingsUI) as Slider, "masterSlider");
+        SubscribeSlider(GetPrivateField(uiType, uiFlags, "musicSlider", audioSettingsUI) as Slider, "musicSlider");
+        SubscribeSlider(GetPrivateField(uiType, uiFlags, "sfxSlider", audioSettingsUI) as Slider, "sfxSlider");
+    }
+
+    private object GetPrivateField(System.Type type, BindingFlags flags, string fieldName, object target)
+    {
+        var field = type.GetField(fieldName, flags);
+        if (field != null)
+        {
+            return field.GetValue(target);
+        }
+        return null;
+    }
+
+    private void SubscribeSlider(Slider slider, string name)
+    {
+        if (slider == null)
+        {
+            Debug.Log($"[MainMenuAudioBridge] Slider null: {name}");
+            return;
+        }
+
+        int initialPercent = Mathf.RoundToInt(Mathf.Clamp01(slider.value) * 100f);
+        sliderLastPercent[slider] = initialPercent;
+
+        slider.onValueChanged.AddListener((value) =>
+        {
+            int percent = Mathf.RoundToInt(Mathf.Clamp01(value) * 100f);
+            if (!sliderLastPercent.TryGetValue(slider, out int last)) last = percent;
+            if (percent != last)
+            {
+                sliderLastPercent[slider] = percent;
+                PlaySliderTickSound();
+            }
+        });
+
+        Debug.Log($"[MainMenuAudioBridge] Subscribed slider: {name}");
+    }
+
+    private void PlaySliderTickSound()
+    {
+        if (IsFMODActive)
+        {
+            if (!sliderTickEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(sliderTickEvent);
+                instance.setVolume(sliderTickVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(sliderTickClip, sliderTickVolume);
         }
     }
 
