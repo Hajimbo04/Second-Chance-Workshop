@@ -162,6 +162,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6113921715189137015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/DroneNBoom/SFX_DroneScan
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/DroneNBoom/SFX_DroneScan
+  Guid:
+    Data1: 647740494
+    Data2: 1320433216
+    Data3: 511006364
+    Data4: -1319337691
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1500
 --- !u!114 &-6058553675999212243
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -183,7 +210,7 @@ MonoBehaviour:
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
-  Is3D: 0
+  Is3D: 1
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
@@ -210,7 +237,7 @@ MonoBehaviour:
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
-  Is3D: 0
+  Is3D: 1
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
@@ -243,6 +270,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-5404371691173430568
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/DroneNBoom/SFX_WorkshopExplosion
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/DroneNBoom/SFX_WorkshopExplosion
+  Guid:
+    Data1: -1567814145
+    Data2: 1190359770
+    Data3: -1479453249
+    Data4: -327656685
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 5730
 --- !u!114 &-5227724544434249248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -593,6 +647,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-94184639025339516
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/DroneNBoom/SFX_DronePropeller
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/DroneNBoom/SFX_DronePropeller
+  Guid:
+    Data1: -1952943206
+    Data2: 1330889308
+    Data3: 1018010765
+    Data4: -450848745
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 6964
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -648,13 +729,19 @@ MonoBehaviour:
   - {fileID: -5227724544434249248}
   - {fileID: -1057657397321093363}
   - {fileID: -4211726049395424992}
+  - {fileID: 6802707584611975871}
+  - {fileID: 5926218443085987364}
+  - {fileID: -6113921715189137015}
+  - {fileID: -94184639025339516}
+  - {fileID: 3859145176622639341}
+  - {fileID: -5404371691173430568}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639304850805409909
+  cacheTime: 639305366209273724
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -734,6 +821,18 @@ MonoBehaviour:
     index: 37
   - key: event:/MainMenu/SFX_MenuVolumeSlider
     index: 38
+  - key: event:/DroneNBoom/SFX_DroneMissile
+    index: 39
+  - key: event:/SFX_TimerRED
+    index: 40
+  - key: event:/DroneNBoom/SFX_DroneScan
+    index: 41
+  - key: event:/DroneNBoom/SFX_DronePropeller
+    index: 42
+  - key: event:/SFX_Timer
+    index: 43
+  - key: event:/DroneNBoom/SFX_WorkshopExplosion
+    index: 44
 --- !u!114 &51911770367308539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -755,7 +854,7 @@ MonoBehaviour:
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
-  Is3D: 0
+  Is3D: 1
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
@@ -1002,6 +1101,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &3859145176622639341
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_Timer
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_Timer
+  Guid:
+    Data1: 1115514606
+    Data2: 1161445826
+    Data3: -1938916717
+    Data4: 934478657
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &3900433826659807927
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1098,10 +1224,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639304850805249906
+  lastModified: 639305366209247328
   FileSizes:
   - Name: Desktop
-    Value: 799424
+    Value: 1126016
   Exists: 1
 --- !u!114 &5901138742749961394
 MonoBehaviour:
@@ -1130,6 +1256,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &5926218443085987364
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SFX_TimerRED
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SFX_TimerRED
+  Guid:
+    Data1: 1295052844
+    Data2: 1218496622
+    Data3: -1794743908
+    Data4: -1848095676
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &6141092873028648604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1145,10 +1298,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639304850805409909
+  lastModified: 639305366209273724
   FileSizes:
   - Name: Desktop
-    Value: 2900
+    Value: 3186
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -1198,7 +1351,7 @@ MonoBehaviour:
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
-  Is3D: 0
+  Is3D: 1
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
@@ -1285,6 +1438,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &6802707584611975871
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/DroneNBoom/SFX_DroneMissile
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/DroneNBoom/SFX_DroneMissile
+  Guid:
+    Data1: -1700906970
+    Data2: 1178078827
+    Data3: 568212867
+    Data4: 1682879019
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2240
 --- !u!114 &7252515295822456927
 MonoBehaviour:
   m_ObjectHideFlags: 0

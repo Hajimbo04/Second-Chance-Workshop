@@ -105,11 +105,15 @@ public class DroneAudioBridge : MonoBehaviour
 
     private void Start()
     {
-        if (!droneEngineLoopEvent.IsNull)
-        {
-            engineLoopInstance = RuntimeManager.CreateInstance(droneEngineLoopEvent);
-            isEngineInstanceValid = true;
-        }
+        EnsureEngineInstance();
+    }
+
+    private void EnsureEngineInstance()
+    {
+        if (isEngineInstanceValid || droneEngineLoopEvent.IsNull) return;
+
+        engineLoopInstance = RuntimeManager.CreateInstance(droneEngineLoopEvent);
+        isEngineInstanceValid = true;
     }
 
     private void OnEnable()
@@ -131,19 +135,29 @@ public class DroneAudioBridge : MonoBehaviour
         if (fmodActive)
         {
             StopUnityEngineLoop();
+            EnsureEngineInstance();
+
             if (isEngineInstanceValid)
             {
-                if (!isEngineLoopPlaying)
+                // Recover only if FMOD fully stopped the event unexpectedly (e.g. event not looping at runtime)
+                if (isEngineLoopPlaying)
                 {
-                    StartEngineLoop();
+                    engineLoopInstance.getPlaybackState(out PLAYBACK_STATE state);
+                    if (state == PLAYBACK_STATE.STOPPED)
+                    {
+                        isEngineLoopPlaying = false;
+                        StartEngineLoop();
+                    }
+                    else
+                    {
+                        // Update volume in real-time if slider changed
+                        engineLoopInstance.setVolume(engineVolume);
+                    }
                 }
                 else
                 {
-                    // Update volume in real-time if slider changed
-                    engineLoopInstance.setVolume(engineVolume);
+                    StartEngineLoop();
                 }
-                // Keep 3D attributes updated to the drone's moving position
-                engineLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
             }
         }
         else
@@ -156,9 +170,12 @@ public class DroneAudioBridge : MonoBehaviour
     private void StartEngineLoop()
     {
         if (!IsFMODActive) return;
+
+        EnsureEngineInstance();
         if (isEngineLoopPlaying || !isEngineInstanceValid) return;
 
-        engineLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+        // Attach so FMOD tracks this moving emitter (and uses its 3D attributes) each frame
+        RuntimeManager.AttachInstanceToGameObject(engineLoopInstance, gameObject);
         engineLoopInstance.setVolume(engineVolume);
         engineLoopInstance.start();
         isEngineLoopPlaying = true;
@@ -302,6 +319,7 @@ public class DroneAudioBridge : MonoBehaviour
     {
         if (isEngineInstanceValid)
         {
+            RuntimeManager.DetachInstanceFromGameObject(engineLoopInstance);
             engineLoopInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
             engineLoopInstance.release();
         }

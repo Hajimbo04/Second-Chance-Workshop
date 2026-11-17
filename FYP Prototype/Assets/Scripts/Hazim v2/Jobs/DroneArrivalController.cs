@@ -41,6 +41,8 @@ public class DroneArrivalController : MonoBehaviour
     private bool hasTriggeredScan = false;
     private bool hasTriggeredMissile = false;
     private bool hasTriggeredExplosion = false;
+    private Coroutine explosionCoroutine;
+    private bool attemptArmed = false;
 
     private Vector3 routePosition;
     private Quaternion routeRotation;
@@ -71,6 +73,7 @@ public class DroneArrivalController : MonoBehaviour
     private void OnDisable()
     {
         ShiftTimerManager.OnTimeUpdated -= UpdatePosition;
+        CancelPendingExplosion();
     }
 
     private void UpdatePosition(float remaining, float total)
@@ -88,6 +91,17 @@ public class DroneArrivalController : MonoBehaviour
         float turnProgress = turn > 0f
             ? Mathf.Clamp01((turn - remaining) / turn)
             : moveProgress;
+
+        // Re-arm triggers when a new attempt begins (e.g. Retry) so SFX/VFX fire every fail
+        bool atApproachStart = remaining >= (approach - 0.05f);
+        if (atApproachStart && attemptArmed && (hasTriggeredScan || hasTriggeredMissile || hasTriggeredExplosion))
+        {
+            ResetArrivalState();
+        }
+        if (!atApproachStart)
+        {
+            attemptArmed = true;
+        }
 
     if (audioBridge == null) audioBridge = GetComponent<DroneAudioBridge>();
 
@@ -115,7 +129,8 @@ public class DroneArrivalController : MonoBehaviour
         if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null && explosionDelay > 0f)
         {
             hasTriggeredExplosion = true;
-            StartCoroutine(TriggerExplosionAfterDelay());
+            CancelPendingExplosion();
+            explosionCoroutine = StartCoroutine(TriggerExplosionAfterDelay());
         }
         else if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null)
         {
@@ -158,15 +173,31 @@ public class DroneArrivalController : MonoBehaviour
         hasRoutePose = true;
         transform.SetPositionAndRotation(routePosition, routeRotation);
 
-        // Reset audio triggers for the next arrival
+        ResetArrivalState();
+    }
+
+    private void ResetArrivalState()
+    {
+        CancelPendingExplosion();
         hasTriggeredScan = false;
         hasTriggeredMissile = false;
         hasTriggeredExplosion = false;
+        attemptArmed = false;
+    }
+
+    private void CancelPendingExplosion()
+    {
+        if (explosionCoroutine != null)
+        {
+            StopCoroutine(explosionCoroutine);
+            explosionCoroutine = null;
+        }
     }
 
     private IEnumerator TriggerExplosionAfterDelay()
     {
         yield return new WaitForSeconds(explosionDelay);
+        explosionCoroutine = null;
         TriggerExplosion();
     }
 

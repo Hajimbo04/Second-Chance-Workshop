@@ -5,7 +5,7 @@
 			<value>SFX_ItemSpawn</value>
 		</property>
 		<property name="outputFormat">
-			<value>1</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{1645c53a-cf4c-4cd1-b9f9-641eb19db77e}</destination>
@@ -209,6 +209,7 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{59dbbd6d-e28a-4d82-b0ea-588778c34bf4}">
 		<relationship name="effects">
+			<destination>{ca09eb24-5bfe-428c-8309-5af91be681e2}</destination>
 			<destination>{a4225861-3c52-47e7-8f73-45195fe95fc3}</destination>
 		</relationship>
 	</object>
@@ -298,6 +299,7 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{0726ea22-bcc2-4fd9-a723-a49bf176a10c}" />
+	<object class="SpatialiserEffect" id="{ca09eb24-5bfe-428c-8309-5af91be681e2}" />
 	<object class="MixerBusFader" id="{a4225861-3c52-47e7-8f73-45195fe95fc3}" />
 	<object class="AutomationPoint" id="{0720bccf-0b1b-4b54-9e85-5b47ffdb7cfe}">
 		<property name="position">

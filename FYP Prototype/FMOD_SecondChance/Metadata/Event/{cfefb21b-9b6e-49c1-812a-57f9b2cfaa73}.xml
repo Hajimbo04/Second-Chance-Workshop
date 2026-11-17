@@ -5,7 +5,7 @@
 			<value>SFX_ShutterClose</value>
 		</property>
 		<property name="outputFormat">
-			<value>1</value>
+			<value>2</value>
 		</property>
 		<relationship name="folder">
 			<destination>{1645c53a-cf4c-4cd1-b9f9-641eb19db77e}</destination>
@@ -115,6 +115,7 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{46bb9863-6f4e-4843-bdd3-b87d2c368c20}">
 		<relationship name="effects">
+			<destination>{ed548bd1-961e-43d6-a26e-048826600f66}</destination>
 			<destination>{a4246e19-4890-4a74-8077-2a67a52a58f0}</destination>
 		</relationship>
 	</object>
@@ -139,6 +140,7 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{33a06e65-130c-4b62-a723-65203fe760c1}" />
+	<object class="SpatialiserEffect" id="{ed548bd1-961e-43d6-a26e-048826600f66}" />
 	<object class="MixerBusFader" id="{a4246e19-4890-4a74-8077-2a67a52a58f0}" />
 	<object class="MixerBusFader" id="{3a4fbf30-acc0-4e3c-a28a-a866438ddebc}" />
 </objects>
