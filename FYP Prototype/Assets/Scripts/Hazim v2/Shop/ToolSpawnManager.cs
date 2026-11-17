@@ -31,6 +31,23 @@ public class ToolSpawnManager : MonoBehaviour
     public Transform spawnedParent;
     public bool randomYaw = false;
 
+    [Header("Messy Scatter")]
+    [Tooltip("Random facing directions, uneven clusters and closer spacing. Disable for the previous layout.")]
+    public bool messyScatter = true;
+    [Tooltip("Spacing multiplier in messy mode. Lower values let tools lie closer together.")]
+    [Range(0.1f, 1f)] public float messySpacingMultiplier = 0.35f;
+    [Tooltip("Fraction scattered in loose groups instead of across the whole area.")]
+    [Range(0f, 1f)] public float clusterChance = 0.65f;
+    [Range(1, 8)] public int clusterCount = 3;
+    [Tooltip("Group radius as a fraction of the spawn area's half-size.")]
+    [Range(0.05f, 1f)] public float clusterSpread = 0.35f;
+    [Tooltip("Optional X/Z lean in degrees. Keep zero to lie flat without physics.")]
+    [Range(0f, 25f)] public float maxRandomTilt = 0f;
+    [Tooltip("Preserve the prefab sorting orientation instead of learning the scattered starting rotation.")]
+    public bool preserveSortingRotation = true;
+
+    private readonly List<Vector2> scatterClusters = new List<Vector2>();
+
     [Header("Number Per Button Press")]
     [Min(1)] public int minSpawnCount = 1;
     [Min(1)] public int maxSpawnCount = 3;
@@ -107,6 +124,14 @@ public class ToolSpawnManager : MonoBehaviour
         int upper = Mathf.Clamp(maxSpawnCount, lower, capacity);
         // Float avoids integer overflow when an Inspector count is set to int.MaxValue.
         int requested = (int)System.Math.Min(upper, System.Math.Floor(lower + (double)Random.value * ((double)upper - lower + 1)));
+        scatterClusters.Clear();
+        if (messyScatter)
+        {
+            float spread = Mathf.Clamp(clusterSpread, 0.05f, 1f);
+            for (int i = 0; i < Mathf.Clamp(clusterCount, 1, 8); i++)
+                scatterClusters.Add(new Vector2(Random.Range(-1f + spread, 1f - spread),
+                    Random.Range(-1f + spread, 1f - spread)));
+        }
         IsSpawning = true;
         spawnRoutine = StartCoroutine(SpawnBatch(requested, totalWeight));
         return true;
@@ -140,8 +165,22 @@ public class ToolSpawnManager : MonoBehaviour
                 GameObject prefab = catalogue[lo].prefab;
                 if (prefab == null) break;
                 Quaternion rotation = spawnArea.transform.rotation;
-                if (randomYaw) rotation *= Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                if (randomYaw || messyScatter) rotation *= Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
+                rotation *= prefab.transform.rotation;
+                if (messyScatter && maxRandomTilt > 0f)
+                    rotation *= Quaternion.Euler(Random.Range(-maxRandomTilt, maxRandomTilt), 0f,
+                        Random.Range(-maxRandomTilt, maxRandomTilt));
                 GameObject instance = Instantiate(prefab, position, rotation, spawnedParent);
+                if (preserveSortingRotation)
+                {
+                    SortableTool sourceTool = prefab.GetComponent<SortableTool>();
+                    SortableTool spawnedTool = instance.GetComponent<SortableTool>();
+                    if (sourceTool != null && spawnedTool != null)
+                    {
+                        spawnedTool.placementRotationOffset = sourceTool.placementRotationOffset;
+                        spawnedTool.autoDetectPlacementRotation = false;
+                    }
+                }
                 spawnedObjects.Add(instance);
                 created++;
                 frameCount++;
@@ -183,10 +222,18 @@ public class ToolSpawnManager : MonoBehaviour
         float extentZ = half.z - padding / Mathf.Abs(scale.z);
         for (int attempt = 0; attempt < Mathf.Clamp(placementAttempts, 1, 100); attempt++)
         {
+            Vector2 sample = new Vector2(Random.Range(-1f, 1f), Random.Range(-1f, 1f));
+            if (messyScatter && scatterClusters.Count > 0 && Random.value < Mathf.Clamp01(clusterChance))
+            {
+                Vector2 center = scatterClusters[Random.Range(0, scatterClusters.Count)];
+                sample = center + Random.insideUnitCircle * Mathf.Clamp(clusterSpread, 0.05f, 1f);
+                sample.x = Mathf.Clamp(sample.x, -1f, 1f);
+                sample.y = Mathf.Clamp(sample.y, -1f, 1f);
+            }
             Vector3 local = spawnArea.center + new Vector3(
-                Random.Range(-extentX, extentX),
+                sample.x * extentX,
                 spawnOnTop ? half.y : Random.Range(-half.y, half.y),
-                Random.Range(-extentZ, extentZ));
+                sample.y * extentZ);
             position = areaTransform.TransformPoint(local);
             if (spawnOnTop) position += areaTransform.up * Mathf.Max(0f, spawnHeightOffset);
             if (IsClear(position)) return true;
@@ -195,7 +242,8 @@ public class ToolSpawnManager : MonoBehaviour
     }
     private bool IsClear(Vector3 position)
     {
-        float radius = Mathf.Max(0.01f, clearanceRadius);
+        float radius = Mathf.Max(0.01f, clearanceRadius *
+            (messyScatter ? Mathf.Clamp(messySpacingMultiplier, 0.1f, 1f) : 1f));
         float sqrRadius = radius * radius;
         foreach (GameObject item in spawnedObjects)
             if (item != null && item.activeInHierarchy && (item.transform.position - position).sqrMagnitude < sqrRadius)

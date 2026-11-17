@@ -20,6 +20,13 @@ public class SalvageSpawnerButton : MonoBehaviour
     public bool eventOnly = false;
     [Tooltip("Door-only buttons disappear with their prompt/text after the press animation. Applies only when Event Only is enabled.")]
     public bool hideAfterDoorPress = true;
+    [Header("Electric Box Power Requirement")]
+    [Tooltip("Enable on the locker button to block spawning until its electric box is repaired.")]
+    public bool requireElectricBoxPower = false;
+    public ElectricBoxAssemblyController electricBox;
+    public bool IsPowered => !requireElectricBoxPower || (electricBox != null && electricBox.IsRepaired);
+    public bool IsButtonUnlocked => IsPowered && IsLevelUnlocked;
+
     [Header("Workshop Level Requirement")]
     [Tooltip("Disable only for buttons that should not be locked by workshop level.")]
     public bool requireWorkshopLevel = true;
@@ -101,7 +108,7 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     void Update()
     {
-        if (lastLevelUnlocked != IsLevelUnlocked) RefreshHoverVisuals();
+        if (lastLevelUnlocked != IsButtonUnlocked) RefreshHoverVisuals();
         if (!isHoveredByPlayer || isCoolingDown)
             return;
         bool pressedKey = Input.GetKeyDown(interactKey);
@@ -122,7 +129,7 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     private void RefreshHoverVisuals()
     {
-        lastLevelUnlocked = IsLevelUnlocked;
+        lastLevelUnlocked = IsButtonUnlocked;
         if (buttonRenderer != null)
         {
             buttonRenderer.material.color = !lastLevelUnlocked ? lockedColor : (isHoveredByPlayer ? hoverHighlightColor : idleColor);
@@ -137,7 +144,11 @@ public class SalvageSpawnerButton : MonoBehaviour
         }
         else if (isHoveredByPlayer && rarityPreviewText != null && targetLocker != null)
         {
-            if (!lastLevelUnlocked)
+            if (!IsPowered)
+            {
+                rarityPreviewText.text = "Locker has no power - repair the electric box first.";
+            }
+            else if (!IsLevelUnlocked)
             {
                 rarityPreviewText.text = $"Locker locked - requires Workshop Level {Mathf.Max(1, requiredWorkshopLevel)}";
             }
@@ -157,6 +168,12 @@ public class SalvageSpawnerButton : MonoBehaviour
     public void PressButton()
     {
         if (isCoolingDown || !isActiveAndEnabled) return;
+        if (!IsPowered)
+        {
+            RefreshHoverVisuals();
+            Debug.Log("[SalvageSpawnerButton] No power. Repair the assigned electric box before using this button. If already repaired, check the Electric Box reference.", this);
+            return;
+        }
         if (saveManager == null && requireWorkshopLevel)
             saveManager = FindFirstObjectByType<SaveManager>();
         if (!IsLevelUnlocked)
