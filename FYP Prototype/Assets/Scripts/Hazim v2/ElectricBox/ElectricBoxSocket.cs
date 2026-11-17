@@ -11,7 +11,7 @@ public class ElectricBoxSocket : MonoBehaviour
     public bool showGhostOnlyWhenHighlighted = true;
     private Renderer[] ghostRenderers;
 
-    private void Awake()
+    protected virtual void Awake()
     {
         CacheGhostRenderers();
         UpdateGhostVisibility(false);
@@ -69,5 +69,5 @@ public class ElectricBoxSocket : MonoBehaviour
         if (ghostVisual != null) ghostVisual.SetActive(false);
         gameObject.SetActive(false);
     }
-    private void OnDisable() { heldPartGuidance = false; SetHighlight(false); }
+    protected virtual void OnDisable() { heldPartGuidance = false; SetHighlight(false); }
 }

@@ -47,17 +47,14 @@ public class StorageGenerator : MonoBehaviour
         }
 
         int index = Random.Range(0, selectedTier.ValidPrefabCount());
-        foreach (GameObject prefab in selectedTier.itemPrefabs)
-        {
-            if (prefab == null) continue;
-            if (index-- == 0) return prefab;
-        }
-        return null;
+        return selectedTier.GetValidPrefab(index);
     }
-
     public void ApplyDefectDistribution(DonorDevice device, RarityWeight selectedTier)
     {
-        if (device == null || device.internalComponents == null || selectedTier == null) return;
+        if (device == null) return;
+        PCComponentPickup pcPart = device.GetComponent<PCComponentPickup>();
+        if (pcPart != null) { pcPart.EnsureUndamaged(); return; }
+        if (device.internalComponents == null || selectedTier == null) return;
         float chance = Mathf.Clamp01(selectedTier.damageChance);
         foreach (ReplaceableComponent component in device.internalComponents)
         {

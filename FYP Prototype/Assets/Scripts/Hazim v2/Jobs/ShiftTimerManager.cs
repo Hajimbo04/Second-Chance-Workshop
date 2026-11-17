@@ -43,6 +43,15 @@ public class ShiftTimerManager : MonoBehaviour
         new DayConfig { dayNumber = 3, dayTitle = "High-Heat Hazard", targetAppliance = "Pop-up Toaster (Mains AC thermal)", shiftDurationSeconds = 120f, dailyRentTarget = 140 }
     };
 
+    [Header("Tutorial PC Victory")]
+    [Tooltip("When this day has a PC assembly, win immediately after all its parts are installed and its case is closed.")]
+    public bool winTutorialAfterPCRepair = true;
+    [Min(1)] public int tutorialDayNumber = 1;
+    [Tooltip("Assign the tutorial Full PC assembly. Auto-found if empty.")]
+    public PCAssemblyController tutorialPC;
+    private bool IsPCTutorial => winTutorialAfterPCRepair && tutorialPC != null &&
+        currentDayConfig != null && currentDayConfig.dayNumber == tutorialDayNumber;
+
     [Header("Timer State")]
     [SerializeField] private ShiftState currentState = ShiftState.NotStarted;
     public ShiftState CurrentState => currentState;
@@ -139,6 +148,7 @@ public class ShiftTimerManager : MonoBehaviour
 
     private void LocateDependencies()
     {
+        if (tutorialPC == null) tutorialPC = FindFirstObjectByType<PCAssemblyController>();
         if (toolSortingManager == null) toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
         if (repairSummaryUI == null) repairSummaryUI = FindFirstObjectByType<RepairSummaryUIController>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
@@ -260,6 +270,7 @@ public class ShiftTimerManager : MonoBehaviour
     {
         if (currentState != ShiftState.Active) return;
 
+        if (TryCompletePCTutorial()) return;
         timeRemaining -= Time.deltaTime;
         OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
 
@@ -293,6 +304,15 @@ public class ShiftTimerManager : MonoBehaviour
     public void EvaluateShiftEnd()
     {
         if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
+        if (IsPCTutorial)
+        {
+            if (!TryCompletePCTutorial())
+            {
+                int cash = saveManager != null && saveManager.currentData != null ? saveManager.currentData.playerCash : 0;
+                TriggerLose(cash, currentDayConfig.dailyRentTarget, "Time expired before the tutorial PC was fully assembled and its case closed.");
+            }
+            return;
+        }
 
         if (toolSortingManager == null)
         {
@@ -376,14 +396,23 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
-    private void TriggerWin(int playerCash, int rentTarget, int totalToolsSorted = 0)
+    private bool TryCompletePCTutorial()
+    {
+        if (!IsPCTutorial || currentState != ShiftState.Active || !tutorialPC.IsReady ||
+            !tutorialPC.IsRepaired || !tutorialPC.IsCaseClosed) return false;
+        int cash = saveManager != null && saveManager.currentData != null ? saveManager.currentData.playerCash : 0;
+        TriggerWin(cash, currentDayConfig.dailyRentTarget, 0,
+            "Tutorial complete! The PC is fully assembled and its case is closed.");
+        return true;
+    }
+    private void TriggerWin(int playerCash, int rentTarget, int totalToolsSorted = 0, string customWinMessage = null)
     {
         currentState = ShiftState.DayWon;
         PlayWinAudio();
         OnShiftWon?.Invoke(currentDayConfig);
 
         // 1. Show Repair Summary Panel
-        if (repairSummaryUI != null)
+        if (repairSummaryUI != null && customWinMessage == null)
         {
             repairSummaryUI.OpenSummaryPanel();
         }
@@ -392,7 +421,7 @@ public class ShiftTimerManager : MonoBehaviour
         if (winPopupUI != null)
         {
             string gradeInfo = repairSummaryUI != null ? $"Job Grade: {repairSummaryUI.RecordedGrade}" : "Job Successfully Delivered!";
-            string winMsg = $"{gradeInfo}\nAll {totalToolsSorted} tools neatly sorted in placement zones!";
+            string winMsg = customWinMessage ?? $"{gradeInfo}\nAll {totalToolsSorted} tools neatly sorted in placement zones!";
 
             winPopupUI.ShowWinPopup(currentDayConfig, playerCash, rentTarget, TodayEWaste, TodayCarbon, TodayPartsReused, TodayPartsTrashed, winMsg);
         }

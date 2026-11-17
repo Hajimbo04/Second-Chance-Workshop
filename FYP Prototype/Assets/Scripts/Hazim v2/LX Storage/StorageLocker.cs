@@ -141,7 +141,14 @@ public class StorageLocker : MonoBehaviour
                 GameObject spawnedDeviceObj = Instantiate(chosenPrefab, spawnTarget.position, spawnTarget.rotation);
                 spawnedDeviceObj.transform.SetParent(spawnTarget);
                 DonorDevice deviceScript = spawnedDeviceObj.GetComponent<DonorDevice>();
-                if (deviceScript != null)
+                if (spawnedDeviceObj.GetComponent<ElectricBoxPartPickup>() != null)
+                {
+                    // Assembly pickups have no donor defect array; they are ready to install.
+                    PCComponentPickup pcPart = spawnedDeviceObj.GetComponent<PCComponentPickup>();
+                    if (pcPart != null) pcPart.EnsureUndamaged();
+                    Debug.Log($"[Locker PCG] Spawned assembly component: {chosenPrefab.name}.");
+                }
+                else if (deviceScript != null)
                 {
                     deviceScript.prefabKey = chosenPrefab.name;
                     StorageGenerator.Instance.ApplyDefectDistribution(deviceScript, selectedTier);

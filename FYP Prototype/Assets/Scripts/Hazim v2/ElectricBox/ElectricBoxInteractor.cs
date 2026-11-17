@@ -13,6 +13,7 @@ public class ElectricBoxInteractor : MonoBehaviour
     public PlayerCarryController applianceCarry;
     public ToolHandStack toolHand;
     public KeyCode interactKey = KeyCode.E;
+    public bool logBlockedPickupAttempts = true;
     public KeyCode dropKey = KeyCode.Q;
     [Min(0.1f)] public float interactionDistance = 3f;
     public LayerMask interactionLayers = Physics.DefaultRaycastLayers;
@@ -46,12 +47,15 @@ public class ElectricBoxInteractor : MonoBehaviour
     {
         RefreshHeldPartGuidance();
         var timer = ShiftTimerManager.Instance;
-        if (Time.timeScale <= 0f || (timer != null && timer.CurrentState != ShiftTimerManager.ShiftState.Active && timer.CurrentState != ShiftTimerManager.ShiftState.NotStarted) ||
-            (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning)))
-        { ClearHover(); return; }
+        if (Time.timeScale <= 0f)
+        { ClearHover(); ReportBlockedPickup("Game is paused (Time Scale is zero)."); return; }
+        if (timer != null && timer.CurrentState != ShiftTimerManager.ShiftState.Active && timer.CurrentState != ShiftTimerManager.ShiftState.NotStarted)
+        { ClearHover(); ReportBlockedPickup($"Shift state is {timer.CurrentState}. Retry/start the shift before picking up parts."); return; }
+        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
+        { ClearHover(); ReportBlockedPickup("Exit the normal workbench/computer mode before collecting loose parts."); return; }
         bool inCloseup = currentView != null && currentView.IsActive;
         Camera activeCamera = inCloseup ? currentView.closeupCamera : interactionCamera;
-        if (activeCamera == null || !activeCamera.isActiveAndEnabled) { ClearHover(); return; }
+        if (activeCamera == null || !activeCamera.isActiveAndEnabled) { ClearHover(); ReportBlockedPickup("Interaction Camera is missing or inactive. Assign the normal player Camera."); return; }
         if (inCloseup && currentView.IsTransitioning) { ClearHover(); return; }
         if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
         {
@@ -94,6 +98,14 @@ public class ElectricBoxInteractor : MonoBehaviour
         }
         if (hoveredSocket != null) InstallHeldPart();
         else if (pickup != null) PickUp(pickup);
+        else ReportBlockedPickup(hitSomething
+            ? $"Ray hit '{hit.collider.name}', but no PCComponentPickup/ElectricBoxPartPickup exists on it or its parents. Check the spawned pickup prefab, collider and any blocking locker collider."
+            : $"Ray missed. Aim at the part with the centre crosshair within {interactionDistance} metres. Check Collider (non-trigger) and Interaction Layers.");
+    }
+    private void ReportBlockedPickup(string reason)
+    {
+        if (logBlockedPickupAttempts && Input.GetKeyDown(interactKey))
+            Debug.LogWarning($"[Assembly Pickup] {reason}", this);
     }
     private bool RaycastIgnoringPlayer(Ray ray, float distance, out RaycastHit nearest)
     {
@@ -125,6 +137,8 @@ public class ElectricBoxInteractor : MonoBehaviour
     {
         if (HeldPart != null) { Debug.Log("[Electric Box] Already holding a part. Install it or press the drop key.", this); return; }
         HeldPart = part;
+        // A locker reroll must not delete a component already picked up.
+        part.transform.SetParent(null, true);
         part.gameObject.SetActive(false);
         Debug.Log($"[Electric Box] Picked up {part.displayName} ({part.partId}). Look at its socket and press {interactKey} to install. Press {dropKey} to drop.", this);
     }

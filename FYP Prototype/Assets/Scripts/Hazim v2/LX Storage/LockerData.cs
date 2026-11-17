@@ -7,6 +7,9 @@ public class RarityWeight
     public string rarityGroup;
     [Min(0)] public int baseWeight;
     public List<GameObject> itemPrefabs;
+    [Header("Computer Components (Optional)")]
+    [Tooltip("PC pickup prefabs for this rarity. Combined with Item Prefabs; every valid prefab in this tier has equal selection chance. No automatic level filtering.")]
+    public List<GameObject> computerComponentPrefabs = new List<GameObject>();
 
     [Tooltip("Per-component probability of damage: 0 = never, 1 = always.")]
     [Range(0f, 1f)] public float damageChance = 0.5f;
@@ -16,13 +19,25 @@ public class RarityWeight
 
     public int ValidPrefabCount()
     {
+        return CountValid(itemPrefabs) + CountValid(computerComponentPrefabs);
+    }
+    private static int CountValid(List<GameObject> prefabs)
+    {
         int count = 0;
-        if (itemPrefabs != null)
-            foreach (GameObject prefab in itemPrefabs)
-                if (prefab != null) count++;
+        if (prefabs != null) foreach (GameObject prefab in prefabs) if (prefab != null) count++;
         return count;
     }
-
+    public GameObject GetValidPrefab(int index)
+    {
+        if (index < 0) return null;
+        if (itemPrefabs != null)
+            foreach (GameObject prefab in itemPrefabs)
+                if (prefab != null && index-- == 0) return prefab;
+        if (computerComponentPrefabs != null)
+            foreach (GameObject prefab in computerComponentPrefabs)
+                if (prefab != null && index-- == 0) return prefab;
+        return null;
+    }
     public float GetEffectiveWeight(float luckMultiplier, int debuffModifier)
     {
         if (ValidPrefabCount() == 0) return 0f;
