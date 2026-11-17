@@ -5,7 +5,7 @@
 			<value>SFX_WorkshopExplosion</value>
 		</property>
 		<property name="outputFormat">
-			<value>2</value>
+			<value>1</value>
 		</property>
 		<relationship name="folder">
 			<destination>{3070970e-6de2-4e3d-93e4-4f2032d670d7}</destination>
@@ -115,7 +115,6 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{53d17bb3-7f96-4757-8bd5-e7dc249d6060}">
 		<relationship name="effects">
-			<destination>{c0e68dbf-ae1e-4db2-8fff-80595134293d}</destination>
 			<destination>{dce92108-6c7e-4b0a-a7fd-8cd82ae2cc71}</destination>
 		</relationship>
 	</object>
@@ -127,7 +126,6 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{d20eef6a-fab8-439a-87a1-16383a8c25a8}" />
-	<object class="SpatialiserEffect" id="{c0e68dbf-ae1e-4db2-8fff-80595134293d}" />
 	<object class="MixerBusFader" id="{dce92108-6c7e-4b0a-a7fd-8cd82ae2cc71}" />
 	<object class="MixerBusFader" id="{ed0f3190-a600-4a9e-9daf-3f1c7f8e822e}" />
 </objects>
