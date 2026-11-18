@@ -26,6 +26,10 @@ public class ToolPlacementZone : MonoBehaviour
     [Tooltip("Optional zone tag/category for organizational grouping.")]
     public string zoneCategory = "Pegboard";
 
+    [Header("Type Restriction")]
+    [Tooltip("If set to anything other than None, only screwdrivers of this type can be placed here.")]
+    public ScrewdriverType allowedScrewdriverType = ScrewdriverType.None;
+
     [Header("Auto-Packing Rules")]
     public PackingAxis packingMode = PackingAxis.X_Then_Z;
     [Tooltip("Padding in meters between neighboring tools.")]
@@ -59,6 +63,26 @@ public class ToolPlacementZone : MonoBehaviour
     }
 
     /// <summary>
+    /// Checks whether the candidate tool is allowed in this zone based on type restrictions.
+    /// </summary>
+    public bool CanAcceptTool(SortableTool tool, out string rejectReason)
+    {
+        rejectReason = string.Empty;
+        if (tool == null) return false;
+
+        if (allowedScrewdriverType == ScrewdriverType.None) return true;
+
+        ScrewdriverTool driver = tool.GetComponent<ScrewdriverTool>();
+        if (driver == null || driver.type != allowedScrewdriverType)
+        {
+            rejectReason = $"Only {allowedScrewdriverType} tools allowed!";
+            return false;
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Calculates the next auto-sorted coordinate for the incoming candidate tool.
     /// Checks whether the tool fits within the BoxCollider bounds.
     /// </summary>
@@ -68,6 +92,7 @@ public class ToolPlacementZone : MonoBehaviour
         worldRot = transform.rotation * Quaternion.Euler(defaultToolRotation + (candidateTool != null ? candidateTool.placementRotationOffset : Vector3.zero));
 
         if (boxCollider == null || candidateTool == null) return false;
+        if (!CanAcceptTool(candidateTool, out _)) return false;
 
         Vector3 toolFootprint = GetZoneLocalFootprint(candidateTool, out Vector3 pivotOffsetZoneLocal);
         Vector3 colliderSize = boxCollider.size;
@@ -263,6 +288,12 @@ public class ToolPlacementZone : MonoBehaviour
     public bool PlaceTool(SortableTool tool)
     {
         if (tool == null) return false;
+
+        if (!CanAcceptTool(tool, out string rejectReason))
+        {
+            Debug.Log($"[Tool Placement] {rejectReason}", this);
+            return false;
+        }
 
         if (TryCalculateNextSlot(tool, out Vector3 targetPos, out Quaternion targetRot))
         {

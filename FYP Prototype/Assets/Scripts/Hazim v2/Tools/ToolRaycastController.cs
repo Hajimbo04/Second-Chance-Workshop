@@ -148,6 +148,13 @@ public class ToolRaycastController : MonoBehaviour
             SortableTool nextTool = handStack.PeekNextTool();
             if (nextTool != null)
             {
+                if (!currentHoveredZone.CanAcceptTool(nextTool, out string rejectReason))
+                {
+                    HideGhost();
+                    UpdatePrompt($"<color=#FF5555>{rejectReason}</color>");
+                    return;
+                }
+
                 bool fits = currentHoveredZone.TryCalculateNextSlot(nextTool, out Vector3 nextPos, out Quaternion nextRot);
                 UpdateGhostPreview(nextTool, nextPos, nextRot, fits, currentHoveredZone.transform);
 
