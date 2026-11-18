@@ -4,6 +4,8 @@ using UnityEngine;
 public class DroneArrivalController : MonoBehaviour
 {
     [Header("Route")]
+    [Tooltip("Optional child transform to move (e.g. DroneRoot/DroneModel). Leave empty to move this GameObject.")]
+    public Transform droneTarget;
     public Transform startPoint;
     public Transform windowPoint;
 
@@ -162,7 +164,8 @@ public class DroneArrivalController : MonoBehaviour
             offset = Vector3.up * vertical + (routeRotation * Vector3.right) * sideways;
         }
         // Offset the timer-driven pose, never last frame's position, to prevent drift.
-        transform.SetPositionAndRotation(routePosition + offset, routeRotation);
+        Transform target = droneTarget != null ? droneTarget : transform;
+        target.SetPositionAndRotation(routePosition + offset, routeRotation);
     }
 
     private void ResetPosition()
@@ -171,7 +174,8 @@ public class DroneArrivalController : MonoBehaviour
         routePosition = startPoint.position;
         routeRotation = startPoint.rotation;
         hasRoutePose = true;
-        transform.SetPositionAndRotation(routePosition, routeRotation);
+        Transform target = droneTarget != null ? droneTarget : transform;
+        target.SetPositionAndRotation(routePosition, routeRotation);
 
         ResetArrivalState();
     }
