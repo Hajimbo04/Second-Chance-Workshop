@@ -13,8 +13,9 @@ GameObject:
   - component: {fileID: 7106464108498754300}
   - component: {fileID: 5116985933637256178}
   - component: {fileID: 3917375575805578890}
+  - component: {fileID: -5533154854456940012}
   m_Layer: 0
-  m_Name: CPU
+  m_Name: cpu
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -128,3 +129,44 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PCComponentPickup
   partId: CPU
   displayName: CPU
+--- !u!114 &-5533154854456940012
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2267166867152095707}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c0d998f7a5e5a304aae9452ba0dd8a3f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PCComponentPickupAudioBridge
+  partPickupEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  partDroppedEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  partInstalledEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  useFMOD: 1
+  pickupVolume: 1
+  droppedVolume: 1
+  installedVolume: 1
+  unityOneShotSource: {fileID: 0}
+  partPickupClip: {fileID: 0}
+  partDroppedClip: {fileID: 0}
+  partInstalledClip: {fileID: 0}
