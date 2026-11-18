@@ -309,12 +309,23 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SalvageSpawnerButton
   targetLocker: {fileID: 0}
   targetToolSpawner: {fileID: 0}
+  onButtonPressed:
+    m_PersistentCalls:
+      m_Calls: []
+  eventOnly: 0
+  hideAfterDoorPress: 1
+  requireElectricBoxPower: 0
+  electricBox: {fileID: 0}
+  requireWorkshopLevel: 1
+  requiredWorkshopLevel: 2
+  saveManager: {fileID: 0}
+  lockedColor: {r: 0.4, g: 0.4, b: 0.4, a: 1}
   interactKey: 101
   allowLeftClick: 1
   pressCooldown: 0.6
   rollCost: 0
   buttonPlungerTransform: {fileID: 7041090295032731925}
-  pressLocalOffset: {x: 0, y: 0, z: -0.03}
+  pressLocalOffset: {x: 0, y: -0.03, z: 0}
   pressAnimationDuration: 0.15
   idleColor: {r: 0.85, g: 0.25, b: 0.2, a: 1}
   hoverHighlightColor: {r: 0.3, g: 0.95, b: 0.4, a: 1}
