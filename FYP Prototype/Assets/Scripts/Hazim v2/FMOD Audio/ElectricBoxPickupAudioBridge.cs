@@ -1,0 +1,206 @@
+using UnityEngine;
+using FMODUnity;
+using FMOD.Studio;
+
+/// <summary>
+/// FMOD and Unity Native comparative audio bridge for loose electric-box parts.
+/// Attaches to the same GameObject as ElectricBoxPartPickup (each loose-part prefab) and
+/// plays pickup / drop / install sounds by observing Unity lifecycle messages, since
+/// ElectricBoxInteractor exposes no events and cannot be modified.
+///
+/// Lifecycle mapping (verified against ElectricBoxInteractor.cs):
+///   Pickup  -> SetActive(false)  (PickUp, line 142)         -> OnDisable
+///   Drop    -> SetActive(true)   (DropHeldPart, line 166)   -> OnEnable
+///   Install -> Destroy(go)       (InstallHeldPart, line 152)-> OnDestroy (object already inactive)
+/// </summary>
+[DisallowMultipleComponent]
+[RequireComponent(typeof(ElectricBoxPartPickup))]
+public class ElectricBoxPickupAudioBridge : MonoBehaviour
+{
+    [Header("FMOD One-Shot References")]
+    [Tooltip("Played when this part is lifted off the table into the player's hand.")]
+    [SerializeField] private EventReference partPickupEvent;
+
+    [Tooltip("Played when this part is dropped back into the world from the hand.")]
+    [SerializeField] private EventReference partDroppedEvent;
+
+    [Tooltip("Played when this part is seated into its matching socket and consumed.")]
+    [SerializeField] private EventReference partInstalledEvent;
+
+    [Header("A/B Comparative Toggle")]
+    [Tooltip("Enable for FMOD procedural audio. Disable for baseline (Unity native) test conditions.")]
+    public bool useFMOD = true;
+
+    [Header("Volume Controls")]
+    [Tooltip("Volume multiplier for pickup one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float pickupVolume = 1f;
+    [Tooltip("Volume multiplier for dropped one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float droppedVolume = 1f;
+    [Tooltip("Volume multiplier for installed one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float installedVolume = 1f;
+
+    [Header("Unity Native Audio (Baseline Comparative)")]
+    [Tooltip("Dedicated one-shot AudioSource. Auto-created if null.")]
+    [SerializeField] private AudioSource unityOneShotSource;
+    [Tooltip("One-shot played when the part is lifted into the hand.")]
+    [SerializeField] private AudioClip partPickupClip;
+    [Tooltip("One-shot played when the part is dropped back into the world.")]
+    [SerializeField] private AudioClip partDroppedClip;
+    [Tooltip("One-shot played when the part is seated into its socket.")]
+    [SerializeField] private AudioClip partInstalledClip;
+
+    public bool IsFMODActive
+    {
+        get
+        {
+            if (!useFMOD) return false;
+            if (AudioManager.Instance != null)
+            {
+                return AudioManager.Instance.CurrentBackend == AudioBackend.FMOD;
+            }
+            return useFMOD;
+        }
+    }
+
+    private ElectricBoxPartPickup part;
+    private bool hasBeenEnabledOnce = false;
+    private Vector3 lastWorldPosition;
+
+    private void Awake()
+    {
+        part = GetComponent<ElectricBoxPartPickup>();
+
+        if (unityOneShotSource == null)
+        {
+            unityOneShotSource = gameObject.AddComponent<AudioSource>();
+            unityOneShotSource.playOnAwake = false;
+        }
+        unityOneShotSource.spatialBlend = 0f;
+        unityOneShotSource.volume = 1f;
+
+        lastWorldPosition = transform.position;
+
+        PreloadClip(partPickupClip);
+        PreloadClip(partDroppedClip);
+        PreloadClip(partInstalledClip);
+    }
+
+    private void PreloadClip(AudioClip clip)
+    {
+        if (clip != null && clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
+    }
+
+    private void OnEnable()
+    {
+        // Suppress the spurious drop sound on the first enable (spawn / instantiation).
+        if (hasBeenEnabledOnce)
+        {
+            HandleDropped();
+        }
+        hasBeenEnabledOnce = true;
+    }
+
+    private void OnDisable()
+    {
+        // Part is being lifted into the hand.
+        lastWorldPosition = transform.position;
+        HandlePickup();
+    }
+
+    private void OnDestroy()
+    {
+        // Part is being consumed into its socket (object already inactive from pickup).
+        HandleInstalled();
+    }
+
+    private void HandlePickup()
+    {
+        if (IsFMODActive)
+        {
+            if (!partPickupEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(partPickupEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(lastWorldPosition));
+                instance.setVolume(pickupVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(partPickupClip, lastWorldPosition, pickupVolume);
+        }
+    }
+
+    private void HandleDropped()
+    {
+        Vector3 pos = transform.position;
+        if (IsFMODActive)
+        {
+            if (!partDroppedEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(partDroppedEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(droppedVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(partDroppedClip, pos, droppedVolume);
+        }
+    }
+
+    private void HandleInstalled()
+    {
+        if (IsFMODActive)
+        {
+            if (!partInstalledEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(partInstalledEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(lastWorldPosition));
+                instance.setVolume(installedVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(partInstalledClip, lastWorldPosition, installedVolume);
+        }
+    }
+
+    private void PlayUnityClip(AudioClip clip, Vector3 position, float volumeMultiplier = 1f)
+    {
+        if (clip == null) return;
+        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+        if (volume <= 0.001f) volume = 1.0f;
+
+        if (AudioManager.Instance != null)
+        {
+            AudioManager.Instance.EnsureActiveAudioListener();
+        }
+
+        if (clip.loadState == AudioDataLoadState.Unloaded)
+        {
+            clip.LoadAudioData();
+        }
+
+        if (unityOneShotSource == null)
+        {
+            unityOneShotSource = gameObject.AddComponent<AudioSource>();
+            unityOneShotSource.playOnAwake = false;
+            unityOneShotSource.spatialBlend = 0f;
+        }
+
+        unityOneShotSource.volume = 1f;
+        unityOneShotSource.spatialBlend = 0f;
+        unityOneShotSource.mute = false;
+        unityOneShotSource.PlayOneShot(clip, volume * volumeMultiplier);
+        Debug.Log($"[Audio Bridge] ElectricBoxPart (Unity): Playing '{clip.name}' (Vol={volume * volumeMultiplier}) on {gameObject.name}");
+    }
+}

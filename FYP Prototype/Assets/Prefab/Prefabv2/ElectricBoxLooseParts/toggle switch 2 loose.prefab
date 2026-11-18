@@ -14,6 +14,7 @@ GameObject:
   - component: {fileID: -5752968471418114394}
   - component: {fileID: -2184142266615172169}
   - component: {fileID: -3779124582719998933}
+  - component: {fileID: -219382892389420159}
   m_Layer: 0
   m_Name: toggle switch 2 loose
   m_TagString: Untagged
@@ -157,3 +158,44 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
+--- !u!114 &-219382892389420159
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3641990263238554802}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72173ce0debfe7c49ba35d3c567e99fb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElectricBoxPickupAudioBridge
+  partPickupEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  partDroppedEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  partInstalledEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  useFMOD: 1
+  pickupVolume: 1
+  droppedVolume: 1
+  installedVolume: 1
+  unityOneShotSource: {fileID: 0}
+  partPickupClip: {fileID: 0}
+  partDroppedClip: {fileID: 0}
+  partInstalledClip: {fileID: 0}
