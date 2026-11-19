@@ -81,6 +81,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-7068840248965341920
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_Transformer
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_Transformer
+  Guid:
+    Data1: 1786924005
+    Data2: 1295815310
+    Data3: -1798890055
+    Data4: 1229247714
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 207
 --- !u!114 &-6856194239527151860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -876,13 +903,15 @@ MonoBehaviour:
   - {fileID: -5355745080032126609}
   - {fileID: -6730080402685896790}
   - {fileID: 2885547458056314081}
+  - {fileID: 8724104377745676060}
+  - {fileID: -7068840248965341920}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639307051467289572
+  cacheTime: 639307056633228497
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1373,10 +1402,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639307051467249449
+  lastModified: 639307056633187927
   FileSizes:
   - Name: Desktop
-    Value: 1261728
+    Value: 1280384
   Exists: 1
 --- !u!114 &5566245728959234961
 MonoBehaviour:
@@ -1447,10 +1476,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639307051467289572
+  lastModified: 639307056633228497
   FileSizes:
   - Name: Desktop
-    Value: 3484
+    Value: 3572
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -1719,3 +1748,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &8724104377745676060
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_DistributionBox
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_DistributionBox
+  Guid:
+    Data1: -200664660
+    Data2: 1267085349
+    Data3: 2007736219
+    Data4: 2050238265
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 430
