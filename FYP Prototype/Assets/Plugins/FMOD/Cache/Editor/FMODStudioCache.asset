@@ -1,5 +1,32 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9125324611988502084
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_RAMPickUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_RAMPickUp
+  Guid:
+    Data1: -1949012343
+    Data2: 1331964349
+    Data3: 1068798890
+    Data4: 1570366279
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-9038051149735846155
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -45,6 +72,60 @@ MonoBehaviour:
     Data2: 1163072472
     Data3: 2094312114
     Data4: 519129814
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-8634405437193557381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_HDDPickUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_HDDPickUp
+  Guid:
+    Data1: -30613792
+    Data2: 1249344249
+    Data3: -1664513128
+    Data4: -465697803
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-8387444691821481959
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_HDDPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_HDDPutDown
+  Guid:
+    Data1: 1377506876
+    Data2: 1335730903
+    Data3: 1477384874
+    Data4: -791357405
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -459,6 +540,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-4437222990260865573
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_CPUPickUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_CPUPickUp
+  Guid:
+    Data1: 629945088
+    Data2: 1188887023
+    Data3: -156544836
+    Data4: 1977862517
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-4211726049395424992
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -537,6 +645,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-1818778800430934695
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_GPUPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_GPUPutDown
+  Guid:
+    Data1: -1659150174
+    Data2: 1170314745
+    Data3: 300560009
+    Data4: 1597371487
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-1772686939584370948
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -555,6 +690,33 @@ MonoBehaviour:
     Data2: 1176395539
     Data3: 1862183838
     Data4: 1527816299
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-1746465500296928660
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_RAMInsert
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_RAMInsert
+  Guid:
+    Data1: -1399178015
+    Data2: 1249764523
+    Data3: 906194817
+    Data4: -398881102
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -782,6 +944,60 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-839424915301976845
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_CPUPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_CPUPutDown
+  Guid:
+    Data1: -1914844379
+    Data2: 1171309787
+    Data3: -1260179041
+    Data4: 138089607
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-788255301429910516
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_PowerSupplyPickUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_PowerSupplyPickUp
+  Guid:
+    Data1: -2112474581
+    Data2: 1163946331
+    Data3: -721618032
+    Data4: -280810690
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-268436806390633311
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -905,13 +1121,27 @@ MonoBehaviour:
   - {fileID: 2885547458056314081}
   - {fileID: 8724104377745676060}
   - {fileID: -7068840248965341920}
+  - {fileID: -4437222990260865573}
+  - {fileID: -839424915301976845}
+  - {fileID: -788255301429910516}
+  - {fileID: -8387444691821481959}
+  - {fileID: 1597614003971583595}
+  - {fileID: 9203062911121665116}
+  - {fileID: 4490502049446947925}
+  - {fileID: -9125324611988502084}
+  - {fileID: 2684641549533957816}
+  - {fileID: 2994955881481555874}
+  - {fileID: -1818778800430934695}
+  - {fileID: -8634405437193557381}
+  - {fileID: -1746465500296928660}
+  - {fileID: 1115084234129123244}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639307056633228497
+  cacheTime: 639307059592512528
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1011,6 +1241,42 @@ MonoBehaviour:
     index: 47
   - key: event:/Electric Box/SFX_FuseBlock
     index: 48
+  - key: event:/Electric Box/SFX_ElectricMeter
+    index: 49
+  - key: event:/Electric Box/SFX_CircuitBreaker
+    index: 50
+  - key: event:/Electric Box/SFX_DistributionBox
+    index: 51
+  - key: event:/Electric Box/SFX_Transformer
+    index: 52
+  - key: event:/PC Components/SFX_CPUPickUp
+    index: 53
+  - key: event:/PC Components/SFX_CPUPutDown
+    index: 54
+  - key: event:/PC Components/SFX_PowerSupplyPickUp
+    index: 55
+  - key: event:/PC Components/SFX_HDDPutDown
+    index: 56
+  - key: event:/PC Components/SFX_CoolingFanPutDown
+    index: 57
+  - key: event:/PC Components/SFX_CPUCoolerPickUp
+    index: 58
+  - key: event:/PC Components/SFX_GPUInsert
+    index: 59
+  - key: event:/PC Components/SFX_RAMPickUp
+    index: 60
+  - key: event:/PC Components/SFX_PowerSupplyPutDown
+    index: 61
+  - key: event:/PC Components/SFX_CPUCoolerPutDown
+    index: 62
+  - key: event:/PC Components/SFX_GPUPutDown
+    index: 63
+  - key: event:/PC Components/SFX_HDDPickUp
+    index: 64
+  - key: event:/PC Components/SFX_RAMInsert
+    index: 65
+  - key: event:/PC Components/SFX_CoolingFanPickUp
+    index: 66
 --- !u!114 &51911770367308539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1143,6 +1409,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &1115084234129123244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_CoolingFanPickUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_CoolingFanPickUp
+  Guid:
+    Data1: -492641815
+    Data2: 1197544206
+    Data3: -586108030
+    Data4: 283418361
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1140969946176247861
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1198,6 +1491,33 @@ MonoBehaviour:
   Labels:
   - Concrete
   Exists: 1
+--- !u!114 &1597614003971583595
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_CoolingFanPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_CoolingFanPutDown
+  Guid:
+    Data1: 1560122950
+    Data2: 1260756684
+    Data3: 451083446
+    Data4: -1220937010
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1993568728923930044
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1216,6 +1536,33 @@ MonoBehaviour:
     Data2: 1191512858
     Data3: 567991190
     Data4: -1855309843
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &2684641549533957816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_PowerSupplyPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_PowerSupplyPutDown
+  Guid:
+    Data1: 1731071894
+    Data2: 1089711766
+    Data3: -875748462
+    Data4: 181612971
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -1252,6 +1599,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 418
+--- !u!114 &2994955881481555874
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_CPUCoolerPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_CPUCoolerPutDown
+  Guid:
+    Data1: 1619408278
+    Data2: 1332191989
+    Data3: -1054527068
+    Data4: 1415270814
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &3392193873309263484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1402,11 +1776,38 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639307056633187927
+  lastModified: 639307059592465888
   FileSizes:
   - Name: Desktop
-    Value: 1280384
+    Value: 1520864
   Exists: 1
+--- !u!114 &4490502049446947925
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_GPUInsert
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_GPUInsert
+  Guid:
+    Data1: 1710049895
+    Data2: 1180681592
+    Data3: -91946620
+    Data4: 1669534627
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &5566245728959234961
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1476,10 +1877,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639307056633228497
+  lastModified: 639307059592512528
   FileSizes:
   - Name: Desktop
-    Value: 3572
+    Value: 4266
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -1775,3 +2176,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 430
+--- !u!114 &9203062911121665116
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PC Components/SFX_CPUCoolerPickUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PC Components/SFX_CPUCoolerPickUp
+  Guid:
+    Data1: 2050552904
+    Data2: 1286911524
+    Data3: 1012117685
+    Data4: 1595149627
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
