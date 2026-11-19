@@ -351,6 +351,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 5730
+--- !u!114 &-5355745080032126609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_FuseBlock
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_FuseBlock
+  Guid:
+    Data1: -951819647
+    Data2: 1256585566
+    Data3: -1064062846
+    Data4: 398973692
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 811
 --- !u!114 &-5227724544434249248
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -819,13 +846,14 @@ MonoBehaviour:
   - {fileID: -6242283846287365956}
   - {fileID: 5566245728959234961}
   - {fileID: -6141292822097580680}
+  - {fileID: -5355745080032126609}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639307041172295192
+  cacheTime: 639307043438736805
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -923,6 +951,8 @@ MonoBehaviour:
     index: 46
   - key: event:/Electric Box/SFX_Switch
     index: 47
+  - key: event:/Electric Box/SFX_FuseBlock
+    index: 48
 --- !u!114 &51911770367308539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1287,10 +1317,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639307041172269703
+  lastModified: 639307043438706682
   FileSizes:
   - Name: Desktop
-    Value: 1237600
+    Value: 1246656
   Exists: 1
 --- !u!114 &5566245728959234961
 MonoBehaviour:
@@ -1361,10 +1391,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639307041172295192
+  lastModified: 639307043438736805
   FileSizes:
   - Name: Desktop
-    Value: 3342
+    Value: 3394
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
