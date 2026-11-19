@@ -790,13 +790,14 @@ MonoBehaviour:
   - {fileID: 6177898928320897075}
   - {fileID: -1434094026555337286}
   - {fileID: -6242283846287365956}
+  - {fileID: 5566245728959234961}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639305405207381319
+  cacheTime: 639307034133466537
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -890,6 +891,8 @@ MonoBehaviour:
     index: 44
   - key: event:/Timers/SFX_Timer
     index: 45
+  - key: event:/UniversalPickup
+    index: 46
 --- !u!114 &51911770367308539
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1254,11 +1257,38 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639305405207359726
+  lastModified: 639307034133409060
   FileSizes:
   - Name: Desktop
-    Value: 1227552
+    Value: 1231584
   Exists: 1
+--- !u!114 &5566245728959234961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UniversalPickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/UniversalPickup
+  Guid:
+    Data1: 328718072
+    Data2: 1152939669
+    Data3: 1358121398
+    Data4: -519320458
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &5901138742749961394
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1301,10 +1331,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639305405207381319
+  lastModified: 639307034133466537
   FileSizes:
   - Name: Desktop
-    Value: 3242
+    Value: 3288
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
