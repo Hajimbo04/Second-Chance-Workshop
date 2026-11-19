@@ -2,10 +2,10 @@
 <objects serializationModel="Studio.02.03.00">
 	<object class="Event" id="{7a38f448-b624-4cb4-b5b0-533c3b0d145f}">
 		<property name="name">
-			<value>SFX_CPUCooler</value>
+			<value>SFX_CPUCoolerPickUp</value>
 		</property>
 		<property name="outputFormat">
-			<value>0</value>
+			<value>1</value>
 		</property>
 		<relationship name="folder">
 			<destination>{6cd47650-e32d-40ce-98e8-f531bfb0bd26}</destination>
@@ -79,7 +79,11 @@
 			<destination>{f560148c-39c8-4a5d-b283-a96efeb16b40}</destination>
 		</relationship>
 	</object>
-	<object class="MultiSound" id="{0aa711e3-3518-4c78-be56-3029e38c5857}" />
+	<object class="MultiSound" id="{0aa711e3-3518-4c78-be56-3029e38c5857}">
+		<relationship name="sounds">
+			<destination>{33c72f78-2748-4e13-b86f-e83867a5a3f3}</destination>
+		</relationship>
+	</object>
 	<object class="MixerBusEffectChain" id="{5a7e8c5c-3a07-4e7d-9d1f-77b5a1ba8597}">
 		<relationship name="effects">
 			<destination>{873bc4da-7ab0-4c01-aaec-697d0ea37c57}</destination>
@@ -92,6 +96,28 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{a2f5eb88-5d29-4899-a1f7-7fa873b122cd}" />
+	<object class="MultiSound" id="{33c72f78-2748-4e13-b86f-e83867a5a3f3}">
+		<relationship name="sounds">
+			<destination>{1f1d9843-5c65-418f-88a5-d439ead8a2fe}</destination>
+			<destination>{2d61f512-f3cb-4ef1-8ef8-70041f3a2d4f}</destination>
+			<destination>{8d1a43dd-0aae-4c02-8d46-b8a27389a57f}</destination>
+		</relationship>
+	</object>
 	<object class="MixerBusFader" id="{873bc4da-7ab0-4c01-aaec-697d0ea37c57}" />
 	<object class="MixerBusFader" id="{689a8588-e053-407c-8f95-45814f60ea64}" />
+	<object class="SingleSound" id="{1f1d9843-5c65-418f-88a5-d439ead8a2fe}">
+		<relationship name="audioFile">
+			<destination>{e63a4793-c9cc-4495-8f94-190c46a6730c}</destination>
+		</relationship>
+	</object>
+	<object class="SingleSound" id="{2d61f512-f3cb-4ef1-8ef8-70041f3a2d4f}">
+		<relationship name="audioFile">
+			<destination>{8902f32c-4e80-4187-b793-1dd379b483ec}</destination>
+		</relationship>
+	</object>
+	<object class="SingleSound" id="{8d1a43dd-0aae-4c02-8d46-b8a27389a57f}">
+		<relationship name="audioFile">
+			<destination>{e4165f4c-9465-441b-b8e6-ca9c74e67010}</destination>
+		</relationship>
+	</object>
 </objects>
