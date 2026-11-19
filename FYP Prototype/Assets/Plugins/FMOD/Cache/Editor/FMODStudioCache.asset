@@ -875,13 +875,14 @@ MonoBehaviour:
   - {fileID: -6141292822097580680}
   - {fileID: -5355745080032126609}
   - {fileID: -6730080402685896790}
+  - {fileID: 2885547458056314081}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639307045893768848
+  cacheTime: 639307051467289572
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1195,6 +1196,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &2885547458056314081
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_CircuitBreaker
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_CircuitBreaker
+  Guid:
+    Data1: 1378958354
+    Data2: 1116929707
+    Data3: 1522963849
+    Data4: -2042760479
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 418
 --- !u!114 &3392193873309263484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1345,10 +1373,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639307045893743734
+  lastModified: 639307051467249449
   FileSizes:
   - Name: Desktop
-    Value: 1255456
+    Value: 1261728
   Exists: 1
 --- !u!114 &5566245728959234961
 MonoBehaviour:
@@ -1419,10 +1447,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639307045893768848
+  lastModified: 639307051467289572
   FileSizes:
   - Name: Desktop
-    Value: 3438
+    Value: 3484
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
