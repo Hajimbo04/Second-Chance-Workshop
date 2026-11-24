@@ -46,6 +46,7 @@ public class ElectricBoxInteractor : MonoBehaviour
     private void Update()
     {
         RefreshHeldPartGuidance();
+        UpdateHeldPartPosition();
         var timer = ShiftTimerManager.Instance;
         if (Time.timeScale <= 0f)
         { ClearHover(); ReportBlockedPickup("Game is paused (Time Scale is zero)."); return; }
@@ -139,7 +140,8 @@ public class ElectricBoxInteractor : MonoBehaviour
         HeldPart = part;
         // A locker reroll must not delete a component already picked up.
         part.transform.SetParent(null, true);
-        part.gameObject.SetActive(false);
+        SetPartPhysicsAndColliders(part, false);
+        part.gameObject.SetActive(true);
         Debug.Log($"[Electric Box] Picked up {part.displayName} ({part.partId}). Look at its socket and press {interactKey} to install. Press {dropKey} to drop.", this);
     }
     private void InstallHeldPart()
@@ -163,8 +165,26 @@ public class ElectricBoxInteractor : MonoBehaviour
         if (Physics.Linecast(interactionCamera.transform.position, target, out RaycastHit obstacle, interactionLayers, QueryTriggerInteraction.Ignore))
             target = obstacle.point - interactionCamera.transform.forward * 0.1f;
         part.transform.position = target;
+        SetPartPhysicsAndColliders(part, true);
         part.gameObject.SetActive(true);
         Debug.Log($"[Electric Box] Dropped {part.partId}.", this);
+    }
+    private void UpdateHeldPartPosition()
+    {
+        if (HeldPart == null || toolHand == null || toolHand.handAnchor == null) return;
+        float t = Time.deltaTime * toolHand.carrySmoothSpeed;
+        HeldPart.transform.position = Vector3.Lerp(HeldPart.transform.position, toolHand.handAnchor.position, t);
+        HeldPart.transform.rotation = Quaternion.Slerp(HeldPart.transform.rotation, toolHand.handAnchor.rotation, t);
+    }
+    private static void SetPartPhysicsAndColliders(ElectricBoxPartPickup part, bool enabled)
+    {
+        foreach (Collider col in part.GetComponentsInChildren<Collider>(true))
+            col.enabled = enabled;
+        foreach (Rigidbody rb in part.GetComponentsInChildren<Rigidbody>(true))
+        {
+            rb.isKinematic = !enabled;
+            rb.detectCollisions = enabled;
+        }
     }
     private void RefreshHeldPartGuidance()
     {
