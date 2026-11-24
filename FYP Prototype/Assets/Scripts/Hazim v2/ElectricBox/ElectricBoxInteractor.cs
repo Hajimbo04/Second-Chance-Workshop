@@ -29,6 +29,7 @@ public class ElectricBoxInteractor : MonoBehaviour
     [Min(0.1f)] public float closeupInteractionDistance = 5f;
     private ElectricBoxCloseupView currentView;
     public ElectricBoxPartPickup HeldPart { get; private set; }
+    public string CurrentPrompt { get; private set; } = "";
     private ElectricBoxSocket hoveredSocket;
 
     private void Start()
@@ -45,6 +46,7 @@ public class ElectricBoxInteractor : MonoBehaviour
     }
     private void Update()
     {
+        CurrentPrompt = "";
         RefreshHeldPartGuidance();
         UpdateHeldPartPosition();
         var timer = ShiftTimerManager.Instance;
@@ -67,18 +69,23 @@ public class ElectricBoxInteractor : MonoBehaviour
         Ray ray = inCloseup ? activeCamera.ScreenPointToRay(Input.mousePosition)
             : activeCamera.ViewportPointToRay(new Vector3(0.5f, 0.5f, 0));
         bool hitSomething = RaycastIgnoringPlayer(ray, inCloseup ? closeupInteractionDistance : interactionDistance, out RaycastHit hit);
-        if (!inCloseup && enterCloseupWhenLookingAtBox && hitSomething && Input.GetKeyDown(enterViewKey))
+        if (!inCloseup && enterCloseupWhenLookingAtBox && hitSomething)
         {
             ElectricBoxCloseupView targetView = hit.collider.GetComponentInParent<ElectricBoxCloseupView>();
             if (targetView != null)
             {
-                if ((applianceCarry != null && applianceCarry.isCarrying) || (toolHand != null && !toolHand.IsEmpty))
-                    Debug.Log("[Electric Box View] Put down other held tools/appliances first.", this);
-                else if (targetView.EnterView(interactionCamera, viewManager)) currentView = targetView;
-                ClearHover();
-                return;
+                CurrentPrompt = $"Press [{enterViewKey}] to Inspect";
+                if (Input.GetKeyDown(enterViewKey))
+                {
+                    if ((applianceCarry != null && applianceCarry.isCarrying) || (toolHand != null && !toolHand.IsEmpty))
+                        Debug.Log("[Electric Box View] Put down other held tools/appliances first.", this);
+                    else if (targetView.EnterView(interactionCamera, viewManager)) currentView = targetView;
+                    ClearHover();
+                    return;
+                }
             }
-        }        ElectricBoxPartPickup pickup = hitSomething ? hit.collider.GetComponentInParent<ElectricBoxPartPickup>() : null;
+        }
+        ElectricBoxPartPickup pickup = hitSomething ? hit.collider.GetComponentInParent<ElectricBoxPartPickup>() : null;
         ElectricBoxSocket nextSocket = hitSomething ? hit.collider.GetComponentInParent<ElectricBoxSocket>() : null;
         if (nextSocket != hoveredSocket)
         {
@@ -89,6 +96,11 @@ public class ElectricBoxInteractor : MonoBehaviour
         {
             bool matches = HeldPart != null && hoveredSocket.Assembly != null && hoveredSocket.Assembly.CanInstall(hoveredSocket, HeldPart.partId);
             hoveredSocket.SetHighlight(matches || (highlightEmptySockets && HeldPart == null));
+            if (matches) CurrentPrompt = $"Press [{interactKey}] to Install {HeldPart.displayName}";
+        }
+        else if (pickup != null && HeldPart == null)
+        {
+            CurrentPrompt = $"Press [{interactKey}] to Pick Up {pickup.displayName}";
         }
         if (!inCloseup && Input.GetKeyDown(dropKey) && HeldPart != null) { DropHeldPart(); return; }
         if (!Input.GetKeyDown(interactKey)) return;

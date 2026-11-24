@@ -24,6 +24,7 @@ public class FPCRaycaster : MonoBehaviour
     public TMP_Text interactionPromptText;
     private SalvageSpawnerButton currentHoveredButton;
     private InteractableOutline currentOutline;
+    private ElectricBoxInteractor electricBoxInteractor;
 
     void Start()
     {
@@ -32,6 +33,7 @@ public class FPCRaycaster : MonoBehaviour
         if (carryController == null) carryController = FindFirstObjectByType<PlayerCarryController>();
         if (ghostController == null) ghostController = FindFirstObjectByType<GhostPlacementController>();
         if (toolRaycastController == null) toolRaycastController = GetComponent<ToolRaycastController>();
+        if (electricBoxInteractor == null) electricBoxInteractor = FindFirstObjectByType<ElectricBoxInteractor>();
     }
 
     void Update()
@@ -318,6 +320,10 @@ public class FPCRaycaster : MonoBehaviour
         if (string.IsNullOrEmpty(currentPrompt) && toolRaycastController != null)
         {
             currentPrompt = toolRaycastController.CurrentPrompt;
+        }
+        if (string.IsNullOrEmpty(currentPrompt) && electricBoxInteractor != null)
+        {
+            currentPrompt = electricBoxInteractor.CurrentPrompt;
         }
         
         if (interactionPromptText != null)
