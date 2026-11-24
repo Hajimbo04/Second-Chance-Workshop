@@ -173,6 +173,15 @@ public class PauseMenuController : MonoBehaviour
                 return;
             }
 
+            foreach (ElectricBoxCloseupView closeupView in FindObjectsByType<ElectricBoxCloseupView>(FindObjectsSortMode.None))
+            {
+                if (closeupView != null && closeupView.IsActive)
+                {
+                    closeupView.ExitView();
+                    return;
+                }
+            }
+
             Pause();
         }
         else if (confirmationPanel != null && confirmationPanel.activeSelf)
