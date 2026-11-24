@@ -182,13 +182,7 @@ public class PauseMenuController : MonoBehaviour
         }
         else if (pauseMenuPanel != null && pauseMenuPanel.activeSelf)
         {
-#if UNITY_EDITOR
-            // A15: The Editor force-unlocks the cursor on Esc, so Esc-to-resume would leave it visible.
-            // In the Editor, the Resume button must be used. Builds can still resume with Esc.
-            return;
-#else
             Resume();
-#endif
         }
         else
         {
