@@ -20,7 +20,11 @@ public class ElectricBoxCloseupView : MonoBehaviour
     public bool hidePlayerMesh = true;
     private readonly Dictionary<Renderer, bool> playerRendererStates = new Dictionary<Renderer, bool>();
     public bool IsActive { get; private set; }
-    public bool IsTransitioning => IsActive && elapsed < Mathf.Max(0f, zoomDuration);
+    private bool isExiting;
+    private Vector3 exitStartPosition;
+    private Quaternion exitStartRotation;
+    private float exitStartFov;
+    public bool IsTransitioning => (IsActive && elapsed < Mathf.Max(0f, zoomDuration)) || isExiting;
     private Camera playerCamera;
     private bool playerEnabled, closeupEnabled, closeupActive;
     private Vector3 originalPosition, startPosition;
@@ -95,12 +99,25 @@ public class ElectricBoxCloseupView : MonoBehaviour
     }
     private void Update()
     {
-        if (IsActive && Input.GetKeyDown(exitKey)) ExitView();
+        if (IsActive && !isExiting && Input.GetKeyDown(exitKey)) ExitView();
     }
     private void LateUpdate()
     {
         if (!IsActive) return;
-        if (closeupCamera == null || viewPoint == null) { ExitView(); return; }
+        if (isExiting)
+        {
+            if (closeupCamera == null || playerCamera == null) { FinishExitView(); return; }
+            elapsed += Time.unscaledDeltaTime;
+            float exitT = zoomDuration > 0f ? Mathf.Clamp01(elapsed / zoomDuration) : 1f;
+            float smoothT = Mathf.SmoothStep(0f, 1f, exitT);
+            closeupCamera.transform.SetPositionAndRotation(
+                Vector3.Lerp(exitStartPosition, playerCamera.transform.position, smoothT),
+                Quaternion.Slerp(exitStartRotation, playerCamera.transform.rotation, smoothT));
+            closeupCamera.fieldOfView = Mathf.Lerp(exitStartFov, startFov, smoothT);
+            if (exitT >= 1f) FinishExitView();
+            return;
+        }
+        if (closeupCamera == null || viewPoint == null) { FinishExitView(); return; }
         elapsed += Time.unscaledDeltaTime;
         float t = zoomDuration > 0f ? Mathf.Clamp01(elapsed / zoomDuration) : 1f;
         t = Mathf.SmoothStep(0f, 1f, t);
@@ -110,8 +127,23 @@ public class ElectricBoxCloseupView : MonoBehaviour
     }
     public void ExitView()
     {
-        if (!IsActive) return;
+        if (!IsActive || isExiting) return;
+        if (zoomDuration > 0f && closeupCamera != null && playerCamera != null && gameObject.activeInHierarchy)
+        {
+            isExiting = true;
+            elapsed = 0f;
+            exitStartPosition = closeupCamera.transform.position;
+            exitStartRotation = closeupCamera.transform.rotation;
+            exitStartFov = closeupCamera.fieldOfView;
+            return;
+        }
+        FinishExitView();
+    }
+    private void FinishExitView()
+    {
+        if (!IsActive && !isExiting) return;
         IsActive = false;
+        isExiting = false;
         foreach (var pair in playerRendererStates)
             if (pair.Key != null) pair.Key.enabled = pair.Value;
         playerRendererStates.Clear();
@@ -132,6 +164,6 @@ public class ElectricBoxCloseupView : MonoBehaviour
     {
         ShiftTimerManager.OnShiftLost -= EndShift;
         ShiftTimerManager.OnShiftWon -= EndShift;
-        ExitView();
+        FinishExitView();
     }
 }
