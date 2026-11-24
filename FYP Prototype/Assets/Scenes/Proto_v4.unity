@@ -15689,6 +15689,11 @@ Transform:
   - {fileID: 1867666729}
   m_Father: {fileID: 1281760633}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &921312415 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 7766480167228470145, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
+  m_PrefabInstance: {fileID: 5460523046917744566}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &927910994
 GameObject:
   m_ObjectHideFlags: 0
@@ -31592,7 +31597,10 @@ MonoBehaviour:
   director: {fileID: 1864958933}
   cutsceneOutputCamera: {fileID: 742905885}
   gameplayCameras: []
-  gameplayControls: []
+  gameplayControls:
+  - {fileID: 7838612808607315986}
+  playerObjects:
+  - {fileID: 921312415}
   onCutsceneStarted:
     m_PersistentCalls:
       m_Calls: []
@@ -42141,7 +42149,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 594286873374786246, guid: e4a2d0b8082941e42b9227696df94b7c, type: 3}
   m_PrefabInstance: {fileID: 5460523046917744566}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
+  m_GameObject: {fileID: 921312415}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: eee3dfc4d5b17874eb94316caa0c6e62, type: 3}
