@@ -94,6 +94,19 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string mixerMusicParam = "MusicVolume";
     [SerializeField] private string mixerSFXParam = "SFXVolume";
 
+    [Header("Unity Music Source (Optional)")]
+    [Tooltip("Assign the Unity AudioSource used for music playback in Unity Native mode.")]
+    [SerializeField] private AudioSource musicSource;
+
+#if FMOD_UNITY
+    [Header("FMOD Music Event (Optional)")]
+    [Tooltip("FMOD event reference for music playback in FMOD mode.")]
+    [SerializeField] private EventReference musicEvent;
+
+    private EventInstance musicInstance;
+#endif
+    private bool isMusicPlaying = false;
+
     public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
     public float MasterVolume { get; private set; } = DEFAULT_MASTER;
     public float MusicVolume { get; private set; } = DEFAULT_MUSIC;
@@ -290,6 +303,23 @@ public class AudioManager : MonoBehaviour
     {
         bool muteFMOD = (CurrentBackend == AudioBackend.UnityNative);
         TrySetFMODBusMute(masterBusPath, muteFMOD);
+
+        // Ensure only one engine plays music
+        switch (CurrentBackend)
+        {
+            case AudioBackend.UnityNative:
+                StopFmodMusic();
+                if (musicSource != null)
+                {
+                    if (!musicSource.isPlaying) musicSource.Play();
+                    musicSource.volume = MusicVolume;
+                }
+                break;
+            case AudioBackend.FMOD:
+                if (musicSource != null && musicSource.isPlaying) musicSource.Stop();
+                PlayFmodMusic();
+                break;
+        }
     }
 
     private void OnGUI()
@@ -407,6 +437,24 @@ public class AudioManager : MonoBehaviour
 
     private void ApplyMusicVolume(float volume)
     {
+        // Unity Native: drive the assigned AudioSource directly
+        if (CurrentBackend == AudioBackend.UnityNative && musicSource != null)
+        {
+            musicSource.volume = volume;
+        }
+
+#if FMOD_UNITY
+        // FMOD: drive the music event instance directly
+        if (CurrentBackend == AudioBackend.FMOD && isMusicPlaying)
+        {
+            try
+            {
+                musicInstance.setVolume(volume);
+            }
+            catch { }
+        }
+#endif
+
         // FMOD Music Bus and/or VCA
         bool busSet = TrySetFMODBusVolume(musicBusPath, volume);
         if (!busSet)
@@ -427,6 +475,48 @@ public class AudioManager : MonoBehaviour
         }
 
         SetMixerFloat(mixerSFXParam, volume);
+    }
+
+    /// <summary>
+    /// Starts the FMOD music event instance (looping). Called when FMOD backend is active.
+    /// </summary>
+    private void PlayFmodMusic()
+    {
+#if FMOD_UNITY
+        if (musicEvent.IsNull) return;
+        if (isMusicPlaying) return;
+
+        try
+        {
+            musicInstance = FMODUnity.RuntimeManager.CreateInstance(musicEvent);
+            musicInstance.setVolume(MusicVolume);
+            musicInstance.start();
+            isMusicPlaying = true;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[AudioManager] Failed to start FMOD music event: {e.Message}");
+        }
+#endif
+    }
+
+    /// <summary>
+    /// Stops the FMOD music event instance. Called when switching away from FMOD backend.
+    /// </summary>
+    private void StopFmodMusic()
+    {
+#if FMOD_UNITY
+        if (!isMusicPlaying) return;
+
+        try
+        {
+            musicInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+            musicInstance.release();
+        }
+        catch { }
+
+        isMusicPlaying = false;
+#endif
     }
 
     private IEnumerator SyncVolumesWhenBanksReady()

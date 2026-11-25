@@ -501,7 +501,7 @@ RectTransform:
   m_AnchoredPosition: {x: -8.6312, y: 7.824}
   m_SizeDelta: {x: 128, y: 72}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &166858480
+--- !u!1 &167185307
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -509,25 +509,70 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 166858482}
-  - component: {fileID: 166858481}
+  - component: {fileID: 167185309}
+  - component: {fileID: 167185308}
+  - component: {fileID: 167185310}
   m_Layer: 0
-  m_Name: m4dc4t - slums
+  m_Name: AudioManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!82 &166858481
+--- !u!114 &167185308
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167185307}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 232b3a0039784952922eb75e086c8cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  defaultBackend: 0
+  toggleBackendKey: 112
+  showOnScreenNotification: 1
+  defaultMasterVolume: 1
+  defaultMusicVolume: 0.8
+  defaultSFXVolume: 1
+  masterBusPath: bus:/Master Bus
+  musicBusPath: bus:/Music
+  sfxBusPath: bus:/SFX
+  masterVCAPath: 
+  musicVCAPath: vca:/Music
+  sfxVCAPath: vca:/SFX
+  audioMixer: {fileID: 24100000, guid: 474f593c5e2760f449ebbd219bf7d136, type: 2}
+  mixerMasterParam: MasterVolume
+  mixerMusicParam: MusicVolume
+  mixerSFXParam: SFXVolume
+  musicSource: {fileID: 167185310}
+--- !u!4 &167185309
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 167185307}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -8.40308, y: 5.09293, z: -0.11588}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!82 &167185310
 AudioSource:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 166858480}
+  m_GameObject: {fileID: 167185307}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 2006732192635844845, guid: 474f593c5e2760f449ebbd219bf7d136, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: fd114719deabc3f47a66c9d62367066b, type: 3}
   m_PlayOnAwake: 1
@@ -615,81 +660,6 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
---- !u!4 &166858482
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 166858480}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 3.54185, y: 3.824, z: 2.18638}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1 &167185307
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 167185309}
-  - component: {fileID: 167185308}
-  m_Layer: 0
-  m_Name: AudioManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &167185308
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 167185307}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 232b3a0039784952922eb75e086c8cbb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
-  defaultBackend: 0
-  toggleBackendKey: 112
-  showOnScreenNotification: 1
-  defaultMasterVolume: 1
-  defaultMusicVolume: 0.8
-  defaultSFXVolume: 1
-  masterBusPath: bus:/
-  musicBusPath: bus:/Music
-  sfxBusPath: bus:/SFX
-  masterVCAPath: 
-  musicVCAPath: vca:/Music
-  sfxVCAPath: vca:/SFX
-  audioMixer: {fileID: 0}
-  mixerMasterParam: MasterVolume
-  mixerMusicParam: MusicVolume
-  mixerSFXParam: SFXVolume
---- !u!4 &167185309
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 167185307}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -8.40308, y: 5.09293, z: -0.11588}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &184003053
 GameObject:
   m_ObjectHideFlags: 0
@@ -8006,7 +7976,6 @@ SceneRoots:
   - {fileID: 165388188}
   - {fileID: 908180766}
   - {fileID: 949739517}
-  - {fileID: 166858482}
   - {fileID: 1742424289}
   - {fileID: 975781174}
   - {fileID: 167185309}
