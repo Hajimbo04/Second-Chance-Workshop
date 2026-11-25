@@ -63,6 +63,13 @@ public class DroneAudioBridge : MonoBehaviour
     private bool isEngineInstanceValid = false;
     private bool isEngineLoopPlaying = false;
 
+    [Header("Follow Target")]
+    [Tooltip("Transform the FMOD engine loop follows (e.g. DroneRoot). Defaults to this GameObject.")]
+    [SerializeField] private Transform followTarget;
+
+    /// <summary>External setter so DroneArrivalController can wire the moving drone root.</summary>
+    public Transform FollowTarget { set { followTarget = value; } }
+
     // Dedicated Unity Native sources for loop vs one-shots to prevent voice cannibalization
     private AudioSource unityLoopSource;
     private AudioSource unityOneShotSource;
@@ -174,8 +181,9 @@ public class DroneAudioBridge : MonoBehaviour
         EnsureEngineInstance();
         if (isEngineLoopPlaying || !isEngineInstanceValid) return;
 
+        Transform target = followTarget != null ? followTarget : transform;
         // Attach so FMOD tracks this moving emitter (and uses its 3D attributes) each frame
-        RuntimeManager.AttachInstanceToGameObject(engineLoopInstance, gameObject);
+        RuntimeManager.AttachInstanceToGameObject(engineLoopInstance, target.gameObject);
         engineLoopInstance.setVolume(engineVolume);
         engineLoopInstance.start();
         isEngineLoopPlaying = true;

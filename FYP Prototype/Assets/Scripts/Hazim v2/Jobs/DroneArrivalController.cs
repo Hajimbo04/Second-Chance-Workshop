@@ -70,6 +70,11 @@ public class DroneArrivalController : MonoBehaviour
         {
             ResetPosition();
         }
+
+        if (audioBridge != null && droneTarget != null)
+        {
+            audioBridge.FollowTarget = droneTarget;
+        }
     }
 
     private void OnDisable()
