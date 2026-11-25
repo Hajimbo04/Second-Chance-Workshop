@@ -1,6 +1,7 @@
 using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
+using System.Collections;
 
 /// <summary>
 /// FMOD and Unity Native comparative audio bridge for loose PC components (cpu, gpu, ram, psu, etc.).
@@ -65,6 +66,9 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
     private PCComponentPickup part;
     private bool hasBeenEnabledOnce = false;
     private Vector3 lastWorldPosition;
+    private ElectricBoxInteractor interactor;
+    private bool wasHeld = false;
+    private Coroutine pendingDrop;
 
     private void Awake()
     {
@@ -80,6 +84,8 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
 
         lastWorldPosition = transform.position;
 
+        if (interactor == null) interactor = FindFirstObjectByType<ElectricBoxInteractor>();
+
         PreloadClip(partPickupClip);
         PreloadClip(partDroppedClip);
         PreloadClip(partInstalledClip);
@@ -93,26 +99,39 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
         }
     }
 
-    private void OnEnable()
+    private void OnEnable() { }
+
+    private void OnDisable() { }
+
+    private void Update()
     {
-        // Suppress the spurious drop sound on the first enable (spawn / instantiation).
-        if (hasBeenEnabledOnce)
+        if (interactor == null) interactor = FindFirstObjectByType<ElectricBoxInteractor>();
+        if (interactor == null) return;
+
+        bool isHeldNow = interactor.HeldPart == part;
+        if (isHeldNow && !wasHeld)
         {
-            HandleDropped();
+            lastWorldPosition = transform.position;
+            HandlePickup();
         }
-        hasBeenEnabledOnce = true;
+        else if (!isHeldNow && wasHeld)
+        {
+            if (pendingDrop != null) StopCoroutine(pendingDrop);
+            pendingDrop = StartCoroutine(PlayDropNextFrame());
+        }
+        wasHeld = isHeldNow;
     }
 
-    private void OnDisable()
+    private IEnumerator PlayDropNextFrame()
     {
-        // Component is being lifted into the hand.
-        lastWorldPosition = transform.position;
-        HandlePickup();
+        yield return null;
+        HandleDropped();
+        pendingDrop = null;
     }
 
     private void OnDestroy()
     {
-        // Component is being consumed into its socket (object already inactive from pickup).
+        if (pendingDrop != null) { StopCoroutine(pendingDrop); pendingDrop = null; }
         HandleInstalled();
     }
 
