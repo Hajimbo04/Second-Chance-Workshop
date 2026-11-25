@@ -53,10 +53,17 @@
 			<destination>{51b15e7c-9b75-4496-afe7-cda7c1e58fb4}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{2d44aace-3871-4c79-ba8f-b9ab980045bc}</destination>
+			<destination>{a1135c10-4ed7-497b-990e-881760d23bd1}</destination>
 		</relationship>
 	</object>
-	<object class="EventAutomatableProperties" id="{5450ded9-1a67-4f3b-89c8-6537747182cd}" />
+	<object class="EventAutomatableProperties" id="{5450ded9-1a67-4f3b-89c8-6537747182cd}">
+		<property name="minimumDistance">
+			<value>0</value>
+		</property>
+		<property name="maximumDistance">
+			<value>10</value>
+		</property>
+	</object>
 	<object class="MarkerTrack" id="{3f562d56-9c55-4c5c-b688-d80a387ce450}" />
 	<object class="GroupTrack" id="{58a7a9a9-89bd-455c-bf56-e2c91a580c6d}">
 		<relationship name="modules">
@@ -90,7 +97,7 @@
 	<object class="MixerBusPanner" id="{51b15e7c-9b75-4496-afe7-cda7c1e58fb4}" />
 	<object class="SingleSound" id="{fb4729cc-6d6e-4454-a5f3-1fa03ce4f4ae}">
 		<property name="length">
-			<value>6.9642499999999998</value>
+			<value>7</value>
 		</property>
 		<property name="looping">
 			<value>true</value>
