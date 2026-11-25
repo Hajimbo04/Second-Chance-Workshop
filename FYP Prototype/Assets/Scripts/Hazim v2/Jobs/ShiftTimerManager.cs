@@ -56,7 +56,11 @@ public class ShiftTimerManager : MonoBehaviour
     [SerializeField] private ShiftState currentState = ShiftState.NotStarted;
     public ShiftState CurrentState => currentState;
 
-    [Tooltip("Whether the shift countdown begins immediately on start. Set to false if using ShiftDoorTrigger.")]
+    [Header("Shift Start")]
+    [Tooltip("Start the initial shift from the Start Day UI button. Ignores Auto Start Shift and disables legacy door-trigger startup.")]
+    public bool startFromDayButton = true;
+
+    [Tooltip("Legacy automatic startup. Ignored when Start From Day Button is enabled.")]
     public bool autoStartShift = false;
 
     [Tooltip("Threshold in seconds where low-time visual warnings and audio ticking start.")]
@@ -137,10 +141,14 @@ public class ShiftTimerManager : MonoBehaviour
 
     private void Start()
     {
-        LocateDependencies();
-        InitializeCurrentDay();
+        // A UI event may have already initialized and started the timer.
+        if (currentDayConfig == null)
+        {
+            LocateDependencies();
+            InitializeCurrentDay();
+        }
 
-        if (autoStartShift)
+        if (autoStartShift && !startFromDayButton)
         {
             StartShift();
         }
@@ -164,6 +172,7 @@ public class ShiftTimerManager : MonoBehaviour
     /// </summary>
     public void InitializeCurrentDay()
     {
+        currentState = ShiftState.NotStarted;
         int dayNum = (saveManager != null) ? saveManager.CurrentDay : 1;
         currentDayConfig = GetConfigForDay(dayNum);
         totalShiftDuration = currentDayConfig.shiftDurationSeconds;
@@ -220,8 +229,22 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
+    /// <summary>Connect the Start Day button's On Click event to this method.</summary>
+    public void StartShiftFromButton()
+    {
+        StartShift();
+    }
+
     public void StartShift()
     {
+        // Reserve the state before publishing events: repeated or recursive calls
+        // must never reset the countdown or emit OnShiftStarted twice.
+        if (currentState != ShiftState.NotStarted) return;
+        if (currentDayConfig == null)
+        {
+            LocateDependencies();
+            InitializeCurrentDay();
+        }
         if (loseCutsceneController != null) loseCutsceneController.RestoreGameplay();
         currentState = ShiftState.Active;
         timeRemaining = totalShiftDuration;

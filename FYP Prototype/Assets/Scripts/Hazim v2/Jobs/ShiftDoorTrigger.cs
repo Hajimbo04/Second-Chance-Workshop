@@ -4,7 +4,7 @@ using UnityEngine.Events;
 /// <summary>
 /// Attach this script to a GameObject with a Collider (set to 'Is Trigger').
 /// When the player passes through/hits the collider (e.g. entering the workshop door),
-/// this script triggers the ShiftTimerManager to begin the shift countdown.
+/// legacy startup is supported only when Start From Day Button is disabled on the timer.
 /// </summary>
 [RequireComponent(typeof(Collider))]
 public class ShiftDoorTrigger : MonoBehaviour
@@ -72,6 +72,7 @@ public class ShiftDoorTrigger : MonoBehaviour
 
     public void TryStartShift()
     {
+        if (triggerOnce && hasTriggered) return;
         if (timerManager == null)
         {
             timerManager = ShiftTimerManager.Instance != null 
@@ -81,6 +82,9 @@ public class ShiftDoorTrigger : MonoBehaviour
 
         if (timerManager != null)
         {
+            // The Start Day UI owns startup in button mode, even for external calls here.
+            if (timerManager.startFromDayButton) return;
+
             // Only start if the timer hasn't started yet
             if (timerManager.CurrentState == ShiftTimerManager.ShiftState.NotStarted)
             {

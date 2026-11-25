@@ -67,19 +67,48 @@ public class SalvageSpawnerButton : MonoBehaviour
     private bool isHoveredByPlayer = false;
     private bool isCoolingDown = false;
     private bool lastLevelUnlocked;
+    private bool lastPowered;
+    private ElectricBoxAssemblyController subscribedElectricBox;
 
     public bool IsLevelUnlocked => !requireWorkshopLevel ||
         (saveManager != null && saveManager.currentData != null &&
          saveManager.currentData.playerLevel >= Mathf.Max(1, requiredWorkshopLevel));
 
+    private void OnEnable()
+    {
+        SubscribeToPowerRestored();
+        RefreshHoverVisuals();
+    }
+
+    private void SubscribeToPowerRestored()
+    {
+        if (subscribedElectricBox == electricBox) return;
+        UnsubscribeFromPowerRestored();
+        subscribedElectricBox = electricBox;
+        if (subscribedElectricBox != null)
+            subscribedElectricBox.onPowerRestored.AddListener(HandlePowerRestored);
+    }
+
+    private void UnsubscribeFromPowerRestored()
+    {
+        if (subscribedElectricBox != null)
+            subscribedElectricBox.onPowerRestored.RemoveListener(HandlePowerRestored);
+        subscribedElectricBox = null;
+    }
+
+    private void HandlePowerRestored()
+    {
+        RefreshHoverVisuals();
+    }
+
     void Start()
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
-        RefreshHoverVisuals();
         if (!eventOnly && targetToolSpawner == null && targetLocker == null)
         {
             targetLocker = FindFirstObjectByType<StorageLocker>();
         }
+        RefreshHoverVisuals();
         if (!eventOnly && targetToolSpawner == null && StorageGenerator.Instance == null)
         {
             GameObject genObj = new GameObject("StorageGenerator_AutoCreated");
@@ -108,7 +137,8 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     void Update()
     {
-        if (lastLevelUnlocked != IsButtonUnlocked) RefreshHoverVisuals();
+        SubscribeToPowerRestored();
+        if (lastLevelUnlocked != IsButtonUnlocked || lastPowered != IsPowered) RefreshHoverVisuals();
         if (!isHoveredByPlayer || isCoolingDown)
             return;
         bool pressedKey = Input.GetKeyDown(interactKey);
@@ -130,6 +160,7 @@ public class SalvageSpawnerButton : MonoBehaviour
     private void RefreshHoverVisuals()
     {
         lastLevelUnlocked = IsButtonUnlocked;
+        lastPowered = IsPowered;
         if (buttonRenderer != null)
         {
             buttonRenderer.material.color = !lastLevelUnlocked ? lockedColor : (isHoveredByPlayer ? hoverHighlightColor : idleColor);
@@ -138,11 +169,11 @@ public class SalvageSpawnerButton : MonoBehaviour
         {
             buttonPromptUI.SetActive(isHoveredByPlayer && targetToolSpawner == null);
         }
-        if (isHoveredByPlayer && rarityPreviewText != null && targetToolSpawner != null)
+        if (rarityPreviewText != null && targetToolSpawner != null)
         {
             rarityPreviewText.text = string.Empty;
         }
-        else if (isHoveredByPlayer && rarityPreviewText != null && targetLocker != null)
+        else if (rarityPreviewText != null && targetLocker != null)
         {
             if (!IsPowered)
             {
@@ -218,6 +249,7 @@ public class SalvageSpawnerButton : MonoBehaviour
 
     private void OnDisable()
     {
+        UnsubscribeFromPowerRestored();
         StopAllCoroutines();
         isCoolingDown = false;
         if (buttonPlungerTransform != null) buttonPlungerTransform.localPosition = initialLocalPos;

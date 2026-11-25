@@ -45,6 +45,9 @@ public class ElectricBoxAssemblyController : MonoBehaviour
         // Validate everything before hiding any of the real parts.
         foreach (RequiredPart part in requiredParts)
         {
+            InstalledAssemblyPart link = part.installedModel.GetComponent<InstalledAssemblyPart>();
+            if (link == null) link = part.installedModel.AddComponent<InstalledAssemblyPart>();
+            link.Configure(this, part.socket, part.partId);
             part.installed = false;
             part.installedModel.SetActive(false);
             part.socket.Bind(this, part.partId);
@@ -60,9 +63,10 @@ public class ElectricBoxAssemblyController : MonoBehaviour
             if (part.socket == socket) return !part.installed && string.Equals(part.partId, id, StringComparison.Ordinal);
         return false;
     }
-    public bool TryInstall(ElectricBoxSocket socket, string id)
+    public bool TryInstall(ElectricBoxSocket socket, string id, int carriedCount = 1)
     {
-        if (!CanInstall(socket, id)) return false;
+        string blocked = GetInstallBlockReason(socket, id, carriedCount);
+        if (blocked != null) { Debug.Log($"[{assemblyLabel}] {blocked}", this); return false; }
         foreach (RequiredPart part in requiredParts)
         {
             if (part.socket != socket) continue;
@@ -77,6 +81,46 @@ public class ElectricBoxAssemblyController : MonoBehaviour
                 Debug.Log($"[{assemblyLabel}] {completionMessage}", this);
                 onPowerRestored?.Invoke();
             }
+            return true;
+        }
+        return false;
+    }
+    public int CountInstalled(string id)
+    {
+        int count = 0;
+        foreach (RequiredPart part in requiredParts)
+            if (part.installed && string.Equals(part.partId, id, StringComparison.Ordinal)) count++;
+        return count;
+    }
+    public virtual string GetInstallBlockReason(ElectricBoxSocket socket, string id, int carriedCount)
+    {
+        return CanInstall(socket, id) ? null : $"Socket needs {socket.PartId}, holding {id}. Check its assembly references and Part ID.";
+    }
+    protected virtual void OnPartRemoved() { }
+
+    public bool TryRemoveInstalledPart(ElectricBoxSocket socket, out ElectricBoxPartPickup pickup)
+    {
+        pickup = null;
+        if (!isActiveAndEnabled || !IsReady || socket == null || socket.Assembly != this) return false;
+        foreach (RequiredPart part in requiredParts)
+        {
+            if (part.socket != socket || !part.installed) continue;
+            if (part.pickupPrefab == null)
+            {
+                Debug.LogWarning($"[{assemblyLabel}] Cannot remove {part.partId}: assign its Pickup Prefab in Required Parts first.", this);
+                return false;
+            }
+            // Create a separate collectible; never move or detach the installed model.
+            pickup = Instantiate(part.pickupPrefab, part.installedModel.transform.position, part.installedModel.transform.rotation);
+            pickup.partId = part.partId;
+            pickup.gameObject.SetActive(true);
+            part.installedModel.SetActive(false);
+            part.installed = false;
+            InstalledCount = Mathf.Max(0, InstalledCount - 1);
+            IsRepaired = false;
+            socket.Bind(this, part.partId);
+            OnPartRemoved();
+            Debug.Log($"[{assemblyLabel}] Removed {part.partId}; slot reopened ({InstalledCount}/{requiredParts.Count}).", this);
             return true;
         }
         return false;

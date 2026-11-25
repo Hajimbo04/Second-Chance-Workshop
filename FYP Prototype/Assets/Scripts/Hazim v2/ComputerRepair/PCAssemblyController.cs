@@ -27,6 +27,11 @@ public class PCAssemblyController : ElectricBoxAssemblyController
         base.Awake();
         if (IsReady) OpenCaseForRepair();
     }
+    protected override void OnPartRemoved()
+    {
+        if (closing != null) { StopCoroutine(closing); closing = null; }
+        OpenCaseForRepair();
+    }
     private void OpenCaseForRepair()
     {
         IsCaseClosed = false;
