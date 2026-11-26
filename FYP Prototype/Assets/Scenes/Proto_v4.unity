@@ -5473,6 +5473,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d5a7175c3f56484bb2dc2f375810be4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WorkshopViewManager
+  enterComputerKey: 101
+  exitComputerKey: 101
+  enterWorkbenchKey: 101
+  exitWorkbenchKey: 101
   fpc: {fileID: 4897937293202105712}
   playerCamera: {fileID: 4990484794698815663}
   workbenchCamera: {fileID: 1396220433}
@@ -32480,6 +32484,10 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 195026612834719079, guid: 49c8a1285a7bcbc4098e676d6735b394, type: 3}
+      propertyPath: exitKey
+      value: 101
+      objectReference: {fileID: 0}
+    - target: {fileID: 195026612834719079, guid: 49c8a1285a7bcbc4098e676d6735b394, type: 3}
       propertyPath: playerRoot
       value: 
       objectReference: {fileID: 6634683764295446855}
@@ -38587,6 +38595,10 @@ PrefabInstance:
     - target: {fileID: 4709911213629426269, guid: da4006ad28ed4db47a547dc99f994ac7, type: 3}
       propertyPath: m_IsActive
       value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5795357552149891017, guid: da4006ad28ed4db47a547dc99f994ac7, type: 3}
+      propertyPath: exitKey
+      value: 101
       objectReference: {fileID: 0}
     - target: {fileID: 5795357552149891017, guid: da4006ad28ed4db47a547dc99f994ac7, type: 3}
       propertyPath: viewPoint

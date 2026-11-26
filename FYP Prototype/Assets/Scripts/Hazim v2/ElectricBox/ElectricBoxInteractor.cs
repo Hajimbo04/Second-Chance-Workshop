@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>One held electric part, E pickup/install and Q drop. No inventory UI required.</summary>
+/// <summary>Configurable outside pickup, view entry/exit, part installation and drop. No inventory UI required.</summary>
 [DisallowMultipleComponent]
 public class ElectricBoxInteractor : MonoBehaviour
 {
@@ -12,7 +12,10 @@ public class ElectricBoxInteractor : MonoBehaviour
     public WorkshopViewManager viewManager;
     public PlayerCarryController applianceCarry;
     public ToolHandStack toolHand;
+    [Header("Part Controls")]
+    [Tooltip("Pick up loose parts outside repair view.")]
     public KeyCode interactKey = KeyCode.E;
+    public KeyCode installKey = KeyCode.Mouse0;
     public bool logBlockedPickupAttempts = true;
     public KeyCode dropKey = KeyCode.Q;
     [Min(0.1f)] public float interactionDistance = 3f;
@@ -73,7 +76,15 @@ public class ElectricBoxInteractor : MonoBehaviour
         { ClearHover(); ReportBlockedPickup($"Shift state is {timer.CurrentState}. Retry/start the shift before picking up parts."); return; }
         if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
         { ClearHover(); ReportBlockedPickup("Exit the normal workbench/computer mode before collecting loose parts."); return; }
+        // Ignore the key that just changed view, regardless of component Update order.
+        if (currentView != null && currentView.LastViewChangeFrame == Time.frameCount) { ClearHover(); return; }
         bool inCloseup = currentView != null && currentView.IsActive;
+        if (inCloseup)
+        {
+            CurrentPrompt = $"Press [{currentView.exitKey}] to Exit View";
+            // The view component owns this key. It must never also install a part.
+            if (Input.GetKeyDown(currentView.exitKey)) { ClearHover(); return; }
+        }
         Camera activeCamera = inCloseup ? currentView.closeupCamera : interactionCamera;
         if (activeCamera == null || !activeCamera.isActiveAndEnabled) { ClearHover(); ReportBlockedPickup("Interaction Camera is missing or inactive. Assign the normal player Camera."); return; }
         if (inCloseup && currentView.IsTransitioning) { ClearHover(); return; }
@@ -91,7 +102,7 @@ public class ElectricBoxInteractor : MonoBehaviour
             ElectricBoxCloseupView targetView = hit.collider.GetComponentInParent<ElectricBoxCloseupView>();
             if (targetView != null)
             {
-                CurrentPrompt = $"Press [{enterViewKey}] to Inspect";
+                CurrentPrompt = $"Press [{enterViewKey}] to Enter Repair View";
                 if (Input.GetKeyDown(enterViewKey))
                 {
                     if ((applianceCarry != null && applianceCarry.isCarrying) || (toolHand != null && !toolHand.IsEmpty))
@@ -100,10 +111,11 @@ public class ElectricBoxInteractor : MonoBehaviour
                     ClearHover();
                     return;
                 }
+                ClearHover();
+                return;
             }
         }
         ElectricBoxPartPickup pickup = hitSomething ? hit.collider.GetComponentInParent<ElectricBoxPartPickup>() : null;
-        InstalledAssemblyPart installedPart = hitSomething ? hit.collider.GetComponentInParent<InstalledAssemblyPart>() : null;
         ElectricBoxSocket nextSocket = hitSomething ? hit.collider.GetComponentInParent<ElectricBoxSocket>() : null;
         if (nextSocket != hoveredSocket)
         {
@@ -117,40 +129,44 @@ public class ElectricBoxInteractor : MonoBehaviour
             if (matches)
             {
                 string blocked = hoveredSocket.Assembly.GetInstallBlockReason(hoveredSocket, HeldPart.partId, HeldCount);
-                CurrentPrompt = blocked ?? $"Press [{interactKey}] to Install {HeldPart.displayName} ({HeldCount} held)";
+                CurrentPrompt = blocked ?? $"Press [{ControlLabel(installKey)}] to Install {HeldPart.displayName} ({HeldCount} held)";
             }
             else CurrentPrompt = $"Socket needs {hoveredSocket.PartId}";
         }
-        else if (installedPart != null && installedPart.Assembly != null)
+        else if (!inCloseup && pickup != null)
         {
-            CurrentPrompt = $"Press [{interactKey}] to Remove {installedPart.PartId}";
-        }
-        else if (pickup != null)
-        {
-            CurrentPrompt = $"Press [{interactKey}] to Pick Up {pickup.displayName}";
+            CurrentPrompt = $"Press [{ControlLabel(interactKey)}] to Pick Up {pickup.displayName}";
         }
         if (!inCloseup && Input.GetKeyDown(dropKey) && HeldPart != null) { DropHeldPart(); return; }
-        if (!Input.GetKeyDown(interactKey)) return;
+        if (inCloseup && !CurrentPrompt.Contains("Exit View"))
+            CurrentPrompt += $"\nPress [{currentView.exitKey}] to Exit View";
+        // In close-up only installation is available; E remains exclusively view exit.
+        if (inCloseup && hoveredSocket == null) return;
+        KeyCode actionKey = hoveredSocket != null ? installKey : interactKey;
+        bool actionPressed = Input.GetKeyDown(actionKey);
+        if (!actionPressed) return;
         if ((applianceCarry != null && applianceCarry.isCarrying) || (toolHand != null && !toolHand.IsEmpty))
         {
             if (pickup != null || hoveredSocket != null) Debug.Log("[Electric Box] Put down your other held tools/appliance first.", this);
             return;
         }
         if (hoveredSocket != null) InstallHeldPart();
-        else if (installedPart != null && installedPart.Assembly != null)
-        {
-            if (CanCarryPart(installedPart.PartId) &&
-                installedPart.Assembly.TryRemoveInstalledPart(installedPart.Socket, out ElectricBoxPartPickup removed))
-            {
-                ClearHeldPartGuidance();
-                PickUp(removed);
-            }
-        }
-        else if (pickup != null) PickUp(pickup);
+        else if (!inCloseup && pickup != null) PickUp(pickup);
         else ReportBlockedPickup(hitSomething
             ? $"Ray hit '{hit.collider.name}', but no PCComponentPickup/ElectricBoxPartPickup exists on it or its parents. Check the spawned pickup prefab, collider and any blocking locker collider."
             : $"Ray missed. Aim at the part with the centre crosshair within {interactionDistance} metres. Check Collider (non-trigger) and Interaction Layers.");
     }
+    private static string ControlLabel(KeyCode key)
+    {
+        switch (key)
+        {
+            case KeyCode.Mouse0: return "Left Click";
+            case KeyCode.Mouse1: return "Right Click";
+            case KeyCode.Mouse2: return "Middle Click";
+            default: return key.ToString();
+        }
+    }
+
     private void ReportBlockedPickup(string reason)
     {
         if (logBlockedPickupAttempts && Input.GetKeyDown(interactKey))

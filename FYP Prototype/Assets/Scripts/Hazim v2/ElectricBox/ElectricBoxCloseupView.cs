@@ -9,7 +9,7 @@ public class ElectricBoxCloseupView : MonoBehaviour
     public Camera closeupCamera;
     [Tooltip("Empty Transform positioned in front of the box, facing its sockets. Keep separate from the camera.")]
     public Transform viewPoint;
-    public KeyCode exitKey = KeyCode.Tab;
+    public KeyCode exitKey = KeyCode.E;
     [Range(15f, 90f)] public float closeupFieldOfView = 45f;
     [Min(0f)] public float zoomDuration = 0.35f;
     [Tooltip("Optional additional gameplay scripts to suspend. Never add ElectricBoxInteractor or this component.")]
@@ -20,6 +20,9 @@ public class ElectricBoxCloseupView : MonoBehaviour
     public bool hidePlayerMesh = true;
     private readonly Dictionary<Renderer, bool> playerRendererStates = new Dictionary<Renderer, bool>();
     public bool IsActive { get; private set; }
+    public int LastViewChangeFrame { get; private set; } = -1;
+
+
     private bool isExiting;
     private Vector3 exitStartPosition;
     private Quaternion exitStartRotation;
@@ -80,6 +83,7 @@ public class ElectricBoxCloseupView : MonoBehaviour
             }
         }
         IsActive = true;
+        LastViewChangeFrame = Time.frameCount;
         elapsed = 0f;
         playerCamera.enabled = false;
         closeupCamera.gameObject.SetActive(true);
@@ -88,7 +92,7 @@ public class ElectricBoxCloseupView : MonoBehaviour
         closeupCamera.fieldOfView = startFov;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
-        Debug.Log($"[Electric Box View] Entered. Point at a socket and press E. Press {exitKey} to exit.", this);
+        Debug.Log($"[Electric Box View] Entered. Use the configured part controls to install. Press [{exitKey}] to exit.", this);
         return true;
     }
     private void Suspend(Behaviour control)
@@ -99,7 +103,8 @@ public class ElectricBoxCloseupView : MonoBehaviour
     }
     private void Update()
     {
-        if (IsActive && !isExiting && Input.GetKeyDown(exitKey)) ExitView();
+        if (IsActive && !isExiting && Time.frameCount > LastViewChangeFrame &&
+            Time.timeScale > 0f && Input.GetKeyDown(exitKey)) ExitView();
     }
     private void LateUpdate()
     {
@@ -128,6 +133,7 @@ public class ElectricBoxCloseupView : MonoBehaviour
     public void ExitView()
     {
         if (!IsActive || isExiting) return;
+        LastViewChangeFrame = Time.frameCount;
         if (zoomDuration > 0f && closeupCamera != null && playerCamera != null && gameObject.activeInHierarchy)
         {
             isExiting = true;

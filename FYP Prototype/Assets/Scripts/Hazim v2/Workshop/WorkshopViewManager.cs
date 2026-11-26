@@ -3,6 +3,12 @@ using System.Collections;
 
 public class WorkshopViewManager : MonoBehaviour 
 { 
+    [Header("View Controls")]
+    public KeyCode enterComputerKey = KeyCode.E;
+    public KeyCode exitComputerKey = KeyCode.E;
+    public KeyCode enterWorkbenchKey = KeyCode.E;
+    public KeyCode exitWorkbenchKey = KeyCode.E;
+
     [Header("Component References")] 
     public FirstPersonController fpc; 
     public Camera playerCamera; 
@@ -133,7 +139,7 @@ public class WorkshopViewManager : MonoBehaviour
 
     void Update()
     {
-        if (IsInComputerMode && !isTransitioning && Input.GetKeyDown(KeyCode.E))
+        if (IsInComputerMode && !isTransitioning && Input.GetKeyDown(exitComputerKey))
         {
             ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
             if (os != null) os.CloseAndExitComputer();
@@ -149,11 +155,11 @@ public class WorkshopViewManager : MonoBehaviour
             return;
         }
         
-        if (isLookingAtWorkbench && isPlayerInWorkbenchZone && !IsInWorkshopMode && !IsInComputerMode && Input.GetKeyDown(KeyCode.E))
+        if (isLookingAtWorkbench && isPlayerInWorkbenchZone && !IsInWorkshopMode && !IsInComputerMode && Input.GetKeyDown(enterWorkbenchKey))
         {
             EnterWorkshopMode();
         }
-        else if (IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
+        else if (IsInWorkshopMode && Input.GetKeyDown(exitWorkbenchKey))
         {
             bool isHoldingItemInWorkshop = false;
             ItemPickupController[] allPickups = FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None);
@@ -175,11 +181,11 @@ public class WorkshopViewManager : MonoBehaviour
             }
         }
         
-        if (isLookingAtComputer && isPlayerInComputerZone && !IsInComputerMode && !IsInWorkshopMode && Input.GetKeyDown(KeyCode.E))
+        if (isLookingAtComputer && isPlayerInComputerZone && !IsInComputerMode && !IsInWorkshopMode && Input.GetKeyDown(enterComputerKey))
         {
             EnterComputerMode();
         }
-        else if (IsInComputerMode && Input.GetKeyDown(KeyCode.E))
+        else if (IsInComputerMode && Input.GetKeyDown(exitComputerKey))
         {
             ExitComputerMode();
         }

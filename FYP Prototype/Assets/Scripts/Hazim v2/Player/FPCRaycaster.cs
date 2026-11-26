@@ -308,11 +308,11 @@ public class FPCRaycaster : MonoBehaviour
         {
             if (isLookingAtComputer && viewManager.isPlayerInComputerZone)
             {
-                currentPrompt = "Press [E] to Use Computer";
+                currentPrompt = $"Press [{viewManager.enterComputerKey}] to Use Computer";
             }
             else if (isLookingAtWorkbench && viewManager.isPlayerInWorkbenchZone)
             {
-                currentPrompt = "Press [E] to Use Workbench";
+                currentPrompt = $"Press [{viewManager.enterWorkbenchKey}] to Use Workbench";
             }
         }
 
