@@ -22,7 +22,7 @@ public class ElectricBoxPartSpawner : MonoBehaviour
         if (!Application.isPlaying || !isActiveAndEnabled || started || spawning) return;
         if (assembly == null) { Debug.LogError("[Electric Parts] Assign Assembly.", this); return; }
         assembly.InitializeAssembly();
-        if (!assembly.IsReady) return;
+        if (!assembly.IsReady || assembly.IsRepaired) return;
         available.Clear();
         var unique = new HashSet<Transform>();
         if (spawnPoints != null)
@@ -65,5 +65,13 @@ public class ElectricBoxPartSpawner : MonoBehaviour
         }
         finally { spawning = false; }
     }
+    // Prevent remaining batches (or a later Start) from spawning after debug completion.
+    public void StopSpawningForDebugCompletion()
+    {
+        StopAllCoroutines();
+        spawning = false;
+        started = true;
+    }
+
     private void OnDisable() { StopAllCoroutines(); spawning = false; }
 }
