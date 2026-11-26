@@ -44,12 +44,19 @@ public class ShiftTimerManager : MonoBehaviour
     };
 
     [Header("Tutorial PC Victory")]
-    [Tooltip("When this day has a PC assembly, win immediately after all its parts are installed and its case is closed.")]
+    [Tooltip("When this day has a PC assembly, require sorting, electric-box repair, PC repair and walking out through the tutorial exit.")]
     public bool winTutorialAfterPCRepair = true;
     [Min(1)] public int tutorialDayNumber = 1;
     [Tooltip("Assign the tutorial Full PC assembly. Auto-found if empty.")]
     public PCAssemblyController tutorialPC;
-    private bool IsPCTutorial => winTutorialAfterPCRepair && tutorialPC != null &&
+    public ElectricBoxAssemblyController tutorialElectricBox;
+    [Tooltip("Assign the workshop EXIT door, not the tool-spawn door.")]
+    public DoorToggleController tutorialExitDoor;
+    [SerializeField] private bool tutorialPlayerEntered;
+    [SerializeField] private bool tutorialSortingCompleted;
+    [SerializeField] private bool tutorialReadyToExit;
+    public bool TutorialReadyToExit => tutorialReadyToExit;
+    private bool IsPCTutorial => winTutorialAfterPCRepair &&
         currentDayConfig != null && currentDayConfig.dayNumber == tutorialDayNumber;
 
     [Header("Timer State")]
@@ -157,6 +164,7 @@ public class ShiftTimerManager : MonoBehaviour
     private void LocateDependencies()
     {
         if (tutorialPC == null) tutorialPC = FindFirstObjectByType<PCAssemblyController>();
+        if (tutorialPC != null && tutorialElectricBox != null) tutorialPC.requiredPowerAssembly = tutorialElectricBox;
         if (toolSortingManager == null) toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
         if (repairSummaryUI == null) repairSummaryUI = FindFirstObjectByType<RepairSummaryUIController>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
@@ -179,6 +187,15 @@ public class ShiftTimerManager : MonoBehaviour
         timeRemaining = totalShiftDuration;
         lastTickedSecond = Mathf.CeilToInt(timeRemaining);
 
+        tutorialPlayerEntered = false;
+        tutorialSortingCompleted = false;
+        tutorialReadyToExit = false;
+        if (tutorialExitDoor != null)
+        {
+            tutorialExitDoor.SetLocked(false);
+            // The physical button opens the entrance; entry then locks it until completion.
+            if (IsPCTutorial) tutorialExitDoor.CloseDoor();
+        }
         RecordDaySnapshot();
     }
 
@@ -293,7 +310,7 @@ public class ShiftTimerManager : MonoBehaviour
     {
         if (currentState != ShiftState.Active) return;
 
-        if (TryCompletePCTutorial()) return;
+        RefreshTutorialObjectives();
         timeRemaining -= Time.deltaTime;
         OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
 
@@ -329,14 +346,11 @@ public class ShiftTimerManager : MonoBehaviour
         if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
         if (IsPCTutorial)
         {
-            if (!TryCompletePCTutorial())
-            {
-                int cash = saveManager != null && saveManager.currentData != null ? saveManager.currentData.playerCash : 0;
-                TriggerLose(cash, currentDayConfig.dailyRentTarget, "Time expired before the tutorial PC was fully assembled and its case closed.");
-            }
+            int cash = saveManager != null && saveManager.currentData != null ? saveManager.currentData.playerCash : 0;
+            TriggerLose(cash, currentDayConfig.dailyRentTarget,
+                "Time expired! Sort the tools, restore electric-box power, repair the PC and leave the workshop before the shift ends.");
             return;
         }
-
         if (toolSortingManager == null)
         {
             toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
@@ -419,13 +433,46 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
-    private bool TryCompletePCTutorial()
+    /// <summary>Called by the trigger positioned fully inside the workshop.</summary>
+    public void RegisterTutorialWorkshopEntry()
     {
-        if (!IsPCTutorial || currentState != ShiftState.Active || !tutorialPC.IsReady ||
-            !tutorialPC.IsRepaired || !tutorialPC.IsCaseClosed) return false;
+        if (currentDayConfig == null || !IsPCTutorial || tutorialPlayerEntered ||
+            currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
+        tutorialPlayerEntered = true;
+        if (tutorialExitDoor != null) tutorialExitDoor.SetLocked(true);
+        RefreshTutorialObjectives();
+        Debug.Log("[Tutorial] Player entered. Exit locked until sorting, electric-box repair and PC repair are complete.", this);
+    }
+
+    private void RefreshTutorialObjectives()
+    {
+        if (!IsPCTutorial || currentState != ShiftState.Active) return;
+        if (toolSortingManager != null && toolSortingManager.HasCompletedSorting)
+            tutorialSortingCompleted = true;
+        bool ready = tutorialPlayerEntered && tutorialSortingCompleted && tutorialElectricBox != null && tutorialElectricBox.IsRepaired &&
+            tutorialPC != null && tutorialPC.IsReady && tutorialPC.IsRepaired && tutorialPC.IsCaseClosed;
+        if (ready == tutorialReadyToExit) return;
+        tutorialReadyToExit = ready;
+        if (tutorialExitDoor != null)
+        {
+            tutorialExitDoor.SetLocked(!ready);
+            if (ready) tutorialExitDoor.OpenDoor();
+        }
+        Debug.Log(ready ? "[Tutorial] All three tasks complete. Leave the workshop to win." :
+            "[Tutorial] Repair incomplete. Exit locked again.", this);
+    }
+
+    public bool TryWinFromWorkshopExit()
+    {
+        if (!IsPCTutorial || currentState != ShiftState.Active || timeRemaining <= 0f) return false;
+        RefreshTutorialObjectives();
+        if (!tutorialReadyToExit || tutorialExitDoor == null || !tutorialExitDoor.IsOpen) return false;
+        if (viewManager != null && (viewManager.IsInComputerMode || viewManager.IsInWorkshopMode || viewManager.IsTransitioning)) return false;
+        foreach (var view in FindObjectsByType<ElectricBoxCloseupView>(FindObjectsSortMode.None))
+            if (view.IsActive || view.IsTransitioning) return false;
         int cash = saveManager != null && saveManager.currentData != null ? saveManager.currentData.playerCash : 0;
-        TriggerWin(cash, currentDayConfig.dailyRentTarget, 0,
-            "Tutorial complete! The PC is fully assembled and its case is closed.");
+        TriggerWin(cash, currentDayConfig.dailyRentTarget, toolSortingManager != null ? toolSortingManager.ToolsSorted : 0,
+            "Tutorial complete! Tools sorted, power restored, PC repaired and workshop exited.");
         return true;
     }
     private void TriggerWin(int playerCash, int rentTarget, int totalToolsSorted = 0, string customWinMessage = null)

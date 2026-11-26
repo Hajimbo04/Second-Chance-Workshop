@@ -40,8 +40,9 @@ public class ToolSortingManager : MonoBehaviour
 
     public int ToolsSorted => toolsSortedCount;
     public int ToolsRequired => currentRequiredQuota;
-    public float Progress => currentRequiredQuota > 0 ? Mathf.Clamp01((float)toolsSortedCount / currentRequiredQuota) : 1f;
-    public bool IsQuotaMet => toolsSortedCount >= currentRequiredQuota;
+    private bool debugSortingCompleted;
+    public float Progress => debugSortingCompleted ? 1f : currentRequiredQuota > 0 ? Mathf.Clamp01((float)toolsSortedCount / currentRequiredQuota) : 1f;
+    public bool IsQuotaMet => debugSortingCompleted || toolsSortedCount >= currentRequiredQuota;
     public bool HasCompletedSorting => hasAwardedBonusToday;
 
     public static event Action<int, int, float> OnSortingProgressChanged; // (sorted, required, normalizedProgress)
@@ -85,6 +86,7 @@ public class ToolSortingManager : MonoBehaviour
     {
         InitializeDayQuota();
         hasAwardedBonusToday = false;
+        debugSortingCompleted = false;
         RecalculateGlobalSortedCount();
     }
 
@@ -154,12 +156,28 @@ public class ToolSortingManager : MonoBehaviour
         toolsSortedCount = total;
         float progress = Progress;
 
-        OnSortingProgressChanged?.Invoke(toolsSortedCount, currentRequiredQuota, progress);
+        OnSortingProgressChanged?.Invoke(debugSortingCompleted ? Mathf.Max(toolsSortedCount, currentRequiredQuota) : toolsSortedCount, currentRequiredQuota, progress);
 
         if (IsQuotaMet && !hasAwardedBonusToday)
         {
             AwardSortingBonus();
         }
+    }
+
+    /// <summary>Debug-only objective completion; does not move or delete physical tools.</summary>
+    public void DebugCompleteSorting()
+    {
+        if (!Application.isPlaying) return;
+        if (timerManager == null) timerManager = ShiftTimerManager.Instance;
+        if (timerManager == null || timerManager.CurrentState != ShiftTimerManager.ShiftState.Active)
+        {
+            Debug.LogWarning("[Tool Sorting Debug] Start the shift first.", this);
+            return;
+        }
+        debugSortingCompleted = true;
+        if (!hasAwardedBonusToday) AwardSortingBonus();
+        OnSortingProgressChanged?.Invoke(Mathf.Max(toolsSortedCount, currentRequiredQuota), currentRequiredQuota, 1f);
+        Debug.Log("[Tool Sorting Debug] Sorting task complete. Physical tools remain available. Resets on the next shift/retry.", this);
     }
 
     private void AwardSortingBonus()

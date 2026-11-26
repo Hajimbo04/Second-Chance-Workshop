@@ -31,12 +31,17 @@ public class ElectricBoxDebugComplete : MonoBehaviour
             Debug.LogWarning("[Electric Box Debug] Assign the electric-box assembly, not the PC.", this);
             return;
         }
+        completing = true;
+        try { CompleteAssembly(assembly, removeLooseParts, this); }
+        finally { completing = false; }
+    }
+
+    // Shared by the legacy component and the combined tutorial debug controls.
+    public static void CompleteAssembly(ElectricBoxAssemblyController assembly, bool removeLooseParts, Object context)
+    {
+        if (!Application.isPlaying || assembly == null || assembly is PCAssemblyController) return;
         assembly.InitializeAssembly();
         if (!assembly.IsReady || !assembly.isActiveAndEnabled) return;
-
-        completing = true;
-        try
-        {
             foreach (var spawner in FindObjectsByType<ElectricBoxPartSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (spawner.assembly == assembly) spawner.StopSpawningForDebugCompletion();
 
@@ -56,12 +61,10 @@ public class ElectricBoxDebugComplete : MonoBehaviour
                         pickup.GetComponentInParent<ElectricBoxSocket>(true) != null) continue;
                     // Also removes collected copies, which are detached from the spawner.
                     pickup.gameObject.SetActive(false);
-                    Destroy(pickup.gameObject);
+                    Object.Destroy(pickup.gameObject);
                     removed++;
                 }
             }
-            Debug.Log($"[Electric Box Debug] Power restored. Removed {removed} matching loose parts.", this);
-        }
-        finally { completing = false; }
+            Debug.Log($"[Electric Box Debug] Power restored. Removed {removed} matching loose parts.", context);
     }
 }

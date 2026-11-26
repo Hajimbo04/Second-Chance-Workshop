@@ -216,6 +216,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-7274920183034063390
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_DistributionBoxDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_DistributionBoxDrop
+  Guid:
+    Data1: -336324252
+    Data2: 1191152029
+    Data3: 369546121
+    Data4: -147746260
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 416
 --- !u!114 &-7068840248965341920
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -324,6 +351,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-6410328831856248204
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_ElectricMeterDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_ElectricMeterDrop
+  Guid:
+    Data1: 1825193571
+    Data2: 1110738243
+    Data3: -905618282
+    Data4: -1842789257
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 588
 --- !u!114 &-6242283846287365956
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -485,7 +539,7 @@ MonoBehaviour:
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 2623
+  Length: 2050
 --- !u!114 &-5685511299496816939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1078,6 +1132,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-934453102557650244
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_SwitchDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_SwitchDrop
+  Guid:
+    Data1: -788261716
+    Data2: 1087188215
+    Data3: 796042131
+    Data4: 913579971
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 240
 --- !u!114 &-894383559072021784
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1308,13 +1389,17 @@ MonoBehaviour:
   - {fileID: 2347783609378117589}
   - {fileID: 1470665954902784823}
   - {fileID: 7134438258612514920}
+  - {fileID: 2579936010620594338}
+  - {fileID: -6410328831856248204}
+  - {fileID: -7274920183034063390}
+  - {fileID: -934453102557650244}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639312630926243756
+  cacheTime: 639312999710910321
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1472,6 +1557,14 @@ MonoBehaviour:
     index: 76
   - key: event:/Music
     index: 77
+  - key: event:/Electric Box/SFX_CircuitBreakerDrop
+    index: 78
+  - key: event:/Electric Box/SFX_ElectricMeterDrop
+    index: 79
+  - key: event:/Electric Box/SFX_DistributionBoxDrop
+    index: 80
+  - key: event:/Electric Box/SFX_SwitchDrop
+    index: 81
 --- !u!114 &51521909785775822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1848,6 +1941,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 321
+--- !u!114 &2579936010620594338
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_CircuitBreakerDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_CircuitBreakerDrop
+  Guid:
+    Data1: 1038701607
+    Data2: 1213117926
+    Data3: -1821093760
+    Data4: 1701437619
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 578
 --- !u!114 &2684641549533957816
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2079,10 +2199,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639312630926233779
+  lastModified: 639312999710895251
   FileSizes:
   - Name: Desktop
-    Value: 2060096
+    Value: 2206016
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -2180,10 +2300,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639312630926243756
+  lastModified: 639312999710910321
   FileSizes:
   - Name: Desktop
-    Value: 4828
+    Value: 5012
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:

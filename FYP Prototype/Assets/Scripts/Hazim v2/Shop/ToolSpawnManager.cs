@@ -262,7 +262,9 @@ public class ToolSpawnManager : MonoBehaviour
         if (logSpawnSummary) Debug.Log($"[ToolSpawnManager] {message}", this);
     }
 
-    private void OnDisable()
+    private void OnDisable() { CancelPendingSpawns(); }
+
+    public void CancelPendingSpawns()
     {
         if (spawnRoutine != null) StopCoroutine(spawnRoutine);
         spawnRoutine = null;

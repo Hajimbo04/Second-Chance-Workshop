@@ -5,6 +5,16 @@ using UnityEngine.Events;
 /// <summary>PC assembly with automatic case opening and closing.</summary>
 public class PCAssemblyController : ElectricBoxAssemblyController
 {
+    [Header("Optional Repair Power Requirement")]
+    public ElectricBoxAssemblyController requiredPowerAssembly;
+
+    public override string GetInstallBlockReason(ElectricBoxSocket socket, string id, int carriedCount)
+    {
+        if (requiredPowerAssembly != null && !requiredPowerAssembly.IsRepaired)
+            return "Repair the electric box to unlock the locker and PC repair first.";
+        return base.GetInstallBlockReason(socket, id, carriedCount);
+    }
+
     [Header("PC Case Cover")]
     [Tooltip("Assign the cover mesh, or a hinge parent for a swinging panel. Keep outside InstalledParts and Sockets.")]
     public Transform caseCover;

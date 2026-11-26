@@ -10,11 +10,18 @@ public class DoorToggleController : MonoBehaviour
     public GameObject[] objectsToShow;
     public bool startOpen = false;
     public bool IsOpen { get; private set; }
+    public bool IsLocked { get; private set; }
+
+    public void SetLocked(bool locked)
+    {
+        IsLocked = locked;
+        if (locked) CloseDoor();
+    }
 
     private void Awake() { SetDoorState(startOpen); }
-    public void OpenDoor() { SetDoorState(true); }
+    public void OpenDoor() { if (!IsLocked) SetDoorState(true); }
     public void CloseDoor() { SetDoorState(false); }
-    public void ToggleDoor() { SetDoorState(!IsOpen); }
+    public void ToggleDoor() { if (!IsLocked) SetDoorState(!IsOpen); }
 
     private void SetDoorState(bool open)
     {
