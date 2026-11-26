@@ -37,6 +37,22 @@ public class PCAssemblyController : ElectricBoxAssemblyController
         base.Awake();
         if (IsReady) OpenCaseForRepair();
     }
+    protected override void PrepareInstalledModel(GameObject model)
+    {
+        // Installed models stay in their authored socket poses. Loose pickup prefabs
+        // remain separate objects and retain their normal gravity settings.
+        foreach (var body in model.GetComponentsInChildren<Rigidbody>(true))
+        {
+            if (!body.isKinematic)
+            {
+                body.linearVelocity = Vector3.zero;
+                body.angularVelocity = Vector3.zero;
+            }
+            body.useGravity = false;
+            body.isKinematic = true;
+        }
+    }
+
     protected override void OnPartRemoved()
     {
         if (closing != null) { StopCoroutine(closing); closing = null; }

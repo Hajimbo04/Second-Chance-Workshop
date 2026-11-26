@@ -48,6 +48,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
             InstalledAssemblyPart link = part.installedModel.GetComponent<InstalledAssemblyPart>();
             if (link == null) link = part.installedModel.AddComponent<InstalledAssemblyPart>();
             link.Configure(this, part.socket, part.partId);
+            PrepareInstalledModel(part.installedModel);
             part.installed = false;
             part.installedModel.SetActive(false);
             part.socket.Bind(this, part.partId);
@@ -71,6 +72,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
         {
             if (part.socket != socket) continue;
             part.installed = true;
+            PrepareInstalledModel(part.installedModel);
             part.installedModel.SetActive(true);
             socket.MarkInstalled();
             InstalledCount++;
@@ -96,6 +98,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
     {
         return CanInstall(socket, id) ? null : $"Socket needs {socket.PartId}, holding {id}. Check its assembly references and Part ID.";
     }
+    protected virtual void PrepareInstalledModel(GameObject model) { }
     protected virtual void OnPartRemoved() { }
 
     public bool TryRemoveInstalledPart(ElectricBoxSocket socket, out ElectricBoxPartPickup pickup)
