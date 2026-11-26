@@ -245,6 +245,40 @@ public class AudioManager : MonoBehaviour
         SceneManager.sceneLoaded -= HandleSceneLoaded;
     }
 
+    public void PrepareForSceneRetry()
+    {
+        AudioListener.pause = false;
+        StopFmodMusic(); // Reset the persistent manager's music flag before restarting it.
+        if (musicSource != null) musicSource.Stop();
+#if FMOD_UNITY
+        if (!FMODUnity.RuntimeManager.IsInitialized) return;
+        try
+        {
+            var master = FMODUnity.RuntimeManager.GetBus("bus:/");
+            master.setPaused(false);
+            master.stopAllEvents(FMOD.Studio.STOP_MODE.IMMEDIATE);
+            // Snapshots are not routed through mixer buses; stop them explicitly.
+            FMODUnity.RuntimeManager.StudioSystem.getBankList(out FMOD.Studio.Bank[] banks);
+            foreach (var bank in banks)
+            {
+                bank.getEventList(out FMOD.Studio.EventDescription[] events);
+                foreach (var description in events)
+                {
+                    description.isSnapshot(out bool snapshot);
+                    if (!snapshot) continue;
+                    description.getInstanceList(out FMOD.Studio.EventInstance[] instances);
+                    foreach (var instance in instances) instance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+                }
+            }
+            FMODUnity.RuntimeManager.StudioSystem.flushCommands();
+        }
+        catch (System.Exception exception)
+        {
+            Debug.LogWarning($"[AudioManager] Retry audio cleanup: {exception.Message}", this);
+        }
+#endif
+        // HandleSceneLoaded reapplies saved volumes/routing and restarts music.
+    }
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
         StartCoroutine(SyncVolumesWhenBanksReady());

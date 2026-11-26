@@ -59,6 +59,9 @@ public class SaveManager : MonoBehaviour
     public WorkshopSaveData currentData = new WorkshopSaveData();
     private string saveFilePath;
     private int activeSlot = 0;
+    private string dayStartSnapshotJson;
+    private static string pendingRetryJson;
+    private static int pendingRetrySlot;
 
     void Awake()
     {
@@ -188,8 +191,21 @@ public class SaveManager : MonoBehaviour
     {
         if (currentData == null) currentData = new WorkshopSaveData();
         currentData.dayStartCash = currentData.playerCash;
+        CaptureCurrentState();
+        dayStartSnapshotJson = JsonUtility.ToJson(currentData);
     }
 
+    public bool PrepareDayStartSceneRetry()
+    {
+        if (string.IsNullOrEmpty(dayStartSnapshotJson))
+        {
+            Debug.LogError("[SaveManager] No day-start snapshot available. Retry cancelled to avoid loading failed-attempt progress.", this);
+            return false;
+        }
+        pendingRetryJson = dayStartSnapshotJson;
+        pendingRetrySlot = activeSlot;
+        return true;
+    }
     public void RestoreDayStartCash()
     {
         if (currentData == null) return;
@@ -236,11 +252,8 @@ public class SaveManager : MonoBehaviour
         return !zone.isWorkbenchZone && !zone.isTrashBin && !zone.isInboxTray && !zone.isDeliveryTray && !zone.isInventoryDeposit;
     }
 
-    public void SaveGame(int overrideSlot = -1)
+    private void CaptureCurrentState()
     {
-        int targetSlot = overrideSlot >= 0 ? overrideSlot : activeSlot;
-        string targetPath = GetSlotPath(targetSlot);
-
         CheckToolUnlocks();
         if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
         if (ecoLedger != null)
@@ -298,6 +311,14 @@ public class SaveManager : MonoBehaviour
             }
             currentData.savedShelfDonors.Add(new SavedDonorItem { prefabKey = donor.prefabKey, zoneId = GetZoneId(zone), componentStates = states });
         }
+    }
+
+    public void SaveGame(int overrideSlot = -1)
+    {
+        int targetSlot = overrideSlot >= 0 ? overrideSlot : activeSlot;
+        string targetPath = GetSlotPath(targetSlot);
+
+        CaptureCurrentState();
         string json = JsonUtility.ToJson(currentData, true);
         File.WriteAllText(targetPath, json);
         UpdateAccreditationHUD();
@@ -306,7 +327,8 @@ public class SaveManager : MonoBehaviour
 
     public void LoadGame()
     {
-        if (!File.Exists(saveFilePath))
+        bool restoringRetry = !string.IsNullOrEmpty(pendingRetryJson) && pendingRetrySlot == activeSlot;
+        if (!restoringRetry && !File.Exists(saveFilePath))
         {
             Debug.Log($"[SaveManager] No existing save file found for Slot {activeSlot}. Starting fresh session.");
             CheckToolUnlocks();
@@ -315,7 +337,8 @@ public class SaveManager : MonoBehaviour
         }
         try
         {
-            string json = File.ReadAllText(saveFilePath);
+            string json = restoringRetry ? pendingRetryJson : File.ReadAllText(saveFilePath);
+            pendingRetryJson = null;
             currentData = JsonUtility.FromJson<WorkshopSaveData>(json);
             CheckToolUnlocks();
             if (summaryController != null) summaryController.totalEcoPoints = currentData.totalEcoPoints;
