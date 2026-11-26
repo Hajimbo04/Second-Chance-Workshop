@@ -114,37 +114,17 @@ public class LosePopupUI : MonoBehaviour
 
     private void OnRetryDayClicked()
     {
-        if (slidePanel != null)
-        {
-            slidePanel.Hide(ExecuteRetryDay);
-        }
-        else
-        {
-            if (popupPanel != null) popupPanel.SetActive(false);
-            ExecuteRetryDay();
-        }
+        // Reload immediately; do not wait on a tween that may be paused or disabled.
+        ExecuteRetryDay();
     }
-
     private void ExecuteRetryDay()
     {
-        HideImmediate();
-
         if (timerManager == null)
-        {
             timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
-        }
-
-        if (timerManager != null)
-        {
-            timerManager.RetryCurrentDay();
-        }
-
-        if (viewManager != null)
-        {
-            viewManager.RefreshCursorState();
-        }
+        if (timerManager != null) timerManager.RetryCurrentDay();
+        else Debug.LogError("[LosePopupUI] Cannot retry: ShiftTimerManager is missing.", this);
+        // The old UI and view are destroyed by the reload; do not restore their cursor state.
     }
-
     private void OnMainMenuClicked()
     {
         Time.timeScale = 1f;

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 #if FMOD_UNITY
 using FMODUnity;
 #endif
@@ -9,6 +10,7 @@ using FMODUnity;
 /// Controls the global shift countdown timer, day progression (Days 1 to 3+),
 /// rent evaluation, and coordinates Win/Lose evaluation popups.
 /// </summary>
+[DefaultExecutionOrder(100)]
 public class ShiftTimerManager : MonoBehaviour
 {
     public static ShiftTimerManager Instance { get; private set; }
@@ -100,6 +102,7 @@ public class ShiftTimerManager : MonoBehaviour
     public string fmodLoseBuzzerEvent = "";
 
     // Runtime state
+    private bool retryInProgress;
     private DayConfig currentDayConfig;
     private float timeRemaining = 0f;
     private float totalShiftDuration = 180f;
@@ -555,31 +558,28 @@ public class ShiftTimerManager : MonoBehaviour
     }
 
     /// <summary>
-    /// Restores player state to morning start of current day and restarts timer.
+    /// Reloads the gameplay scene and restores the full day-start save snapshot.
     /// </summary>
     public void RetryCurrentDay()
     {
+        if (retryInProgress) return;
+        Scene scene = gameObject.scene;
+        if (string.IsNullOrEmpty(scene.path) || !Application.CanStreamedLevelBeLoaded(scene.path))
+        {
+            Debug.LogError("[Shift Timer] Add this gameplay scene to the active Build Profile scene list before retrying.", this);
+            return;
+        }
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (saveManager == null || !saveManager.PrepareDayStartSceneRetry()) return;
+        retryInProgress = true;
+        Time.timeScale = 1f;
+        AudioListener.pause = false;
         if (loseCutsceneController != null) loseCutsceneController.RestoreGameplay();
-        if (saveManager != null)
-        {
-            saveManager.RestoreDayStartCash();
-        }
-
-        if (jobManager != null)
-        {
-            if (jobManager.HasActiveCustomerJob() || jobManager.currentActiveItem != null)
-            {
-                jobManager.AbortJob();
-            }
-            jobManager.GenerateNewJobs();
-        }
-
-        InitializeCurrentDay();
-        StartShift();
-
-        if (viewManager != null) viewManager.RefreshCursorState();
+        if (AudioManager.Instance != null) AudioManager.Instance.PrepareForSceneRetry();
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
+        SceneManager.LoadScene(scene.path, LoadSceneMode.Single);
     }
-
     // --- Audio Feedback Integrations ---
     private void PlayClockTickAudio(int second)
     {
