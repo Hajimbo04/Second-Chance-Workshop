@@ -540,6 +540,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 2050
+--- !u!114 &-5891522404947129483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_TransformerDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_TransformerDrop
+  Guid:
+    Data1: -780268610
+    Data2: 1296065202
+    Data3: 1020432314
+    Data4: -959850661
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 55
 --- !u!114 &-5685511299496816939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1393,13 +1420,16 @@ MonoBehaviour:
   - {fileID: -6410328831856248204}
   - {fileID: -7274920183034063390}
   - {fileID: -934453102557650244}
+  - {fileID: 3516083335065187957}
+  - {fileID: -5891522404947129483}
+  - {fileID: 7901772946955589088}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639312999710910321
+  cacheTime: 639313116318065937
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1565,6 +1595,12 @@ MonoBehaviour:
     index: 80
   - key: event:/Electric Box/SFX_SwitchDrop
     index: 81
+  - key: event:/Electric Box/SFX_FuseBlockDrop
+    index: 82
+  - key: event:/Electric Box/SFX_TransformerDrop
+    index: 83
+  - key: event:/Cannot Install PAat
+    index: 84
 --- !u!114 &51521909785775822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2076,6 +2112,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &3516083335065187957
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_FuseBlockDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_FuseBlockDrop
+  Guid:
+    Data1: 1905240517
+    Data2: 1288837718
+    Data3: -2036272766
+    Data4: 163456181
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 170
 --- !u!114 &3667901124497319922
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2199,10 +2262,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639312999710895251
+  lastModified: 639313116318007260
   FileSizes:
   - Name: Desktop
-    Value: 2206016
+    Value: 2234208
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -2300,10 +2363,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639312999710910321
+  lastModified: 639313116318065937
   FileSizes:
   - Name: Desktop
-    Value: 5012
+    Value: 5154
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -2572,6 +2635,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &7901772946955589088
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Cannot Install PAat
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Cannot Install PAat
+  Guid:
+    Data1: 1549578182
+    Data2: 1170093628
+    Data3: 1688665010
+    Data4: -1280117311
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &8425159958707922819
 MonoBehaviour:
   m_ObjectHideFlags: 0

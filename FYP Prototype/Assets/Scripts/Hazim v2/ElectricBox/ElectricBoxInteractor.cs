@@ -272,7 +272,14 @@ public class ElectricBoxInteractor : MonoBehaviour
         if (HeldPart == null) { Debug.Log($"[Assembly] This socket needs {hoveredSocket.PartId}.", this); return; }
         if (hoveredSocket.Assembly == null) { Debug.LogWarning("[Assembly] Socket is not bound. Check Required Parts on the PC assembly.", this); return; }
         string blocked = hoveredSocket.Assembly.GetInstallBlockReason(hoveredSocket, HeldPart.partId, HeldCount);
-        if (blocked != null) { CurrentPrompt = blocked; Debug.Log($"[Assembly] {blocked}", this); return; }
+        if (blocked != null)
+        {
+            CurrentPrompt = blocked;
+            var bridge = HeldPart.GetComponent<PCComponentPickupAudioBridge>();
+            if (bridge != null) bridge.PlayInstallBlocked();
+            Debug.Log($"[Assembly] {blocked}", this);
+            return;
+        }
         ElectricBoxPartPickup consumed = HeldPart;
         if (hoveredSocket.Assembly.TryInstall(hoveredSocket, consumed.partId, HeldCount))
         {

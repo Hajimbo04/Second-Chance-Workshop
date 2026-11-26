@@ -12,6 +12,8 @@ public class PCAssemblyController : ElectricBoxAssemblyController
     {
         if (requiredPowerAssembly != null && !requiredPowerAssembly.IsRepaired)
             return "Repair the electric box to unlock the locker and PC repair first.";
+        if (string.Equals(id, "RAM", System.StringComparison.Ordinal) && carriedCount < 2)
+            return "You need two RAM sticks before installing RAM.";
         return base.GetInstallBlockReason(socket, id, carriedCount);
     }
 

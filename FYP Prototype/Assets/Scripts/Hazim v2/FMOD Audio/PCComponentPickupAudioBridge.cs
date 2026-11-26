@@ -28,6 +28,9 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
     [Tooltip("Played when this component is seated into its matching socket and consumed.")]
     [SerializeField] private EventReference partInstalledEvent;
 
+    [Tooltip("Played when an install attempt for this component is blocked (e.g. only one RAM stick held).")]
+    [SerializeField] private EventReference partInstallBlockedEvent;
+
     [Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural audio. Disable for baseline (Unity native) test conditions.")]
     public bool useFMOD = true;
@@ -39,6 +42,8 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
     [Range(0f, 1f)] public float droppedVolume = 1f;
     [Tooltip("Volume multiplier for installed one-shot (0-1). Multiplies with global SFX volume.")]
     [Range(0f, 1f)] public float installedVolume = 1f;
+    [Tooltip("Volume multiplier for blocked-install one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float installBlockedVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("Dedicated one-shot AudioSource. Auto-created if null.")]
@@ -49,6 +54,8 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip partDroppedClip;
     [Tooltip("One-shot played when the component is seated into its socket.")]
     [SerializeField] private AudioClip partInstalledClip;
+    [Tooltip("One-shot played when an install attempt for this component is blocked.")]
+    [SerializeField] private AudioClip partInstallBlockedClip;
 
     public bool IsFMODActive
     {
@@ -89,6 +96,7 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
         PreloadClip(partPickupClip);
         PreloadClip(partDroppedClip);
         PreloadClip(partInstalledClip);
+        PreloadClip(partInstallBlockedClip);
     }
 
     private void PreloadClip(AudioClip clip)
@@ -190,6 +198,26 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
         else
         {
             PlayUnityClip(partInstalledClip, lastWorldPosition, installedVolume);
+        }
+    }
+
+    public void PlayInstallBlocked()
+    {
+        Vector3 pos = transform.position;
+        if (IsFMODActive)
+        {
+            if (!partInstallBlockedEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(partInstallBlockedEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(installBlockedVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(partInstallBlockedClip, pos, installBlockedVolume);
         }
     }
 
