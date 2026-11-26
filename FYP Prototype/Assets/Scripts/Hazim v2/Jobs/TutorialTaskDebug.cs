@@ -56,7 +56,11 @@ public class TutorialTaskDebug : MonoBehaviour
         {
             // Normal installation checks preserve the electric-box power requirement.
             foreach (var part in pcAssembly.requiredParts)
-                if (!part.installed && !pcAssembly.TryInstall(part.socket, part.partId)) return;
+                if (!part.installed && !pcAssembly.TryInstall(part.socket, part.partId))
+                {
+                    Debug.LogWarning($"[Tutorial Debug] PC completion stopped at {part.partId}. See the PC Repair message above for the reason.", this);
+                    return;
+                }
             Debug.Log("[Tutorial Debug] PC components installed. The normal case-closing sequence will finish the task.", this);
         }
         finally { completingPC = false; }

@@ -702,6 +702,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-5133396003330331385
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/SFX_StoreItem
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/SFX_StoreItem
+  Guid:
+    Data1: 275115466
+    Data2: 1237791454
+    Data3: 2088590004
+    Data4: -1988368726
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 4665
 --- !u!114 &-4437222990260865573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1423,13 +1450,16 @@ MonoBehaviour:
   - {fileID: 3516083335065187957}
   - {fileID: -5891522404947129483}
   - {fileID: 7901772946955589088}
+  - {fileID: 1236768470693579726}
+  - {fileID: 9156380551492783819}
+  - {fileID: -5133396003330331385}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639313272406205797
+  cacheTime: 639313312194632434
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1601,6 +1631,12 @@ MonoBehaviour:
     index: 83
   - key: event:/Cannot Install PAat
     index: 84
+  - key: event:/Player/SFX_Equip
+    index: 85
+  - key: event:/Player/SFX_Unequip
+    index: 86
+  - key: event:/Player/SFX_StoreItem
+    index: 87
 --- !u!114 &51521909785775822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1844,6 +1880,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 24000
+--- !u!114 &1236768470693579726
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/SFX_Equip
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/SFX_Equip
+  Guid:
+    Data1: -1021466330
+    Data2: 1295325870
+    Data3: 516459421
+    Data4: 1987350244
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1470665954902784823
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2262,10 +2325,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639313272406205797
+  lastModified: 639313312194627383
   FileSizes:
   - Name: Desktop
-    Value: 2266304
+    Value: 2293408
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -2363,10 +2426,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639313271370821280
+  lastModified: 639313312194632434
   FileSizes:
   - Name: Desktop
-    Value: 5154
+    Value: 5280
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -2716,6 +2779,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 430
+--- !u!114 &9156380551492783819
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Player/SFX_Unequip
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Player/SFX_Unequip
+  Guid:
+    Data1: 467175996
+    Data2: 1205654464
+    Data3: -230230394
+    Data4: -1191960384
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &9203062911121665116
 MonoBehaviour:
   m_ObjectHideFlags: 0

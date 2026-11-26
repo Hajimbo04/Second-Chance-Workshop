@@ -57,6 +57,10 @@ public class SaveManager : MonoBehaviour
 
     [Header("Current Loaded Save Data (Visible in Inspector)")]
     public WorkshopSaveData currentData = new WorkshopSaveData();
+    [Header("Debug Save Controls")]
+    public KeyCode saveShortcutKey = KeyCode.F5;
+    [Tooltip("Disabled by default to avoid conflicting with F9 PC debug completion. Assign a key only when intentionally testing save deletion.")]
+    public KeyCode deleteSaveShortcutKey = KeyCode.None;
     private string saveFilePath;
     private int activeSlot = 0;
     private string dayStartSnapshotJson;
@@ -80,11 +84,11 @@ public class SaveManager : MonoBehaviour
 
     void Update()
     {
-        if (Input.GetKeyDown(KeyCode.F5))
+        if (saveShortcutKey != KeyCode.None && Input.GetKeyDown(saveShortcutKey))
         {
             SaveGame();
         }
-        if (Input.GetKeyDown(KeyCode.F9))
+        if (deleteSaveShortcutKey != KeyCode.None && Input.GetKeyDown(deleteSaveShortcutKey))
         {
             DeleteSaveFile();
         }
