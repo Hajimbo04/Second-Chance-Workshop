@@ -2626,6 +2626,20 @@ MonoBehaviour:
       Data3: -253253715
       Data4: -1799027120
     Path: event:/Radio Audio/SFX_RadioDrop
+  carryPickupEvent:
+    Guid:
+      Data1: 166714788
+      Data2: 1191512858
+      Data3: 567991190
+      Data4: -1855309843
+    Path: event:/Radio Audio/SFX_RadioPickup
+  carryPutDownEvent:
+    Guid:
+      Data1: -1798231851
+      Data2: 1172178492
+      Data3: -253253715
+      Data4: -1799027120
+    Path: event:/Radio Audio/SFX_RadioDrop
   tableSlideEvent:
     Guid:
       Data1: -1774463721
@@ -2641,6 +2655,8 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   itemPickupClip: {fileID: 8300000, guid: ad609e6c48ea51245a51a09cc431f511, type: 3}
   itemPutDownClip: {fileID: 8300000, guid: 68f5caeb957f0674d9a3dafdfe938ba2, type: 3}
+  carryPickupClip: {fileID: 0}
+  carryPutDownClip: {fileID: 0}
   tableSlideClip: {fileID: 0}
 --- !u!114 &8842227731024973204
 MonoBehaviour:

@@ -12,6 +12,13 @@ public class ItemPickupAudioBridge : MonoBehaviour
     [Tooltip("Triggered when the item impacts and rests back down on the workbench.")]
     [SerializeField] private EventReference itemPutDownEvent;
 
+    [Header("Simple Carry Audio")]
+    [Tooltip("Triggered when lifting via simple carry (shelf/tray → workbench/shelves), distinct from inspection pickup.")]
+    [SerializeField] private EventReference carryPickupEvent;
+
+    [Tooltip("Triggered when placing down via simple carry.")]
+    [SerializeField] private EventReference carryPutDownEvent;
+
     [Header("FMOD Continuous Drag Loop")]
     [Tooltip("Continuous looping friction event while dragging the item across the desk.")]
     [SerializeField] private EventReference tableSlideEvent;
@@ -36,6 +43,13 @@ public class ItemPickupAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip itemPickupClip;
     [Tooltip("One-shot played when item impacts and rests back down.")]
     [SerializeField] private AudioClip itemPutDownClip;
+
+    [Tooltip("One-shot played when lifting item via simple carry system.")]
+    [SerializeField] private AudioClip carryPickupClip;
+
+    [Tooltip("One-shot played when putting item down via simple carry system.")]
+    [SerializeField] private AudioClip carryPutDownClip;
+
     [Tooltip("Continuous looping clip while dragging item across desk.")]
     [SerializeField] private AudioClip tableSlideClip;
 
@@ -132,6 +146,44 @@ public class ItemPickupAudioBridge : MonoBehaviour
         }
 
         wasPickedUpLastFrame = currentlyPickedUp;
+    }
+
+    public void PlayCarryPickupSound()
+    {
+        if (IsFMODActive)
+        {
+            if (!carryPickupEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(carryPickupEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+                instance.setVolume(pickupVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(carryPickupClip, transform.position, pickupVolume);
+        }
+    }
+
+    public void PlayCarryPutDownSound()
+    {
+        if (IsFMODActive)
+        {
+            if (!carryPutDownEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(carryPutDownEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+                instance.setVolume(pickupVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(carryPutDownClip, transform.position, pickupVolume);
+        }
     }
 
     private void HandleTableSlideAudio()

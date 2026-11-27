@@ -108,7 +108,10 @@ public class PlayerCarryController : MonoBehaviour
         {
             ghostController.CreateGhost(heldItem.gameObject);
         }
-        
+
+        var carryAudio = heldItem.GetComponent<ItemPickupAudioBridge>();
+        carryAudio?.PlayCarryPickupSound();
+
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name} (Calculated Y-Offset: {currentItemYOffset})");
     }
 
@@ -262,6 +265,8 @@ public class PlayerCarryController : MonoBehaviour
         }
 
         localBoundsCenterOffset = Vector3.zero;
+        var carryAudio = heldItem.GetComponent<ItemPickupAudioBridge>();
+        carryAudio?.PlayCarryPutDownSound();
         isCarrying = false;
         heldItem = null;
     }

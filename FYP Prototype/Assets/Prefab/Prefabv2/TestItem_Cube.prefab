@@ -1173,6 +1173,20 @@ MonoBehaviour:
       Data3: 2094312114
       Data4: 519129814
     Path: event:/Box Audio/SFX_BoxPutDown
+  carryPickupEvent:
+    Guid:
+      Data1: -872574261
+      Data2: 1176395539
+      Data3: 1862183838
+      Data4: 1527816299
+    Path: event:/Box Audio/SFX_BoxPickup
+  carryPutDownEvent:
+    Guid:
+      Data1: -539972549
+      Data2: 1163072472
+      Data3: 2094312114
+      Data4: 519129814
+    Path: event:/Box Audio/SFX_BoxPutDown
   tableSlideEvent:
     Guid:
       Data1: -1774463721
@@ -1188,6 +1202,8 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   itemPickupClip: {fileID: 0}
   itemPutDownClip: {fileID: 0}
+  carryPickupClip: {fileID: 0}
+  carryPutDownClip: {fileID: 0}
   tableSlideClip: {fileID: 0}
 --- !u!114 &4739343115133775360
 MonoBehaviour:

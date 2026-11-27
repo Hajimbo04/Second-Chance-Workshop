@@ -1964,6 +1964,20 @@ MonoBehaviour:
       Data3: 797810592
       Data4: -1817727691
     Path: event:/Toaster Audio/SFX_ToasterDrop
+  carryPickupEvent:
+    Guid:
+      Data1: 649636466
+      Data2: 1201178079
+      Data3: 855410609
+      Data4: 191651672
+    Path: event:/Toaster Audio/SFX_ToasterPickup
+  carryPutDownEvent:
+    Guid:
+      Data1: 1353291627
+      Data2: 1138317280
+      Data3: 797810592
+      Data4: -1817727691
+    Path: event:/Toaster Audio/SFX_ToasterDrop
   tableSlideEvent:
     Guid:
       Data1: -1774463721
@@ -1979,6 +1993,8 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   itemPickupClip: {fileID: 8300000, guid: f567729428ddff74f9a296b9a16a0351, type: 3}
   itemPutDownClip: {fileID: 8300000, guid: 9dd8d578661b2ea4aae2113bd8227880, type: 3}
+  carryPickupClip: {fileID: 0}
+  carryPutDownClip: {fileID: 0}
   tableSlideClip: {fileID: 0}
 --- !u!114 &6744598445369040104
 MonoBehaviour:
