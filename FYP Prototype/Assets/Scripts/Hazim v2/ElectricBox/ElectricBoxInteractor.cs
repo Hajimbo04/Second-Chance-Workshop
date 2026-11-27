@@ -99,8 +99,10 @@ public class ElectricBoxInteractor : MonoBehaviour
         bool hitSomething = RaycastIgnoringPlayer(ray, inCloseup ? closeupInteractionDistance : interactionDistance, out RaycastHit hit);
         if (!inCloseup && enterCloseupWhenLookingAtBox && hitSomething)
         {
-            ElectricBoxCloseupView targetView = hit.collider.GetComponentInParent<ElectricBoxCloseupView>();
-            if (targetView != null)
+            RepairViewEntryCollider entry = hit.collider.GetComponent<RepairViewEntryCollider>();
+            ElectricBoxCloseupView targetView = entry != null ? entry.TargetView :
+                hit.collider.GetComponentInParent<ElectricBoxCloseupView>();
+            if (targetView != null && targetView.isActiveAndEnabled)
             {
                 CurrentPrompt = $"Press [{enterViewKey}] to Enter Repair View";
                 if (Input.GetKeyDown(enterViewKey))
@@ -178,7 +180,7 @@ public class ElectricBoxInteractor : MonoBehaviour
         // Grow only when saturated so a player collider cannot hide a valid hit beyond a full buffer.
         while (true)
         {
-            count = Physics.RaycastNonAlloc(ray, interactionHits, distance, interactionLayers, QueryTriggerInteraction.Ignore);
+            count = Physics.RaycastNonAlloc(ray, interactionHits, distance, interactionLayers, QueryTriggerInteraction.Collide);
             if (count < interactionHits.Length) break;
             System.Array.Resize(ref interactionHits, interactionHits.Length * 2);
         }
@@ -190,6 +192,14 @@ public class ElectricBoxInteractor : MonoBehaviour
         {
             RaycastHit candidate = interactionHits[i];
             if (candidate.collider == null) continue;
+            var entry = candidate.collider.GetComponent<RepairViewEntryCollider>();
+            if (entry != null)
+            {
+                // The broad entry volume must never intercept installation rays.
+                if (!enterCloseupWhenLookingAtBox || (currentView != null && currentView.IsActive) ||
+                    !entry.isActiveAndEnabled || entry.TargetView == null || !entry.TargetView.isActiveAndEnabled) continue;
+            }
+            else if (candidate.collider.isTrigger) continue;
             Transform target = candidate.collider.transform;
             if (ignored != null && (target == ignored || target.IsChildOf(ignored))) continue;
             if (candidate.distance >= closest) continue;
@@ -204,7 +214,7 @@ public class ElectricBoxInteractor : MonoBehaviour
             for (int i = 0; i < count; i++)
             {
                 var candidate = interactionHits[i];
-                if (candidate.collider == null) continue;
+                if (candidate.collider == null || candidate.collider.isTrigger) continue;
                 Transform target = candidate.collider.transform;
                 if (ignored != null && (target == ignored || target.IsChildOf(ignored))) continue;
                 if (target == pc.transform || target.IsChildOf(pc.transform)) continue;
@@ -215,7 +225,7 @@ public class ElectricBoxInteractor : MonoBehaviour
             for (int i = 0; i < count; i++)
             {
                 var candidate = interactionHits[i];
-                if (candidate.collider == null || candidate.distance >= worldBlocker || candidate.distance >= bestDistance) continue;
+                if (candidate.collider == null || candidate.collider.isTrigger || candidate.distance >= worldBlocker || candidate.distance >= bestDistance) continue;
                 var socket = candidate.collider.GetComponentInParent<ElectricBoxSocket>();
                 if (socket == null || socket.Assembly != pc || !pc.CanInstall(socket, HeldPart.partId)) continue;
                 nearest = candidate;

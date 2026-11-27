@@ -1453,13 +1453,15 @@ MonoBehaviour:
   - {fileID: 1236768470693579726}
   - {fileID: 9156380551492783819}
   - {fileID: -5133396003330331385}
+  - {fileID: 5495052323130755438}
+  - {fileID: 3035846596705218792}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639313285542299894
+  cacheTime: 639313934955903171
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1637,6 +1639,10 @@ MonoBehaviour:
     index: 86
   - key: event:/Player/SFX_StoreItem
     index: 87
+  - key: event:/UniversalViewWoosh
+    index: 88
+  - key: event:/Electric Box/SFX_PanelPowerUp
+    index: 89
 --- !u!114 &51521909785775822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2148,6 +2154,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &3035846596705218792
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Electric Box/SFX_PanelPowerUp
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Electric Box/SFX_PanelPowerUp
+  Guid:
+    Data1: -2053554270
+    Data2: 1095345224
+    Data3: -495290445
+    Data4: 9420248
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1887
 --- !u!114 &3392193873309263484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2325,10 +2358,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639313285542259533
+  lastModified: 639313934955888056
   FileSizes:
   - Name: Desktop
-    Value: 2293408
+    Value: 2401120
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -2348,6 +2381,33 @@ MonoBehaviour:
     Data2: 1180681592
     Data3: -91946620
     Data4: 1669534627
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &5495052323130755438
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/UniversalViewWoosh
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/UniversalViewWoosh
+  Guid:
+    Data1: -499639283
+    Data2: 1195343767
+    Data3: -368292696
+    Data4: 806650006
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -2426,10 +2486,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639313285542299894
+  lastModified: 639313934955903171
   FileSizes:
   - Name: Desktop
-    Value: 5280
+    Value: 5376
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
