@@ -34,6 +34,12 @@ public class StorageLocker : MonoBehaviour
     [Tooltip("How long the door stays down before revealing the items.")]
     [SerializeField] private float doorWaitTime = 1.0f;
 
+    [Header("VFX - Smoke")]
+    [Tooltip("Prefab to burst as the door opens after items have spawned.")]
+    [SerializeField] private GameObject smokeVFXPrefab;
+    [Tooltip("Where the smoke spawns inside the locker. Defaults to the locker door transform.")]
+    [SerializeField] private Transform smokeSpawnPoint;
+
     [Header("Live Simulation Debugger")]
     [Tooltip("If checked, pressing Play will mock player attributes instead of searching for a global player state manager.")]
     [SerializeField] private bool useMockPlayerStats = true;
@@ -42,6 +48,12 @@ public class StorageLocker : MonoBehaviour
 
     private bool isOpened = false;
     private bool isCycling = false;
+    private FMODStorageLockerAudioBridge audioBridge;
+
+    private void Awake()
+    {
+        audioBridge = GetComponent<FMODStorageLockerAudioBridge>();
+    }
 
     public void CycleLocker()
     {
@@ -68,6 +80,18 @@ public class StorageLocker : MonoBehaviour
         ResetLockerState();
         OpenLocker();
         yield return new WaitForSeconds(doorWaitTime);
+
+        // Play smoke VFX + Smoke SFX right before the door opens.
+        Vector3 smokePos = smokeSpawnPoint != null
+            ? smokeSpawnPoint.position
+            : (lockerDoorTransform != null ? lockerDoorTransform.position : transform.position);
+        if (smokeVFXPrefab != null)
+        {
+            GameObject smokeInstance = Instantiate(smokeVFXPrefab, smokePos, Quaternion.identity);
+            Destroy(smokeInstance, 3f);
+        }
+        audioBridge?.PlaySmokeAudio(smokePos);
+
         if (lockerDoorTransform != null)
         {
             Vector3 downPos = lockerDoorTransform.localPosition;

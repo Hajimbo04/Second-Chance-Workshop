@@ -34,6 +34,15 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
     [Tooltip("Volume multiplier for item spawn sound (0-1). Multiplies with global SFX volume.")]
     [Range(0f, 1f)] public float itemSpawnVolume = 1f;
 
+    [Header("SFX - Smoke")]
+    [Tooltip("One-shot played when the smoke VFX bursts as the door opens.")]
+    [SerializeField] private EventReference smokeEvent;
+
+    [Tooltip("Audio clip played when smoke VFX bursts (Unity baseline).")]
+    [SerializeField] private AudioClip smokeClip;
+
+    [Range(0f, 1f)] public float smokeVolume = 1f;
+
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for locker shutter and item spawn audio. Auto-created if null.")]
     [SerializeField] private AudioSource unityAudioSource;
@@ -89,6 +98,7 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         PreloadClip(shutterCloseClip);
         PreloadClip(shutterOpenClip);
         PreloadClip(itemSpawnClip);
+        PreloadClip(smokeClip);
 
         FindDoorTransform();
     }
@@ -256,6 +266,25 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         else
         {
             PlayUnityClip(itemSpawnClip, spawnPosition, itemSpawnVolume);
+        }
+    }
+
+    public void PlaySmokeAudio(Vector3 pos)
+    {
+        if (IsFMODActive)
+        {
+            if (!smokeEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(smokeEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(smokeVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(smokeClip, pos, smokeVolume);
         }
     }
 
