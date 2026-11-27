@@ -1825,6 +1825,7 @@ GameObject:
   - component: {fileID: 4604828340779928879}
   - component: {fileID: 233037941868748075}
   - component: {fileID: 195026612834719079}
+  - component: {fileID: 3383025324501171866}
   m_Layer: 0
   m_Name: electric box 2
   m_TagString: Untagged
@@ -1903,6 +1904,8 @@ MonoBehaviour:
   onPowerRestored:
     m_PersistentCalls:
       m_Calls: []
+  assemblyLabel: Electric Box
+  completionMessage: All parts installed. Power restored!
 --- !u!114 &195026612834719079
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1917,12 +1920,35 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ElectricBoxCloseupView
   closeupCamera: {fileID: 0}
   viewPoint: {fileID: 4945072129384434}
-  exitKey: 9
+  exitKey: 101
   closeupFieldOfView: 60
   zoomDuration: 0.35
   additionalControls: []
   playerRoot: {fileID: 0}
   hidePlayerMesh: 1
+--- !u!114 &3383025324501171866
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2007736453038395715}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79c6e10cff8b1134190344ce88fef37a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ElectricBoxPowerAudioBridge
+  powerRestoredEvent:
+    Guid:
+      Data1: -2053554270
+      Data2: 1095345224
+      Data3: -495290445
+      Data4: 9420248
+    Path: event:/Electric Box/SFX_PanelPowerUp
+  useFMOD: 1
+  powerRestoredVolume: 1
+  unityAudioSource: {fileID: 0}
+  powerRestoredClip: {fileID: 0}
 --- !u!1 &2152603893348859455
 GameObject:
   m_ObjectHideFlags: 0

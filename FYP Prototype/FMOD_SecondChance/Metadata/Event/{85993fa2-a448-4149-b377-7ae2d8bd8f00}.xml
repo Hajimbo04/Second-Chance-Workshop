@@ -33,6 +33,9 @@
 		<relationship name="timeline">
 			<destination>{a762ccee-1187-41b1-994d-c962b3bf418d}</destination>
 		</relationship>
+		<relationship name="banks">
+			<destination>{199202c0-6cd9-41c4-800f-041b76ba00be}</destination>
+		</relationship>
 	</object>
 	<object class="EventMixer" id="{c76402dd-2d2f-417b-8732-cb5f103efc69}">
 		<relationship name="masterBus">
@@ -199,6 +202,7 @@
 		<relationship name="effects">
 			<destination>{07cfa9d9-fa8d-4ff2-bbb2-c0a8f6d55aea}</destination>
 			<destination>{e98eca40-78cd-40b3-ad11-1f6f80bf1467}</destination>
+			<destination>{b4bc01c3-1d03-4207-899d-45e27dfb6265}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{037bc342-81c6-41e3-9b79-7367f8e045c9}" />
@@ -280,6 +284,11 @@
 		</property>
 	</object>
 	<object class="MixerBusFader" id="{e98eca40-78cd-40b3-ad11-1f6f80bf1467}" />
+	<object class="GainEffect" id="{b4bc01c3-1d03-4207-899d-45e27dfb6265}">
+		<property name="gain">
+			<value>5</value>
+		</property>
+	</object>
 	<object class="AutomationPoint" id="{d7ff705d-7722-4c04-b3bc-91cd72366a6c}">
 		<property name="position">
 			<value>0.20000000000000001</value>
