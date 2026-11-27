@@ -5439,6 +5439,7 @@ GameObject:
   - component: {fileID: 309191755}
   - component: {fileID: 309191757}
   - component: {fileID: 309191756}
+  - component: {fileID: 309191758}
   m_Layer: 0
   m_Name: Game Manager
   m_TagString: Untagged
@@ -5482,6 +5483,7 @@ MonoBehaviour:
   workbenchCamera: {fileID: 1396220433}
   computerCamera: {fileID: 1772049033}
   interactPromptUI: {fileID: 1659015524}
+  transitionAudio: {fileID: 309191758}
   clipboardPanel: {fileID: 2028291387}
   partsBinPanel: {fileID: 751311585}
   summaryPanel: {fileID: 513369401}
@@ -5986,6 +5988,29 @@ MonoBehaviour:
   timerExpiredClip: {fileID: 8300000, guid: ef701a6df486b9b49b6f3d16cc4d5a40, type: 3}
   winLevelClip: {fileID: 8300000, guid: e129a35d40e817b4e85e5149444b24d3, type: 3}
   loseLevelClip: {fileID: 8300000, guid: 246c6119fabd2044f810c69b6eda2759, type: 3}
+--- !u!114 &309191758
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309191741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f725a64165a8cbf4d8561431a60678ad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ViewTransitionAudioBridge
+  transitionEvent:
+    Guid:
+      Data1: -499639283
+      Data2: 1195343767
+      Data3: -368292696
+      Data4: 806650006
+    Path: event:/UniversalViewWoosh
+  useFMOD: 1
+  transitionVolume: 1
+  unityAudioSource: {fileID: 0}
+  transitionClip: {fileID: 0}
 --- !u!1 &316780254
 GameObject:
   m_ObjectHideFlags: 0
@@ -32497,6 +32522,10 @@ PrefabInstance:
       propertyPath: closeupCamera
       value: 
       objectReference: {fileID: 1396220433}
+    - target: {fileID: 195026612834719079, guid: 49c8a1285a7bcbc4098e676d6735b394, type: 3}
+      propertyPath: transitionAudio
+      value: 
+      objectReference: {fileID: 309191758}
     - target: {fileID: 835915711323064435, guid: 49c8a1285a7bcbc4098e676d6735b394, type: 3}
       propertyPath: outlineMaterial
       value: 
