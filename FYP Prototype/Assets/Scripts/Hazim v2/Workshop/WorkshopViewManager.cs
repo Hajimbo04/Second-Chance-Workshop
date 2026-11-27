@@ -15,6 +15,7 @@ public class WorkshopViewManager : MonoBehaviour
     public Camera workbenchCamera; 
     public Camera computerCamera;
     public GameObject interactPromptUI;
+    public ViewTransitionAudioBridge transitionAudio;
 
     [Header("UI Overlay Panels (Bug Fixes)")]
     public GameObject clipboardPanel;
@@ -195,6 +196,7 @@ public class WorkshopViewManager : MonoBehaviour
     {
         IsInWorkshopMode = true;
         if (interactPromptUI != null) interactPromptUI.SetActive(false);
+        if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         StartCoroutine(TransitionCamera(workbenchCamera, playerCamera.transform.position, playerCamera.transform.rotation, benchCamTargetPos, benchCamTargetRot, true));
         Debug.Log("Entering Workshop Mode...");
     }
@@ -207,6 +209,7 @@ public class WorkshopViewManager : MonoBehaviour
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && tm.isToolModeActive) tm.UnequipTool();
         
+        if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         StartCoroutine(TransitionCamera(workbenchCamera, benchCamTargetPos, benchCamTargetRot, playerCamera.transform.position, playerCamera.transform.rotation, false));
         Debug.Log("Exiting Workshop Mode...");
     }
@@ -215,6 +218,7 @@ public class WorkshopViewManager : MonoBehaviour
     {
         IsInComputerMode = true;
         if (interactPromptUI != null) interactPromptUI.SetActive(false);
+        if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         StartCoroutine(TransitionCamera(computerCamera, playerCamera.transform.position, playerCamera.transform.rotation, compCamTargetPos, compCamTargetRot, true));
         Debug.Log("Entering Computer OS...");
     }
@@ -223,6 +227,7 @@ public class WorkshopViewManager : MonoBehaviour
     {
         if (!IsInComputerMode) return;
         IsInComputerMode = false;
+        if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         StartCoroutine(TransitionCamera(computerCamera, compCamTargetPos, compCamTargetRot, playerCamera.transform.position, playerCamera.transform.rotation, false));
         Debug.Log("Exiting Computer OS...");
     }

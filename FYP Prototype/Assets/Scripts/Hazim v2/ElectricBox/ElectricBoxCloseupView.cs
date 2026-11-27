@@ -14,6 +14,8 @@ public class ElectricBoxCloseupView : MonoBehaviour
     [Min(0f)] public float zoomDuration = 0.35f;
     [Tooltip("Optional additional gameplay scripts to suspend. Never add ElectricBoxInteractor or this component.")]
     public Behaviour[] additionalControls;
+    [Tooltip("Audio bridge for view transition woosh sound.")]
+    public ViewTransitionAudioBridge transitionAudio;
     [Header("Player Visibility")]
     [Tooltip("Player root containing the body meshes and colliders. Auto-found from FirstPersonController if empty.")]
     public Transform playerRoot;
@@ -92,6 +94,7 @@ public class ElectricBoxCloseupView : MonoBehaviour
         closeupCamera.fieldOfView = startFov;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         Debug.Log($"[Electric Box View] Entered. Use the configured part controls to install. Press [{exitKey}] to exit.", this);
         return true;
     }
@@ -134,6 +137,7 @@ public class ElectricBoxCloseupView : MonoBehaviour
     {
         if (!IsActive || isExiting) return;
         LastViewChangeFrame = Time.frameCount;
+        if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         if (zoomDuration > 0f && closeupCamera != null && playerCamera != null && gameObject.activeInHierarchy)
         {
             isExiting = true;
