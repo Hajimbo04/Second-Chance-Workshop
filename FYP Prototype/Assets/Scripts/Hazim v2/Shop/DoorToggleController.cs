@@ -1,5 +1,4 @@
 using UnityEngine;
-using UnityEngine.Events;
 
 /// <summary>Door movement and legacy visibility swapping, independent of buttons and objectives.</summary>
 [DisallowMultipleComponent]
@@ -33,12 +32,6 @@ public class DoorToggleController : MonoBehaviour
     public bool IsOpen { get; private set; }
     public bool IsLocked { get; private set; }
     public bool IsMoving { get; private set; }
-
-    [Header("Optional Events (Audio Setup By Yong Seng)")]
-    public UnityEvent onOpening = new UnityEvent();
-    public UnityEvent onClosing = new UnityEvent();
-    public UnityEvent onOpened = new UnityEvent();
-    public UnityEvent onClosed = new UnityEvent();
 
     private Vector3 closedPosition;
     private Quaternion closedRotation;
@@ -91,10 +84,6 @@ public class DoorToggleController : MonoBehaviour
         if (IsOpen == open) return;
         IsOpen = open;
         IsMoving = Animate;
-        if (open) onOpening?.Invoke();
-        else onClosing?.Invoke();
-        // A listener may reverse the requested state or disable this component.
-        if (IsOpen != open) return;
         if (Animate && animationDuration > 0f && isActiveAndEnabled) return;
         FinishMovement();
     }
@@ -127,8 +116,6 @@ public class DoorToggleController : MonoBehaviour
         IsMoving = false;
         if (Animate) ApplyAnimatedPose();
         else ApplyVisibility();
-        if (IsOpen) onOpened?.Invoke();
-        else onClosed?.Invoke();
     }
 
     private void OnDisable()
