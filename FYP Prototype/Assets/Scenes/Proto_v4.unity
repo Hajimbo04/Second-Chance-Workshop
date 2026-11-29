@@ -14243,6 +14243,9 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 9219632394667653485, guid: 19463a01647643a4996f05ac00a94df9, type: 3}
       insertIndex: -1
       addedObject: {fileID: 1635518107}
+    - targetCorrespondingSourceObject: {fileID: 9219632394667653485, guid: 19463a01647643a4996f05ac00a94df9, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1635518112}
   m_SourcePrefab: {fileID: 100100000, guid: 19463a01647643a4996f05ac00a94df9, type: 3}
 --- !u!4 &822447415 stripped
 Transform:
@@ -26603,7 +26606,7 @@ MonoBehaviour:
   doorPivot: {fileID: 839693080}
   openRotationOffset: {x: 0, y: -90, z: 0}
   openPositionOffset: {x: 0, y: 0, z: 0}
-  animationDuration: 3
+  animationDuration: 1.5
   secondDoorPivot: {fileID: 1683946096}
   secondOpenRotationOffset: {x: 0, y: 90, z: 0}
   secondOpenPositionOffset: {x: 0, y: 0, z: 0}
@@ -26626,6 +26629,37 @@ MonoBehaviour:
   onClosed:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1635518112
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1635518102}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a732d6352cbc1b24eae45c5eb1ff722d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODDoorToggleAudioBridge
+  openEvent:
+    Guid:
+      Data1: 697695442
+      Data2: 1271084866
+      Data3: -2050612821
+      Data4: 1157858532
+    Path: event:/SFX_IndustrialDoor
+  closeEvent:
+    Guid:
+      Data1: -1691523538
+      Data2: 1190861040
+      Data3: -679329657
+      Data4: 1301471507
+    Path: event:/SFX_IndustrialDoorClose
+  useFMOD: 1
+  doorVolume: 1
+  unityAudioSource: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!1 &1637968961
 GameObject:
   m_ObjectHideFlags: 0
