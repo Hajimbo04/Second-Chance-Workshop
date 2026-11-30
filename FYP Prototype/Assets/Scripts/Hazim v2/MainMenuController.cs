@@ -244,6 +244,7 @@ public class MainMenuController : MonoBehaviour
 
         if (confirmationPanel != null)
         {
+            if (loadSavePanel != null) loadSavePanel.SetActive(false);
             confirmationPanel.SetActive(true);
         }
         else
@@ -255,9 +256,10 @@ public class MainMenuController : MonoBehaviour
 
     private void HideConfirmation()
     {
-        if (confirmationPanel != null)
+        if (confirmationPanel != null && confirmationPanel.activeSelf)
         {
             confirmationPanel.SetActive(false);
+            if (loadSavePanel != null) loadSavePanel.SetActive(true);
         }
     }
 
