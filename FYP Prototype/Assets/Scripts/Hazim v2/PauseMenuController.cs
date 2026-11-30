@@ -47,6 +47,10 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private string mainMenuSceneName = "Main_Menu";
 
     [Header("Cyberpunk Hand & Hologram Animation")]
+    [Tooltip("GameObject for the player hand, disabled by default and enabled while paused.")]
+    [SerializeField] private GameObject PlayerHand;
+    [Tooltip("Seconds to wait before disabling PlayerHand when closing the pause menu.")]
+    [SerializeField] private float handDisableDelay = 0.3f;
     [Tooltip("Transform of the player hand/watch model that raises when paused.")]
     [SerializeField] private Transform handTransform;
     [SerializeField] private float handHiddenLocalY = -1.006f;
@@ -65,6 +69,7 @@ public class PauseMenuController : MonoBehaviour
     private bool canMoveBeforePause = true;
     private System.Action pendingConfirmationAction;
     private Vector3 hologramOriginalScale = Vector3.one;
+    private Coroutine disableHandCoroutine;
 
     private void Awake()
     {
@@ -222,6 +227,28 @@ public class PauseMenuController : MonoBehaviour
         isPaused = paused;
         Time.timeScale = paused ? 0f : 1f;
 
+        if (PlayerHand != null)
+        {
+            if (disableHandCoroutine != null)
+            {
+                StopCoroutine(disableHandCoroutine);
+                disableHandCoroutine = null;
+            }
+
+            if (paused)
+            {
+                PlayerHand.SetActive(true);
+            }
+            else if (handDisableDelay > 0f && PlayerHand.activeSelf && gameObject.activeInHierarchy)
+            {
+                disableHandCoroutine = StartCoroutine(DisablePlayerHandAfterDelay());
+            }
+            else
+            {
+                PlayerHand.SetActive(false);
+            }
+        }
+
         if (playerController != null)
         {
             playerController.canMove = paused ? false : canMoveBeforePause;
@@ -244,6 +271,16 @@ public class PauseMenuController : MonoBehaviour
             HideConfirmation();
             PlayCloseAnimations();
         }
+    }
+
+    private System.Collections.IEnumerator DisablePlayerHandAfterDelay()
+    {
+        yield return new WaitForSecondsRealtime(handDisableDelay);
+        if (PlayerHand != null && !isPaused)
+        {
+            PlayerHand.SetActive(false);
+        }
+        disableHandCoroutine = null;
     }
 
     private void OnOpenSaveSlotPanel()
