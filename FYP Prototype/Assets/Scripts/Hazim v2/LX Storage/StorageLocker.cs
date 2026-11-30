@@ -48,6 +48,7 @@ public class StorageLocker : MonoBehaviour
 
     private bool isOpened = false;
     private bool isCycling = false;
+    private bool isDoorUp = false;
     private FMODStorageLockerAudioBridge audioBridge;
 
     private void Awake()
@@ -64,22 +65,8 @@ public class StorageLocker : MonoBehaviour
     private System.Collections.IEnumerator CycleLockerRoutine()
     {
         isCycling = true;
-        if (lockerDoorTransform != null)
-        {
-            Vector3 startPos = lockerDoorTransform.localPosition;
-            Vector3 downPos = startPos + (Vector3.down * doorMoveDistance);
-            float t = 0;
-            while (t < 1f)
-            {
-                t += Time.deltaTime * doorMoveSpeed;
-                lockerDoorTransform.localPosition = Vector3.Lerp(startPos, downPos, t);
-                yield return null;
-            }
-            lockerDoorTransform.localPosition = downPos;
-        }
         ResetLockerState();
         OpenLocker();
-        yield return new WaitForSeconds(doorWaitTime);
 
         // Play smoke VFX + Smoke SFX right before the door opens.
         Vector3 smokePos = smokeSpawnPoint != null
@@ -92,7 +79,7 @@ public class StorageLocker : MonoBehaviour
         }
         audioBridge?.PlaySmokeAudio(smokePos);
 
-        if (lockerDoorTransform != null)
+        if (!isDoorUp && lockerDoorTransform != null)
         {
             Vector3 downPos = lockerDoorTransform.localPosition;
             Vector3 upPos = downPos + (Vector3.up * doorMoveDistance);
@@ -104,7 +91,9 @@ public class StorageLocker : MonoBehaviour
                 yield return null;
             }
             lockerDoorTransform.localPosition = upPos;
+            isDoorUp = true;
         }
+
         isCycling = false;
     }
 
