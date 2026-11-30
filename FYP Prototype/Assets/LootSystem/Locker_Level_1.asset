@@ -17,9 +17,8 @@ MonoBehaviour:
   maxItemsToSpawn: 8
   weightPool:
   - rarityGroup: Common
-    baseWeight: 25
-    itemPrefabs:
-    - {fileID: 3750550585398485894, guid: 96a5101e65525ce458185bef188e0e1f, type: 3}
+    baseWeight: 100
+    itemPrefabs: []
     computerComponentPrefabs:
     - {fileID: 2267166867152095707, guid: 2996f35f3fb135342962a6bda3fdd8ac, type: 3}
     - {fileID: 3815695448398314593, guid: 0131f1882972d4241946434ebf9e1bf8, type: 3}
@@ -34,36 +33,32 @@ MonoBehaviour:
     affectedByDebuffs: 0
     previewColor: {r: 1, g: 1, b: 1, a: 1}
   - rarityGroup: uncommon
-    baseWeight: 25
-    itemPrefabs:
-    - {fileID: 8842227731024973140, guid: 37168a62a22ab3443a531d95eddcf937, type: 3}
+    baseWeight: 0
+    itemPrefabs: []
     computerComponentPrefabs: []
     damageChance: 0.5
     affectedByLuck: 0
     affectedByDebuffs: 0
     previewColor: {r: 0.13333334, g: 1, b: 0.13333334, a: 1}
   - rarityGroup: rare
-    baseWeight: 25
-    itemPrefabs:
-    - {fileID: 3675549253470611475, guid: 38add60607f8a624ab1886a817913463, type: 3}
+    baseWeight: 0
+    itemPrefabs: []
     computerComponentPrefabs: []
     damageChance: 0.2
     affectedByLuck: 1
     affectedByDebuffs: 0
     previewColor: {r: 0, g: 0.46666667, b: 1, a: 1}
   - rarityGroup: epic
-    baseWeight: 25
-    itemPrefabs:
-    - {fileID: 6744598445369040059, guid: da3455f4151532e43abf4324df571308, type: 3}
+    baseWeight: 0
+    itemPrefabs: []
     computerComponentPrefabs: []
     damageChance: 0.5
     affectedByLuck: 0
     affectedByDebuffs: 0
     previewColor: {r: 0.6666667, g: 0, b: 1, a: 1}
   - rarityGroup: legendary
-    baseWeight: 2
-    itemPrefabs:
-    - {fileID: 3247787399552762610, guid: 8e54e42c89edc744493bb63c54a1bdc3, type: 3}
+    baseWeight: 0
+    itemPrefabs: []
     computerComponentPrefabs: []
     damageChance: 0.05
     affectedByLuck: 1
