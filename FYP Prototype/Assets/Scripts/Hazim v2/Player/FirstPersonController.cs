@@ -24,6 +24,33 @@ public class FirstPersonController : MonoBehaviour
     private System.Collections.Generic.Dictionary<Transform, int> originalLayers = new System.Collections.Generic.Dictionary<Transform, int>();
     private float verticalRotation = 0f;
     private Vector3 velocity;
+    private Vector3 pushVelocity;
+    private float pushTimeRemaining;
+    private float pushTotalDuration;
+    [Header("Traffic Pushback")]
+    [Tooltip("How much walking control remains during a push. 0 = none, 1 = full control.")]
+    [Range(0f, 1f)] public float movementControlWhilePushed = 0.2f;
+
+    public void ApplyPushback(Vector3 horizontalVelocity, float duration)
+    {
+        if (!isActiveAndEnabled || !canMove) return;
+        pushVelocity = Vector3.ProjectOnPlane(horizontalVelocity, Vector3.up);
+        pushTotalDuration = Mathf.Max(0.01f, duration);
+        pushTimeRemaining = pushTotalDuration;
+    }
+
+    public void RespawnAt(Transform spawn)
+    {
+        if (spawn == null) return;
+        if (characterController == null) characterController = GetComponent<CharacterController>();
+        bool wasEnabled = characterController.enabled;
+        characterController.enabled = false;
+        transform.SetPositionAndRotation(spawn.position, spawn.rotation);
+        velocity = Vector3.zero;
+        pushVelocity = Vector3.zero;
+        pushTimeRemaining = 0f;
+        characterController.enabled = wasEnabled;
+    }
 
     void Start()
     {
@@ -36,9 +63,15 @@ public class FirstPersonController : MonoBehaviour
     {
         HandlePromptToggle();
 
-        if (!canMove) return;
+        if (!canMove) { pushTimeRemaining = 0f; return; }
         HandleMovement();
         HandleMouseLook();
+    }
+
+    private void OnDisable()
+    {
+        pushVelocity = Vector3.zero;
+        pushTimeRemaining = 0f;
     }
 
     private void HandlePromptToggle()
@@ -58,7 +91,10 @@ public class FirstPersonController : MonoBehaviour
         float moveZ = Input.GetAxis("Vertical");
         Vector3 move = transform.right * moveX + transform.forward * moveZ;
         if (move.sqrMagnitude > 1f) move.Normalize();
-        characterController.Move(move * walkSpeed * Time.deltaTime);
+        float pushFraction = pushTimeRemaining > 0f ? pushTimeRemaining / pushTotalDuration : 0f;
+        float control = pushTimeRemaining > 0f ? movementControlWhilePushed : 1f;
+        characterController.Move((move * walkSpeed * control + pushVelocity * pushFraction) * Time.deltaTime);
+        pushTimeRemaining = Mathf.Max(0f, pushTimeRemaining - Time.deltaTime);
         if (characterController.isGrounded && velocity.y < 0)
         {
             velocity.y = -2f;
