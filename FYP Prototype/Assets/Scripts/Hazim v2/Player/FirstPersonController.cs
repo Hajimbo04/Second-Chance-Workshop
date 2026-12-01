@@ -12,11 +12,6 @@ public class FirstPersonController : MonoBehaviour
     public float mouseSensitivity = 2f;
     public float maxLookAngle = 85f;
 
-    [Header("UI Prompts")]
-    [Tooltip("UI GameObject to toggle on/off when pressing the prompt toggle key (e.g., control prompts text).")]
-    public GameObject controlsPromptUI;
-    public KeyCode togglePromptKey = KeyCode.T;
-
     [Header("State")]
     public bool canMove = true; 
     private CharacterController characterController;
@@ -61,7 +56,6 @@ public class FirstPersonController : MonoBehaviour
 
     void Update()
     {
-        HandlePromptToggle();
 
         if (!canMove) { pushTimeRemaining = 0f; return; }
         HandleMovement();
@@ -72,17 +66,6 @@ public class FirstPersonController : MonoBehaviour
     {
         pushVelocity = Vector3.zero;
         pushTimeRemaining = 0f;
-    }
-
-    private void HandlePromptToggle()
-    {
-        if (Input.GetKeyDown(togglePromptKey))
-        {
-            if (controlsPromptUI != null)
-            {
-                controlsPromptUI.SetActive(!controlsPromptUI.activeSelf);
-            }
-        }
     }
 
     private void HandleMovement()
