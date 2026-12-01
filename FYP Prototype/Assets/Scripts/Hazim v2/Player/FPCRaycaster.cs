@@ -25,6 +25,10 @@ public class FPCRaycaster : MonoBehaviour
     private SalvageSpawnerButton currentHoveredButton;
     private InteractableOutline currentOutline;
     private ElectricBoxInteractor electricBoxInteractor;
+    private string externalPrompt;
+
+    public void SetExternalPrompt(string prompt) => externalPrompt = prompt;
+    public void ClearExternalPrompt() => externalPrompt = null;
 
     void Start()
     {
@@ -326,6 +330,11 @@ public class FPCRaycaster : MonoBehaviour
             currentPrompt = electricBoxInteractor.CurrentPrompt;
         }
         
+        if (string.IsNullOrEmpty(currentPrompt) && !string.IsNullOrEmpty(externalPrompt))
+        {
+            currentPrompt = externalPrompt;
+        }
+
         if (interactionPromptText != null)
         {
             interactionPromptText.text = currentPrompt;
