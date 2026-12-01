@@ -163,14 +163,23 @@ MonoBehaviour:
       Data3: 1149386883
       Data4: 277699668
     Path: event:/PC Components/SFX_CPUInsert
+  partInstallBlockedEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
   useFMOD: 1
   pickupVolume: 1
   droppedVolume: 1
   installedVolume: 1
+  installBlockedVolume: 1
   unityOneShotSource: {fileID: 0}
-  partPickupClip: {fileID: 0}
-  partDroppedClip: {fileID: 0}
+  partPickupClip: {fileID: 8300000, guid: 97f81d02331de674099824b5bf8f0a44, type: 3}
+  partDroppedClip: {fileID: 8300000, guid: 98e9823e5ad80774183a49a7641dafd1, type: 3}
   partInstalledClip: {fileID: 0}
+  partInstallBlockedClip: {fileID: 0}
 --- !u!54 &-1204081327118395963
 Rigidbody:
   m_ObjectHideFlags: 0
