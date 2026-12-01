@@ -36,6 +36,8 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private Button settingsReturnButton;
     [Tooltip("Optional reference to the AudioSettingsUI component. Auto-located if unassigned.")]
     [SerializeField] private AudioSettingsUI audioSettingsUI;
+    [Tooltip("Checkbox to toggle between FMOD Audio (checked) and Unity Native Audio (unchecked).")]
+    [SerializeField] private Toggle useFmodAudioToggle;
 
     [Header("Dependencies")]
     [SerializeField] private SaveManager saveManager;
@@ -111,6 +113,7 @@ public class PauseMenuController : MonoBehaviour
         if (saveSlotReturnButton != null) saveSlotReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
         if (settingsReturnButton != null) settingsReturnButton.onClick.AddListener(() => ShowPanel(pauseMenuPanel));
         if (audioSettingsUI == null && settingsPanel != null) audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
+        if (useFmodAudioToggle != null) useFmodAudioToggle.onValueChanged.AddListener(OnFmodAudioToggleChanged);
 
         // Setup confirmation buttons
         if (confirmYesButton != null)
@@ -347,17 +350,9 @@ public class PauseMenuController : MonoBehaviour
 
                 if (hasSave)
                 {
-                    WorkshopSaveData data = SaveManager.GetSlotData(slot);
-                    if (data != null)
+                    if (slotItem.infoText != null)
                     {
-                        if (slotItem.infoText != null)
-                        {
-                            slotItem.infoText.text = $"Cash: ${data.playerCash}  |  Carbon Saved: {data.savedCarbonKg:F1} kg";
-                        }
-                    }
-                    else if (slotItem.infoText != null)
-                    {
-                        slotItem.infoText.text = "Saved Data Available";
+                        slotItem.infoText.text = $"Save Slot {slot}";
                     }
 
                     if (slotItem.deleteButton != null)
@@ -392,6 +387,7 @@ public class PauseMenuController : MonoBehaviour
 
         if (confirmationPanel != null)
         {
+            if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
             confirmationPanel.SetActive(true);
         }
         else
@@ -403,9 +399,10 @@ public class PauseMenuController : MonoBehaviour
 
     private void HideConfirmation()
     {
-        if (confirmationPanel != null)
+        if (confirmationPanel != null && confirmationPanel.activeSelf)
         {
             confirmationPanel.SetActive(false);
+            if (saveSlotPanel != null) saveSlotPanel.SetActive(true);
         }
     }
 
@@ -434,10 +431,39 @@ public class PauseMenuController : MonoBehaviour
 #endif
     }
 
+    private void OnEnable()
+    {
+        AudioManager.OnAudioBackendChanged += OnAudioBackendChanged;
+        RefreshFmodToggle();
+    }
+
+    private void OnDisable()
+    {
+        AudioManager.OnAudioBackendChanged -= OnAudioBackendChanged;
+    }
+
     private void OnSettingsClicked()
     {
         ShowPanel(settingsPanel);
         if (audioSettingsUI != null) audioSettingsUI.RefreshUI();
+        RefreshFmodToggle();
+    }
+
+    private void OnFmodAudioToggleChanged(bool useFmod)
+    {
+        if (AudioManager.Instance == null) return;
+        AudioManager.Instance.SetAudioBackend(useFmod ? AudioBackend.FMOD : AudioBackend.UnityNative);
+    }
+
+    private void OnAudioBackendChanged(AudioBackend backend)
+    {
+        RefreshFmodToggle();
+    }
+
+    private void RefreshFmodToggle()
+    {
+        if (useFmodAudioToggle == null || AudioManager.Instance == null) return;
+        useFmodAudioToggle.SetIsOnWithoutNotify(AudioManager.Instance.CurrentBackend == AudioBackend.FMOD);
     }
 
     // ---- Helpers ----
