@@ -259,12 +259,13 @@ MonoBehaviour:
   allowFadeOutOnRelease: 1
   useFMOD: 1
   engineVolume: 0.3
-  explosionVolume: 0.503
+  explosionVolume: 1
   unityAudioSource: {fileID: 2026315953700181730}
   droneEngineLoopClip: {fileID: 8300000, guid: 3b2ced8deac1d4a45b03788a9f6fe43b, type: 3}
   incomingMissileClip: {fileID: 8300000, guid: cae87a9310bb4f045b6443cf22775422, type: 3}
   droneScanningClip: {fileID: 8300000, guid: cf374bd9918522a49b1499ef42f64967, type: 3}
   workshopExplosionClip: {fileID: 8300000, guid: 8102f3e2e3da4de44bab058cfa27a981, type: 3}
+  followTarget: {fileID: 0}
 --- !u!82 &2026315953700181730
 AudioSource:
   m_ObjectHideFlags: 0

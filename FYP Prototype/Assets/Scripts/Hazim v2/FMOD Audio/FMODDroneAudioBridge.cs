@@ -289,7 +289,14 @@ public class DroneAudioBridge : MonoBehaviour
         }
         else
         {
-            PlayUnityClip(workshopExplosionClip, pos, explosionVolume);
+            if (workshopExplosionClip != null)
+            {
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                if (volume <= 0.001f) volume = 1.0f;
+                if (AudioManager.Instance != null) AudioManager.Instance.EnsureActiveAudioListener();
+                if (workshopExplosionClip.loadState == AudioDataLoadState.Unloaded) workshopExplosionClip.LoadAudioData();
+                AudioSource.PlayClipAtPoint(workshopExplosionClip, pos, volume * explosionVolume);
+            }
         }
     }
 

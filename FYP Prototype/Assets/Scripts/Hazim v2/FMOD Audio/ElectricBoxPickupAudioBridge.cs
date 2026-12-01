@@ -189,7 +189,16 @@ public class ElectricBoxPickupAudioBridge : MonoBehaviour
         }
         else
         {
-            PlayUnityClip(partInstalledClip, lastWorldPosition, installedVolume);
+            // Object is being destroyed when installed, so the on-object
+            // AudioSource may be torn down; use a static 3D one-shot instead.
+            if (partInstalledClip != null)
+            {
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                if (volume <= 0.001f) volume = 1.0f;
+                if (AudioManager.Instance != null) AudioManager.Instance.EnsureActiveAudioListener();
+                if (partInstalledClip.loadState == AudioDataLoadState.Unloaded) partInstalledClip.LoadAudioData();
+                AudioSource.PlayClipAtPoint(partInstalledClip, transform.position, volume * installedVolume);
+            }
         }
     }
 

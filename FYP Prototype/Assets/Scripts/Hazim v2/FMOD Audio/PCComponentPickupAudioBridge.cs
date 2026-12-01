@@ -197,7 +197,14 @@ public class PCComponentPickupAudioBridge : MonoBehaviour
         }
         else
         {
-            PlayUnityClip(partInstalledClip, lastWorldPosition, installedVolume);
+            if (partInstalledClip != null)
+            {
+                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
+                if (volume <= 0.001f) volume = 1.0f;
+                if (AudioManager.Instance != null) AudioManager.Instance.EnsureActiveAudioListener();
+                if (partInstalledClip.loadState == AudioDataLoadState.Unloaded) partInstalledClip.LoadAudioData();
+                AudioSource.PlayClipAtPoint(partInstalledClip, transform.position, volume * installedVolume);
+            }
         }
     }
 
