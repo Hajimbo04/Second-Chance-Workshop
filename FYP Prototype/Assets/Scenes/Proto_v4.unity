@@ -5434,7 +5434,7 @@ MonoBehaviour:
   useFMOD: 1
   transitionVolume: 1
   unityAudioSource: {fileID: 0}
-  transitionClip: {fileID: 0}
+  transitionClip: {fileID: 8300000, guid: e34502283bf528643b8200208d383d2c, type: 3}
 --- !u!1 &316780254
 GameObject:
   m_ObjectHideFlags: 0
@@ -22662,11 +22662,14 @@ MonoBehaviour:
   saveSlotReturnButton: {fileID: 4405233906981855391}
   settingsReturnButton: {fileID: 779373692}
   audioSettingsUI: {fileID: 1405493735}
+  useFmodAudioToggle: {fileID: 0}
   saveManager: {fileID: 0}
   playerController: {fileID: 4897937293202105712}
   viewManager: {fileID: 0}
   pauseKey: 27
   mainMenuSceneName: Main_Menu
+  PlayerHand: {fileID: 0}
+  handDisableDelay: 0.3
   handTransform: {fileID: 0}
   handHiddenLocalY: -1.006
   handRaisedLocalY: -0.788
@@ -35796,6 +35799,10 @@ PrefabInstance:
       propertyPath: closeupCamera
       value: 
       objectReference: {fileID: 1396220433}
+    - target: {fileID: 5795357552149891017, guid: da4006ad28ed4db47a547dc99f994ac7, type: 3}
+      propertyPath: transitionAudio
+      value: 
+      objectReference: {fileID: 309191758}
     m_RemovedComponents:
     - {fileID: 8677631773995350183, guid: da4006ad28ed4db47a547dc99f994ac7, type: 3}
     - {fileID: 8292023976684197009, guid: da4006ad28ed4db47a547dc99f994ac7, type: 3}
