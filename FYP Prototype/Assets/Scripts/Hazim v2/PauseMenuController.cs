@@ -68,6 +68,7 @@ public class PauseMenuController : MonoBehaviour
     public const int AutoSaveSlot = 0;
 
     private bool isPaused;
+    public bool IsPaused => isPaused;
     private bool canMoveBeforePause = true;
     private System.Action pendingConfirmationAction;
     private Vector3 hologramOriginalScale = Vector3.one;

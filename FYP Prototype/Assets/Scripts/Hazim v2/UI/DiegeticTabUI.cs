@@ -1,11 +1,50 @@
 using UnityEngine;
+using UnityEngine.UI;
+using TMPro;
 using DG.Tweening;
 
 public class DiegeticTabUI : MonoBehaviour
 {
-    [Header("Input & Panel")]
+    [Header("Input & Root Panels")]
     [SerializeField] private KeyCode toggleKey = KeyCode.Tab;
-    [SerializeField] private GameObject uiPanel;
+    [Tooltip("Main Panel (remains visible across all tabs while open).")]
+    [SerializeField] private GameObject mainPanel;
+    [SerializeField] private GameObject subPanel1;
+    [SerializeField] private GameObject subPanel2;
+    [SerializeField] private GameObject subPanel3;
+
+    [Header("Tab Buttons (Inside Main Panel)")]
+    [SerializeField] private Button tab1Button;
+    [SerializeField] private Button tab2Button;
+    [SerializeField] private Button tab3Button;
+
+    [Header("Main Panel - Live Info")]
+    [SerializeField] private ShiftTimerManager timerManager;
+    [SerializeField] private TMP_Text shiftTimerCountdownText;
+    [SerializeField] private TMP_Text currentDayText;
+    [SerializeField] private TMP_Text rentProgressText;
+    [SerializeField] private TMP_Text totalCashText;
+
+    [Header("Sub Panel 1 - Daily Tasks (Manual List)")]
+    [SerializeField] private TMP_Text dailyTasksText;
+    [TextArea(3, 8)]
+    [Tooltip("Leave empty to keep whatever text is already on dailyTasksText in the scene.")]
+    [SerializeField] private string dailyTasksContent = "";
+
+    [Header("Sub Panel 2 - Accreditation & Progression")]
+    [SerializeField] private SaveManager saveManager;
+    [SerializeField] private TMP_Text currentXpText;
+    [SerializeField] private TMP_Text currentLevelText;
+    [SerializeField] private TMP_Text workshopAccreditationText;
+
+    [Header("Sub Panel 3 - Eco Metrics")]
+    [SerializeField] private EcoLedgerManager ecoLedgerManager;
+    [SerializeField] private TMP_Text metricsInfoText;
+
+    [Header("Cursor Handling")]
+    [SerializeField] private bool unlockCursorWhenOpen = true;
+    [SerializeField] private FirstPersonController playerController;
+    [SerializeField] private PauseMenuController pauseMenuController;
 
     [Header("Player Hand & Hologram Animation")]
     [Tooltip("GameObject for the player hand, disabled by default and enabled while open.")]
@@ -18,27 +57,51 @@ public class DiegeticTabUI : MonoBehaviour
     [SerializeField] private float handRaisedLocalY = -0.788f;
     [SerializeField] private float handAnimDuration = 0.3f;
 
-    [Tooltip("Transform of the UI canvas/panel to animate like a hologram popup. Defaults to uiPanel if unassigned.")]
+    [Tooltip("Transform of the Main Panel / root to animate when opening/closing. Defaults to mainPanel if unassigned.")]
     [SerializeField] private Transform hologramTransform;
-    [Tooltip("Optional CanvasGroup on the UI canvas/panel for hologram fade-in/out.")]
+    [Tooltip("Optional CanvasGroup on the root/Main Panel for hologram fade-in/out.")]
     [SerializeField] private CanvasGroup hologramCanvasGroup;
     [SerializeField] private float hologramAnimDuration = 0.25f;
 
     private bool isOpen;
+    private bool canMoveBeforeOpen = true;
+    private int currentTabIndex = 0;
     private Vector3 hologramOriginalScale = Vector3.one;
+    private Vector3[] subPanelOriginalScales = new Vector3[3];
     private Coroutine disableHandCoroutine;
+
+    private void Awake()
+    {
+        if (tab1Button != null) tab1Button.onClick.AddListener(() => SwitchSubPanel(0));
+        if (tab2Button != null) tab2Button.onClick.AddListener(() => SwitchSubPanel(1));
+        if (tab3Button != null) tab3Button.onClick.AddListener(() => SwitchSubPanel(2));
+    }
 
     private void Start()
     {
-        if (hologramTransform == null && uiPanel != null)
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
+        if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        if (playerController == null) playerController = FindFirstObjectByType<FirstPersonController>();
+        if (pauseMenuController == null) pauseMenuController = FindFirstObjectByType<PauseMenuController>();
+
+        if (hologramTransform == null && mainPanel != null)
         {
-            hologramTransform = uiPanel.transform;
+            hologramTransform = mainPanel.transform;
         }
 
         if (hologramTransform != null)
         {
             hologramOriginalScale = hologramTransform.localScale;
         }
+
+        CacheSubPanelScale(0, subPanel1);
+        CacheSubPanelScale(1, subPanel2);
+        CacheSubPanelScale(2, subPanel3);
+
+        DisableSubPanelRaycastBlocking(subPanel1);
+        DisableSubPanelRaycastBlocking(subPanel2);
+        DisableSubPanelRaycastBlocking(subPanel3);
 
         if (handTransform != null)
         {
@@ -47,21 +110,93 @@ public class DiegeticTabUI : MonoBehaviour
             handTransform.localPosition = pos;
         }
 
+        if (dailyTasksText != null && !string.IsNullOrEmpty(dailyTasksContent))
+        {
+            dailyTasksText.text = dailyTasksContent;
+        }
+
         if (playerHand != null) playerHand.SetActive(false);
-        if (uiPanel != null) uiPanel.SetActive(false);
+        HideAllPanels();
+    }
+
+    private void CacheSubPanelScale(int index, GameObject panel)
+    {
+        subPanelOriginalScales[index] = panel != null ? panel.transform.localScale : Vector3.one;
+    }
+
+    private void DisableSubPanelRaycastBlocking(GameObject panel)
+    {
+        if (panel == null) return;
+
+        if (panel.TryGetComponent<CanvasGroup>(out CanvasGroup cg))
+        {
+            cg.blocksRaycasts = false;
+        }
+
+        foreach (Graphic graphic in panel.GetComponentsInChildren<Graphic>(true))
+        {
+            if (graphic.GetComponent<Selectable>() == null)
+            {
+                graphic.raycastTarget = false;
+            }
+        }
     }
 
     private void Update()
     {
         if (Input.GetKeyDown(toggleKey))
         {
-            SetOpen(!isOpen);
+            if (pauseMenuController != null && pauseMenuController.IsPaused)
+            {
+                pauseMenuController.Resume();
+                SetOpen(true);
+            }
+            else
+            {
+                SetOpen(!isOpen);
+            }
+        }
+        else if (isOpen && Input.GetKeyDown(KeyCode.Escape))
+        {
+            SetOpen(false);
+        }
+
+        if (isOpen)
+        {
+            RefreshMainPanelTexts();
+            if (currentTabIndex == 1)
+            {
+                RefreshAccreditationTexts();
+            }
+            else if (currentTabIndex == 2)
+            {
+                RefreshMetricsText();
+            }
         }
     }
 
     public void SetOpen(bool open)
     {
+        if (open && !isOpen && playerController != null)
+        {
+            canMoveBeforeOpen = playerController.canMove;
+        }
+
         isOpen = open;
+
+        if (unlockCursorWhenOpen)
+        {
+            if (playerController != null)
+            {
+                playerController.canMove = open ? false : canMoveBeforeOpen;
+                playerController.LockCursor(!open);
+            }
+            else
+            {
+                Cursor.visible = open;
+                Cursor.lockState = open ? CursorLockMode.None : CursorLockMode.Locked;
+            }
+        }
 
         if (playerHand != null)
         {
@@ -87,12 +222,147 @@ public class DiegeticTabUI : MonoBehaviour
 
         if (open)
         {
-            if (uiPanel != null) uiPanel.SetActive(true);
+            currentTabIndex = 0;
+            if (mainPanel != null) mainPanel.SetActive(true);
+            SetTabButtonsActive(true);
+            SetActiveSubPanel(0, animate: false);
+            RefreshAllData();
             PlayOpenAnimations();
         }
         else
         {
             PlayCloseAnimations();
+        }
+    }
+
+    public void SwitchSubPanel(int index)
+    {
+        if (!isOpen || index == currentTabIndex) return;
+
+        currentTabIndex = index;
+        SetActiveSubPanel(index, animate: true);
+
+        if (index == 1)
+        {
+            RefreshAccreditationTexts();
+        }
+        else if (index == 2)
+        {
+            RefreshMetricsText();
+        }
+    }
+
+    private void SetActiveSubPanel(int index, bool animate)
+    {
+        GameObject[] subPanels = { subPanel1, subPanel2, subPanel3 };
+
+        for (int i = 0; i < subPanels.Length; i++)
+        {
+            if (subPanels[i] == null) continue;
+            bool shouldBeActive = (i == index);
+            subPanels[i].SetActive(shouldBeActive);
+
+            if (shouldBeActive && animate)
+            {
+                AnimateHologramIn(subPanels[i].transform, subPanelOriginalScales[i], subPanels[i].GetComponent<CanvasGroup>());
+            }
+            else if (shouldBeActive)
+            {
+                subPanels[i].transform.localScale = subPanelOriginalScales[i];
+            }
+        }
+    }
+
+    private void RefreshAllData()
+    {
+        if (dailyTasksText != null && !string.IsNullOrEmpty(dailyTasksContent))
+        {
+            dailyTasksText.text = dailyTasksContent;
+        }
+        RefreshMainPanelTexts();
+        RefreshAccreditationTexts();
+        RefreshMetricsText();
+    }
+
+    private void RefreshMetricsText()
+    {
+        if (metricsInfoText == null) return;
+        if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
+        if (ecoLedgerManager == null) return;
+
+        metricsInfoText.text =
+            $"E-Waste Prevented: {ecoLedgerManager.totalEWastePreventedKg:F2} kg\n" +
+            $"Carbon Saved: {ecoLedgerManager.totalCarbonSavedKg:F2} kg CO2\n" +
+            $"Parts Reused: {ecoLedgerManager.partsReusedCount} | Trashed: {ecoLedgerManager.partsTrashedCount}";
+    }
+
+    private void RefreshMainPanelTexts()
+    {
+        if (timerManager == null)
+        {
+            timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        }
+        if (saveManager == null)
+        {
+            saveManager = FindFirstObjectByType<SaveManager>();
+        }
+
+        int currentCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+
+        if (totalCashText != null)
+        {
+            totalCashText.text = $"Cash: ${currentCash}";
+        }
+
+        if (timerManager != null)
+        {
+            if (shiftTimerCountdownText != null)
+            {
+                float remaining = Mathf.Max(0f, timerManager.TimeRemaining);
+                int minutes = Mathf.FloorToInt(remaining / 60f);
+                int seconds = Mathf.FloorToInt(remaining % 60f);
+                shiftTimerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+            }
+
+            if (timerManager.CurrentConfig != null)
+            {
+                if (currentDayText != null)
+                {
+                    currentDayText.text = $"Day {timerManager.CurrentConfig.dayNumber}: {timerManager.CurrentConfig.dayTitle}";
+                }
+
+                if (rentProgressText != null)
+                {
+                    int targetRent = timerManager.CurrentConfig.dailyRentTarget;
+                    rentProgressText.text = currentCash >= targetRent
+                        ? $"Rent Met: <color=#66FF66>${currentCash}</color> / ${targetRent}"
+                        : $"Rent Quota: ${currentCash} / ${targetRent}";
+                }
+            }
+        }
+    }
+
+    private void RefreshAccreditationTexts()
+    {
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
+        if (saveManager == null || saveManager.currentData == null) return;
+
+        if (currentXpText != null)
+        {
+            currentXpText.text = $"XP: {saveManager.currentData.currentXP} / {saveManager.GetRequiredXPForNextLevel()}";
+        }
+
+        if (currentLevelText != null)
+        {
+            currentLevelText.text = $"Level: {saveManager.currentData.playerLevel}";
+        }
+
+        if (workshopAccreditationText != null)
+        {
+            workshopAccreditationText.text = saveManager.IsToolUnlocked(2)
+                ? "Spray Paint: UNLOCKED"
+                : "Spray Paint: LOCKED (Req. Lvl 2)";
         }
     }
 
@@ -106,20 +376,31 @@ public class DiegeticTabUI : MonoBehaviour
                 .SetUpdate(true);
         }
 
-        if (hologramTransform != null)
+        AnimateHologramIn(hologramTransform, hologramOriginalScale, hologramCanvasGroup);
+
+        GameObject activeSub = GetSubPanel(currentTabIndex);
+        if (activeSub != null && activeSub.transform != hologramTransform)
         {
-            hologramTransform.DOKill();
-            hologramTransform.localScale = new Vector3(hologramOriginalScale.x, hologramOriginalScale.y * 0.05f, hologramOriginalScale.z);
-            hologramTransform.DOScale(hologramOriginalScale, hologramAnimDuration)
+            AnimateHologramIn(activeSub.transform, subPanelOriginalScales[currentTabIndex], activeSub.GetComponent<CanvasGroup>());
+        }
+    }
+
+    private void AnimateHologramIn(Transform target, Vector3 originalScale, CanvasGroup canvasGroup)
+    {
+        if (target != null)
+        {
+            target.DOKill();
+            target.localScale = new Vector3(originalScale.x, originalScale.y * 0.05f, originalScale.z);
+            target.DOScale(originalScale, hologramAnimDuration)
                 .SetEase(Ease.OutBack)
                 .SetUpdate(true);
         }
 
-        if (hologramCanvasGroup != null)
+        if (canvasGroup != null)
         {
-            hologramCanvasGroup.DOKill();
-            hologramCanvasGroup.alpha = 0f;
-            hologramCanvasGroup.DOFade(1f, hologramAnimDuration * 0.8f)
+            canvasGroup.DOKill();
+            canvasGroup.alpha = 0f;
+            canvasGroup.DOFade(1f, hologramAnimDuration * 0.8f)
                 .SetUpdate(true);
         }
     }
@@ -134,9 +415,9 @@ public class DiegeticTabUI : MonoBehaviour
                 .SetUpdate(true);
         }
 
-        if (uiPanel == null || !uiPanel.activeSelf || hologramTransform == null)
+        if (mainPanel == null || !mainPanel.activeSelf || hologramTransform == null)
         {
-            if (uiPanel != null) uiPanel.SetActive(false);
+            HideAllPanels();
             return;
         }
 
@@ -147,6 +428,16 @@ public class DiegeticTabUI : MonoBehaviour
                 .SetUpdate(true);
         }
 
+        GameObject activeSub = GetSubPanel(currentTabIndex);
+        if (activeSub != null && activeSub.transform != hologramTransform)
+        {
+            activeSub.transform.DOKill();
+            Vector3 subScale = subPanelOriginalScales[currentTabIndex];
+            activeSub.transform.DOScale(new Vector3(subScale.x, subScale.y * 0.05f, subScale.z), hologramAnimDuration * 0.7f)
+                .SetEase(Ease.InBack)
+                .SetUpdate(true);
+        }
+
         hologramTransform.DOKill();
         Vector3 collapsedScale = new Vector3(hologramOriginalScale.x, hologramOriginalScale.y * 0.05f, hologramOriginalScale.z);
         hologramTransform.DOScale(collapsedScale, hologramAnimDuration * 0.7f)
@@ -154,8 +445,35 @@ public class DiegeticTabUI : MonoBehaviour
             .SetUpdate(true)
             .OnComplete(() =>
             {
-                if (uiPanel != null && !isOpen) uiPanel.SetActive(false);
+                if (!isOpen) HideAllPanels();
             });
+    }
+
+    private GameObject GetSubPanel(int index)
+    {
+        return index switch
+        {
+            0 => subPanel1,
+            1 => subPanel2,
+            2 => subPanel3,
+            _ => null
+        };
+    }
+
+    private void HideAllPanels()
+    {
+        if (mainPanel != null) mainPanel.SetActive(false);
+        if (subPanel1 != null) subPanel1.SetActive(false);
+        if (subPanel2 != null) subPanel2.SetActive(false);
+        if (subPanel3 != null) subPanel3.SetActive(false);
+        SetTabButtonsActive(false);
+    }
+
+    private void SetTabButtonsActive(bool active)
+    {
+        if (tab1Button != null) tab1Button.gameObject.SetActive(active);
+        if (tab2Button != null) tab2Button.gameObject.SetActive(active);
+        if (tab3Button != null) tab3Button.gameObject.SetActive(active);
     }
 
     private System.Collections.IEnumerator DisableHandAfterDelay()
