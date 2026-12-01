@@ -103,6 +103,8 @@ GameObject:
   - component: {fileID: 7057466553029613577}
   - component: {fileID: 3554363867267920664}
   - component: {fileID: 1596233733961429826}
+  - component: {fileID: 5349624309146952840}
+  - component: {fileID: 158285644105430327}
   m_Layer: 0
   m_Name: Car
   m_TagString: Untagged
@@ -213,3 +215,65 @@ MonoBehaviour:
   hitCooldown: 1.5
   respawnPoint: {fileID: 0}
   logHits: 1
+--- !u!114 &5349624309146952840
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3353834942855076761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae0b8459177841f49b7742463ecbad8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrafficContactAudioBridge
+  contactEvent:
+    Guid:
+      Data1: 414930198
+      Data2: 1329571153
+      Data3: -312329566
+      Data4: -665806123
+    Path: event:/Environment/Car_Hit_Player
+  useFMOD: 1
+  contactVolume: 1
+  hitCooldown: 1.5
+  minDistance: 1
+  maxDistance: 25
+  contactClip: {fileID: 0}
+--- !u!114 &158285644105430327
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3353834942855076761}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8de984ae2d0fe646af95800f524e829, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrafficMovementAudioBridge
+  actorType: 0
+  carLoopEvent:
+    Guid:
+      Data1: 1101495606
+      Data2: 1281504981
+      Data3: -2050658887
+      Data4: 2108945828
+    Path: event:/Environment/Car_Engine
+  carLoopClip: {fileID: 0}
+  carLoopVolume: 1
+  npcLoopEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  npcLoopClip: {fileID: 0}
+  npcLoopVolume: 1
+  useFMOD: 1
+  referenceSpeed: 3
+  minPitch: 0.7
+  maxPitch: 1.4
+  minDistance: 2
+  maxDistance: 40
