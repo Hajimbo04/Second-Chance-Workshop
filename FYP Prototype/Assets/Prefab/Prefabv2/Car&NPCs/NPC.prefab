@@ -103,6 +103,8 @@ GameObject:
   - component: {fileID: 6039318003462689176}
   - component: {fileID: 307989574420431943}
   - component: {fileID: 8432096375968056019}
+  - component: {fileID: -7605537997976814674}
+  - component: {fileID: 6202029497357445847}
   m_Layer: 0
   m_Name: NPC
   m_TagString: Untagged
@@ -192,6 +194,8 @@ MonoBehaviour:
   hitCooldown: 1.5
   respawnPoint: {fileID: 0}
   logHits: 1
+  contactColliders: []
+  sweepBoxColliders: 1
 --- !u!114 &8432096375968056019
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -213,3 +217,65 @@ MonoBehaviour:
   moveOnStart: 1
   faceMovementDirection: 1
   keepStartingHeight: 1
+--- !u!114 &-7605537997976814674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7174224680479995688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c8de984ae2d0fe646af95800f524e829, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrafficMovementAudioBridge
+  actorType: 1
+  carLoopEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  carLoopClip: {fileID: 0}
+  carLoopVolume: 1
+  npcLoopEvent:
+    Guid:
+      Data1: 2039898947
+      Data2: 1206748303
+      Data3: 1696885413
+      Data4: 654722412
+    Path: event:/Environment/NPC_Walk
+  npcLoopClip: {fileID: 0}
+  npcLoopVolume: 1
+  useFMOD: 1
+  referenceSpeed: 3
+  minPitch: 0.7
+  maxPitch: 1.4
+  minDistance: 2
+  maxDistance: 40
+--- !u!114 &6202029497357445847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7174224680479995688}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae0b8459177841f49b7742463ecbad8d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TrafficContactAudioBridge
+  contactEvent:
+    Guid:
+      Data1: -379475770
+      Data2: 1326412633
+      Data3: 1501362058
+      Data4: 1206037500
+    Path: event:/Environment/NPC_Shove
+  useFMOD: 1
+  contactVolume: 1
+  hitCooldown: 1.5
+  minDistance: 1
+  maxDistance: 25
+  contactClip: {fileID: 0}
