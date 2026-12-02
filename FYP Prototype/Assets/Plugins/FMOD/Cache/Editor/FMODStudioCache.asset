@@ -241,6 +241,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 391
+--- !u!114 &-8159956415498489811
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Outcomes/Win
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Outcomes/Win
+  Guid:
+    Data1: -1629854493
+    Data2: 1324942589
+    Data3: -580209987
+    Data4: -37909760
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-7686641291649435246
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -964,6 +991,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &-3784745162540716194
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ScrewdriverDrop
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ScrewdriverDrop
+  Guid:
+    Data1: 1673878307
+    Data2: 1271695963
+    Data3: 583781274
+    Data4: 1986668478
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-3636455859445047563
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1314,6 +1368,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &-1462504040011153570
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Environment/NPC_Shove
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Environment/NPC_Shove
+  Guid:
+    Data1: -379475770
+    Data2: 1326412633
+    Data3: 1501362058
+    Data4: 1206037500
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-1434094026555337286
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1613,6 +1694,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-111153376233969426
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PegboardAssembled
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PegboardAssembled
+  Guid:
+    Data1: 927657419
+    Data2: 1160524305
+    Data3: 40838042
+    Data4: -625277003
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-94184639025339516
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1754,13 +1862,20 @@ MonoBehaviour:
   - {fileID: -1642608935776002692}
   - {fileID: -9141316906591756902}
   - {fileID: -809201017643887994}
+  - {fileID: -3784745162540716194}
+  - {fileID: 6915082404801239497}
+  - {fileID: 4124069129351880917}
+  - {fileID: -1462504040011153570}
+  - {fileID: -111153376233969426}
+  - {fileID: -8159956415498489811}
+  - {fileID: 5966420494489498821}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639318199786886918
+  cacheTime: 639318478270547429
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1958,6 +2073,16 @@ MonoBehaviour:
     index: 96
   - key: event:/Environment/Car_Engine 2
     index: 97
+  - key: event:/ScrewdriverDrop
+    index: 98
+  - key: event:/Environment/NPC_Walk
+    index: 99
+  - key: event:/PegboardCorrect
+    index: 100
+  - key: event:/Environment/NPC_Shove
+    index: 101
+  - key: event:/PegboardAssembled
+    index: 102
 --- !u!114 &51521909785775822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2604,6 +2729,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &4124069129351880917
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/PegboardCorrect
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/PegboardCorrect
+  Guid:
+    Data1: 369336659
+    Data2: 1267386274
+    Data3: 1759845031
+    Data4: 1688939656
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 332
 --- !u!114 &4291716611489800236
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2673,10 +2825,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639318199786876947
+  lastModified: 639318478270486906
   FileSizes:
   - Name: Desktop
-    Value: 2733408
+    Value: 2941632
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -2786,6 +2938,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &5966420494489498821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Outcomes/Lose
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Outcomes/Lose
+  Guid:
+    Data1: 1011015149
+    Data2: 1252937503
+    Data3: 1118161817
+    Data4: -517740497
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &6141092873028648604
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2801,10 +2980,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639318199786886918
+  lastModified: 639318478270547429
   FileSizes:
   - Name: Desktop
-    Value: 5806
+    Value: 6148
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -2995,6 +3174,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 2240
+--- !u!114 &6915082404801239497
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Environment/NPC_Walk
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Environment/NPC_Walk
+  Guid:
+    Data1: 2039898947
+    Data2: 1206748303
+    Data3: 1696885413
+    Data4: 654722412
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &7134438258612514920
 MonoBehaviour:
   m_ObjectHideFlags: 0
