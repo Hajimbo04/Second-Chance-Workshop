@@ -3,18 +3,12 @@ using FMODUnity;
 using FMOD.Studio;
 
 /// <summary>
-/// Looping movement audio bridge for traffic actors (engine for cars, footsteps for pedestrians).
+/// Looping engine audio bridge for car traffic actors.
 /// Placed alongside WaypointWalker; the loop plays only while the actor is moving.
 /// </summary>
 [RequireComponent(typeof(WaypointWalker))]
 public class TrafficMovementAudioBridge : MonoBehaviour
 {
-    public enum ActorSoundType { Car, Pedestrian }
-
-    [Header("Actor Type")]
-    [Tooltip("Select Car (engine loop) or Pedestrian (footstep loop). Set per prefab.")]
-    public ActorSoundType actorType = ActorSoundType.Car;
-
     [Header("Car Loop (Engine)")]
     [Tooltip("LOOPING FMOD event for the car engine. Must loop in FMOD Studio.")]
     [SerializeField] private EventReference carLoopEvent;
@@ -22,14 +16,6 @@ public class TrafficMovementAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip carLoopClip;
     [Tooltip("Volume multiplier for the car engine loop (0-1).")]
     [Range(0f, 1f)] public float carLoopVolume = 1f;
-
-    [Header("Pedestrian Loop (Footsteps)")]
-    [Tooltip("LOOPING FMOD event for pedestrian footsteps. Must loop in FMOD Studio.")]
-    [SerializeField] private EventReference npcLoopEvent;
-    [Tooltip("Looping Unity clip for pedestrian footsteps.")]
-    [SerializeField] private AudioClip npcLoopClip;
-    [Tooltip("Volume multiplier for the pedestrian loop (0-1).")]
-    [Range(0f, 1f)] public float npcLoopVolume = 1f;
 
     [Header("A/B Comparative Toggle")]
     [Tooltip("Enable for FMOD procedural audio. Disable for baseline test conditions.")]
@@ -68,10 +54,6 @@ public class TrafficMovementAudioBridge : MonoBehaviour
     private AudioSource unityLoopSource;
     private bool isUnityLoopPlaying = false;
 
-    private EventReference CurrentEvent => actorType == ActorSoundType.Car ? carLoopEvent : npcLoopEvent;
-    private AudioClip CurrentClip => actorType == ActorSoundType.Car ? carLoopClip : npcLoopClip;
-    private float CurrentVolume => actorType == ActorSoundType.Car ? carLoopVolume : npcLoopVolume;
-
     private void Awake()
     {
         walker = GetComponent<WaypointWalker>();
@@ -83,7 +65,7 @@ public class TrafficMovementAudioBridge : MonoBehaviour
         unityLoopSource.minDistance = minDistance;
         unityLoopSource.maxDistance = maxDistance;
 
-        PreloadClip(CurrentClip);
+        PreloadClip(carLoopClip);
     }
 
     private void PreloadClip(AudioClip clip)
@@ -96,9 +78,9 @@ public class TrafficMovementAudioBridge : MonoBehaviour
 
     private void Start()
     {
-        if (!CurrentEvent.IsNull)
+        if (!carLoopEvent.IsNull)
         {
-            loopInstance = RuntimeManager.CreateInstance(CurrentEvent);
+            loopInstance = RuntimeManager.CreateInstance(carLoopEvent);
             isLoopInstanceValid = true;
         }
     }
@@ -123,7 +105,7 @@ public class TrafficMovementAudioBridge : MonoBehaviour
                     }
                     else
                     {
-                        loopInstance.setVolume(CurrentVolume);
+                        loopInstance.setVolume(carLoopVolume);
                     }
                     Vector3 velocity = walker.TravelDirection * walker.speed;
                     loopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform, velocity));
@@ -148,7 +130,7 @@ public class TrafficMovementAudioBridge : MonoBehaviour
 
         Vector3 velocity = walker.TravelDirection * walker.speed;
         loopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform, velocity));
-        loopInstance.setVolume(CurrentVolume);
+        loopInstance.setVolume(carLoopVolume);
         loopInstance.start();
         isLoopPlaying = true;
     }
@@ -163,7 +145,7 @@ public class TrafficMovementAudioBridge : MonoBehaviour
 
     private void StartUnityLoop()
     {
-        AudioClip clip = CurrentClip;
+        AudioClip clip = carLoopClip;
         if (clip == null || isUnityLoopPlaying) return;
 
         if (unityLoopSource == null)
@@ -182,7 +164,7 @@ public class TrafficMovementAudioBridge : MonoBehaviour
 
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
         if (volume <= 0.001f) volume = 1f;
-        unityLoopSource.volume = volume * CurrentVolume;
+        unityLoopSource.volume = volume * carLoopVolume;
         unityLoopSource.Play();
         isUnityLoopPlaying = true;
     }
