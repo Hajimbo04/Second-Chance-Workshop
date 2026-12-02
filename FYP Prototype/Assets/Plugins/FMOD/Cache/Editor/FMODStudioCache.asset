@@ -1,5 +1,60 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!114 &-9169954710182637948
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Environment/Car_Hit_Player
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Environment/Car_Hit_Player
+  Guid:
+    Data1: 414930198
+    Data2: 1329571153
+    Data3: -312329566
+    Data4: -665806123
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1100
+--- !u!114 &-9141316906591756902
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Environment/Car_Engine 3
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Environment/Car_Engine 3
+  Guid:
+    Data1: 1144120482
+    Data2: 1249901524
+    Data3: 479307423
+    Data4: -271835383
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -1568669085230849053}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 6300
 --- !u!114 &-9125324611988502084
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -27,6 +82,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-9091066818583877334
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Car_Engine/Car_Speed
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Car_Speed
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 3742212212
+    data2: 701291644
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-9038051149735846155
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -675,6 +754,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 5730
+--- !u!114 &-5377202863877952392
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Car_Engine 2/Car_Speed
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Car_Speed
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 3742212212
+    data2: 701291644
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-5355745080032126609
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1132,6 +1235,34 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 260
+--- !u!114 &-1642608935776002692
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Environment/Car_Engine
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Environment/Car_Engine
+  Guid:
+    Data1: 1101495606
+    Data2: 1281504981
+    Data3: -2050658887
+    Data4: 2108945828
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -9091066818583877334}
+  MinDistance: 1
+  MaxDistance: 80
+  Length: 7128
 --- !u!114 &-1641808503942695514
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1159,6 +1290,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 4000
+--- !u!114 &-1568669085230849053
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Car_Engine 3/Car_Speed
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Car_Speed
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 3742212212
+    data2: 701291644
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-1434094026555337286
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1376,6 +1531,34 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-809201017643887994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Environment/Car_Engine 2
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Environment/Car_Engine 2
+  Guid:
+    Data1: 753267667
+    Data2: 1235974957
+    Data3: 771096474
+    Data4: -621164578
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 1
+  IsOneShot: 1
+  Parameters:
+  - {fileID: -5377202863877952392}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 6136
 --- !u!114 &-788255301429910516
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1567,13 +1750,17 @@ MonoBehaviour:
   - {fileID: -1385040529776769566}
   - {fileID: -3216431016518510533}
   - {fileID: -6374067411284553780}
+  - {fileID: -9169954710182637948}
+  - {fileID: -1642608935776002692}
+  - {fileID: -9141316906591756902}
+  - {fileID: -809201017643887994}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639316450269179099
+  cacheTime: 639318199786886918
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1763,6 +1950,14 @@ MonoBehaviour:
     index: 92
   - key: event:/UI_prompt
     index: 93
+  - key: event:/Environment/Car_Hit_Player
+    index: 94
+  - key: event:/Environment/Car_Engine
+    index: 95
+  - key: event:/Environment/Car_Engine 3
+    index: 96
+  - key: event:/Environment/Car_Engine 2
+    index: 97
 --- !u!114 &51521909785775822
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2478,10 +2673,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639316450269169129
+  lastModified: 639318199786876947
   FileSizes:
   - Name: Desktop
-    Value: 2525728
+    Value: 2733408
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -2606,10 +2801,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639316450269179099
+  lastModified: 639318199786886918
   FileSizes:
   - Name: Desktop
-    Value: 5560
+    Value: 5806
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
