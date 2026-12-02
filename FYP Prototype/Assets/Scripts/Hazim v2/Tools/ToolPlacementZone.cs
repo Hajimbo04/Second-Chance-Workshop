@@ -55,6 +55,7 @@ public class ToolPlacementZone : MonoBehaviour
 
     public static event Action<ToolPlacementZone, SortableTool> OnToolPlacedInZone;
     public static event Action<ToolPlacementZone, SortableTool> OnToolRemovedFromZone;
+    public static event Action<ToolPlacementZone, SortableTool, string> OnToolRejectedFromZone;
 
     private void Awake()
     {
@@ -292,6 +293,7 @@ public class ToolPlacementZone : MonoBehaviour
         if (!CanAcceptTool(tool, out string rejectReason))
         {
             Debug.Log($"[Tool Placement] {rejectReason}", this);
+            OnToolRejectedFromZone?.Invoke(this, tool, rejectReason);
             return false;
         }
 
@@ -305,6 +307,7 @@ public class ToolPlacementZone : MonoBehaviour
             return true;
         }
 
+        OnToolRejectedFromZone?.Invoke(this, tool, $"{zoneName} Full!");
         return false;
     }
 

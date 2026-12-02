@@ -1,7 +1,5 @@
 using System.Collections;
 using UnityEngine;
-using FMODUnity;
-using FMOD.Studio;
 
 /// <summary>
 /// Attached to any tidy-able workshop tool (screwdrivers, wrenches, pliers, brushes, hammers, multimeters, etc.).
@@ -28,40 +26,9 @@ public class SortableTool : MonoBehaviour
     [SerializeField] private bool isPlacedInZone = false;
     [SerializeField] private ToolPlacementZone currentZone = null;
 
-[Header("Audio Feedback Hooks")]
-    [Tooltip("Optional sound clip played when this tool is picked up or scooped into hand.")]
-    public AudioClip pickupSoundClip;
-
-    [Header("Placement Audio")]
-    [Tooltip("Unity native clip played when tool is placed into a zone.")]
-    [SerializeField] private AudioClip placementSoundClip;
-
-    [Tooltip("FMOD event played when tool is placed into a zone (FMOD backend).")]
-    [SerializeField] private EventReference placementEvent;
-
-    [Tooltip("Volume multiplier for placement sound (0-1). Multiplies with global SFX volume.")]
-    [Range(0f, 1f)] public float placementVolume = 1f;
-
     public bool IsCarried => isCarried;
     public bool IsPlacedInZone => isPlacedInZone;
     public ToolPlacementZone CurrentZone => currentZone;
-
-    [Header("Audio Backend")]
-    [Tooltip("Enable for FMOD procedural audio. Disable for baseline test conditions.")]
-    public bool useFMOD = true;
-
-    public bool IsFMODActive
-    {
-        get
-        {
-            if (!useFMOD) return false;
-            if (AudioManager.Instance != null)
-            {
-                return AudioManager.Instance.CurrentBackend == AudioBackend.FMOD;
-            }
-            return useFMOD;
-        }
-    }
 
     private Rigidbody rb;
     private static readonly System.Collections.Generic.List<SortableTool> allTools = new System.Collections.Generic.List<SortableTool>();
@@ -264,60 +231,6 @@ public class SortableTool : MonoBehaviour
         SetOutline(false);
         RestoreOriginalScale();
         SetVisible(true);
-
-        PlayPickupAudio();
-    }
-
-    private static int lastPickupAudioFrame = -1;
-
-    private void PlayPickupAudio()
-    {
-        if (pickupSoundClip == null) return;
-        if (Time.frameCount == lastPickupAudioFrame) return;
-        lastPickupAudioFrame = Time.frameCount;
-
-        if (pickupSoundClip.loadState == AudioDataLoadState.Unloaded)
-        {
-            pickupSoundClip.LoadAudioData();
-        }
-
-        float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
-        if (volume <= 0.001f) volume = 1.0f;
-
-        Vector3 playPos = Camera.main != null ? Camera.main.transform.position : transform.position;
-        AudioSource.PlayClipAtPoint(pickupSoundClip, playPos, volume);
-    }
-
-    private void PlayPlacementAudio(Vector3 position)
-    {
-        if (IsFMODActive)
-        {
-            if (!placementEvent.IsNull)
-            {
-                var instance = RuntimeManager.CreateInstance(placementEvent);
-                instance.set3DAttributes(RuntimeUtils.To3DAttributes(position));
-                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
-                if (volume <= 0.001f) volume = 1f;
-                instance.setVolume(placementVolume * volume);
-                instance.start();
-                instance.release();
-            }
-        }
-        else
-        {
-            if (placementSoundClip != null)
-            {
-                float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
-                if (volume <= 0.001f) volume = 1.0f;
-
-                if (placementSoundClip.loadState == AudioDataLoadState.Unloaded)
-                {
-                    placementSoundClip.LoadAudioData();
-                }
-
-                AudioSource.PlayClipAtPoint(placementSoundClip, position, volume * placementVolume);
-            }
-        }
     }
 
     /// <summary>
@@ -338,8 +251,6 @@ public class SortableTool : MonoBehaviour
         EnableCollidersForRaycast();
         transform.SetParent(zone.transform);
         GlideTo(targetWorldPos, targetWorldRot, slideDuration);
-
-        PlayPlacementAudio(targetWorldPos);
     }
 
     /// <summary>
