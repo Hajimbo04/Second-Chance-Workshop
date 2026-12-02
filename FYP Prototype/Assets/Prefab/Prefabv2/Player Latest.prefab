@@ -6878,6 +6878,7 @@ GameObject:
   - component: {fileID: 6121529434913471971}
   - component: {fileID: 6677581242764367057}
   - component: {fileID: 5768159813291479483}
+  - component: {fileID: 1510732576234300145}
   m_Layer: 5
   m_Name: Player Info Canvas
   m_TagString: Untagged
@@ -7141,6 +7142,65 @@ MonoBehaviour:
   hologramTransform: {fileID: 5639445948994346915}
   hologramCanvasGroup: {fileID: 6121529434913471971}
   hologramAnimDuration: 0.25
+--- !u!114 &1510732576234300145
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4829530865784623586}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8e09d0d8817d24940a264a35307a17f8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::DiegeticTabAudioBridge
+  clickEvent:
+    Guid:
+      Data1: -1166499118
+      Data2: 1181306580
+      Data3: -1231197252
+      Data4: -1144431869
+    Path: event:/Player/PauseMenu/SFX_HologramClick
+  hoverEvent:
+    Guid:
+      Data1: 797583053
+      Data2: 1133298490
+      Data3: -761479004
+      Data4: 92452700
+    Path: event:/Player/PauseMenu/SFX_HologramHover
+  useFMOD: 1
+  clickVolume: 1
+  hoverVolume: 0.5
+  unityAudioSource: {fileID: 0}
+  clickClip: {fileID: 0}
+  hoverClip: {fileID: 0}
+  handMoveUpEvent:
+    Guid:
+      Data1: -1670331923
+      Data2: 1215679461
+      Data3: 349986958
+      Data4: 1655106115
+    Path: event:/Player/PauseMenu/SFX_PlayerHandUp
+  handMoveDownEvent:
+    Guid:
+      Data1: -1780294347
+      Data2: 1213331250
+      Data3: 108442559
+      Data4: 1346592635
+    Path: event:/Player/PauseMenu/SFX_PlayerHandDown
+  hologramActivateEvent:
+    Guid:
+      Data1: 2146285267
+      Data2: 1168048951
+      Data3: 1864756141
+      Data4: -1783988838
+    Path: event:/Player/PauseMenu/SFX_HologramActive
+  handMoveUpClip: {fileID: 0}
+  handMoveDownClip: {fileID: 0}
+  hologramActivateClip: {fileID: 0}
+  handMoveUpVolume: 1
+  handMoveDownVolume: 1
+  hologramActivateVolume: 1
 --- !u!1 &5081088811791612828
 GameObject:
   m_ObjectHideFlags: 0
