@@ -11,7 +11,8 @@ public enum AudioChannelType
 {
     Master,
     Music,
-    SFX
+    SFX,
+    Ambience
 }
 
 public enum AudioBackend
@@ -52,11 +53,13 @@ public class AudioManager : MonoBehaviour
     public const string KEY_MASTER_VOLUME = "Audio_MasterVolume";
     public const string KEY_MUSIC_VOLUME = "Audio_MusicVolume";
     public const string KEY_SFX_VOLUME = "Audio_SFXVolume";
+    public const string KEY_AMBIENCE_VOLUME = "Audio_AmbienceVolume";
     public const string KEY_AUDIO_BACKEND = "Audio_BackendType";
 
     public const float DEFAULT_MASTER = 1.0f;
     public const float DEFAULT_MUSIC = 0.8f;
     public const float DEFAULT_SFX = 1.0f;
+    public const float DEFAULT_AMBIENCE = 0.6f;
 
     [Header("A/B Comparative Testing Engine")]
     [Tooltip("Default audio backend for comparative testing (FMOD HD Procedural vs Unity Native Audio).")]
@@ -70,6 +73,7 @@ public class AudioManager : MonoBehaviour
     [Range(0f, 1f)] [SerializeField] private float defaultMasterVolume = DEFAULT_MASTER;
     [Range(0f, 1f)] [SerializeField] private float defaultMusicVolume = DEFAULT_MUSIC;
     [Range(0f, 1f)] [SerializeField] private float defaultSFXVolume = DEFAULT_SFX;
+    [Range(0f, 1f)] [SerializeField] private float defaultAmbienceVolume = DEFAULT_AMBIENCE;
 
     [Header("FMOD Routing - Buses")]
     [Tooltip("Primary FMOD Studio bus path for master volume.")]
@@ -78,6 +82,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string musicBusPath = "bus:/Music";
     [Tooltip("Primary FMOD Studio bus path for SFX volume.")]
     [SerializeField] private string sfxBusPath = "bus:/SFX";
+    [Tooltip("Optional FMOD Studio bus path for ambience volume.")]
+    [SerializeField] private string ambienceBusPath = "";
 
     [Header("FMOD Routing - VCAs (Optional / Fallback)")]
     [Tooltip("Optional FMOD VCA path for master volume.")]
@@ -86,6 +92,8 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string musicVCAPath = "vca:/Music";
     [Tooltip("Optional FMOD VCA path for SFX volume.")]
     [SerializeField] private string sfxVCAPath = "vca:/SFX";
+    [Tooltip("Optional FMOD VCA path for ambience volume.")]
+    [SerializeField] private string ambienceVCAPath = "";
 
     [Header("Unity Audio Routing (Optional)")]
     [Tooltip("Optional Unity AudioMixer if standard Unity AudioSource routing is utilized.")]
@@ -93,24 +101,36 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string mixerMasterParam = "MasterVolume";
     [SerializeField] private string mixerMusicParam = "MusicVolume";
     [SerializeField] private string mixerSFXParam = "SFXVolume";
+    [SerializeField] private string mixerAmbienceParam = "AmbienceVolume";
 
     [Header("Unity Music Source (Optional)")]
     [Tooltip("Assign the Unity AudioSource used for music playback in Unity Native mode.")]
     [SerializeField] private AudioSource musicSource;
+
+    [Header("Unity Ambience Source (Optional)")]
+    [Tooltip("Assign the Unity AudioSource used for ambience playback in Unity Native mode.")]
+    [SerializeField] private AudioSource ambienceSource;
 
 #if FMOD_UNITY
     [Header("FMOD Music Event (Optional)")]
     [Tooltip("FMOD event reference for music playback in FMOD mode.")]
     [SerializeField] private EventReference musicEvent;
 
+    [Header("FMOD Ambience Event (Optional)")]
+    [Tooltip("FMOD event reference for ambience playback in FMOD mode.")]
+    [SerializeField] private EventReference ambienceEvent;
+
     private EventInstance musicInstance;
+    private EventInstance ambienceInstance;
 #endif
     private bool isMusicPlaying = false;
+    private bool isAmbiencePlaying = false;
 
     public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
     public float MasterVolume { get; private set; } = DEFAULT_MASTER;
     public float MusicVolume { get; private set; } = DEFAULT_MUSIC;
     public float SFXVolume { get; private set; } = DEFAULT_SFX;
+    public float AmbienceVolume { get; private set; } = DEFAULT_AMBIENCE;
     public bool IsInitialized => isInitialized;
 
     /// <summary>
@@ -249,7 +269,9 @@ public class AudioManager : MonoBehaviour
     {
         AudioListener.pause = false;
         StopFmodMusic(); // Reset the persistent manager's music flag before restarting it.
+        StopFmodAmbience(); // Reset the persistent manager's ambience flag before restarting it.
         if (musicSource != null) musicSource.Stop();
+        if (ambienceSource != null) ambienceSource.Stop();
 #if FMOD_UNITY
         if (!FMODUnity.RuntimeManager.IsInitialized) return;
         try
@@ -292,6 +314,7 @@ public class AudioManager : MonoBehaviour
         MasterVolume = PlayerPrefs.GetFloat(KEY_MASTER_VOLUME, defaultMasterVolume);
         MusicVolume = PlayerPrefs.GetFloat(KEY_MUSIC_VOLUME, defaultMusicVolume);
         SFXVolume = PlayerPrefs.GetFloat(KEY_SFX_VOLUME, defaultSFXVolume);
+        AmbienceVolume = PlayerPrefs.GetFloat(KEY_AMBIENCE_VOLUME, defaultAmbienceVolume);
         CurrentBackend = (AudioBackend)PlayerPrefs.GetInt(KEY_AUDIO_BACKEND, (int)defaultBackend);
 
         ApplyAllVolumes();
@@ -354,6 +377,9 @@ public class AudioManager : MonoBehaviour
                 PlayFmodMusic();
                 break;
         }
+
+        // Handle ambience with crossfade
+        StartCoroutine(CrossfadeAmbience(1.5f));
     }
 
     private void OnGUI()
@@ -386,6 +412,7 @@ public class AudioManager : MonoBehaviour
         SetMasterVolume(defaultMasterVolume);
         SetMusicVolume(defaultMusicVolume);
         SetSFXVolume(defaultSFXVolume);
+        SetAmbienceVolume(defaultAmbienceVolume);
     }
 
     public float GetVolume(AudioChannelType channel)
@@ -395,6 +422,7 @@ public class AudioManager : MonoBehaviour
             case AudioChannelType.Master: return MasterVolume;
             case AudioChannelType.Music:  return MusicVolume;
             case AudioChannelType.SFX:    return SFXVolume;
+            case AudioChannelType.Ambience: return AmbienceVolume;
             default: return 1.0f;
         }
     }
@@ -412,6 +440,9 @@ public class AudioManager : MonoBehaviour
                 break;
             case AudioChannelType.SFX:
                 SetSFXVolume(volume);
+                break;
+            case AudioChannelType.Ambience:
+                SetAmbienceVolume(volume);
                 break;
         }
     }
@@ -446,6 +477,16 @@ public class AudioManager : MonoBehaviour
         OnVolumeChanged?.Invoke(AudioChannelType.SFX, SFXVolume);
     }
 
+    public void SetAmbienceVolume(float volume)
+    {
+        AmbienceVolume = Mathf.Clamp01(volume);
+        PlayerPrefs.SetFloat(KEY_AMBIENCE_VOLUME, AmbienceVolume);
+        PlayerPrefs.Save();
+
+        ApplyAmbienceVolume(AmbienceVolume);
+        OnVolumeChanged?.Invoke(AudioChannelType.Ambience, AmbienceVolume);
+    }
+
     /// <summary>
     /// Applies all current volumes across audio backends (Unity AudioListener, FMOD Buses/VCAs, Mixer).
     /// </summary>
@@ -454,6 +495,7 @@ public class AudioManager : MonoBehaviour
         ApplyMasterVolume(MasterVolume);
         ApplyMusicVolume(MusicVolume);
         ApplySFXVolume(SFXVolume);
+        ApplyAmbienceVolume(AmbienceVolume);
     }
 
     private void ApplyMasterVolume(float volume)
@@ -511,6 +553,36 @@ public class AudioManager : MonoBehaviour
         SetMixerFloat(mixerSFXParam, volume);
     }
 
+    private void ApplyAmbienceVolume(float volume)
+    {
+        // Unity Native: drive the assigned AudioSource directly
+        if (CurrentBackend == AudioBackend.UnityNative && ambienceSource != null)
+        {
+            ambienceSource.volume = volume;
+        }
+
+#if FMOD_UNITY
+        // FMOD: drive the ambience event instance directly
+        if (CurrentBackend == AudioBackend.FMOD && isAmbiencePlaying)
+        {
+            try
+            {
+                ambienceInstance.setVolume(volume);
+            }
+            catch { }
+        }
+#endif
+
+        // FMOD Ambience Bus and/or VCA
+        bool busSet = TrySetFMODBusVolume(ambienceBusPath, volume);
+        if (!busSet)
+        {
+            TrySetFMODVCAVolume(ambienceVCAPath, volume);
+        }
+
+        SetMixerFloat(mixerAmbienceParam, volume);
+    }
+
     /// <summary>
     /// Starts the FMOD music event instance (looping). Called when FMOD backend is active.
     /// </summary>
@@ -551,6 +623,131 @@ public class AudioManager : MonoBehaviour
 
         isMusicPlaying = false;
 #endif
+    }
+
+    /// <summary>
+    /// Starts the FMOD ambience event instance (looping). Called when FMOD backend is active.
+    /// </summary>
+    private void PlayFmodAmbience()
+    {
+#if FMOD_UNITY
+        if (ambienceEvent.IsNull) return;
+        if (isAmbiencePlaying) return;
+
+        try
+        {
+            ambienceInstance = FMODUnity.RuntimeManager.CreateInstance(ambienceEvent);
+            ambienceInstance.setVolume(AmbienceVolume);
+            ambienceInstance.start();
+            isAmbiencePlaying = true;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[AudioManager] Failed to start FMOD ambience event: {e.Message}");
+        }
+#endif
+    }
+
+    /// <summary>
+    /// Stops the FMOD ambience event instance. Called when switching away from FMOD backend.
+    /// </summary>
+    private void StopFmodAmbience()
+    {
+#if FMOD_UNITY
+        if (!isAmbiencePlaying) return;
+
+        try
+        {
+            ambienceInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+            ambienceInstance.release();
+        }
+        catch { }
+
+        isAmbiencePlaying = false;
+#endif
+    }
+
+    /// <summary>
+    /// Crossfades ambience between FMOD and Unity Native backends.
+    /// </summary>
+    private IEnumerator CrossfadeAmbience(float duration)
+    {
+        float elapsed = 0f;
+        float startVolume = AmbienceVolume;
+        
+        // Ensure both sources are playing during crossfade
+        bool wasFmodPlaying = isAmbiencePlaying;
+        bool wasUnityPlaying = ambienceSource != null && ambienceSource.isPlaying;
+        
+        if (CurrentBackend == AudioBackend.FMOD)
+        {
+            // Switching TO FMOD: start FMOD at 0, fade in; fade out Unity
+            if (!isAmbiencePlaying) PlayFmodAmbience();
+            if (ambienceSource != null && !ambienceSource.isPlaying) ambienceSource.Play();
+            
+#if FMOD_UNITY
+            if (isAmbiencePlaying) ambienceInstance.setVolume(0f);
+#endif
+            if (ambienceSource != null) ambienceSource.volume = startVolume;
+        }
+        else
+        {
+            // Switching TO Unity: start Unity at 0, fade in; fade out FMOD
+            if (ambienceSource != null && !ambienceSource.isPlaying) ambienceSource.Play();
+            if (!isAmbiencePlaying) PlayFmodAmbience();
+            
+            if (ambienceSource != null) ambienceSource.volume = 0f;
+#if FMOD_UNITY
+            if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume);
+#endif
+        }
+
+        while (elapsed < duration)
+        {
+            elapsed += Time.unscaledDeltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float easedT = t * t * (3f - 2f * t); // Smoothstep
+            
+            if (CurrentBackend == AudioBackend.FMOD)
+            {
+                // Fade in FMOD, fade out Unity
+#if FMOD_UNITY
+                if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume * easedT);
+#endif
+                if (ambienceSource != null) ambienceSource.volume = startVolume * (1f - easedT);
+            }
+            else
+            {
+                // Fade in Unity, fade out FMOD
+                if (ambienceSource != null) ambienceSource.volume = startVolume * easedT;
+#if FMOD_UNITY
+                if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume * (1f - easedT));
+#endif
+            }
+            
+            yield return null;
+        }
+
+        // Ensure final state
+        if (CurrentBackend == AudioBackend.FMOD)
+        {
+#if FMOD_UNITY
+            if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume);
+#endif
+            if (ambienceSource != null) ambienceSource.Stop();
+        }
+        else
+        {
+            if (ambienceSource != null) ambienceSource.volume = startVolume;
+#if FMOD_UNITY
+            if (isAmbiencePlaying)
+            {
+                ambienceInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+                ambienceInstance.release();
+                isAmbiencePlaying = false;
+            }
+#endif
+        }
     }
 
     private IEnumerator SyncVolumesWhenBanksReady()
