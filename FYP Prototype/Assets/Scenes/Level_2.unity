@@ -24573,6 +24573,7 @@ MonoBehaviour:
   saveSlotReturnButton: {fileID: 4405233906981855391}
   settingsReturnButton: {fileID: 779373692}
   audioSettingsUI: {fileID: 1405493735}
+  useFmodAudioToggle: {fileID: 0}
   saveManager: {fileID: 0}
   playerController: {fileID: 4897937293202105712}
   viewManager: {fileID: 0}
@@ -33555,7 +33556,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WaypointPopulationSpawner
   actorPrefabs:
-  - {fileID: 7057466553029613577, guid: ddaaec4df6a9f7148bd5cd01633545e4, type: 3}
+  - {fileID: 7057466553029613577, guid: 32b98bea1b61b044d808474dba9408c6, type: 3}
   routes:
   - routeName: Route1
     selectionWeight: 1
@@ -39304,7 +39305,19 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player 1
       objectReference: {fileID: 0}
+    - target: {fileID: 4152214562954217750, guid: b452ad425ab46144a960179936a370a6, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4386413393486901276, guid: b452ad425ab46144a960179936a370a6, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 4745500819419572563, guid: b452ad425ab46144a960179936a370a6, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 5265570622774688383, guid: b452ad425ab46144a960179936a370a6, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
@@ -39320,6 +39333,10 @@ PrefabInstance:
       propertyPath: interactionPromptText
       value: 
       objectReference: {fileID: 1659015526}
+    - target: {fileID: 6412558111376329548, guid: b452ad425ab46144a960179936a370a6, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 7110698666859331006, guid: b452ad425ab46144a960179936a370a6, type: 3}
       propertyPath: uiDockAnchor
       value: 
@@ -39329,6 +39346,14 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 309191743}
     - target: {fileID: 7822246003654925878, guid: b452ad425ab46144a960179936a370a6, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8478218925348551721, guid: b452ad425ab46144a960179936a370a6, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8886690653201673609, guid: b452ad425ab46144a960179936a370a6, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0
       objectReference: {fileID: 0}
