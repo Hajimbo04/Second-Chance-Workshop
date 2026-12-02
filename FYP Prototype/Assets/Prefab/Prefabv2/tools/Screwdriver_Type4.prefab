@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 8489955244835746340}
   - component: {fileID: 767341228475393595}
   - component: {fileID: 9000000000000000100}
+  - component: {fileID: -4980827907825088995}
   m_Layer: 0
   m_Name: Screwdriver_Type4
   m_TagString: Untagged
@@ -104,17 +105,6 @@ MonoBehaviour:
   isCarried: 0
   isPlacedInZone: 0
   currentZone: {fileID: 0}
-  pickupSoundClip: {fileID: 8300000, guid: dd680bd50af6c7b4aa0e578330385ef0, type: 3}
-  placementSoundClip: {fileID: 8300000, guid: e20e771bb97b60341ad4204f142664ee, type: 3}
-  placementEvent:
-    Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
-  placementVolume: 1
-  useFMOD: 1
   localCenterOffset: {x: 0, y: 0, z: 0}
 --- !u!114 &9000000000000000100
 MonoBehaviour:
@@ -129,6 +119,37 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   type: 4
+--- !u!114 &-4980827907825088995
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6379170763756901254}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d6fe6cf654a844438e3fb25b31e47e2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SortableToolAudioBridge
+  pickupEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  dropEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  useFMOD: 1
+  pickupVolume: 1
+  dropVolume: 1
+  pickupClip: {fileID: 0}
+  dropClip: {fileID: 0}
 --- !u!1001 &7292269379117584705
 PrefabInstance:
   m_ObjectHideFlags: 0

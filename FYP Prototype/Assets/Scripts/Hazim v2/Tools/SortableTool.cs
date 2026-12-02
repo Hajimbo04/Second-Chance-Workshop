@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -29,6 +30,9 @@ public class SortableTool : MonoBehaviour
     public bool IsCarried => isCarried;
     public bool IsPlacedInZone => isPlacedInZone;
     public ToolPlacementZone CurrentZone => currentZone;
+
+    public static event Action<SortableTool> OnToolPickedUp;
+    public static event Action<SortableTool> OnToolDropped;
 
     private Rigidbody rb;
     private static readonly System.Collections.Generic.List<SortableTool> allTools = new System.Collections.Generic.List<SortableTool>();
@@ -231,6 +235,8 @@ public class SortableTool : MonoBehaviour
         SetOutline(false);
         RestoreOriginalScale();
         SetVisible(true);
+
+        OnToolPickedUp?.Invoke(this);
     }
 
     /// <summary>
@@ -279,6 +285,8 @@ public class SortableTool : MonoBehaviour
         {
             rb.linearVelocity = velocity;
         }
+
+        OnToolDropped?.Invoke(this);
     }
 
     /// <summary>
