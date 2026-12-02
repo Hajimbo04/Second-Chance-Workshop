@@ -210,11 +210,13 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrafficPlayerContact
   contactMode: 0
-  pushSpeed: 8
+  pushSpeed: 15
   pushDuration: 0.5
   hitCooldown: 1.5
   respawnPoint: {fileID: 0}
   logHits: 1
+  contactColliders: []
+  sweepBoxColliders: 1
 --- !u!114 &5349624309146952840
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -252,7 +254,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c8de984ae2d0fe646af95800f524e829, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TrafficMovementAudioBridge
-  actorType: 0
   carLoopEvent:
     Guid:
       Data1: 1101495606
@@ -262,15 +263,6 @@ MonoBehaviour:
     Path: event:/Environment/Car_Engine
   carLoopClip: {fileID: 0}
   carLoopVolume: 1
-  npcLoopEvent:
-    Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
-  npcLoopClip: {fileID: 0}
-  npcLoopVolume: 1
   useFMOD: 1
   referenceSpeed: 3
   minPitch: 0.7
