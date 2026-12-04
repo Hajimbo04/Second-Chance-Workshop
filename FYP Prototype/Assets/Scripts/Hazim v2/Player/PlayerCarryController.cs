@@ -45,10 +45,14 @@ public class PlayerCarryController : MonoBehaviour
     {
         if (isCarrying && heldItem != null)
         {
-            Quaternion targetRot = holdPosition.rotation;
-            Vector3 targetPos = holdPosition.position - (targetRot * localBoundsCenterOffset);
-            heldItem.transform.position = Vector3.Lerp(heldItem.transform.position, targetPos, Time.deltaTime * carrySmoothSpeed);
-            heldItem.transform.rotation = Quaternion.Slerp(heldItem.transform.rotation, targetRot, Time.deltaTime * carrySmoothSpeed);
+            if (holdPosition != null)
+            {
+                float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
+                Quaternion targetRot = holdPosition.rotation;
+                Vector3 targetPos = holdPosition.position - (targetRot * localBoundsCenterOffset);
+                heldItem.transform.position = Vector3.Lerp(heldItem.transform.position, targetPos, dt * carrySmoothSpeed);
+                heldItem.transform.rotation = Quaternion.Slerp(heldItem.transform.rotation, targetRot, dt * carrySmoothSpeed);
+            }
 
             if (freeDropKey != KeyCode.None && Input.GetKeyDown(freeDropKey) && CanFreeDropNow())
             {

@@ -105,6 +105,7 @@ public class ToolHandStack : MonoBehaviour
         if (handAnchor == null || carriedTools.Count == 0) return;
 
         int latestIdx = carriedTools.Count - 1;
+        float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
 
         for (int i = 0; i < carriedTools.Count; i++)
         {
@@ -114,8 +115,8 @@ public class ToolHandStack : MonoBehaviour
             if (i == latestIdx)
             {
                 // Active tool: Follow handAnchor at full original scale
-                tool.transform.position = Vector3.Lerp(tool.transform.position, handAnchor.position, Time.deltaTime * carrySmoothSpeed);
-                tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, handAnchor.rotation, Time.deltaTime * carrySmoothSpeed);
+                tool.transform.position = Vector3.Lerp(tool.transform.position, handAnchor.position, dt * carrySmoothSpeed);
+                tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, handAnchor.rotation, dt * carrySmoothSpeed);
                 tool.transform.localScale = tool.OriginalLocalScale; // Snap to full original scale immediately!
             }
             else
@@ -155,9 +156,9 @@ public class ToolHandStack : MonoBehaviour
 
                 Vector3 targetMiniScale = tool.OriginalLocalScale * miniToolScale;
 
-                tool.transform.position = Vector3.Lerp(tool.transform.position, targetWorldPos, Time.deltaTime * carrySmoothSpeed);
-                tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, targetWorldRot, Time.deltaTime * carrySmoothSpeed);
-                tool.transform.localScale = Vector3.Lerp(tool.transform.localScale, targetMiniScale, Time.deltaTime * carrySmoothSpeed);
+                tool.transform.position = Vector3.Lerp(tool.transform.position, targetWorldPos, dt * carrySmoothSpeed);
+                tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, targetWorldRot, dt * carrySmoothSpeed);
+                tool.transform.localScale = Vector3.Lerp(tool.transform.localScale, targetMiniScale, dt * carrySmoothSpeed);
             }
         }
     }

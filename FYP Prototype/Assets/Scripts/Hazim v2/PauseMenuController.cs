@@ -49,14 +49,31 @@ public class PauseMenuController : MonoBehaviour
     [SerializeField] private string mainMenuSceneName = "Main_Menu";
 
     [Header("Cyberpunk Hand & Hologram Animation")]
-    [Tooltip("GameObject for the player hand, disabled by default and enabled while paused.")]
+    [Tooltip("GameObject for the player right hand, kept active during gameplay and reused for the pause menu.")]
     [SerializeField] private GameObject PlayerHand;
-    [Tooltip("Seconds to wait before disabling PlayerHand when closing the pause menu.")]
-    [SerializeField] private float handDisableDelay = 0.3f;
-    [Tooltip("Transform of the player hand/watch model that raises when paused.")]
+    [Tooltip("Transform of the player right hand/watch model.")]
     [SerializeField] private Transform handTransform;
+
+    [Header("Gameplay Hand Pose (Default)")]
+    [Tooltip("If true, captures handTransform's initial localPosition and localEulerAngles on Start() as the default gameplay pose.")]
+    [SerializeField] private bool useInitialTransformAsGameplayPose = true;
+    [Tooltip("Default local position during gameplay (used when useInitialTransformAsGameplayPose is false).")]
+    [SerializeField] private Vector3 gameplayLocalPosition;
+    [Tooltip("Default local Euler rotation during gameplay (used when useInitialTransformAsGameplayPose is false).")]
+    [SerializeField] private Vector3 gameplayLocalEulerAngles;
+
+    [Header("Pause Hand Pose")]
+    [Tooltip("Local Euler rotation of the right hand when raised for the pause menu.")]
+    [SerializeField] private Vector3 pauseLocalEulerAngles;
+    [Tooltip("Optional: override local X and Z when raised for the pause menu. If false, keeps gameplay local X and Z.")]
+    [SerializeField] private bool overridePauseLocalXZ = false;
+    [SerializeField] private float pauseLocalX = 0f;
+    [SerializeField] private float pauseLocalZ = 0f;
     [SerializeField] private float handHiddenLocalY = -1.006f;
     [SerializeField] private float handRaisedLocalY = -0.788f;
+    [Tooltip("Duration for the hand to dip down before swapping pose.")]
+    [SerializeField] private float handDipDuration = 0.15f;
+    [Tooltip("Duration for the hand to raise up into the target pose.")]
     [SerializeField] private float handAnimDuration = 0.3f;
 
     [Tooltip("Transform of the pause canvas/panel to animate like a hologram popup. Defaults to pauseMenuPanel if unassigned.")]
@@ -72,7 +89,9 @@ public class PauseMenuController : MonoBehaviour
     private bool canMoveBeforePause = true;
     private System.Action pendingConfirmationAction;
     private Vector3 hologramOriginalScale = Vector3.one;
-    private Coroutine disableHandCoroutine;
+    private Sequence handSequence;
+    private ElectricBoxCloseupView[] electricBoxCloseupViews;
+    private bool wasInCloseupView;
 
     private void Awake()
     {
@@ -141,6 +160,7 @@ public class PauseMenuController : MonoBehaviour
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        electricBoxCloseupViews = FindObjectsByType<ElectricBoxCloseupView>(FindObjectsSortMode.None);
 
         if (hologramTransform == null && pauseMenuPanel != null)
         {
@@ -152,19 +172,42 @@ public class PauseMenuController : MonoBehaviour
             hologramOriginalScale = hologramTransform.localScale;
         }
 
+        if (PlayerHand != null)
+        {
+            PlayerHand.SetActive(true);
+        }
+
         if (handTransform != null)
         {
-            Vector3 pos = handTransform.localPosition;
-            pos.y = handHiddenLocalY;
-            handTransform.localPosition = pos;
+            if (useInitialTransformAsGameplayPose)
+            {
+                gameplayLocalPosition = handTransform.localPosition;
+                gameplayLocalEulerAngles = handTransform.localEulerAngles;
+            }
+            else
+            {
+                handTransform.localPosition = gameplayLocalPosition;
+                handTransform.localEulerAngles = gameplayLocalEulerAngles;
+            }
+        }
+
+        wasInCloseupView = IsInCloseupView();
+        if (wasInCloseupView && handTransform != null)
+        {
+            ApplyGameplayPoseAtHiddenY();
         }
 
         HideConfirmation();
-        SetPausedState(false);
+        SetPausedState(false, immediate: true);
     }
 
     private void Update()
     {
+        if (!isPaused)
+        {
+            UpdateCloseupHandVisibility();
+        }
+
         if (!Input.GetKeyDown(pauseKey)) return;
 
         if (!isPaused)
@@ -228,7 +271,7 @@ public class PauseMenuController : MonoBehaviour
         if (viewManager != null) viewManager.RefreshCursorState();
     }
 
-    private void SetPausedState(bool paused)
+    private void SetPausedState(bool paused, bool immediate = false)
     {
         if (paused && !isPaused && playerController != null)
             canMoveBeforePause = playerController.canMove;
@@ -236,26 +279,9 @@ public class PauseMenuController : MonoBehaviour
         isPaused = paused;
         Time.timeScale = paused ? 0f : 1f;
 
-        if (PlayerHand != null)
+        if (PlayerHand != null && !PlayerHand.activeSelf)
         {
-            if (disableHandCoroutine != null)
-            {
-                StopCoroutine(disableHandCoroutine);
-                disableHandCoroutine = null;
-            }
-
-            if (paused)
-            {
-                PlayerHand.SetActive(true);
-            }
-            else if (handDisableDelay > 0f && PlayerHand.activeSelf && gameObject.activeInHierarchy)
-            {
-                disableHandCoroutine = StartCoroutine(DisablePlayerHandAfterDelay());
-            }
-            else
-            {
-                PlayerHand.SetActive(false);
-            }
+            PlayerHand.SetActive(true);
         }
 
         if (playerController != null)
@@ -278,18 +304,15 @@ public class PauseMenuController : MonoBehaviour
         else
         {
             HideConfirmation();
-            PlayCloseAnimations();
+            if (immediate)
+            {
+                HideAllPanels();
+            }
+            else
+            {
+                PlayCloseAnimations();
+            }
         }
-    }
-
-    private System.Collections.IEnumerator DisablePlayerHandAfterDelay()
-    {
-        yield return new WaitForSecondsRealtime(handDisableDelay);
-        if (PlayerHand != null && !isPaused)
-        {
-            PlayerHand.SetActive(false);
-        }
-        disableHandCoroutine = null;
     }
 
     private void OnOpenSaveSlotPanel()
@@ -472,15 +495,121 @@ public class PauseMenuController : MonoBehaviour
         useFmodAudioToggle.SetIsOnWithoutNotify(AudioManager.Instance.CurrentBackend == AudioBackend.FMOD);
     }
 
-    // ---- Helpers ----
-    private void PlayOpenAnimations()
+    private void OnDestroy()
     {
+        KillHandTweens();
+    }
+
+    // ---- Helpers ----
+    private void KillHandTweens()
+    {
+        if (handSequence != null && handSequence.IsActive())
+        {
+            handSequence.Kill();
+        }
+        handSequence = null;
+
         if (handTransform != null)
         {
             handTransform.DOKill();
-            handTransform.DOLocalMoveY(handRaisedLocalY, handAnimDuration)
-                .SetEase(Ease.OutCubic)
-                .SetUpdate(true);
+        }
+    }
+
+    private void ApplyPausePoseAtHiddenY()
+    {
+        if (handTransform == null) return;
+        float targetX = overridePauseLocalXZ ? pauseLocalX : gameplayLocalPosition.x;
+        float targetZ = overridePauseLocalXZ ? pauseLocalZ : gameplayLocalPosition.z;
+        handTransform.localPosition = new Vector3(targetX, handHiddenLocalY, targetZ);
+        handTransform.localEulerAngles = pauseLocalEulerAngles;
+    }
+
+    private void ApplyGameplayPoseAtHiddenY()
+    {
+        if (handTransform == null) return;
+        handTransform.localPosition = new Vector3(gameplayLocalPosition.x, handHiddenLocalY, gameplayLocalPosition.z);
+        handTransform.localEulerAngles = gameplayLocalEulerAngles;
+    }
+
+    private bool IsInCloseupView()
+    {
+        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
+        {
+            return true;
+        }
+
+        if (electricBoxCloseupViews != null)
+        {
+            for (int i = 0; i < electricBoxCloseupViews.Length; i++)
+            {
+                ElectricBoxCloseupView closeup = electricBoxCloseupViews[i];
+                if (closeup != null && (closeup.IsActive || closeup.IsTransitioning))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private void UpdateCloseupHandVisibility()
+    {
+        bool inCloseup = IsInCloseupView();
+        if (inCloseup == wasInCloseupView) return;
+
+        wasInCloseupView = inCloseup;
+        AnimateHandForCloseup(inCloseup);
+    }
+
+    private void AnimateHandForCloseup(bool inCloseup)
+    {
+        if (handTransform == null) return;
+
+        KillHandTweens();
+        handSequence = DOTween.Sequence().SetUpdate(true);
+
+        if (inCloseup)
+        {
+            handSequence.Append(
+                handTransform.DOLocalMoveY(handHiddenLocalY, handDipDuration)
+                    .SetEase(Ease.InCubic)
+            );
+        }
+        else
+        {
+            ApplyGameplayPoseAtHiddenY();
+            handSequence.Append(
+                handTransform.DOLocalMoveY(gameplayLocalPosition.y, handAnimDuration)
+                    .SetEase(Ease.OutCubic)
+            );
+        }
+    }
+
+    private void PlayOpenAnimations()
+    {
+        float hologramDelay = 0f;
+
+        if (handTransform != null)
+        {
+            KillHandTweens();
+            handSequence = DOTween.Sequence().SetUpdate(true);
+
+            bool needsDip = Mathf.Abs(handTransform.localPosition.y - handHiddenLocalY) > 0.005f;
+            if (needsDip && handDipDuration > 0f)
+            {
+                handSequence.Append(
+                    handTransform.DOLocalMoveY(handHiddenLocalY, handDipDuration)
+                        .SetEase(Ease.InCubic)
+                );
+                hologramDelay = handDipDuration;
+            }
+
+            handSequence.AppendCallback(ApplyPausePoseAtHiddenY);
+            handSequence.Append(
+                handTransform.DOLocalMoveY(handRaisedLocalY, handAnimDuration)
+                    .SetEase(Ease.OutCubic)
+            );
         }
 
         if (hologramTransform != null)
@@ -488,6 +617,7 @@ public class PauseMenuController : MonoBehaviour
             hologramTransform.DOKill();
             hologramTransform.localScale = new Vector3(hologramOriginalScale.x, hologramOriginalScale.y * 0.05f, hologramOriginalScale.z);
             hologramTransform.DOScale(hologramOriginalScale, hologramAnimDuration)
+                .SetDelay(hologramDelay)
                 .SetEase(Ease.OutBack)
                 .SetUpdate(true);
         }
@@ -497,6 +627,7 @@ public class PauseMenuController : MonoBehaviour
             hologramCanvasGroup.DOKill();
             hologramCanvasGroup.alpha = 0f;
             hologramCanvasGroup.DOFade(1f, hologramAnimDuration * 0.8f)
+                .SetDelay(hologramDelay)
                 .SetUpdate(true);
         }
     }
@@ -505,10 +636,28 @@ public class PauseMenuController : MonoBehaviour
     {
         if (handTransform != null)
         {
-            handTransform.DOKill();
-            handTransform.DOLocalMoveY(handHiddenLocalY, handAnimDuration)
-                .SetEase(Ease.InCubic)
-                .SetUpdate(true);
+            KillHandTweens();
+            handSequence = DOTween.Sequence().SetUpdate(true);
+
+            bool needsDip = Mathf.Abs(handTransform.localPosition.y - handHiddenLocalY) > 0.005f;
+            if (needsDip && handDipDuration > 0f)
+            {
+                handSequence.Append(
+                    handTransform.DOLocalMoveY(handHiddenLocalY, handDipDuration)
+                        .SetEase(Ease.InCubic)
+                );
+            }
+
+            handSequence.AppendCallback(ApplyGameplayPoseAtHiddenY);
+
+            wasInCloseupView = IsInCloseupView();
+            if (!wasInCloseupView)
+            {
+                handSequence.Append(
+                    handTransform.DOLocalMoveY(gameplayLocalPosition.y, handAnimDuration)
+                        .SetEase(Ease.OutCubic)
+                );
+            }
         }
 
         bool anyPanelActive = (pauseMenuPanel != null && pauseMenuPanel.activeSelf) ||
