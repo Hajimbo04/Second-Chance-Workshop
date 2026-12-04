@@ -1,0 +1,661 @@
+fileFormatVersion: 2
+guid: 7ff32b5ba3f62574792358e1ce61953c
+ModelImporter:
+  serializedVersion: 24200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Character_17_Police_Pbr
+    second: {fileID: 2100000, guid: 5821cf419cdb939429f90d8ea9dacd89, type: 2}
+  - first:
+      type: UnityEngine:Texture2D
+      assembly: UnityEngine.CoreModule
+      name: Character_17_Police_Pbr_Diffuse
+    second: {fileID: 2800000, guid: 399f41737c8eeb54c99695290630ad35, type: 3}
+  materials:
+    materialImportMode: 2
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 3
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 1
+    importLights: 1
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 1
+  humanDescription:
+    serializedVersion: 3
+    human:
+    - boneName: CC_Base_Hip
+      humanName: Hips
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Thigh
+      humanName: LeftUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Thigh
+      humanName: RightUpperLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Calf
+      humanName: LeftLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Calf
+      humanName: RightLowerLeg
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Foot
+      humanName: LeftFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Foot
+      humanName: RightFoot
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_Waist
+      humanName: Spine
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_Spine01
+      humanName: Chest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_NeckTwist01
+      humanName: Neck
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_Head
+      humanName: Head
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Clavicle
+      humanName: LeftShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Clavicle
+      humanName: RightShoulder
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Upperarm
+      humanName: LeftUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Upperarm
+      humanName: RightUpperArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Forearm
+      humanName: LeftLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Forearm
+      humanName: RightLowerArm
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_Hand
+      humanName: LeftHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_Hand
+      humanName: RightHand
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_L_ToeBase
+      humanName: LeftToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_R_ToeBase
+      humanName: RightToes
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    - boneName: CC_Base_Spine02
+      humanName: UpperChest
+      limit:
+        min: {x: 0, y: 0, z: 0}
+        max: {x: 0, y: 0, z: 0}
+        value: {x: 0, y: 0, z: 0}
+        length: 0
+        modified: 0
+    skeleton:
+    - name: NPC4(Clone)
+      parentName: 
+      position: {x: 0, y: 0, z: 0}
+      rotation: {x: 0, y: 0, z: 0, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: root
+      parentName: NPC4(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 1, y: 1, z: 1}
+    - name: CC_Base_Hip
+      parentName: root
+      position: {x: -0, y: 0, z: 2.6915278}
+      rotation: {x: 0.64946616, y: -0.000019768697, z: 0.000018190036, w: 0.7603906}
+      scale: {x: 1, y: 1.0000001, z: 1.0000001}
+    - name: CC_Base_Waist
+      parentName: CC_Base_Hip
+      position: {x: 0.0000004239008, y: 0.27340943, z: 0.053322144}
+      rotation: {x: 0.077421166, y: -0.000006287258, z: -0.000025189725, w: 0.9969985}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+    - name: CC_Base_Spine01
+      parentName: CC_Base_Waist
+      position: {x: 0.0000006180677, y: 0.1391919, z: -0.0000026774405}
+      rotation: {x: 0.00058272464, y: -0.0000004129566, z: -0.000002232424, w: 0.9999998}
+      scale: {x: 1, y: 1, z: 1}
+    - name: CC_Base_Spine02
+      parentName: CC_Base_Spine01
+      position: {x: -0.000000002074521, y: 0.3479788, z: 0.000016499758}
+      rotation: {x: -0.043234915, y: 0.000009639555, z: 0.00000033750075, w: 0.9990649}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+    - name: CC_Base_NeckTwist01
+      parentName: CC_Base_Spine02
+      position: {x: 0.00000013175304, y: 0.7650619, z: -0.00006969452}
+      rotation: {x: 0.17371313, y: 0.000015123612, z: 0.0000032348742, w: 0.9847963}
+      scale: {x: 1, y: 0.99999994, z: 0.99999994}
+    - name: CC_Base_NeckTwist02
+      parentName: CC_Base_NeckTwist01
+      position: {x: -0.0000000044470654, y: 0.078615114, z: -0.0000011444091}
+      rotation: {x: 0.000009253621, y: 0.0000143031875, z: 0.00000045921752, w: 1}
+      scale: {x: 1, y: 1, z: 1}
+    - name: CC_Base_Head
+      parentName: CC_Base_NeckTwist02
+      position: {x: 0.00000006781425, y: 0.07861602, z: -0.000002670288}
+      rotation: {x: -0.11761449, y: -0.000037024118, z: -0.00000043916523, w: 0.99305934}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: CC_Base_FacialBone
+      parentName: CC_Base_Head
+      position: {x: -6.984919e-12, y: 0, z: -0.000000047683713}
+      rotation: {x: 0.49999398, y: -0.49999395, z: -0.500012, w: 0.5000001}
+      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+    - name: CC_Base_L_Eye
+      parentName: CC_Base_FacialBone
+      position: {x: -0.15136993, y: 0.16011485, z: 0.06846397}
+      rotation: {x: 0.7071068, y: -0.0000006590988, z: -0.7071068, w: -0.0000006590988}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: CC_Base_JawRoot
+      parentName: CC_Base_FacialBone
+      position: {x: -0.02900116, y: 0.05157641, z: 0.00000082028095}
+      rotation: {x: -0.000050625757, y: 0.000050719118, z: -0.7070909, w: 0.70712274}
+      scale: {x: 0.99999994, y: 0.99999994, z: 1}
+    - name: CC_Base_Tongue01
+      parentName: CC_Base_JawRoot
+      position: {x: -0.06761449, y: 0.020957947, z: 0.000003915839}
+      rotation: {x: 0.00000077958254, y: 0.000014553414, z: -0.05348955, w: 0.9985684}
+      scale: {x: 0.9999998, y: 0.9999998, z: 1}
+    - name: CC_Base_Tongue02
+      parentName: CC_Base_Tongue01
+      position: {x: -0.02379547, y: -0.0000009155273, z: 0.0000000093877315}
+      rotation: {x: 0.00000064321665, y: 0.000010219184, z: -0.07746626, w: 0.996995}
+      scale: {x: 0.99999976, y: 0.99999976, z: 1}
+    - name: CC_Base_Tongue03
+      parentName: CC_Base_Tongue02
+      position: {x: -0.03327133, y: -0.0000009155273, z: 0.000000005029142}
+      rotation: {x: -0.0000012752048, y: 0.000001153179, z: -0.000121451936, w: 1}
+      scale: {x: 0.9999998, y: 0.99999976, z: 0.99999994}
+    - name: CC_Base_Teeth02
+      parentName: CC_Base_JawRoot
+      position: {x: -0.06821757, y: 0.019927368, z: 0.000014609657}
+      rotation: {x: 1, y: 0.000002433999, z: -0.000097287244, w: -0.000080027756}
+      scale: {x: 0.99999976, y: 0.9999997, z: 1}
+    - name: CC_Base_UpperJaw
+      parentName: CC_Base_FacialBone
+      position: {x: -0.05848114, y: 0.13799398, z: 0.0000018866267}
+      rotation: {x: 0.0000364439, y: 0.000039209837, z: -0.7071099, w: 0.7071037}
+      scale: {x: 0.9999999, y: 0.9999999, z: 1}
+    - name: CC_Base_Teeth01
+      parentName: CC_Base_UpperJaw
+      position: {x: -0.0007141095, y: 0.00059112546, z: 0.0000043934187}
+      rotation: {x: 1, y: 0.000010334883, z: 0.000033963024, w: 0.000011051768}
+      scale: {x: 0.99999976, y: 0.99999976, z: 0.9999999}
+    - name: CC_Base_R_Eye
+      parentName: CC_Base_FacialBone
+      position: {x: -0.15137115, y: 0.16011763, z: -0.06843986}
+      rotation: {x: 0.7071068, y: 0.000003954593, z: -0.7071068, w: 0.000003954593}
+      scale: {x: 1, y: 0.9999998, z: 0.9999998}
+    - name: CC_Base_L_Clavicle
+      parentName: CC_Base_Spine02
+      position: {x: -0.10977241, y: 0.5604742, z: -0.017989768}
+      rotation: {x: -0.05097825, y: -0.11318977, z: 0.70031214, w: 0.7029596}
+      scale: {x: 0.9999998, y: 1, z: 1}
+    - name: CC_Base_L_Upperarm
+      parentName: CC_Base_L_Clavicle
+      position: {x: -0.0000036621095, y: 0.38454565, z: 0.0000070452693}
+      rotation: {x: 0.11517304, y: -0.001094422, z: -0.003893617, w: 0.9933372}
+      scale: {x: 0.9999998, y: 1, z: 1}
+    - name: CC_Base_L_Forearm
+      parentName: CC_Base_L_Upperarm
+      position: {x: 0.0000030517576, y: 0.69997525, z: 0.000002861023}
+      rotation: {x: 0.0012274055, y: 0.0017800105, z: 0.0003658917, w: 0.9999976}
+      scale: {x: 1, y: 1, z: 0.9999999}
+    - name: CC_Base_L_ElbowShareBone
+      parentName: CC_Base_L_Forearm
+      position: {x: -0, y: 0, z: -0.000000076293944}
+      rotation: {x: -0.05633066, y: 0.042638063, z: -0.05375983, w: 0.99605155}
+      scale: {x: 0.9999999, y: 0.99999994, z: 1}
+    - name: CC_Base_L_Hand
+      parentName: CC_Base_L_Forearm
+      position: {x: 0.0000082397455, y: 0.6541465, z: 0.000016918182}
+      rotation: {x: -0.020286256, y: 0.00013033218, z: -0.0070062294, w: 0.9997697}
+      scale: {x: 1, y: 1, z: 1}
+    - name: CC_Base_L_ForearmTwist01
+      parentName: CC_Base_L_Forearm
+      position: {x: -0, y: 0, z: -0.000000076293944}
+      rotation: {x: -0.00000068581863, y: -0.0008934819, z: 0.0000001688382, w: 0.99999964}
+      scale: {x: 0.9999998, y: 0.9999998, z: 0.9999998}
+    - name: CC_Base_L_ForearmTwist02
+      parentName: CC_Base_L_ForearmTwist01
+      position: {x: 0.0000018310546, y: 0.32707343, z: 0.000009536743}
+      rotation: {x: -0.0000044980297, y: 0.0008863899, z: 0.0000023405805, w: 0.99999964}
+      scale: {x: 0.99999994, y: 0.99999994, z: 0.9999999}
+    - name: CC_Base_L_UpperarmTwist01
+      parentName: CC_Base_L_Upperarm
+      position: {x: -0.00000030517577, y: 0, z: 0}
+      rotation: {x: 0.0000007701161, y: 0.00019112798, z: 0.00000048920793, w: 1}
+      scale: {x: 1, y: 1.0000001, z: 1}
+    - name: CC_Base_L_UpperarmTwist02
+      parentName: CC_Base_L_UpperarmTwist01
+      position: {x: 0.0000009155273, y: 0.34998706, z: -0.0000025367735}
+      rotation: {x: -0.0000016582001, y: -0.00019267965, z: -0.0000010238149, w: 1}
+      scale: {x: 0.9999999, y: 1, z: 0.9999999}
+    - name: CC_Base_L_RibsTwist
+      parentName: CC_Base_Spine02
+      position: {x: -0.26735392, y: 0.18015686, z: 0.24114972}
+      rotation: {x: -0.000008959017, y: 0.6366288, z: 0.7711704, w: -0.0000012375151}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: CC_Base_L_Breast
+      parentName: CC_Base_L_RibsTwist
+      position: {x: -0.00000028610228, y: 0.056121435, z: 0.0000009155273}
+      rotation: {x: 0, y: -0, z: -0, w: 1}
+      scale: {x: 1.0000001, y: 1, z: 1}
+    - name: CC_Base_R_Clavicle
+      parentName: CC_Base_Spine02
+      position: {x: 0.109772794, y: 0.5604742, z: -0.01798893}
+      rotation: {x: -0.050975602, y: 0.11318575, z: -0.7003125, w: 0.7029601}
+      scale: {x: 0.9999999, y: 1, z: 1}
+    - name: CC_Base_R_Upperarm
+      parentName: CC_Base_R_Clavicle
+      position: {x: 0.000003967285, y: 0.3845455, z: 0.000006904602}
+      rotation: {x: 0.11518744, y: 0.0010931368, z: 0.0038884976, w: 0.9933356}
+      scale: {x: 0.99999994, y: 1, z: 1}
+    - name: CC_Base_R_UpperarmTwist01
+      parentName: CC_Base_R_Upperarm
+      position: {x: 0.0000015258788, y: 0.000000076293944, z: 0}
+      rotation: {x: 0.0000004374532, y: -0.00021343744, z: -0.00000007181647, w: 1}
+      scale: {x: 0.9999999, y: 0.99999994, z: 0.99999994}
+    - name: CC_Base_R_UpperarmTwist02
+      parentName: CC_Base_R_UpperarmTwist01
+      position: {x: -0, y: 0.3603291, z: -0.0000008487701}
+      rotation: {x: -0.000001419752, y: 0.00021123803, z: 0.00000074791274, w: 1}
+      scale: {x: 1, y: 0.99999994, z: 1}
+    - name: CC_Base_R_Forearm
+      parentName: CC_Base_R_Upperarm
+      position: {x: -0.000005493164, y: 0.7206604, z: -0.0000031471252}
+      rotation: {x: 0.0012278685, y: -0.0017800484, z: -0.00035865352, w: 0.9999976}
+      scale: {x: 0.9999999, y: 0.99999994, z: 0.99999994}
+    - name: CC_Base_R_ElbowShareBone
+      parentName: CC_Base_R_Forearm
+      position: {x: -0.0000009155273, y: -0.000000076293944, z: -0.000000076293944}
+      rotation: {x: -0.05830008, y: -0.044500433, z: 0.052908342, w: 0.99590236}
+      scale: {x: 0.9999998, y: 0.99999994, z: 0.99999994}
+    - name: CC_Base_R_ForearmTwist01
+      parentName: CC_Base_R_Forearm
+      position: {x: -0.0000009155273, y: -0.000000076293944, z: -0.000000076293944}
+      rotation: {x: -0.00000038416604, y: 0.00088507996, z: -0.0000004802122, w: 0.99999964}
+      scale: {x: 0.99999994, y: 1, z: 1}
+    - name: CC_Base_R_ForearmTwist02
+      parentName: CC_Base_R_ForearmTwist01
+      position: {x: -0.000002746582, y: 0.3080352, z: 0.0000046730042}
+      rotation: {x: -0.00000462281, y: -0.00089467724, z: -0.0000022018019, w: 0.99999964}
+      scale: {x: 0.9999998, y: 0.9999999, z: 0.9999998}
+    - name: CC_Base_R_Hand
+      parentName: CC_Base_R_Forearm
+      position: {x: -0.0000048828124, y: 0.61607033, z: 0.0000076389315}
+      rotation: {x: -0.020293465, y: -0.00012664912, z: 0.0069993394, w: 0.99976957}
+      scale: {x: 0.9999998, y: 0.9999999, z: 0.9999999}
+    - name: CC_Base_R_RibsTwist
+      parentName: CC_Base_Spine02
+      position: {x: 0.26712582, y: 0.18033965, z: 0.24104352}
+      rotation: {x: 0.0000009994897, y: 0.6366288, z: 0.7711704, w: 0.00000936242}
+      scale: {x: 1, y: 0.9999999, z: 0.9999999}
+    - name: CC_Base_R_Breast
+      parentName: CC_Base_R_RibsTwist
+      position: {x: -0.00000061035155, y: 0.05612149, z: 0.00000061035155}
+      rotation: {x: 0, y: 0, z: 0.00000022420245, w: 1}
+      scale: {x: 1.0000001, y: 1, z: 1}
+    - name: CC_Base_Pelvis
+      parentName: CC_Base_Hip
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: 0.09613946, y: 0.00000007019499, z: -0.0000007293497, w: 0.9953679}
+      scale: {x: 1, y: 1, z: 1}
+    - name: CC_Base_L_Thigh
+      parentName: CC_Base_Pelvis
+      position: {x: -0.21954523, y: -0.06969085, z: -0.0014399909}
+      rotation: {x: -0.0010585658, y: 0.02905752, z: 0.99956316, w: 0.0053010946}
+      scale: {x: 1, y: 0.9999999, z: 0.99999994}
+    - name: CC_Base_L_Calf
+      parentName: CC_Base_L_Thigh
+      position: {x: -0.000045833585, y: 1.2617607, z: -0.000027661323}
+      rotation: {x: -0.028246773, y: -0.0012745089, z: 0.031605743, w: 0.9991004}
+      scale: {x: 0.9999996, y: 0.9999996, z: 0.99999994}
+    - name: CC_Base_L_Foot
+      parentName: CC_Base_L_Calf
+      position: {x: 0.000027580261, y: 1.1671762, z: -0.00016843081}
+      rotation: {x: 0.55114174, y: 0.040869158, z: -0.058314525, w: 0.83136755}
+      scale: {x: 0.9999999, y: 1.0000001, z: 0.9999995}
+    - name: CC_Base_L_ToeBase
+      parentName: CC_Base_L_Foot
+      position: {x: 0.000012645721, y: 0.32882723, z: -0.00015127182}
+      rotation: {x: 0.17639248, y: -0.025299782, z: 0.019679336, w: 0.98379797}
+      scale: {x: 0.9999995, y: 0.9999999, z: 0.9999996}
+    - name: CC_Base_L_BigToe1
+      parentName: CC_Base_L_ToeBase
+      position: {x: -0.08171283, y: 0.046030845, z: 0.00039391516}
+      rotation: {x: -0.066614084, y: -0.00009085151, z: -0.013961866, w: 0.99768114}
+      scale: {x: 0.99999934, y: 0.9999995, z: 0.9999995}
+    - name: CC_Base_L_IndexToe1
+      parentName: CC_Base_L_ToeBase
+      position: {x: -0.035267945, y: 0.051453818, z: 0.006426711}
+      rotation: {x: -0.23075226, y: -0.044401184, z: -0.0125422785, w: 0.971918}
+      scale: {x: 0.99999964, y: 0.9999999, z: 0.9999994}
+    - name: CC_Base_L_RingToe1
+      parentName: CC_Base_L_ToeBase
+      position: {x: 0.031307638, y: 0.02871172, z: -0.0023537492}
+      rotation: {x: -0.2821303, y: -0.049693357, z: 0.01311976, w: 0.9579984}
+      scale: {x: 0.9999995, y: 0.9999995, z: 0.9999998}
+    - name: CC_Base_L_PinkyToe1
+      parentName: CC_Base_L_ToeBase
+      position: {x: 0.0612829, y: 0.007063522, z: -0.011281876}
+      rotation: {x: -0.23774315, y: -0.032590065, z: 0.03544579, w: 0.97013384}
+      scale: {x: 0.99999964, y: 0.9999998, z: 0.9999994}
+    - name: CC_Base_L_MidToe1
+      parentName: CC_Base_L_ToeBase
+      position: {x: 0.0000008010864, y: 0.04912197, z: 0.0000009202957}
+      rotation: {x: -0.21687466, y: -0.03765139, z: -0.0009865894, w: 0.9754726}
+      scale: {x: 0.9999995, y: 0.9999998, z: 0.99999946}
+    - name: CC_Base_L_ToeBaseShareBone
+      parentName: CC_Base_L_Foot
+      position: {x: 0.0000008010864, y: 0.3288275, z: -0.00015489578}
+      rotation: {x: 0.17638196, y: -0.025487093, z: 0.019678386, w: 0.983795}
+      scale: {x: 0.9999997, y: 1.0000001, z: 0.9999996}
+    - name: CC_Base_L_CalfTwist01
+      parentName: CC_Base_L_Calf
+      position: {x: -0.000000019073486, y: 0.00000030517577, z: 0}
+      rotation: {x: 0.0000011213142, y: -0.0005128129, z: 0.00000015460436, w: 0.9999999}
+      scale: {x: 0.9999997, y: 0.99999946, z: 1}
+    - name: CC_Base_L_CalfTwist02
+      parentName: CC_Base_L_CalfTwist01
+      position: {x: 0.0000150489805, y: 0.5835885, z: -0.00008558273}
+      rotation: {x: -0.000003573826, y: -0.013644718, z: -0.00000039007364, w: 0.9999069}
+      scale: {x: 0.9999996, y: 0.9999995, z: 0.99999994}
+    - name: CC_Base_L_KneeShareBone
+      parentName: CC_Base_L_Calf
+      position: {x: -0.000000019073486, y: 0.00000030517577, z: 0}
+      rotation: {x: 0.014110409, y: 0.00036759826, z: -0.01582132, w: 0.99977523}
+      scale: {x: 0.9999997, y: 0.9999997, z: 1.0000001}
+    - name: CC_Base_L_ThighTwist01
+      parentName: CC_Base_L_Thigh
+      position: {x: -0, y: -0.00000030517577, z: 0.000000009536743}
+      rotation: {x: -0.000008610083, y: -0.0007976961, z: 0.000063357686, w: 0.9999997}
+      scale: {x: 0.9999996, y: 0.9999995, z: 0.9999999}
+    - name: CC_Base_L_ThighTwist02
+      parentName: CC_Base_L_ThighTwist01
+      position: {x: 0.000057067864, y: 0.63092154, z: -0.000006618499}
+      rotation: {x: -0.000006292486, y: 0.000801151, z: -0.000054641907, w: 0.9999997}
+      scale: {x: 0.9999995, y: 0.99999964, z: 0.9999998}
+    - name: CC_Base_R_Thigh
+      parentName: CC_Base_Pelvis
+      position: {x: 0.21954519, y: -0.06969085, z: -0.0014389897}
+      rotation: {x: 0.0011000544, y: 0.030202437, z: 0.9995339, w: -0.0043208655}
+      scale: {x: 0.99999994, y: 0.9999999, z: 0.9999999}
+    - name: CC_Base_R_Calf
+      parentName: CC_Base_R_Thigh
+      position: {x: 0.00004627228, y: 1.2554861, z: -0.00004436016}
+      rotation: {x: -0.030382473, y: 0.0013430335, z: -0.029516319, w: 0.9991015}
+      scale: {x: 0.9999998, y: 0.99999964, z: 1}
+    - name: CC_Base_R_Foot
+      parentName: CC_Base_R_Calf
+      position: {x: -0.00002702713, y: 1.1736045, z: -0.00018404723}
+      rotation: {x: 0.5465608, y: -0.049978882, z: 0.067351334, w: 0.83320904}
+      scale: {x: 0.99999964, y: 0.99999976, z: 0.9999996}
+    - name: CC_Base_R_ToeBaseShareBone
+      parentName: CC_Base_R_Foot
+      position: {x: 0.0000026893615, y: 0.31950703, z: 0.0000042533875}
+      rotation: {x: 0.17659707, y: 0.025489857, z: -0.019669548, w: 0.9837565}
+      scale: {x: 0.9999997, y: 1, z: 0.9999995}
+    - name: CC_Base_R_ToeBase
+      parentName: CC_Base_R_Foot
+      position: {x: -0.0000012207031, y: 0.31950662, z: 0.00000045776366}
+      rotation: {x: 0.17659785, y: 0.025300205, z: -0.019699322, w: 0.9837607}
+      scale: {x: 0.99999976, y: 1, z: 0.9999995}
+    - name: CC_Base_R_BigToe1
+      parentName: CC_Base_R_ToeBase
+      position: {x: 0.079370484, y: 0.04471107, z: 0.00038217063}
+      rotation: {x: -0.06660191, y: 0.000091001966, z: 0.013961335, w: 0.997682}
+      scale: {x: 0.9999996, y: 0.99999976, z: 0.9999996}
+    - name: CC_Base_R_RingToe1
+      parentName: CC_Base_R_ToeBase
+      position: {x: -0.030409731, y: 0.027887762, z: -0.0022880265}
+      rotation: {x: -0.28211492, y: 0.04969306, z: -0.01312358, w: 0.9580029}
+      scale: {x: 0.9999996, y: 0.99999976, z: 0.99999946}
+    - name: CC_Base_R_PinkyToe1
+      parentName: CC_Base_R_ToeBase
+      position: {x: -0.059525866, y: 0.006860694, z: -0.010959915}
+      rotation: {x: -0.23774607, y: 0.0325915, z: -0.035449006, w: 0.970133}
+      scale: {x: 0.99999964, y: 1, z: 0.99999964}
+    - name: CC_Base_R_MidToe1
+      parentName: CC_Base_R_ToeBase
+      position: {x: -0.00000017166136, y: 0.047712702, z: -0.0000011301039}
+      rotation: {x: -0.21709849, y: 0.03766634, z: 0.0010117474, w: 0.9754222}
+      scale: {x: 0.9999998, y: 0.99999994, z: 0.9999996}
+    - name: CC_Base_R_IndexToe1
+      parentName: CC_Base_R_ToeBase
+      position: {x: 0.03425753, y: 0.049977716, z: 0.0062410394}
+      rotation: {x: -0.23074515, y: 0.04440159, z: 0.012541017, w: 0.9719197}
+      scale: {x: 0.9999994, y: 0.9999998, z: 0.9999996}
+    - name: CC_Base_R_CalfTwist01
+      parentName: CC_Base_R_Calf
+      position: {x: -0, y: -0.00000015258789, z: 0.000000011920928}
+      rotation: {x: -0.000069608956, y: 0.0005453588, z: 0.000011811073, w: 0.9999999}
+      scale: {x: 0.9999999, y: 0.9999995, z: 1}
+    - name: CC_Base_R_CalfTwist02
+      parentName: CC_Base_R_CalfTwist01
+      position: {x: -0.0000005531311, y: 0.5868023, z: -0.0000028920174}
+      rotation: {x: 0.00006707476, y: 0.013877153, z: -0.000010647696, w: 0.99990374}
+      scale: {x: 0.9999997, y: 0.9999996, z: 0.99999994}
+    - name: CC_Base_R_KneeShareBone
+      parentName: CC_Base_R_Calf
+      position: {x: -0, y: -0.00000015258789, z: 0.000000011920928}
+      rotation: {x: 0.015178947, y: -0.00038041457, z: 0.014778528, w: 0.9997755}
+      scale: {x: 0.9999997, y: 0.9999995, z: 0.99999994}
+    - name: CC_Base_R_ThighTwist01
+      parentName: CC_Base_R_Thigh
+      position: {x: -0, y: 0.00000061035155, z: 0.000000057220458}
+      rotation: {x: -0.000015249951, y: 0.0008525629, z: -0.000008409606, w: 0.99999964}
+      scale: {x: 0.9999996, y: 0.99999946, z: 1}
+    - name: CC_Base_R_ThighTwist02
+      parentName: CC_Base_R_ThighTwist01
+      position: {x: 0.000012702942, y: 0.6276965, z: 0.0000013875961}
+      rotation: {x: -0.00000031990862, y: -0.00085568556, z: 0.00000026840544, w: 0.99999964}
+      scale: {x: 0.9999999, y: 0.99999964, z: 1.0000001}
+    - name: Character_17_Police
+      parentName: NPC4(Clone)
+      position: {x: -0, y: 0, z: 0}
+      rotation: {x: -0.7071068, y: 0, z: -0, w: 0.7071068}
+      scale: {x: 1, y: 1, z: 1}
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 1
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 3
+  humanoidOversampling: 1
+  avatarSetup: 1
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
