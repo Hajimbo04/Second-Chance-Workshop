@@ -82,9 +82,6 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: -7403231247154658688}
-    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
-      insertIndex: -1
       addedObject: {fileID: 6113822757694451206}
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
       insertIndex: -1
@@ -98,34 +95,15 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
       insertIndex: -1
       addedObject: {fileID: 6866330732239645044}
+    - targetCorrespondingSourceObject: {fileID: -3847357884723378471, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 5260744549826397181}
   m_SourcePrefab: {fileID: 100100000, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
 --- !u!1 &3618670826863119360 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
   m_PrefabInstance: {fileID: 4537781383068905809}
   m_PrefabAsset: {fileID: 0}
---- !u!64 &-7403231247154658688
-MeshCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3618670826863119360}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 5
-  m_Convex: 0
-  m_CookingOptions: 30
-  m_Mesh: {fileID: 0}
 --- !u!54 &6113822757694451206
 Rigidbody:
   m_ObjectHideFlags: 0
@@ -245,3 +223,29 @@ MonoBehaviour:
   maxDistance: 20
   unityAudioSource: {fileID: 0}
   footstepClips: []
+--- !u!1 &8386265745951045512 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: -3847357884723378471, guid: 80f0e648eb81e8c47aebb4aadc05d57a, type: 3}
+  m_PrefabInstance: {fileID: 4537781383068905809}
+  m_PrefabAsset: {fileID: 0}
+--- !u!65 &5260744549826397181
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8386265745951045512}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 3.8137734, y: 2.3595479, z: 4.6681895}
+  m_Center: {x: -0.00019953183, y: -0.015319495, z: 2.0503478}
