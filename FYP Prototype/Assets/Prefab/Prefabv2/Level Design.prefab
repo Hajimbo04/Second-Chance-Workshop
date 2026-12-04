@@ -127,6 +127,7 @@ GameObject:
   - component: {fileID: 587272100601594117}
   - component: {fileID: 7939332092647273049}
   - component: {fileID: 7728907068994187075}
+  - component: {fileID: 1655966819105764272}
   m_Layer: 0
   m_Name: Recycling Bin
   m_TagString: Untagged
@@ -272,6 +273,30 @@ MonoBehaviour:
   currentItem: {fileID: 0}
   customerItem: {fileID: 0}
   donorItem: {fileID: 0}
+--- !u!114 &1655966819105764272
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 162681049983602871}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ae1b222027fcd240aae94ce5b078a7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::RecycleBinAudioBridge
+  trashEvent:
+    Guid:
+      Data1: -2092877231
+      Data2: 1209574703
+      Data3: 1717928083
+      Data4: 150258957
+    Path: event:/DiscardItem
+  detectionRadius: 3
+  useFMOD: 1
+  trashVolume: 1
+  unityAudioSource: {fileID: 0}
+  trashClip: {fileID: 0}
 --- !u!1 &192947947500864426
 GameObject:
   m_ObjectHideFlags: 0
