@@ -11,6 +11,8 @@ public class ToolManager : MonoBehaviour
     public ItemStateManager stateManager;
 
     [Header("Cursor UI (Phase 16)")]
+    [Tooltip("Allow legacy 1/2 keyboard shortcuts to equip 2D cursor tools. Keep false when using physical 3D workbench tools.")]
+    public bool allowLegacyKeyEquip = false;
     public ToolCursorController cursorController;
     public Sprite spongeSprite;
     public Sprite spraySprite;
@@ -18,6 +20,7 @@ public class ToolManager : MonoBehaviour
     [Header("State")]
     public bool isToolModeActive = false;
     public int activeToolID = 0;
+    public bool isUsingPhysical3DTool = false;
 
     void Start()
     {
@@ -27,6 +30,8 @@ public class ToolManager : MonoBehaviour
 
     void Update()
     {
+        if (!allowLegacyKeyEquip)
+            return;
         if (viewManager == null || !viewManager.IsInWorkshopMode)
             return;
         if (Input.GetKeyDown(KeyCode.Alpha1))
@@ -84,15 +89,54 @@ public class ToolManager : MonoBehaviour
         Debug.Log($"{toolName} Equipped!");
     }
 
+    /// <summary>
+    /// Activates Cleaning Cloth (1) or Spray Paint (2) via a physical 3D workbench tool.
+    /// Skips the 2D UI sprite cursor since the 3D model follows the mouse directly.
+    /// </summary>
+    public void EquipPhysicalTool(int toolID)
+    {
+        if (PlayerToolInventory.Instance != null) PlayerToolInventory.Instance.UnequipScrewdriver();
+        activeToolID = toolID;
+        isToolModeActive = true;
+        isUsingPhysical3DTool = true;
+
+        // Auto-link to whichever item is currently picked up for inspection on the workbench
+        if (itemController == null || !itemController.isPickedUp)
+        {
+            foreach (ItemPickupController p in FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None))
+            {
+                if (p != null && p.isPickedUp)
+                {
+                    itemController = p;
+                    stateManager = p.GetComponent<ItemStateManager>();
+                    break;
+                }
+            }
+        }
+
+        if (itemController != null) itemController.SetToolModeState(true);
+        if (cursorController != null) cursorController.HideCursor();
+    }
+
     public void UnequipTool()
+    {
+        UnequipTool(notifyPhysicalController: true);
+    }
+
+    public void UnequipTool(bool notifyPhysicalController)
     {
         if (!isToolModeActive) return;
         activeToolID = 0;
         isToolModeActive = false;
+        isUsingPhysical3DTool = false;
         if (itemController != null) itemController.SetToolModeState(false);
         if (cursorController != null)
         {
             cursorController.HideCursor();
+        }
+        if (notifyPhysicalController && WorkbenchToolController.Instance != null)
+        {
+            WorkbenchToolController.Instance.NotifyToolManagerUnequipped();
         }
         Debug.Log("Tool Unequipped. Hands are free.");
     }

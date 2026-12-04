@@ -13,9 +13,18 @@ MonoBehaviour:
   m_Name: ItemData_Toaster
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Toaster
-  itemDescription: An item in need of repair.
+  itemDescription: A pop-up kitchen toaster with a faulty heating circuit.
   startingDirtLevel: 0.684
   boltCount: 4
   brokenPartID: Capacitor_A
   ecoPointsReward: 50
+  destinationShop: 1
+  destinationShopName: Corner Kitchen & Home
+  markerColor: {r: 1, g: 0.54901963, b: 0, a: 1}
+  basePayout: 65
+  baseXPReward: 100
+  eWasteSavedKg: 2.4
+  carbonSavedKg: 10.1
+  lifespanAddedYears: 3
+  ecoJustification: Small kitchen appliance average mass ~2.4 kg; 4.2 kg CO2e/kg manufacturing offset.
   itemPrefab: {fileID: 6744598445369040059, guid: da3455f4151532e43abf4324df571308, type: 3}

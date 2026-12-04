@@ -21,8 +21,19 @@ public class DonorDevice : MonoBehaviour
     [Tooltip("Populate this list with the ReplaceableComponents inside this specific prefab.")]
     public List<ReplaceableComponent> internalComponents = new List<ReplaceableComponent>();
 
+    private void Awake()
+    {
+        EnsureComponentsPopulated();
+    }
+
     private void Start()
     {
+        EnsureComponentsPopulated();
+    }
+
+    public void EnsureComponentsPopulated()
+    {
+        if (internalComponents == null) internalComponents = new List<ReplaceableComponent>();
         if (internalComponents.Count == 0)
         {
             internalComponents.AddRange(GetComponentsInChildren<ReplaceableComponent>(true));

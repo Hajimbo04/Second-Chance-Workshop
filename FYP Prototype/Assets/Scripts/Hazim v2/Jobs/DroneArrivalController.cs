@@ -54,6 +54,9 @@ public class DroneArrivalController : MonoBehaviour
     private void OnEnable()
     {
         ShiftTimerManager.OnTimeUpdated += UpdatePosition;
+        ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
+        ShiftTimerManager.OnShiftWon += HandleShiftWon;
+        ShiftTimerManager.OnShiftLost += HandleShiftLost;
     }
 
     private void Start()
@@ -80,7 +83,37 @@ public class DroneArrivalController : MonoBehaviour
     private void OnDisable()
     {
         ShiftTimerManager.OnTimeUpdated -= UpdatePosition;
+        ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
+        ShiftTimerManager.OnShiftWon -= HandleShiftWon;
+        ShiftTimerManager.OnShiftLost -= HandleShiftLost;
         CancelPendingExplosion();
+    }
+
+    private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
+    {
+        ResetPosition();
+    }
+
+    private void HandleShiftWon(ShiftTimerManager.DayConfig config)
+    {
+        // Player met rent quota / won the shift — abort any drone attack and reset cleanly
+        CancelPendingExplosion();
+        ResetPosition();
+    }
+
+    private void HandleShiftLost(ShiftTimerManager.DayConfig config)
+    {
+        // Guarantee drone attack triggers on confirmed eviction/timeout loss
+        TriggerAttackSequence();
+    }
+
+    private bool ShouldSuppressAttack()
+    {
+        var timer = ShiftTimerManager.Instance;
+        if (timer == null) return false;
+        if (timer.CurrentState == ShiftTimerManager.ShiftState.DayWon) return true;
+        if (!timer.IsPCTutorial && timer.useRentQuotaWinRule && timer.IsCurrentShiftQuotaMet()) return true;
+        return false;
     }
 
     private void UpdatePosition(float remaining, float total)
@@ -110,46 +143,64 @@ public class DroneArrivalController : MonoBehaviour
             attemptArmed = true;
         }
 
-    if (audioBridge == null) audioBridge = GetComponent<DroneAudioBridge>();
+        if (audioBridge == null) audioBridge = GetComponent<DroneAudioBridge>();
 
-    // 1. Trigger Scan when the drone has finished turning at the window (turnProgress reaches 1.0)
-    if (turnProgress >= 1f && !hasTriggeredScan)
-    {
-        hasTriggeredScan = true;
-        if (audioBridge != null)
-        {
-            audioBridge.PlayScanningSound();
-        }
-    }
+        bool suppressAttack = ShouldSuppressAttack();
 
-    // 2. Trigger Missile sound *after* the scan (e.g., slightly past turn completion or when moveProgress reaches max / arrival is fully settled)
-    if (turnProgress >= 1f && moveProgress >= 0.99f && !hasTriggeredMissile)
-    {
-        // Optional short delay check or immediate trigger depending on your timing preference
-        hasTriggeredMissile = true;
-        if (audioBridge != null)
+        // 1. Trigger Scan when the drone has finished turning at the window (only if player is in danger of losing)
+        if (!suppressAttack && turnProgress >= 1f && !hasTriggeredScan)
         {
-            audioBridge.PlayIncomingMissile();
+            hasTriggeredScan = true;
+            if (audioBridge != null)
+            {
+                audioBridge.PlayScanningSound();
+            }
         }
 
-        // 3. Trigger delayed workshop explosion
-        if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null && explosionDelay > 0f)
+        // 2. Trigger Missile & Explosion only if time is up AND the player has NOT met the shift win condition
+        if (!suppressAttack && remaining <= 0.01f && turnProgress >= 1f && moveProgress >= 0.99f && !hasTriggeredMissile)
         {
-            hasTriggeredExplosion = true;
-            CancelPendingExplosion();
-            explosionCoroutine = StartCoroutine(TriggerExplosionAfterDelay());
+            TriggerAttackSequence();
         }
-        else if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null)
-        {
-            // No delay - trigger immediately
-            hasTriggeredExplosion = true;
-            TriggerExplosion();
-        }
-    }
 
         routePosition = Vector3.Lerp(startPoint.position, windowPoint.position, moveProgress);
         routeRotation = Quaternion.Slerp(startPoint.rotation, windowPoint.rotation, turnProgress);
         hasRoutePose = true;
+    }
+
+    private void TriggerAttackSequence()
+    {
+        if (audioBridge == null) audioBridge = GetComponent<DroneAudioBridge>();
+
+        if (!hasTriggeredScan)
+        {
+            hasTriggeredScan = true;
+            if (audioBridge != null)
+            {
+                audioBridge.PlayScanningSound();
+            }
+        }
+
+        if (!hasTriggeredMissile)
+        {
+            hasTriggeredMissile = true;
+            if (audioBridge != null)
+            {
+                audioBridge.PlayIncomingMissile();
+            }
+
+            if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null && explosionDelay > 0f)
+            {
+                hasTriggeredExplosion = true;
+                CancelPendingExplosion();
+                explosionCoroutine = StartCoroutine(TriggerExplosionAfterDelay());
+            }
+            else if (!hasTriggeredExplosion && explosionPoint != null && explosionVfxPrefab != null)
+            {
+                hasTriggeredExplosion = true;
+                TriggerExplosion();
+            }
+        }
     }
 
     private void LateUpdate()

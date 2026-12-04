@@ -19,6 +19,19 @@ public struct SavedDonorItem
 }
 
 [System.Serializable]
+public struct SavedCustomerItemState
+{
+    public bool hasPosition;
+    public Vector3 position;
+    public Quaternion rotation;
+    public float startingDirtLevel;
+    public float cleanProgress;
+    public bool isClean;
+    public bool hasNoiseSeed;
+    public float noiseSeed;
+}
+
+[System.Serializable]
 public class WorkshopSaveData
 {
     public int playerLevel = 1;
@@ -30,13 +43,21 @@ public class WorkshopSaveData
     public List<SavedPartCount> savedInventory = new List<SavedPartCount>();
     public List<string> savedShelfItemNames = new List<string>();
     public List<string> savedShelfZoneIds = new List<string>();
+    public List<SavedCustomerItemState> savedShelfItemStates = new List<SavedCustomerItemState>();
     public List<SavedDonorItem> savedShelfDonors = new List<SavedDonorItem>();
     public float savedEWasteKg = 0f;
     public float savedCarbonKg = 0f;
+    public float savedLifespanYears = 0f;
     public int savedPartsReused = 0;
     public int savedPartsTrashed = 0;
     public int currentDay = 1;
     public int dayStartCash = 0;
+    public bool hasDayStartCashSnapshot = false;
+    public int bestDay = 0;
+    public bool level1Complete = false;
+    public bool electricBoxFixed = false;
+    public bool pcFixed = false;
+    public List<string> purchasedUpgradeIds = new List<string>();
 }
 
 [DefaultExecutionOrder(50)]
@@ -63,9 +84,49 @@ public class SaveManager : MonoBehaviour
     public KeyCode deleteSaveShortcutKey = KeyCode.None;
     private string saveFilePath;
     private int activeSlot = 0;
+    public int ActiveSlot => activeSlot;
     private string dayStartSnapshotJson;
     private static string pendingRetryJson;
     private static int pendingRetrySlot;
+
+    public static event System.Action<int, string> OnWorkshopLevelUp;
+    public static event System.Action<int, int, int> OnXPChanged;
+    public static event System.Action<int> OnXPAdded;
+    public static event System.Action<int> OnCashChanged;
+
+    public static int GetBestDayAcrossAllSlots(int maxSlots = 3)
+    {
+        int best = 0;
+        for (int s = 0; s <= maxSlots; s++)
+        {
+            WorkshopSaveData data = GetSlotData(s);
+            if (data != null)
+            {
+                best = Mathf.Max(best, data.bestDay);
+                if (data.currentDay > 1) best = Mathf.Max(best, data.currentDay - 1);
+            }
+        }
+        return best;
+    }
+
+    public static bool IsLevel1CompleteInSlot(int slot)
+    {
+        WorkshopSaveData data = GetSlotData(slot);
+        if (data == null && slot != 0) data = GetSlotData(0);
+        return data != null && (data.level1Complete || data.bestDay >= 1 || data.currentDay >= 2);
+    }
+
+    public string CurrentTierName => GetAccreditationTierName(currentData != null ? currentData.playerLevel : 1);
+
+    public static string GetAccreditationTierName(int level)
+    {
+        if (level <= 1) return "Apprentice";
+        if (level == 2) return "Junior Technician";
+        if (level == 3) return "Technician";
+        if (level == 4) return "Senior Technician";
+        if (level == 5) return "Master Repairer";
+        return "Grandmaster Repairer";
+    }
 
     void Awake()
     {
@@ -84,6 +145,7 @@ public class SaveManager : MonoBehaviour
 
     void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (saveShortcutKey != KeyCode.None && Input.GetKeyDown(saveShortcutKey))
         {
             SaveGame();
@@ -92,6 +154,7 @@ public class SaveManager : MonoBehaviour
         {
             DeleteSaveFile();
         }
+#endif
     }
     
     public static string GetSlotPath(int slot)
@@ -162,18 +225,51 @@ public class SaveManager : MonoBehaviour
 
     public bool AddXP(int xpToAdd)
     {
+        if (currentData == null) currentData = new WorkshopSaveData();
         bool leveledUp = false;
-        currentData.currentXP += xpToAdd;
+        currentData.currentXP = Mathf.Max(0, currentData.currentXP + xpToAdd);
         while (currentData.currentXP >= GetRequiredXPForNextLevel())
         {
             currentData.currentXP -= GetRequiredXPForNextLevel();
             currentData.playerLevel++;
             leveledUp = true;
-            Debug.Log($"[Workshop Accreditation] LEVEL UP! Reached Workshop Level {currentData.playerLevel}!");
+            string tier = GetAccreditationTierName(currentData.playerLevel);
+            Debug.Log($"[Workshop Accreditation] LEVEL UP! Reached Workshop Level {currentData.playerLevel} ({tier})!");
+            OnWorkshopLevelUp?.Invoke(currentData.playerLevel, tier);
         }
         CheckToolUnlocks();
         UpdateAccreditationHUD();
+        if (xpToAdd > 0) OnXPAdded?.Invoke(xpToAdd);
+        OnXPChanged?.Invoke(currentData.currentXP, GetRequiredXPForNextLevel(), currentData.playerLevel);
         return leveledUp;
+    }
+
+    public void AddCash(int amount)
+    {
+        if (currentData == null) currentData = new WorkshopSaveData();
+        currentData.playerCash = Mathf.Max(0, currentData.playerCash + amount);
+        UpdateAccreditationHUD();
+        if (ecoLedger != null) ecoLedger.UpdateCashUI();
+        OnCashChanged?.Invoke(currentData.playerCash);
+    }
+
+    public void RecordBestDay(int dayNumber)
+    {
+        if (currentData == null) currentData = new WorkshopSaveData();
+        if (dayNumber > currentData.bestDay)
+        {
+            currentData.bestDay = dayNumber;
+        }
+    }
+
+    public void MarkLevel1Complete()
+    {
+        if (currentData == null) currentData = new WorkshopSaveData();
+        currentData.level1Complete = true;
+        currentData.electricBoxFixed = true;
+        currentData.pcFixed = true;
+        RecordBestDay(1);
+        SaveGame();
     }
 
     public int GetRequiredXPForNextLevel()
@@ -188,6 +284,7 @@ public class SaveManager : MonoBehaviour
         if (currentData == null) currentData = new WorkshopSaveData();
         currentData.currentDay = nextDayNumber;
         currentData.dayStartCash = currentData.playerCash;
+        currentData.hasDayStartCashSnapshot = true;
         SaveGame();
     }
 
@@ -195,6 +292,7 @@ public class SaveManager : MonoBehaviour
     {
         if (currentData == null) currentData = new WorkshopSaveData();
         currentData.dayStartCash = currentData.playerCash;
+        currentData.hasDayStartCashSnapshot = true;
         CaptureCurrentState();
         dayStartSnapshotJson = JsonUtility.ToJson(currentData);
     }
@@ -239,7 +337,7 @@ public class SaveManager : MonoBehaviour
         if (accreditationHudText != null)
         {
             string toolStatus = IsToolUnlocked(2) ? "Spray Paint: UNLOCKED" : "Spray Paint: LOCKED (Req. Lvl 2)";
-            accreditationHudText.text = $"Workshop Level: {currentData.playerLevel} ({currentData.currentXP}/{GetRequiredXPForNextLevel()} XP)\n{toolStatus}\nCash: ${currentData.playerCash}";
+            accreditationHudText.text = $"Workshop Level: {currentData.playerLevel} ({CurrentTierName}) - {currentData.currentXP}/{GetRequiredXPForNextLevel()} XP\n{toolStatus}\nCash: ${currentData.playerCash}";
         }
     }
 
@@ -259,11 +357,16 @@ public class SaveManager : MonoBehaviour
     private void CaptureCurrentState()
     {
         CheckToolUnlocks();
+        if (UpgradeManager.Instance != null)
+        {
+            currentData.purchasedUpgradeIds = UpgradeManager.Instance.ExportPurchasedIds();
+        }
         if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
         if (ecoLedger != null)
         {
             currentData.savedEWasteKg = ecoLedger.totalEWastePreventedKg;
             currentData.savedCarbonKg = ecoLedger.totalCarbonSavedKg;
+            currentData.savedLifespanYears = ecoLedger.totalLifespanAddedYears;
             currentData.savedPartsReused = ecoLedger.partsReusedCount;
             currentData.savedPartsTrashed = ecoLedger.partsTrashedCount;
         }
@@ -287,6 +390,8 @@ public class SaveManager : MonoBehaviour
         }
         currentData.savedShelfItemNames.Clear();
         currentData.savedShelfZoneIds.Clear();
+        if (currentData.savedShelfItemStates == null) currentData.savedShelfItemStates = new List<SavedCustomerItemState>();
+        currentData.savedShelfItemStates.Clear();
         WorkshopDropZone[] dropZones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
         foreach (WorkshopDropZone zone in dropZones)
         {
@@ -298,6 +403,21 @@ public class SaveManager : MonoBehaviour
                 {
                     currentData.savedShelfItemNames.Add(handler.loadedData.itemName);
                     currentData.savedShelfZoneIds.Add(GetZoneId(zone));
+
+                    SurfaceCleaning sc = itemToSave.GetComponent<SurfaceCleaning>();
+                    DirtyObject dirty = itemToSave.GetComponent<DirtyObject>();
+                    bool useSavedBase = itemToSave.isPickedUp || itemToSave.IsTransitioning;
+                    currentData.savedShelfItemStates.Add(new SavedCustomerItemState
+                    {
+                        hasPosition = zone.isWorkbenchZone,
+                        position = useSavedBase ? itemToSave.OriginalTablePosition : itemToSave.transform.position,
+                        rotation = useSavedBase ? itemToSave.OriginalTableRotation : itemToSave.transform.rotation,
+                        startingDirtLevel = handler.loadedData.startingDirtLevel,
+                        cleanProgress = sc != null ? sc.cleanProgress : (1f - handler.loadedData.startingDirtLevel),
+                        isClean = sc != null && sc.isClean,
+                        hasNoiseSeed = dirty != null && dirty.IsReady,
+                        noiseSeed = dirty != null ? dirty.NoiseSeed : 0f
+                    });
                 }
             }
         }
@@ -345,11 +465,16 @@ public class SaveManager : MonoBehaviour
             pendingRetryJson = null;
             currentData = JsonUtility.FromJson<WorkshopSaveData>(json);
             CheckToolUnlocks();
+            if (UpgradeManager.Instance != null)
+            {
+                UpgradeManager.Instance.LoadPurchasedIds(currentData.purchasedUpgradeIds);
+            }
             if (summaryController != null) summaryController.totalEcoPoints = currentData.totalEcoPoints;
             if (ecoLedger != null)
             {
                 ecoLedger.totalEWastePreventedKg = currentData.savedEWasteKg;
                 ecoLedger.totalCarbonSavedKg = currentData.savedCarbonKg;
+                ecoLedger.totalLifespanAddedYears = currentData.savedLifespanYears;
                 ecoLedger.partsReusedCount = currentData.savedPartsReused;
                 ecoLedger.partsTrashedCount = currentData.savedPartsTrashed;
                 ecoLedger.UpdateLedgerUI();
@@ -390,6 +515,7 @@ public class SaveManager : MonoBehaviour
                 int itemIndex = 0;
                 int restoredCount = 0;
                 bool hasZoneIds = currentData.savedShelfZoneIds != null && currentData.savedShelfZoneIds.Count == currentData.savedShelfItemNames.Count;
+                bool hasItemStates = currentData.savedShelfItemStates != null && currentData.savedShelfItemStates.Count == currentData.savedShelfItemNames.Count;
 
                 for (int i = 0; i < currentData.savedShelfItemNames.Count; i++)
                 {
@@ -418,15 +544,44 @@ public class SaveManager : MonoBehaviour
 
                     Transform spawnPoint = zone.dropPoint != null ? zone.dropPoint : zone.transform;
                     Vector3 spawnPos = spawnPoint.position;
+                    Quaternion spawnRot = spawnPoint.rotation;
                     if (zone.isWorkbenchZone) spawnPos += new Vector3(-0.2f, 0f, 0f);
-                    GameObject restoredItem = Instantiate(prefabToSpawn, spawnPos, spawnPoint.rotation);
+                    if (hasItemStates && currentData.savedShelfItemStates[i].hasPosition)
+                    {
+                        spawnPos = currentData.savedShelfItemStates[i].position;
+                        spawnRot = currentData.savedShelfItemStates[i].rotation;
+                    }
+                    GameObject restoredItem = Instantiate(prefabToSpawn, spawnPos, spawnRot);
                     restoredItem.transform.SetParent(spawnPoint);
+
+                    ItemData runtimeJobData = Instantiate(jobData);
+                    runtimeJobData.name = jobData.name;
+                    if (hasItemStates)
+                    {
+                        runtimeJobData.startingDirtLevel = currentData.savedShelfItemStates[i].startingDirtLevel;
+                    }
 
                     ItemDataHandler dataHandler = restoredItem.GetComponent<ItemDataHandler>();
                     if (dataHandler != null)
                     {
-                        dataHandler.loadedData = jobData;
+                        dataHandler.loadedData = runtimeJobData;
                         dataHandler.ApplyDataToItem();
+                    }
+
+                    if (hasItemStates)
+                    {
+                        SavedCustomerItemState itemState = currentData.savedShelfItemStates[i];
+                        DirtyObject dirty = restoredItem.GetComponent<DirtyObject>();
+                        if (dirty != null && itemState.hasNoiseSeed)
+                        {
+                            dirty.Initialize();
+                            dirty.SetNoiseSeed(itemState.noiseSeed);
+                        }
+                        SurfaceCleaning sc = restoredItem.GetComponent<SurfaceCleaning>();
+                        if (sc != null)
+                        {
+                            sc.RestoreSavedCleanState(itemState.startingDirtLevel, itemState.cleanProgress, itemState.isClean);
+                        }
                     }
 
                     ReplaceableComponent[] components = restoredItem.GetComponentsInChildren<ReplaceableComponent>(true);
@@ -439,7 +594,7 @@ public class SaveManager : MonoBehaviour
                     if (pickupCtrl != null)
                     {
                         pickupCtrl.isCustomerItem = true;
-                        pickupCtrl.UpdateBaseTablePosition(spawnPos, spawnPoint.rotation);
+                        pickupCtrl.UpdateBaseTablePosition(spawnPos, spawnRot);
                         pickupCtrl.viewManager = jobManager.viewManager;
                         pickupCtrl.inspectionPoint = jobManager.sceneInspectionPoint;
                         pickupCtrl.tableCollider = jobManager.workbenchTableCollider;
@@ -515,7 +670,7 @@ public class SaveManager : MonoBehaviour
                     }
                 }
             }
-            if (currentData.dayStartCash == 0 && currentData.playerCash > 0)
+            if (!currentData.hasDayStartCashSnapshot && currentData.dayStartCash == 0 && currentData.playerCash > 0)
             {
                 currentData.dayStartCash = currentData.playerCash;
             }
@@ -532,11 +687,16 @@ public class SaveManager : MonoBehaviour
     {
         if (File.Exists(saveFilePath)) File.Delete(saveFilePath);
         currentData = new WorkshopSaveData();
+        if (UpgradeManager.Instance != null)
+        {
+            UpgradeManager.Instance.LoadPurchasedIds(null);
+        }
         if (summaryController != null) summaryController.totalEcoPoints = 0;
         if (ecoLedger != null)
         {
             ecoLedger.totalEWastePreventedKg = 0f;
             ecoLedger.totalCarbonSavedKg = 0f;
+            ecoLedger.totalLifespanAddedYears = 0f;
             ecoLedger.partsReusedCount = 0;
             ecoLedger.partsTrashedCount = 0;
             ecoLedger.UpdateLedgerUI();
@@ -558,7 +718,7 @@ public class SaveManager : MonoBehaviour
     {
         if (UnityEngine.SceneManagement.SceneManager.GetActiveScene().name != "Main_Menu")
         {
-            SaveGame(0);
+            SaveGame(activeSlot);
         }
     }
 }

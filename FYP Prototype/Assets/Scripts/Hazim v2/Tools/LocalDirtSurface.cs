@@ -31,6 +31,16 @@ public sealed class LocalDirtSurface : IDisposable
     private float[] strokeDeposits;
     private bool sprayStrokeActive;
     private bool pendingPaintUpload;
+    private bool pendingColorUpload;
+
+    public void FlushCleanUpload()
+    {
+        if (pendingColorUpload)
+        {
+            mesh.SetColors(colors);
+            pendingColorUpload = false;
+        }
+    }
 
     public void BeginSprayStroke()
     {
@@ -45,16 +55,9 @@ public sealed class LocalDirtSurface : IDisposable
         pendingPaintUpload=false;
     }
     private float totalWeight;
+    private float remainingWeight;
     public float TotalWeight => totalWeight;
-    public float RemainingWeight
-    {
-        get
-        {
-            float sum=0;
-            for(int i=0;i<colors.Count;i++) sum+=weights[i]*(1-colors[i].a);
-            return sum;
-        }
-    }
+    public float RemainingWeight => Mathf.Max(0f, remainingWeight);
 
     public LocalDirtSurface(Renderer renderer, int subdivisions)
     {
@@ -70,9 +73,9 @@ public sealed class LocalDirtSurface : IDisposable
         var uv=original.uv;
         var ts=original.tangents;
         int triangleCount=original.triangles.Length/3;
-        // Bound runtime memory on detailed imported models; primitives get the full subdivision count.
+        // Bound runtime memory & CPU cost on detailed imported models; low-poly primitives still get full subdivision.
         int steps=Mathf.Clamp(subdivisions,1,24);
-        steps=Mathf.Min(steps,Mathf.Max(1,Mathf.FloorToInt(Mathf.Sqrt(180000f/Mathf.Max(1,triangleCount*3)))));
+        steps=Mathf.Min(steps,Mathf.Max(1,Mathf.FloorToInt(Mathf.Sqrt(36000f/Mathf.Max(1,triangleCount*3)))));
         var submeshes=new List<int[]>();
         var all=new List<int>();
         for(int slot=0;slot<original.subMeshCount;slot++)
@@ -153,6 +156,8 @@ public sealed class LocalDirtSurface : IDisposable
                 colors[j]=new Color(1,1,1,0);
             }
         }
+        remainingWeight = totalWeight;
+        pendingColorUpload = false;
         mesh.SetColors(colors);
     }
 
@@ -161,8 +166,10 @@ public sealed class LocalDirtSurface : IDisposable
         point=normal=Vector3.zero; distance=float.PositiveInfinity;
         if(Renderer==null || !Renderer.enabled || !Renderer.gameObject.activeInHierarchy)return false;
         if(!Renderer.bounds.IntersectRay(ray))return false;
-        Vector3 origin=Renderer.transform.InverseTransformPoint(ray.origin);
-        Vector3 direction=Renderer.transform.InverseTransformVector(ray.direction);
+        Transform tr = Renderer.transform;
+        Vector3 origin=tr.InverseTransformPoint(ray.origin);
+        Vector3 direction=tr.InverseTransformVector(ray.direction);
+        Vector3 bestLocalNormal = Vector3.zero;
         bool found=false;
         for(int k=0;k<rayTriangles.Length;k+=3)
         {
@@ -179,27 +186,51 @@ public sealed class LocalDirtSurface : IDisposable
             if(v<0 || u+v>1)continue;
             float d=Vector3.Dot(e2,q)*inv;
             if(d<0 || d>=distance)continue;
-            distance=d; point=ray.GetPoint(d);
-            normal=Renderer.transform.localToWorldMatrix.inverse.transpose.MultiplyVector(Vector3.Cross(e1,e2)).normalized;
-            if(Vector3.Dot(normal,ray.direction)>0)normal=-normal;
+            distance=d;
+            bestLocalNormal=Vector3.Cross(e1,e2);
             found=true;
+        }
+        if (found)
+        {
+            point=ray.GetPoint(distance);
+            normal=tr.localToWorldMatrix.inverse.transpose.MultiplyVector(bestLocalNormal).normalized;
+            if(Vector3.Dot(normal,ray.direction)>0)normal=-normal;
         }
         return found;
     }
 
-    public void Paint(Vector3 point,Vector3 normal,float radius,float strength,float depth, bool coating=false, Color paintColor=default)
+    public void Paint(Vector3 point,Vector3 normal,float radius,float strength,float depth, bool coating=false, Color paintColor=default, bool deferUpload=false)
     {
-        Matrix4x4 transform=Renderer.transform.localToWorldMatrix;
-        Matrix4x4 normalTransform=transform.inverse.transpose;
+        Transform tr = Renderer.transform;
+        Matrix4x4 transform=tr.localToWorldMatrix;
+        Matrix4x4 worldToLocal=tr.worldToLocalMatrix;
+        Matrix4x4 normalTransform=worldToLocal.transpose;
+
+        // Exact local-space AABB around the world-space brush sphere to fast-reject ~95% of vertices
+        Vector3 localPoint = worldToLocal.MultiplyPoint3x4(point);
+        float maxExtent = Mathf.Max(radius, depth);
+        float extX = maxExtent * new Vector3(worldToLocal.m00, worldToLocal.m01, worldToLocal.m02).magnitude;
+        float extY = maxExtent * new Vector3(worldToLocal.m10, worldToLocal.m11, worldToLocal.m12).magnitude;
+        float extZ = maxExtent * new Vector3(worldToLocal.m20, worldToLocal.m21, worldToLocal.m22).magnitude;
+        float radiusSqr = radius * radius;
+        float invRadius = 1f / radius;
+
         bool changed=false;
         for(int i=0;i<positions.Count;i++)
         {
-            Vector3 offset=transform.MultiplyPoint3x4(positions[i])-point;
+            Vector3 pos = positions[i];
+            if(Mathf.Abs(pos.x-localPoint.x)>extX ||
+               Mathf.Abs(pos.y-localPoint.y)>extY ||
+               Mathf.Abs(pos.z-localPoint.z)>extZ) continue;
+
+            Vector3 offset=transform.MultiplyPoint3x4(pos)-point;
             float along=Vector3.Dot(offset,normal);
             if(Mathf.Abs(along)>depth)continue;
+            Vector3 planar = offset-normal*along;
+            float planarSqr = planar.sqrMagnitude;
+            if(planarSqr>=radiusSqr)continue;
             if(Vector3.Dot(normalTransform.MultiplyVector(normals[i]).normalized,normal)<.25f)continue;
-            float r=(offset-normal*along).magnitude/radius;
-            if(r>=1)continue;
+            float r=Mathf.Sqrt(planarSqr)*invRadius;
             float falloff=1-Mathf.SmoothStep(.55f,1f,r);
             if(coating)
             {
@@ -221,6 +252,7 @@ public sealed class LocalDirtSurface : IDisposable
             }
             Color c=colors[i];float next=Mathf.Clamp01(c.a+strength*falloff);
             if(next<=c.a)continue;
+            remainingWeight -= weights[i] * (next - c.a);
             c.a=next;colors[i]=c;changed=true;
         }
         if(changed)
@@ -230,6 +262,7 @@ public sealed class LocalDirtSurface : IDisposable
                 if(sprayStrokeActive)pendingPaintUpload=true;
                 else mesh.SetUVs(2,paintData);
             }
+            else if(deferUpload) pendingColorUpload=true;
             else mesh.SetColors(colors);
         }
     }

@@ -6,11 +6,13 @@ public class ComputerOSController : MonoBehaviour
     [Header("System References")]
     public JobQueueUIController jobUI;
     public ShopUIController shopUI;
+    public UpgradesUIController upgradesUI;
     public JobManager jobManager;
 
     [Header("OS Navigation Buttons")]
     public Button jobBoardTabButton;
     public Button shopTabButton;
+    public Button upgradesTabButton;
     public Button closeAppsButton;
     public Button abortJobButton;
     public WorkshopViewManager viewManager;
@@ -22,8 +24,10 @@ public class ComputerOSController : MonoBehaviour
         if (abortJobButton != null) abortJobButton.onClick.AddListener(AbortCurrentJob);
         if (jobUI == null) jobUI = FindFirstObjectByType<JobQueueUIController>();
         if (shopUI == null) shopUI = FindFirstObjectByType<ShopUIController>();
+        if (upgradesUI == null) upgradesUI = FindFirstObjectByType<UpgradesUIController>();
         if (jobBoardTabButton != null) jobBoardTabButton.onClick.AddListener(OpenJobBoard);
         if (shopTabButton != null) shopTabButton.onClick.AddListener(OpenShop);
+        if (upgradesTabButton != null) upgradesTabButton.onClick.AddListener(OpenUpgrades);
         if (closeAppsButton != null) closeAppsButton.onClick.AddListener(CloseAndExitComputer);
         CloseAllApps();
     }
@@ -31,6 +35,7 @@ public class ComputerOSController : MonoBehaviour
     public void OpenJobBoard()
     {
         if (shopUI != null) shopUI.ClosePanel();
+        if (upgradesUI != null) upgradesUI.ClosePanel();
         if (jobUI != null) jobUI.OpenPanel();
         Debug.Log("[Computer OS] Opened Job Board Application.");
     }
@@ -38,8 +43,17 @@ public class ComputerOSController : MonoBehaviour
     public void OpenShop()
     {
         if (jobUI != null) jobUI.ClosePanel();
+        if (upgradesUI != null) upgradesUI.ClosePanel();
         if (shopUI != null) shopUI.OpenPanel();
         Debug.Log("[Computer OS] Opened Parts Store Application.");
+    }
+
+    public void OpenUpgrades()
+    {
+        if (jobUI != null) jobUI.ClosePanel();
+        if (shopUI != null) shopUI.ClosePanel();
+        if (upgradesUI != null) upgradesUI.OpenPanel();
+        Debug.Log("[Computer OS] Opened Workshop Upgrades Application.");
     }
 
     public void CloseAndExitComputer()
@@ -58,5 +72,6 @@ public class ComputerOSController : MonoBehaviour
     {
         if (jobUI != null) jobUI.ClosePanel();
         if (shopUI != null) shopUI.ClosePanel();
+        if (upgradesUI != null) upgradesUI.ClosePanel();
     }
 }

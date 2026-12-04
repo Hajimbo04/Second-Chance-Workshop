@@ -139,7 +139,7 @@ public class StorageLocker : MonoBehaviour
         int itemsToGenerate = Random.Range(lockerConfiguration.minItemsToSpawn, lockerConfiguration.maxItemsToSpawn + 1);
         int practicalSpawnCount = Mathf.Min(itemsToGenerate, internalSpawnPoints.Count);
         Debug.Log($"[Locker PCG] Level {lockerConfiguration.lockerLevel} Locker rolling density: {practicalSpawnCount} items requested across {internalSpawnPoints.Count} safe slots.");
-        float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
+        float activeLuck = (useMockPlayerStats && UpgradeManager.Instance == null) ? mockLuckMultiplier : FetchCurrentPlayerLuck();
         int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
         List<Transform> availablePoints = new List<Transform>(internalSpawnPoints);
         for (int i = 0; i < practicalSpawnCount; i++)
@@ -164,6 +164,7 @@ public class StorageLocker : MonoBehaviour
                 else if (deviceScript != null)
                 {
                     deviceScript.prefabKey = chosenPrefab.name;
+                    deviceScript.EnsureComponentsPopulated();
                     StorageGenerator.Instance.ApplyDefectDistribution(deviceScript, selectedTier);
                     Debug.Log($"[Locker PCG] Successfully populated slot with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
                 }
@@ -214,7 +215,7 @@ public class StorageLocker : MonoBehaviour
         {
             return "No Loot Configuration Found";
         }
-        float activeLuck = useMockPlayerStats ? mockLuckMultiplier : FetchCurrentPlayerLuck();
+        float activeLuck = (useMockPlayerStats && UpgradeManager.Instance == null) ? mockLuckMultiplier : FetchCurrentPlayerLuck();
         int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
         double totalWeight = 0;
         foreach (RarityWeight tier in lockerConfiguration.weightPool)
@@ -231,7 +232,10 @@ public class StorageLocker : MonoBehaviour
         return previewTextText;
     }
 
-    private float FetchCurrentPlayerLuck() => 1.0f;
+    private float FetchCurrentPlayerLuck()
+    {
+        return UpgradeManager.Instance != null ? UpgradeManager.Instance.GetLockerLuckMultiplier() : 1.0f;
+    }
     private int FetchCurrentPlayerDebuffs() => 0;
 
     public void ResetLockerState()

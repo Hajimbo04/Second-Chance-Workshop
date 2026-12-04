@@ -17,6 +17,12 @@ public class LevelButtonItem
 
     [Tooltip("Optional TextMeshPro text on the button to automatically update with the levelTitle.")]
     public TMP_Text buttonLabel;
+
+    [Tooltip("If true, this level remains locked until Level 1 is completed in the active save slot.")]
+    public bool requireLevel1Complete = false;
+
+    [Tooltip("Suffix appended to buttonLabel when locked.")]
+    public string lockedSuffix = " (LOCKED)";
 }
 
 /// <summary>
@@ -39,6 +45,12 @@ public class LevelSelectionController : MonoBehaviour
     [Header("Level Buttons Setup")]
     [Tooltip("Drag and drop each level button here and specify the scene name to load.")]
     [SerializeField] private LevelButtonItem[] levelButtons;
+
+    [Header("Gating & High Score (V2-L13)")]
+    [Tooltip("Optional TMP_Text showing Best Day reached on the Level Selection panel.")]
+    [SerializeField] private TMP_Text bestDayText;
+    [Tooltip("Debug toggle: unlock all levels regardless of Level 1 completion.")]
+    [SerializeField] private bool unlockAllLevelsForTesting = false;
 
     private void Awake()
     {
@@ -71,6 +83,43 @@ public class LevelSelectionController : MonoBehaviour
         {
             backButton.onClick.AddListener(OnBackClicked);
         }
+
+        RefreshLevelLockStates();
+    }
+
+    private void OnEnable()
+    {
+        RefreshLevelLockStates();
+    }
+
+    /// <summary>
+    /// Updates button interactability and labels based on Level 1 completion & best day.
+    /// </summary>
+    public void RefreshLevelLockStates()
+    {
+        int selectedSlot = PlayerPrefs.GetInt("SelectedSaveSlot", 0);
+        bool level1Done = unlockAllLevelsForTesting || SaveManager.IsLevel1CompleteInSlot(selectedSlot);
+
+        if (levelButtons != null)
+        {
+            foreach (var item in levelButtons)
+            {
+                if (item == null || item.button == null) continue;
+                bool isLocked = item.requireLevel1Complete && !level1Done;
+                item.button.interactable = !isLocked;
+
+                if (item.buttonLabel != null && !string.IsNullOrEmpty(item.levelTitle))
+                {
+                    item.buttonLabel.text = isLocked ? $"{item.levelTitle}{item.lockedSuffix}" : item.levelTitle;
+                }
+            }
+        }
+
+        if (bestDayText != null)
+        {
+            int bestDay = SaveManager.GetBestDayAcrossAllSlots();
+            bestDayText.text = bestDay > 0 ? $"Best Day: Day {bestDay}" : "Best Day: --";
+        }
     }
 
     /// <summary>
@@ -86,7 +135,7 @@ public class LevelSelectionController : MonoBehaviour
 
         Debug.Log($"[LevelSelectionController] Loading scene: {sceneName}");
         Time.timeScale = 1f;
-        SceneManager.LoadScene(sceneName);
+        SceneLoadingUI.LoadScene(sceneName);
     }
 
     /// <summary>
@@ -98,6 +147,7 @@ public class LevelSelectionController : MonoBehaviour
         {
             levelPanel.SetActive(true);
         }
+        RefreshLevelLockStates();
     }
 
     /// <summary>

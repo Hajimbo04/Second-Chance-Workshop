@@ -35,6 +35,7 @@ public class WorkshopViewManager : MonoBehaviour
 
     [Header("Computer State (F8)")]
     public bool IsInComputerMode { get; private set; }
+    public int LastComputerExitFrame { get; private set; } = -1;
     [HideInInspector] public bool isPlayerInComputerZone = false;
     private bool isLookingAtComputer = false;
     private Vector3 compCamTargetPos;
@@ -140,7 +141,7 @@ public class WorkshopViewManager : MonoBehaviour
 
     void Update()
     {
-        if (IsInComputerMode && !isTransitioning && Input.GetKeyDown(exitComputerKey))
+        if (IsInComputerMode && !isTransitioning && (Input.GetKeyDown(exitComputerKey) || Input.GetKeyDown(KeyCode.Escape)))
         {
             ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
             if (os != null) os.CloseAndExitComputer();
@@ -208,6 +209,10 @@ public class WorkshopViewManager : MonoBehaviour
         
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && tm.isToolModeActive) tm.UnequipTool();
+        if (WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.HasHeldTool)
+        {
+            WorkbenchToolController.Instance.PutDownCurrentTool(instant: true);
+        }
         
         if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         StartCoroutine(TransitionCamera(workbenchCamera, benchCamTargetPos, benchCamTargetRot, playerCamera.transform.position, playerCamera.transform.rotation, false));
@@ -227,6 +232,7 @@ public class WorkshopViewManager : MonoBehaviour
     {
         if (!IsInComputerMode) return;
         IsInComputerMode = false;
+        LastComputerExitFrame = Time.frameCount;
         if (transitionAudio != null) transitionAudio.PlayTransitionSound();
         StartCoroutine(TransitionCamera(computerCamera, compCamTargetPos, compCamTargetRot, playerCamera.transform.position, playerCamera.transform.rotation, false));
         Debug.Log("Exiting Computer OS...");
@@ -251,7 +257,7 @@ public class WorkshopViewManager : MonoBehaviour
         float t = 0;
         while (t < 1f)
         {
-            t += Time.deltaTime * transitionSpeed;
+            t += Time.unscaledDeltaTime * transitionSpeed;
             float smoothT = Mathf.SmoothStep(0, 1, t);
             
             transitionCam.transform.position = Vector3.Lerp(startPos, endPos, smoothT);

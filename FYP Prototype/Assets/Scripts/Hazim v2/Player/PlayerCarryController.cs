@@ -7,6 +7,16 @@ public class PlayerCarryController : MonoBehaviour
     public Transform holdPosition;
     public float carrySmoothSpeed = 12f;
 
+    [Header("Free Drop & Lost Item Recovery (V2-L10)")]
+    [Tooltip("Press this key to drop a carried item anywhere (e.g. outside on the street).")]
+    public KeyCode freeDropKey = KeyCode.Q;
+    public float freeDropForwardDistance = 1.0f;
+    public float freeDropUpOffset = 0.15f;
+    [Tooltip("Optional fallback respawn transform (e.g. outside workshop door) if a dropped item falls below the world.")]
+    public Transform lostItemRespawnPoint;
+    public float outOfWorldYThreshold = -10f;
+    public float lostItemRespawnDelay = 1.5f;
+
     [Header("System Links")]
     public WorkshopViewManager viewManager;
     public JobManager jobManager;
@@ -18,12 +28,17 @@ public class PlayerCarryController : MonoBehaviour
     public ItemPickupController HeldItem => heldItem;
     private Collider[] heldItemColliders;
     private Vector3 localBoundsCenterOffset = Vector3.zero;
+    private Vector3 initialFallbackRespawnPos;
+    private readonly System.Collections.Generic.List<ItemPickupController> freeDroppedItems = new System.Collections.Generic.List<ItemPickupController>();
+
+    public static event System.Action<ItemPickupController> OnItemFreeDropped;
 
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
         if (ghostController == null) ghostController = FindFirstObjectByType<GhostPlacementController>();
+        initialFallbackRespawnPos = transform.position + transform.forward * 1.2f + Vector3.up * 0.5f;
     }
 
     void Update()
@@ -34,7 +49,143 @@ public class PlayerCarryController : MonoBehaviour
             Vector3 targetPos = holdPosition.position - (targetRot * localBoundsCenterOffset);
             heldItem.transform.position = Vector3.Lerp(heldItem.transform.position, targetPos, Time.deltaTime * carrySmoothSpeed);
             heldItem.transform.rotation = Quaternion.Slerp(heldItem.transform.rotation, targetRot, Time.deltaTime * carrySmoothSpeed);
+
+            if (freeDropKey != KeyCode.None && Input.GetKeyDown(freeDropKey) && CanFreeDropNow())
+            {
+                FreeDropHeldItem();
+            }
         }
+
+        MonitorOutOfWorldItems();
+    }
+
+    private bool CanFreeDropNow()
+    {
+        if (Time.timeScale <= 0f) return false;
+        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
+            return false;
+        return true;
+    }
+
+    /// <summary>
+    /// Drops the currently carried item in front of the player with physics enabled (Q key).
+    /// </summary>
+    public void FreeDropHeldItem()
+    {
+        if (!isCarrying || heldItem == null) return;
+
+        if (ghostController != null)
+        {
+            ghostController.DestroyGhost();
+        }
+
+        ItemPickupController dropped = heldItem;
+        isCarrying = false;
+        heldItem = null;
+
+        // Re-enable non-trigger colliders before placing
+        if (heldItemColliders != null)
+        {
+            foreach (Collider col in heldItemColliders)
+            {
+                if (col != null && !col.isTrigger) col.enabled = true;
+            }
+        }
+
+        // Compute wall-safe drop point in front of camera
+        Transform origin = Camera.main != null ? Camera.main.transform : (holdPosition != null ? holdPosition : transform);
+        Vector3 dropOrigin = origin.position;
+        Vector3 dropDir = origin.forward;
+        float dist = freeDropForwardDistance;
+        if (Physics.Raycast(dropOrigin, dropDir, out RaycastHit hit, freeDropForwardDistance, ~0, QueryTriggerInteraction.Ignore))
+        {
+            dist = Mathf.Max(0.35f, hit.distance - 0.2f);
+        }
+
+        Vector3 dropPos = dropOrigin + dropDir * dist + Vector3.up * freeDropUpOffset;
+        dropped.transform.SetParent(null);
+        dropped.transform.position = dropPos;
+
+        Rigidbody rb = dropped.GetComponent<Rigidbody>();
+        if (rb == null) rb = dropped.gameObject.AddComponent<Rigidbody>();
+        rb.isKinematic = false;
+        rb.useGravity = true;
+        rb.collisionDetectionMode = CollisionDetectionMode.Continuous;
+        rb.linearVelocity = Vector3.zero;
+        rb.angularVelocity = Vector3.zero;
+
+        if (!freeDroppedItems.Contains(dropped))
+        {
+            freeDroppedItems.Add(dropped);
+        }
+
+        localBoundsCenterOffset = Vector3.zero;
+        var carryAudio = dropped.GetComponent<ItemPickupAudioBridge>();
+        carryAudio?.PlayCarryPutDownSound();
+        OnItemFreeDropped?.Invoke(dropped);
+    }
+
+    /// <summary>
+    /// Releases the currently held item cleanly (used on exterior delivery or day-end cleanup).
+    /// </summary>
+    public void ForceClearHeldItem(bool destroyItem)
+    {
+        if (ghostController != null)
+        {
+            ghostController.DestroyGhost();
+        }
+
+        if (heldItem != null && destroyItem)
+        {
+            Destroy(heldItem.gameObject);
+        }
+
+        heldItem = null;
+        heldItemColliders = null;
+        localBoundsCenterOffset = Vector3.zero;
+        isCarrying = false;
+    }
+
+    private void MonitorOutOfWorldItems()
+    {
+        for (int i = freeDroppedItems.Count - 1; i >= 0; i--)
+        {
+            ItemPickupController item = freeDroppedItems[i];
+            if (item == null)
+            {
+                freeDroppedItems.RemoveAt(i);
+                continue;
+            }
+
+            if (item.transform.position.y < outOfWorldYThreshold)
+            {
+                freeDroppedItems.RemoveAt(i);
+                StartCoroutine(RespawnLostItemRoutine(item));
+            }
+        }
+    }
+
+    private System.Collections.IEnumerator RespawnLostItemRoutine(ItemPickupController item)
+    {
+        if (item == null) yield break;
+        yield return new WaitForSeconds(lostItemRespawnDelay);
+        if (item == null || (isCarrying && heldItem == item)) yield break;
+
+        Vector3 respawnPos = lostItemRespawnPoint != null
+            ? lostItemRespawnPoint.position
+            : (jobManager != null && jobManager.customerInboxZone != null
+                ? jobManager.customerInboxZone.transform.position + Vector3.up * 0.5f
+                : initialFallbackRespawnPos);
+
+        Rigidbody rb = item.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.linearVelocity = Vector3.zero;
+            rb.angularVelocity = Vector3.zero;
+        }
+        item.transform.position = respawnPos;
+        if (!freeDroppedItems.Contains(item)) freeDroppedItems.Add(item);
+        Debug.LogWarning($"[Carry System] Recovered lost item '{item.name}' back to workshop recovery point.");
     }
 
     public void PickUpItem(ItemPickupController item)
@@ -66,6 +217,13 @@ public class PlayerCarryController : MonoBehaviour
         }
         
         heldItem.transform.SetParent(null);
+        freeDroppedItems.Remove(heldItem);
+        Rigidbody existingRb = heldItem.GetComponent<Rigidbody>();
+        if (existingRb != null)
+        {
+            existingRb.isKinematic = true;
+            existingRb.useGravity = false;
+        }
         ShelfScale shelfScale = heldItem.GetComponent<ShelfScale>();
         if (shelfScale != null) shelfScale.RestoreScale();
         heldItemColliders = heldItem.GetComponentsInChildren<Collider>();
@@ -145,11 +303,25 @@ public class PlayerCarryController : MonoBehaviour
             }
             if (jobManager != null)
             {
-                if (jobManager.currentActiveItem == heldItem.gameObject) jobManager.currentActiveItem = null;
+                if (jobManager.currentActiveItem == heldItem.gameObject) jobManager.ClearActiveJob();
                 if (jobManager.currentDonorItem == heldItem.gameObject) jobManager.currentDonorItem = null;
             }
-            Destroy(heldItem.gameObject);
+
+            GameObject trashedObject = heldItem.gameObject;
+            DisassemblyController disasm = trashedObject.GetComponent<DisassemblyController>();
+            if (disasm != null) disasm.SweepDetachedParts();
+
             dropZone.ClearOccupancy(heldItem);
+            heldItem.enabled = false;
+            foreach (Collider col in trashedObject.GetComponentsInChildren<Collider>())
+            {
+                if (col != null) col.enabled = false;
+            }
+            trashedObject.transform.SetParent(null);
+
+            Vector3 binTarget = dropZone.dropPoint != null ? dropZone.dropPoint.position : dropZone.transform.position;
+            StartCoroutine(AnimateTrashToss(trashedObject, binTarget, 0.38f));
+
             localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
             heldItem = null;
@@ -354,5 +526,34 @@ public class PlayerCarryController : MonoBehaviour
         }
 
         Destroy(flyer);
+    }
+
+    private System.Collections.IEnumerator AnimateTrashToss(GameObject item, Vector3 targetPos, float duration)
+    {
+        if (item == null) yield break;
+
+        Vector3 startPos = item.transform.position;
+        Vector3 startScale = item.transform.localScale;
+        Vector3 endScale = startScale * 0.1f;
+        Vector3 spinAxis = new Vector3(UnityEngine.Random.Range(-1f, 1f), 1f, UnityEngine.Random.Range(-1f, 1f)).normalized;
+        float elapsed = 0f;
+
+        while (elapsed < duration)
+        {
+            if (item == null) yield break;
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
+            currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.25f;
+
+            item.transform.position = currentPos;
+            item.transform.Rotate(spinAxis, 360f * Time.deltaTime, Space.World);
+            item.transform.localScale = Vector3.Lerp(startScale, endScale, smoothT);
+            yield return null;
+        }
+
+        if (item != null) Destroy(item);
     }
 }

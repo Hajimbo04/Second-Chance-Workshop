@@ -36,10 +36,11 @@ public class ToolHandStack : MonoBehaviour
     [Header("Currently Carried Tools (Read Only)")]
     [SerializeField] private List<SortableTool> carriedTools = new List<SortableTool>();
 
+    public int EffectiveMaxCapacity => maxCapacity + (UpgradeManager.Instance != null ? UpgradeManager.Instance.GetHandStackBonus() : 0);
     public int Count => carriedTools.Count;
-    public bool IsFull => carriedTools.Count >= maxCapacity;
+    public bool IsFull => carriedTools.Count >= EffectiveMaxCapacity;
     public bool IsEmpty => carriedTools.Count == 0;
-    public int RemainingCapacity => Mathf.Max(0, maxCapacity - carriedTools.Count);
+    public int RemainingCapacity => Mathf.Max(0, EffectiveMaxCapacity - carriedTools.Count);
     public IReadOnlyList<SortableTool> CarriedTools => carriedTools;
 
     public static event Action<int, int> OnHandCountChanged; // (currentCount, maxCapacity)
@@ -49,7 +50,7 @@ public class ToolHandStack : MonoBehaviour
         if (Instance == null) Instance = this;
         else if (Instance != this)
         {
-            Destroy(gameObject);
+            Destroy(this);
             return;
         }
 
@@ -175,7 +176,7 @@ public class ToolHandStack : MonoBehaviour
         tool.RestoreOriginalScale();
         carriedTools.Add(tool);
 
-        OnHandCountChanged?.Invoke(carriedTools.Count, maxCapacity);
+        OnHandCountChanged?.Invoke(carriedTools.Count, EffectiveMaxCapacity);
         return true;
     }
 
@@ -205,7 +206,7 @@ public class ToolHandStack : MonoBehaviour
             tool.RestoreOriginalScale();
         }
 
-        OnHandCountChanged?.Invoke(carriedTools.Count, maxCapacity);
+        OnHandCountChanged?.Invoke(carriedTools.Count, EffectiveMaxCapacity);
         return tool;
     }
 
@@ -229,6 +230,6 @@ public class ToolHandStack : MonoBehaviour
         }
 
         carriedTools.Clear();
-        OnHandCountChanged?.Invoke(0, maxCapacity);
+        OnHandCountChanged?.Invoke(0, EffectiveMaxCapacity);
     }
 }

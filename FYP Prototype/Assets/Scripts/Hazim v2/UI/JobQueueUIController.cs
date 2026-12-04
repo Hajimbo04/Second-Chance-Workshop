@@ -111,10 +111,13 @@ public class JobQueueUIController : MonoBehaviour
             {
                 jobEntries[i].acceptButton.gameObject.SetActive(true);
                 jobEntries[i].acceptButton.interactable = !hasActiveJob;
-                jobEntries[i].titleText.text = jobs[i].itemName;
+                jobEntries[i].titleText.text = $"{jobs[i].itemName}  (${jobs[i].basePayout})";
+                string shopHex = jobs[i].GetMarkerColorHex();
+                string shopName = jobs[i].GetDestinationShopDisplayName();
+                string baseDetail = $"Deliver: <color=#{shopHex}>{shopName}</color>\nDirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%";
                 jobEntries[i].detailsText.text = hasActiveJob
-                    ? $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%\n<color=#FF5555>(1 Job Limit Reached)</color>"
-                    : $"Bolts: {jobs[i].boltCount} | Dirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%";
+                    ? $"{baseDetail}\n<color=#FF5555>(1 Job Limit Reached)</color>"
+                    : baseDetail;
             }
             else
             {

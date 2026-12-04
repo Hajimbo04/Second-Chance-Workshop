@@ -14,9 +14,43 @@ public class SurfaceCleaning : MonoBehaviour
     private float localStartingProgress;
     private bool localSession;
     [Header("Completion Settings")]
-    [Tooltip("Required overall Clean Progress. 0.95 = 95%. Completion clears the remainder and sets progress to 100%.")]
-    [Range(0.01f,1f)] public float completionThreshold = 0.95f;
-    public bool HasReachedCleaningThreshold => cleanProgress >= Mathf.Clamp(completionThreshold, 0.01f, 1f);
+    [Tooltip("Target Scrubbing Progress (0.35 = completes at 35% cleanProgress). Completion clears the remainder and sets progress to 100%.")]
+    [Range(0.01f, 1f)] public float completionThreshold = 0.95f;
+    [Tooltip("Minimum scrubbing progress required when an item already spawns cleaner than completionThreshold.")]
+    [Range(0.01f, 0.5f)] public float minScrubDelta = 0.05f;
+    private float initialCleanProgress = 0f;
+    private bool hasInitializedBaseline = false;
+    public float RequiredCleanProgress => Mathf.Max(
+        Mathf.Clamp(completionThreshold, 0.01f, 1f),
+        Mathf.Min(0.95f, initialCleanProgress + minScrubDelta)
+    );
+    public bool HasReachedCleaningThreshold => cleanProgress > initialCleanProgress + 0.001f && cleanProgress >= RequiredCleanProgress;
+
+    public void SetInitialCleanProgress(float startingCleanProgress)
+    {
+        cleanProgress = Mathf.Clamp01(startingCleanProgress);
+        initialCleanProgress = cleanProgress;
+        hasInitializedBaseline = true;
+        if (cleanProgress >= 0.999f)
+        {
+            isClean = true;
+        }
+    }
+
+    public void RestoreSavedCleanState(float savedStartingDirt, float savedCleanProgress, bool savedIsClean)
+    {
+        initialCleanProgress = Mathf.Clamp01(1f - savedStartingDirt);
+        cleanProgress = Mathf.Clamp01(savedCleanProgress);
+        isClean = savedIsClean || cleanProgress >= 0.999f;
+        hasInitializedBaseline = true;
+        if (dirtyObject == null) dirtyObject = GetComponent<DirtyObject>();
+        if (dirtyObject != null)
+        {
+            dirtyObject.Initialize();
+            dirtyObject.SetDirtAmount(isClean ? 0f : 1f - cleanProgress);
+        }
+        UpdateSurfaceMaterialVisuals();
+    }
 
     [Header("Materials")]
     public Material matDirty;
@@ -46,6 +80,11 @@ public class SurfaceCleaning : MonoBehaviour
             if (dirtyObject.IsReady && (data == null || data.loadedData == null) && !isClean && cleanProgress == 0f)
                 cleanProgress = 1f - dirtyObject.DirtAmount;
         }
+        if (!hasInitializedBaseline)
+        {
+            initialCleanProgress = Mathf.Clamp01(cleanProgress);
+            hasInitializedBaseline = true;
+        }
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
         if (disassemblyController == null) disassemblyController = GetComponent<DisassemblyController>();
@@ -72,6 +111,16 @@ public class SurfaceCleaning : MonoBehaviour
         }
         if (isClean || toolManager == null || toolManager.activeToolID != 1 || Camera.main == null)
             return;
+
+        // Only process cleaning on the currently inspected item when multiple items sit on the workbench
+        if (toolManager.itemController != null && toolManager.itemController.gameObject != gameObject)
+            return;
+
+        float cleanUpgradeMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetCleaningSpeedMultiplier() : 1f;
+        if (dirtyObject != null && dirtyObject.IsReady)
+        {
+            dirtyObject.SetBrushSizeMultiplier(cleanUpgradeMult);
+        }
 
         if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
             return;
@@ -100,7 +149,7 @@ public class SurfaceCleaning : MonoBehaviour
                             }
                             if (localSession)
                             {
-                                int steps=Mathf.Clamp(Mathf.CeilToInt(dragDistance/8f),1,16);
+                                int steps=Mathf.Clamp(Mathf.CeilToInt(dragDistance/20f),1,4);
                                 bool wiped=false;
                                 for (int step=1;step<=steps;step++)
                                 {
@@ -108,10 +157,11 @@ public class SurfaceCleaning : MonoBehaviour
                                     Ray brushRay=Camera.main.ScreenPointToRay(sample);
                                     if (Physics.Raycast(brushRay,out RaycastHit brushHit,Mathf.Infinity,~0,QueryTriggerInteraction.Ignore)
                                         && (brushHit.collider.gameObject==gameObject || brushHit.collider.transform.IsChildOf(transform)))
-                                        wiped |= dirtyObject.Wipe(brushRay,dragDistance*scrubSensitivity*0.15f/steps);
+                                        wiped |= dirtyObject.Wipe(brushRay,dragDistance*scrubSensitivity*cleanUpgradeMult*0.15f/steps,deferUpload: true);
                                 }
                                 if (wiped)
                                 {
+                                    dirtyObject.FlushCleanUpload();
                                     float fraction=dirtyObject.LocalCleanFraction;
                                     cleanProgress=Mathf.Lerp(localStartingProgress,1f,fraction);
                                     lastVisualProgress=cleanProgress;
@@ -151,7 +201,8 @@ public class SurfaceCleaning : MonoBehaviour
     {
         float velocity = dragAmount / Mathf.Max(Time.deltaTime, 0.0001f);
         OnScrubVelocityChanged?.Invoke(velocity);
-        cleanProgress += dragAmount * scrubSensitivity * Time.deltaTime;
+        float cleanUpgradeMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetCleaningSpeedMultiplier() : 1f;
+        cleanProgress += dragAmount * scrubSensitivity * cleanUpgradeMult * Time.deltaTime;
         cleanProgress = Mathf.Clamp01(cleanProgress);
         UpdateSurfaceMaterialVisuals();
         int currentProgressInt = Mathf.FloorToInt(cleanProgress * 100f);

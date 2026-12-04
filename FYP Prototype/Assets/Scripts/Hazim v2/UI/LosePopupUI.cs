@@ -61,19 +61,23 @@ public class LosePopupUI : MonoBehaviour
     /// </summary>
     public void ShowLosePopup(ShiftTimerManager.DayConfig config, int totalCash, int rentTarget, int deficit, string customReason = "")
     {
+        bool hasCustomReason = !string.IsNullOrEmpty(customReason);
+        SaveManager saveMgr = FindFirstObjectByType<SaveManager>();
+        int bestDay = (saveMgr != null && saveMgr.currentData != null) ? Mathf.Max(saveMgr.currentData.bestDay, Mathf.Max(0, config.dayNumber - 1)) : Mathf.Max(0, config.dayNumber - 1);
+
         if (titleText != null)
         {
-            titleText.text = !string.IsNullOrEmpty(customReason) ? "SHIFT FAILED: DISORGANIZED WORKSHOP" : "EVICTION NOTICE: WORKSHOP FORECLOSED";
+            titleText.text = hasCustomReason ? "SHIFT FAILED" : "EVICTION NOTICE: WORKSHOP FORECLOSED";
         }
 
         if (timeExpiredNoticeText != null)
         {
-            timeExpiredNoticeText.text = $"Shift Time Expired: Day {config.dayNumber} ('{config.dayTitle}')";
+            timeExpiredNoticeText.text = $"Shift Time Expired: Day {config.dayNumber} ('{config.dayTitle}') | Best Day: {bestDay}";
         }
 
         if (noticeBodyText != null)
         {
-            if (!string.IsNullOrEmpty(customReason))
+            if (hasCustomReason)
             {
                 noticeBodyText.text = customReason;
             }
@@ -85,9 +89,9 @@ public class LosePopupUI : MonoBehaviour
 
         if (shortfallText != null)
         {
-            if (!string.IsNullOrEmpty(customReason))
+            if (hasCustomReason)
             {
-                shortfallText.text = "<color=#FF4444>Please tidy up and organize all tools into racks before the shift ends!</color>";
+                shortfallText.text = $"<color=#FF4444>{customReason}</color>";
             }
             else
             {

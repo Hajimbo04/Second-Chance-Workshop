@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.SceneManagement;
 using TMPro;
 
 /// <summary>
@@ -27,6 +28,17 @@ public class WinPopupUI : MonoBehaviour
     public TMP_Text eWasteSummaryText;
     public TMP_Text carbonSummaryText;
     public TMP_Text partsRatioSummaryText;
+    public TMP_Text lifespanSummaryText;
+
+    [Header("Progression & Next Day Preview (V2-H12 / V2-L05)")]
+    [Tooltip("Optional TMP_Text showing XP earned today and current Workshop Level/Tier.")]
+    public TMP_Text xpSummaryText;
+    [Tooltip("Optional TMP_Text previewing tomorrow's shift duration and rent target.")]
+    public TMP_Text nextDayPreviewText;
+    [Tooltip("Optional label inside Next Day button (updates to 'Continue to Day 2' on Level 1 win).")]
+    public TMP_Text nextDayButtonLabel;
+    [Tooltip("Scene loaded when clicking Continue after winning Level 1 tutorial.")]
+    public string level2SceneName = "Proto_v4 1";
 
     [Header("Action Buttons")]
     public Button nextDayButton;
@@ -34,6 +46,8 @@ public class WinPopupUI : MonoBehaviour
     [Header("Dependencies")]
     public ShiftTimerManager timerManager;
     public WorkshopViewManager viewManager;
+
+    private bool lastWinWasTutorial = false;
 
     private void Awake()
     {
@@ -65,8 +79,15 @@ public class WinPopupUI : MonoBehaviour
         float carbonKg,
         int partsReused,
         int partsTrashed,
-        string customSubtitle = "")
+        string customSubtitle = "",
+        float lifespanYears = 0f,
+        int xpEarnedToday = 0,
+        int currentLevel = 1,
+        string tierName = "Apprentice",
+        ShiftTimerManager.DayConfig nextDayPreview = null,
+        bool isTutorialWin = false)
     {
+        lastWinWasTutorial = isTutorialWin;
         int remainingSavings = Mathf.Max(0, totalCash - rentPaid);
 
         if (titleText != null)
@@ -117,6 +138,35 @@ public class WinPopupUI : MonoBehaviour
             partsRatioSummaryText.text = $"Circular Impact: {partsReused} Reused | {partsTrashed} Trashed";
         }
 
+        if (lifespanSummaryText != null)
+        {
+            lifespanSummaryText.text = $"Lifespan Added: <color=#66FF66>+{lifespanYears:F1} yrs</color>";
+        }
+
+        if (xpSummaryText != null)
+        {
+            xpSummaryText.text = $"XP Earned: <color=#FFD700>+{xpEarnedToday} XP</color> | Lvl {currentLevel} ({tierName})";
+        }
+
+        if (nextDayPreviewText != null)
+        {
+            if (isTutorialWin)
+            {
+                nextDayPreviewText.text = "Next: Level 2 — Endless Workshop Mode (Day 2)";
+            }
+            else if (nextDayPreview != null)
+            {
+                int mins = Mathf.FloorToInt(nextDayPreview.shiftDurationSeconds / 60f);
+                int secs = Mathf.FloorToInt(nextDayPreview.shiftDurationSeconds % 60f);
+                nextDayPreviewText.text = $"Next: Day {nextDayPreview.dayNumber} | Shift: {mins:00}:{secs:00} | Rent: ${nextDayPreview.dailyRentTarget}";
+            }
+        }
+
+        if (nextDayButtonLabel != null)
+        {
+            nextDayButtonLabel.text = isTutorialWin ? "Continue to Day 2" : "Start Next Day";
+        }
+
         if (popupPanel != null)
         {
             popupPanel.SetActive(true);
@@ -150,6 +200,13 @@ public class WinPopupUI : MonoBehaviour
     private void ExecuteAdvanceDay()
     {
         HideImmediate();
+
+        if (lastWinWasTutorial && !string.IsNullOrEmpty(level2SceneName) && Application.CanStreamedLevelBeLoaded(level2SceneName))
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(level2SceneName);
+            return;
+        }
 
         if (timerManager == null)
         {

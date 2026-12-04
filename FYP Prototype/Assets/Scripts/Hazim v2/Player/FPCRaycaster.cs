@@ -26,9 +26,17 @@ public class FPCRaycaster : MonoBehaviour
     private InteractableOutline currentOutline;
     private ElectricBoxInteractor electricBoxInteractor;
     private string externalPrompt;
+    private string timedExternalPrompt;
+    private float timedPromptRemaining;
 
     public void SetExternalPrompt(string prompt) => externalPrompt = prompt;
     public void ClearExternalPrompt() => externalPrompt = null;
+
+    public void SetTimedExternalPrompt(string prompt, float duration = 3f)
+    {
+        timedExternalPrompt = prompt;
+        timedPromptRemaining = Mathf.Max(0.1f, duration);
+    }
 
     void Start()
     {
@@ -42,6 +50,15 @@ public class FPCRaycaster : MonoBehaviour
 
     void Update()
     {
+        if (timedPromptRemaining > 0f)
+        {
+            timedPromptRemaining -= Time.deltaTime;
+            if (timedPromptRemaining <= 0f)
+            {
+                timedExternalPrompt = null;
+            }
+        }
+
         if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
         {
             viewManager.SetLookingAtWorkbench(false);
@@ -64,6 +81,7 @@ public class FPCRaycaster : MonoBehaviour
         SalvageSpawnerButton hitSalvageButton = null;
         ItemPickupController hitCarryableItem = null;
         WorkshopDropZone hitDropZone = null;
+        ShopDeliveryPoint hitDeliveryPoint = null;
         InteractableOutline hitOutline = null;
         Vector3 exactHitPoint = Vector3.zero; 
         
@@ -91,8 +109,6 @@ public class FPCRaycaster : MonoBehaviour
                 hitOutline = outline;
             }
 
-            Debug.Log($"[Raycast Debug] Crosshair touching: {hit.collider.gameObject.name} | Tag: {hit.collider.tag}");
-
             if (hit.collider.CompareTag(workbenchTag))
             {
                 isLookingAtWorkbench = true;
@@ -102,11 +118,16 @@ public class FPCRaycaster : MonoBehaviour
             {
                 isLookingAtComputer = true;
                 computerDist = Mathf.Min(computerDist, hit.distance);
-                Debug.Log("[Raycast Debug] SUCCESS: Looking at the Computer!");
             }
             
             if (hit.distance < closestDist)
             {
+                ShopDeliveryPoint deliveryPt = hit.collider.GetComponentInParent<ShopDeliveryPoint>();
+                if (deliveryPt != null && deliveryPt.isActiveToday)
+                {
+                    hitDeliveryPoint = deliveryPt;
+                }
+
                 SalvageSpawnerButton btn = hit.collider.GetComponentInParent<SalvageSpawnerButton>();
                 if (btn != null)
                 {
@@ -156,7 +177,25 @@ public class FPCRaycaster : MonoBehaviour
             if (currentHoveredButton != null) currentHoveredButton.SetPlayerLooking(true);
         }
 
-        if (hitCarryableItem != null)
+        // Check if player is standing inside an active ShopDeliveryPoint trigger even if not staring straight at it
+        if (hitDeliveryPoint == null && DailyDeliveryManager.Instance != null)
+        {
+            hitDeliveryPoint = DailyDeliveryManager.Instance.GetPointContainingPlayer();
+        }
+
+        if (hitDeliveryPoint != null && carryController != null && carryController.isCarrying)
+        {
+            isLookingAtWorkbench = false;
+            isLookingAtComputer = false;
+            if (ghostController != null) ghostController.HideGhost();
+
+            currentPrompt = hitDeliveryPoint.GetPromptForPlayer(carryController);
+            if (Input.GetKeyDown(hitDeliveryPoint.deliverKey))
+            {
+                hitDeliveryPoint.TryDeliverHeldItem(carryController, this);
+            }
+        }
+        else if (hitCarryableItem != null)
         {
             isLookingAtWorkbench = false; 
             isLookingAtComputer = false;
@@ -301,13 +340,13 @@ public class FPCRaycaster : MonoBehaviour
         {
             viewManager.SetLookingAtWorkbench(isLookingAtWorkbench);
             viewManager.SetLookingAtComputer(isLookingAtComputer);
-            
-            if (isLookingAtComputer)
-            {
-                Debug.Log($"[State Debug] Looking at PC = TRUE | Standing in Trigger Zone = {viewManager.isPlayerInComputerZone}");
-            }
         }
         
+        if (string.IsNullOrEmpty(currentPrompt) && hitDeliveryPoint != null)
+        {
+            currentPrompt = hitDeliveryPoint.GetPromptForPlayer(carryController);
+        }
+
         if (string.IsNullOrEmpty(currentPrompt) && viewManager != null)
         {
             if (isLookingAtComputer && viewManager.isPlayerInComputerZone)
@@ -333,6 +372,17 @@ public class FPCRaycaster : MonoBehaviour
         if (string.IsNullOrEmpty(currentPrompt) && !string.IsNullOrEmpty(externalPrompt))
         {
             currentPrompt = externalPrompt;
+        }
+
+        if (string.IsNullOrEmpty(currentPrompt) && carryController != null && carryController.isCarrying && carryController.freeDropKey != KeyCode.None)
+        {
+            currentPrompt = $"Press [{carryController.freeDropKey}] to Drop Item";
+        }
+
+        // Timed feedback (e.g. payout / wrong-shop toast) takes priority so players never miss it
+        if (!string.IsNullOrEmpty(timedExternalPrompt))
+        {
+            currentPrompt = timedExternalPrompt;
         }
 
         if (interactionPromptText != null)

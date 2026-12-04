@@ -57,6 +57,8 @@ public class DirtyObject : MonoBehaviour
     private readonly List<Material> liveMaterials = new List<Material>();
     private bool initialized;
     private bool outlined;
+    private float noiseSeed;
+    public float NoiseSeed => noiseSeed;
     private static readonly int DirtID = Shader.PropertyToID("_DirtAmount");
     private static readonly int OutlineID = Shader.PropertyToID("_ShowOutline");
 
@@ -94,7 +96,8 @@ public class DirtyObject : MonoBehaviour
         }
 
         targetRenderers = validRenderers.ToArray();
-        float seed = Random.Range(0f, 1000f);
+        noiseSeed = Random.Range(0f, 1000f);
+        float seed = noiseSeed;
         foreach (Renderer renderer in targetRenderers)
         {
             if (renderer == null || owners.Contains(renderer)) continue;
@@ -131,6 +134,14 @@ public class DirtyObject : MonoBehaviour
                                       Mathf.Clamp01(Mathf.Max(startingDirtRange.x, startingDirtRange.y)));
         SetDirtAmount(dirtAmount);
         if (!IsReady) Debug.LogWarning("DirtyObject needs a FYP/Procedural Dirt material and a target Renderer.", this);
+    }
+
+    public void SetNoiseSeed(float seed)
+    {
+        if (float.IsNaN(seed) || float.IsInfinity(seed)) return;
+        noiseSeed = seed;
+        foreach (Material m in instances)
+            if (m != null && m.HasProperty("_NoiseSeed")) m.SetFloat("_NoiseSeed", noiseSeed);
     }
 
     public void SetDirtAmount(float amount)
@@ -215,7 +226,7 @@ public class DirtyObject : MonoBehaviour
         }
         return true;
     }
-    public bool Wipe(Ray ray, float strength)
+    public bool Wipe(Ray ray, float strength, bool deferUpload = false)
     {
         if (!BeginLocalCleaning()) return false;
         LocalDirtSurface best=null;
@@ -227,8 +238,12 @@ public class DirtyObject : MonoBehaviour
             { best=surface; nearest=distance; point=p; normal=n; }
         }
         if (best==null) return false;
-        best.Paint(point,normal,EffectiveBrushRadius,Mathf.Max(0,strength),Mathf.Max(.0001f,brushDepth));
+        best.Paint(point,normal,EffectiveBrushRadius,Mathf.Max(0,strength),Mathf.Max(.0001f,brushDepth),false,default,deferUpload);
         return true;
+    }
+    public void FlushCleanUpload()
+    {
+        foreach (LocalDirtSurface surface in localSurfaces) surface.FlushCleanUpload();
     }
     public void Clean(float amount) { SetDirtAmount(dirtAmount - Mathf.Max(0f, amount)); }
     public void SetOutline(bool show)

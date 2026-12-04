@@ -199,6 +199,22 @@ public class ShopUIController : MonoBehaviour
         if (isShopOpen) RefreshUI();
     }
 
+    private void OnEnable()
+    {
+        UpgradeManager.OnUpgradesChanged += RefreshUI;
+    }
+
+    private void OnDisable()
+    {
+        UpgradeManager.OnUpgradesChanged -= RefreshUI;
+    }
+
+    private int GetDiscountedUnitPrice(int basePrice)
+    {
+        float mult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetShopPriceMultiplier() : 1f;
+        return Mathf.Max(1, Mathf.RoundToInt(basePrice * mult));
+    }
+
     private void TryBuyPart(ShopItemEntry item)
     {
         if (item == null || saveManager == null || deliveryChute == null) return;
@@ -209,10 +225,11 @@ public class ShopUIController : MonoBehaviour
             return;
         }
 
-        int totalCost = item.price * item.currentQuantity;
+        int unitPrice = GetDiscountedUnitPrice(item.price);
+        int totalCost = unitPrice * item.currentQuantity;
         if (saveManager.currentData.playerCash >= totalCost)
         {
-            saveManager.currentData.playerCash -= totalCost;
+            saveManager.AddCash(-totalCost);
             saveManager.SaveGame();
             
             deliveryChute.SpawnPurchasedItem(item.physicalPrefab, item.partID, item.currentQuantity);
@@ -235,18 +252,21 @@ public class ShopUIController : MonoBehaviour
 
         int currentCash = saveManager != null ? saveManager.currentData.playerCash : 0;
         bool isBayFree = deliveryChute != null && deliveryChute.CanReceiveItem();
+        bool hasHaggler = UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeType.Haggler);
 
         foreach (ShopItemEntry item in shopItems)
         {
             if (item == null) continue;
 
-            int totalCost = item.price * item.currentQuantity;
+            int unitPrice = GetDiscountedUnitPrice(item.price);
+            int totalCost = unitPrice * item.currentQuantity;
 
             if (item.priceText != null)
             {
+                string discountTag = hasHaggler ? " <color=#66FF66>(-10%)</color>" : "";
                 item.priceText.text = item.currentQuantity > 1 
-                    ? $"${totalCost} (${item.price} x{item.currentQuantity})" 
-                    : $"${item.price}";
+                    ? $"${totalCost} (${unitPrice} x{item.currentQuantity}){discountTag}" 
+                    : $"${unitPrice}{discountTag}";
             }
 
             if (item.quantityText != null)

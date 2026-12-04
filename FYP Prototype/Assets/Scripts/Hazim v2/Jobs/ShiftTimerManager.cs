@@ -45,9 +45,24 @@ public class ShiftTimerManager : MonoBehaviour
         new DayConfig { dayNumber = 3, dayTitle = "High-Heat Hazard", targetAppliance = "Pop-up Toaster (Mains AC thermal)", shiftDurationSeconds = 120f, dailyRentTarget = 140 }
     };
 
+    [Header("Difficulty Scaling (V2-L14 / V2-L18)")]
+    [Tooltip("Optional DifficultyConfig ScriptableObject. If empty, uses the built-in Level 2 curve (240s, -10s/day, floor 90s).")]
+    public DifficultyConfig difficultyConfig;
+    [Tooltip("When enabled, Day 2+ uses the shorter-shift curve (240s -> -10s/day -> floor 90s) and rent-based win evaluation.")]
+    public bool useShorterShiftCurve = true;
+    [Tooltip("When enabled, non-tutorial shifts win by meeting dailyRentTarget instead of legacy tool-sorting + delivery-tray rules.")]
+    public bool useRentQuotaWinRule = true;
+    [Tooltip("Extra shift duration in seconds (e.g., +15s from Deadline Extender upgrade).")]
+    public float bonusShiftDurationSeconds = 0f;
+
     [Header("Tutorial PC Victory")]
     [Tooltip("When this day has a PC assembly, require sorting, electric-box repair, PC repair and walking out through the tutorial exit.")]
     public bool winTutorialAfterPCRepair = true;
+    [Tooltip("Only treat Day 1 as the PC tutorial inside tutorialSceneName so Level 2 scenes (e.g. Proto_v4 1 / Level_2) never misfire tutorial logic.")]
+    public bool restrictTutorialToScene = true;
+    public string tutorialSceneName = "Proto_v4";
+    [Tooltip("Starting day number when entering a non-tutorial scene with a fresh Day 1 save.")]
+    [Min(1)] public int defaultStartingDayOutsideTutorial = 2;
     [Min(1)] public int tutorialDayNumber = 1;
     [Tooltip("Assign the tutorial Full PC assembly. Auto-found if empty.")]
     public PCAssemblyController tutorialPC;
@@ -58,7 +73,16 @@ public class ShiftTimerManager : MonoBehaviour
     [SerializeField] private bool tutorialSortingCompleted;
     [SerializeField] private bool tutorialReadyToExit;
     public bool TutorialReadyToExit => tutorialReadyToExit;
-    private bool IsPCTutorial => winTutorialAfterPCRepair &&
+
+    private bool IsTutorialScene()
+    {
+        if (!restrictTutorialToScene || string.IsNullOrEmpty(tutorialSceneName))
+            return true;
+        return SceneManager.GetActiveScene().name == tutorialSceneName;
+    }
+
+    public bool IsPCTutorial => winTutorialAfterPCRepair &&
+        IsTutorialScene() &&
         currentDayConfig != null && currentDayConfig.dayNumber == tutorialDayNumber;
 
     [Header("Timer State")]
@@ -112,8 +136,14 @@ public class ShiftTimerManager : MonoBehaviour
     private int dayStartCash = 0;
     private float dayStartEWaste = 0f;
     private float dayStartCarbon = 0f;
+    private float dayStartLifespan = 0f;
     private int dayStartPartsReused = 0;
     private int dayStartPartsTrashed = 0;
+    public int TodayJobsDelivered { get; private set; } = 0;
+    public int TodayXPEarned { get; private set; } = 0;
+    public int TodayCashEarned => (saveManager != null && saveManager.currentData != null)
+        ? Mathf.Max(0, saveManager.currentData.playerCash - dayStartCash)
+        : 0;
 
     // Public properties
     public float TimeRemaining => Mathf.Max(0f, timeRemaining);
@@ -126,8 +156,21 @@ public class ShiftTimerManager : MonoBehaviour
     // Environmental metrics earned during today's shift
     public float TodayEWaste => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalEWastePreventedKg - dayStartEWaste) : 0f;
     public float TodayCarbon => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalCarbonSavedKg - dayStartCarbon) : 0f;
+    public float TodayLifespanYears => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalLifespanAddedYears - dayStartLifespan) : 0f;
     public int TodayPartsReused => ecoLedger != null ? Mathf.Max(0, ecoLedger.partsReusedCount - dayStartPartsReused) : 0;
     public int TodayPartsTrashed => ecoLedger != null ? Mathf.Max(0, ecoLedger.partsTrashedCount - dayStartPartsTrashed) : 0;
+
+    public bool IsCurrentShiftQuotaMet()
+    {
+        if (currentDayConfig == null) return false;
+        int cash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+        return cash >= currentDayConfig.dailyRentTarget;
+    }
+
+    public void RecordJobDelivered()
+    {
+        TodayJobsDelivered++;
+    }
 
     // Static events
     public static event Action<float, float> OnTimeUpdated; // (timeRemaining, totalDuration)
@@ -147,6 +190,24 @@ public class ShiftTimerManager : MonoBehaviour
         }
 
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
+    }
+
+    private void OnEnable()
+    {
+        SaveManager.OnXPAdded += HandleXPAdded;
+    }
+
+    private void OnDisable()
+    {
+        SaveManager.OnXPAdded -= HandleXPAdded;
+    }
+
+    private void HandleXPAdded(int xp)
+    {
+        if (currentState == ShiftState.Active && xp > 0)
+        {
+            TodayXPEarned += xp;
+        }
     }
 
     private void Start()
@@ -185,10 +246,26 @@ public class ShiftTimerManager : MonoBehaviour
     {
         currentState = ShiftState.NotStarted;
         int dayNum = (saveManager != null) ? saveManager.CurrentDay : 1;
+        if (winTutorialAfterPCRepair && restrictTutorialToScene && IsTutorialScene())
+        {
+            // Always run Proto_v4 as the Day 1 tutorial even if the player's save is already on Day 2+ from Level 2
+            dayNum = tutorialDayNumber;
+        }
+        else if (!IsTutorialScene() && dayNum < defaultStartingDayOutsideTutorial)
+        {
+            dayNum = defaultStartingDayOutsideTutorial;
+            if (saveManager != null && saveManager.currentData != null)
+            {
+                saveManager.currentData.currentDay = dayNum;
+            }
+        }
+
         currentDayConfig = GetConfigForDay(dayNum);
         totalShiftDuration = currentDayConfig.shiftDurationSeconds;
         timeRemaining = totalShiftDuration;
         lastTickedSecond = Mathf.CeilToInt(timeRemaining);
+        TodayJobsDelivered = 0;
+        TodayXPEarned = 0;
 
         tutorialPlayerEntered = false;
         tutorialSortingCompleted = false;
@@ -202,14 +279,53 @@ public class ShiftTimerManager : MonoBehaviour
         RecordDaySnapshot();
     }
 
+    public DayConfig PreviewNextDayConfig()
+    {
+        int nextDay = currentDayConfig != null ? currentDayConfig.dayNumber + 1 : 2;
+        return GetConfigForDay(nextDay);
+    }
+
     private DayConfig GetConfigForDay(int day)
     {
+        float upgradeBonus = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetBonusShiftSeconds() : 0f;
+        float totalBonusSeconds = Mathf.Max(0f, bonusShiftDurationSeconds) + Mathf.Max(0f, upgradeBonus);
+
+        if (difficultyConfig != null)
+        {
+            return difficultyConfig.BuildDayConfig(day, totalBonusSeconds);
+        }
+
+        if (useShorterShiftCurve && day >= 2)
+        {
+            int daysPastDay2 = Mathf.Max(0, day - 2);
+            float duration = Mathf.Max(90f, 240f - (daysPastDay2 * 10f)) + totalBonusSeconds;
+            int rent = day == 2 ? 90 : (day == 3 ? 140 : 140 + ((day - 3) * 40));
+
+            return new DayConfig
+            {
+                dayNumber = day,
+                dayTitle = $"Workshop Shift - Day {day}",
+                targetAppliance = "Endless Repair Orders",
+                shiftDurationSeconds = duration,
+                dailyRentTarget = rent
+            };
+        }
+
         if (dayConfigs != null && dayConfigs.Count > 0)
         {
             DayConfig found = dayConfigs.Find(c => c.dayNumber == day);
-            if (found != null) return found;
+            if (found != null)
+            {
+                return new DayConfig
+                {
+                    dayNumber = found.dayNumber,
+                    dayTitle = found.dayTitle,
+                    targetAppliance = found.targetAppliance,
+                    shiftDurationSeconds = found.shiftDurationSeconds + totalBonusSeconds,
+                    dailyRentTarget = found.dailyRentTarget
+                };
+            }
 
-            // Fallback for days beyond configured list: scale rent and keep 120s timer
             DayConfig last = dayConfigs[dayConfigs.Count - 1];
             int rentScale = last.dailyRentTarget + ((day - last.dayNumber) * 40);
             return new DayConfig
@@ -217,12 +333,12 @@ public class ShiftTimerManager : MonoBehaviour
                 dayNumber = day,
                 dayTitle = $"Shift Day {day}",
                 targetAppliance = "Advanced Circular Restorations",
-                shiftDurationSeconds = 120f,
+                shiftDurationSeconds = 120f + totalBonusSeconds,
                 dailyRentTarget = rentScale
             };
         }
 
-        return new DayConfig { dayNumber = day, dayTitle = $"Day {day}", shiftDurationSeconds = 180f, dailyRentTarget = 50 };
+        return new DayConfig { dayNumber = day, dayTitle = $"Day {day}", shiftDurationSeconds = 180f + totalBonusSeconds, dailyRentTarget = 50 };
     }
 
     /// <summary>
@@ -244,6 +360,7 @@ public class ShiftTimerManager : MonoBehaviour
         {
             dayStartEWaste = ecoLedger.totalEWastePreventedKg;
             dayStartCarbon = ecoLedger.totalCarbonSavedKg;
+            dayStartLifespan = ecoLedger.totalLifespanAddedYears;
             dayStartPartsReused = ecoLedger.partsReusedCount;
             dayStartPartsTrashed = ecoLedger.partsTrashedCount;
         }
@@ -347,13 +464,36 @@ public class ShiftTimerManager : MonoBehaviour
     public void EvaluateShiftEnd()
     {
         if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
+
+        int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
+        int rentTarget = currentDayConfig != null ? currentDayConfig.dailyRentTarget : 0;
+
         if (IsPCTutorial)
         {
-            int cash = saveManager != null && saveManager.currentData != null ? saveManager.currentData.playerCash : 0;
-            TriggerLose(cash, currentDayConfig.dailyRentTarget,
+            TriggerLose(playerCash, rentTarget,
                 "Time expired! Sort the tools, restore electric-box power, repair the PC and leave the workshop before the shift ends.");
             return;
         }
+
+        if (useRentQuotaWinRule)
+        {
+            // Decision §8.8: Clear any unfinished customer job item left over at day end
+            ClearUnfinishedCustomerJob();
+
+            Debug.Log($"[Shift Timer] Evaluating Level 2 Shift End (Day {currentDayConfig.dayNumber}). Cash: ${playerCash} / Rent: ${rentTarget} | Jobs Delivered: {TodayJobsDelivered}");
+
+            if (playerCash >= rentTarget)
+            {
+                string summaryNote = $"Rent quota met! Delivered {TodayJobsDelivered} job(s) today.";
+                TriggerWin(playerCash, rentTarget, 0, summaryNote);
+            }
+            else
+            {
+                TriggerLose(playerCash, rentTarget, "");
+            }
+            return;
+        }
+
         if (toolSortingManager == null)
         {
             toolSortingManager = ToolSortingManager.Instance != null ? ToolSortingManager.Instance : FindFirstObjectByType<ToolSortingManager>();
@@ -364,7 +504,7 @@ public class ShiftTimerManager : MonoBehaviour
             repairSummaryUI = FindFirstObjectByType<RepairSummaryUIController>();
         }
 
-        // 1. Tool Sorting Evaluation
+        // Legacy fallback evaluation (only used if useRentQuotaWinRule is disabled)
         int unsortedCount = 0;
         int totalToolsCount = 0;
         bool allToolsSorted = true;
@@ -384,11 +524,9 @@ public class ShiftTimerManager : MonoBehaviour
             allToolsSorted = (totalToolsCount > 0 && unsortedCount == 0);
         }
 
-        // 2. Job Delivery and Grade Evaluation
         bool jobDelivered = (repairSummaryUI != null && repairSummaryUI.HasDeliveredJobOnTray);
         bool jobFailedGradeF = (repairSummaryUI != null && repairSummaryUI.IsGradeF);
 
-        // Fallback check if repairSummaryUI wasn't directly triggered but item is in delivery tray
         if (!jobDelivered)
         {
             WorkshopDropZone[] zones = FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None);
@@ -407,12 +545,6 @@ public class ShiftTimerManager : MonoBehaviour
             }
         }
 
-        int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
-        int rentTarget = currentDayConfig.dailyRentTarget;
-
-        Debug.Log($"[Shift Timer] Evaluating Shift End. All Tools Sorted: {allToolsSorted} (Unsorted: {unsortedCount}), Job Delivered: {jobDelivered}, Grade F: {jobFailedGradeF}");
-
-        // Decision Tree
         if (!allToolsSorted)
         {
             string reason = $"Time expired! You left {unsortedCount} tool(s) scattered or unorganized. All tools must be in racks before shift end.";
@@ -431,16 +563,54 @@ public class ShiftTimerManager : MonoBehaviour
         }
         else
         {
-            // All tools sorted AND job delivered with passing grade (!= F)!
             TriggerWin(playerCash, rentTarget, totalToolsCount);
+        }
+    }
+
+    private void ClearUnfinishedCustomerJob()
+    {
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+
+        PlayerCarryController carry = FindFirstObjectByType<PlayerCarryController>();
+        if (carry != null && carry.isCarrying && carry.HeldItem != null && carry.HeldItem.isCustomerItem)
+        {
+            carry.ForceClearHeldItem(destroyItem: true);
+        }
+
+        if (jobManager != null && jobManager.currentActiveItem != null)
+        {
+            GameObject item = jobManager.currentActiveItem;
+            DisassemblyController disasm = item.GetComponent<DisassemblyController>();
+            if (disasm != null) disasm.SweepDetachedParts();
+
+            ItemPickupController pickup = item.GetComponent<ItemPickupController>();
+            foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+            {
+                if (pickup != null && (zone.currentItem == pickup || zone.customerItem == pickup))
+                {
+                    zone.ClearOccupancy(pickup);
+                }
+            }
+
+            Destroy(item);
+            jobManager.ClearActiveJob();
         }
     }
 
     /// <summary>Called by the trigger positioned fully inside the workshop.</summary>
     public void RegisterTutorialWorkshopEntry()
     {
-        if (currentDayConfig == null || !IsPCTutorial || tutorialPlayerEntered ||
+        if (currentDayConfig == null || tutorialPlayerEntered ||
             currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
+
+        if (!IsPCTutorial)
+        {
+            // In Level 2 (Proto_v4 1), still close the Start-Day entrance door behind the player once they walk in
+            tutorialPlayerEntered = true;
+            if (tutorialExitDoor != null) tutorialExitDoor.CloseDoor();
+            return;
+        }
+
         tutorialPlayerEntered = true;
         if (tutorialExitDoor != null) tutorialExitDoor.SetLocked(true);
         RefreshTutorialObjectives();
@@ -481,11 +651,25 @@ public class ShiftTimerManager : MonoBehaviour
     private void TriggerWin(int playerCash, int rentTarget, int totalToolsSorted = 0, string customWinMessage = null)
     {
         currentState = ShiftState.DayWon;
+
+        if (saveManager != null)
+        {
+            if (IsPCTutorial)
+            {
+                saveManager.MarkLevel1Complete();
+            }
+            else if (currentDayConfig != null)
+            {
+                saveManager.RecordBestDay(currentDayConfig.dayNumber);
+                saveManager.SaveGame();
+            }
+        }
+
         PlayWinAudio();
         OnShiftWon?.Invoke(currentDayConfig);
 
-        // 1. Show Repair Summary Panel
-        if (repairSummaryUI != null && customWinMessage == null)
+        // 1. Show Repair Summary Panel (legacy tray flow only)
+        if (!useRentQuotaWinRule && repairSummaryUI != null && customWinMessage == null)
         {
             repairSummaryUI.OpenSummaryPanel();
         }
@@ -495,8 +679,25 @@ public class ShiftTimerManager : MonoBehaviour
         {
             string gradeInfo = repairSummaryUI != null ? $"Job Grade: {repairSummaryUI.RecordedGrade}" : "Job Successfully Delivered!";
             string winMsg = customWinMessage ?? $"{gradeInfo}\nAll {totalToolsSorted} tools neatly sorted in placement zones!";
+            int currentLvl = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerLevel : 1;
+            string tier = saveManager != null ? saveManager.CurrentTierName : SaveManager.GetAccreditationTierName(currentLvl);
+            DayConfig nextPreview = PreviewNextDayConfig();
 
-            winPopupUI.ShowWinPopup(currentDayConfig, playerCash, rentTarget, TodayEWaste, TodayCarbon, TodayPartsReused, TodayPartsTrashed, winMsg);
+            winPopupUI.ShowWinPopup(
+                currentDayConfig,
+                playerCash,
+                rentTarget,
+                TodayEWaste,
+                TodayCarbon,
+                TodayPartsReused,
+                TodayPartsTrashed,
+                winMsg,
+                TodayLifespanYears,
+                TodayXPEarned,
+                currentLvl,
+                tier,
+                nextPreview,
+                IsPCTutorial);
         }
         else
         {
@@ -538,11 +739,26 @@ public class ShiftTimerManager : MonoBehaviour
     /// </summary>
     public void AdvanceToNextDay()
     {
-        int rent = currentDayConfig.dailyRentTarget;
+        ClearUnfinishedCustomerJob();
+
+        // Clean leftover loose items in inbox/delivery trays for a tidy start to the new day
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (zone == null) continue;
+            if ((zone.isInboxTray || zone.isDeliveryTray) && zone.currentItem != null)
+            {
+                GameObject leftover = zone.currentItem.gameObject;
+                zone.ClearOccupancy(zone.currentItem);
+                Destroy(leftover);
+            }
+        }
+
+        int rent = currentDayConfig != null ? currentDayConfig.dailyRentTarget : 0;
         if (saveManager != null && saveManager.currentData != null)
         {
             saveManager.currentData.playerCash = Mathf.Max(0, saveManager.currentData.playerCash - rent);
-            int nextDay = saveManager.CurrentDay + 1;
+            int nextDay = (currentDayConfig != null ? currentDayConfig.dayNumber : saveManager.CurrentDay) + 1;
+            saveManager.RecordBestDay(nextDay - 1);
             saveManager.AdvanceDay(nextDay);
         }
 

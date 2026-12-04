@@ -13,9 +13,18 @@ MonoBehaviour:
   m_Name: ItemData_Walkman
   m_EditorClassIdentifier: Assembly-CSharp::ItemData
   itemName: Walkman
-  itemDescription: An item in need of repair.
+  itemDescription: A portable cassette walkman with damaged internal components.
   startingDirtLevel: 0.626
   boltCount: 4
   brokenPartID: Capacitor_A
   ecoPointsReward: 50
+  destinationShop: 3
+  destinationShopName: Pocket Audio Depot
+  markerColor: {r: 0.65882355, g: 0.33333334, b: 0.96862745, a: 1}
+  basePayout: 70
+  baseXPReward: 100
+  eWasteSavedKg: 0.6
+  carbonSavedKg: 2.5
+  lifespanAddedYears: 3.5
+  ecoJustification: Portable audio player ~0.6 kg; high-value miniaturized components.
   itemPrefab: {fileID: 3675549253470611475, guid: 38add60607f8a624ab1886a817913463, type: 3}

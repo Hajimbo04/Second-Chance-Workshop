@@ -25,7 +25,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     public int bonusCashReward = 30;
     public int bonusEcoReward = 35;
     [Tooltip("Seconds deducted from the shift timer if the player fails this speed challenge.")]
-    public float timePenaltySeconds = 15f;
+    public float timePenaltySeconds = 5f;
 
     [Header("UI Feedback (Screen Space / Floating Badge)")]
     [Tooltip("Optional container GameObject for the speed challenge badge.")]

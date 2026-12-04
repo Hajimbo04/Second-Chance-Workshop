@@ -10,16 +10,24 @@ public class ItemDataHandler : MonoBehaviour
     public SurfaceCleaning surfaceCleaningScript;
     public DisassemblyController disassemblyScript;
 
+    private bool hasAppliedData = false;
+
     void Start()
     {
         if (surfaceCleaningScript == null) surfaceCleaningScript = GetComponent<SurfaceCleaning>();
         if (disassemblyScript == null) disassemblyScript = GetComponent<DisassemblyController>();
 
-        ApplyDataToItem();
+        if (!hasAppliedData)
+        {
+            ApplyDataToItem();
+        }
     }
 
     public void ApplyDataToItem()
     {
+        hasAppliedData = true;
+        if (surfaceCleaningScript == null) surfaceCleaningScript = GetComponent<SurfaceCleaning>();
+        if (disassemblyScript == null) disassemblyScript = GetComponent<DisassemblyController>();
         if (loadedData == null)
         {
             Debug.LogWarning("[Data Handler] No ItemData ScriptableObject assigned. Using default values.");
@@ -28,11 +36,7 @@ public class ItemDataHandler : MonoBehaviour
         Debug.Log($"[Data Handler] Loading Data for: {loadedData.itemName}");
         if (surfaceCleaningScript != null)
         {
-            surfaceCleaningScript.cleanProgress = 1.0f - loadedData.startingDirtLevel;
-            if (surfaceCleaningScript.cleanProgress >= 1f)
-            {
-                surfaceCleaningScript.isClean = true;
-            }
+            surfaceCleaningScript.SetInitialCleanProgress(1.0f - loadedData.startingDirtLevel);
         }
         if (disassemblyScript != null)
         {

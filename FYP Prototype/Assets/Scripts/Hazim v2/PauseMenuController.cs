@@ -174,6 +174,11 @@ public class PauseMenuController : MonoBehaviour
                 return;
             }
 
+            if (viewManager != null && viewManager.LastComputerExitFrame == Time.frameCount)
+            {
+                return;
+            }
+
             if (viewManager != null && viewManager.IsInComputerMode)
             {
                 ComputerOSController os = FindFirstObjectByType<ComputerOSController>();
@@ -414,7 +419,7 @@ public class PauseMenuController : MonoBehaviour
         
         if (saveManager != null)
         {
-            saveManager.SaveGame(AutoSaveSlot);   // auto-save before leaving
+            saveManager.SaveGame();   // auto-save to active slot before leaving
         }
         
         Time.timeScale = 1f;        // always restore time before changing scenes

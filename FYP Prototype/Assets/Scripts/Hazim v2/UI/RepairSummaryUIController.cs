@@ -68,11 +68,8 @@ public class RepairSummaryUIController : MonoBehaviour
         if (slidePanel == null && summaryPanel != null) slidePanel = summaryPanel.GetComponent<UISlidePanel>();
         
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
-                if (timeTakenText != null)
-        {
-            timeTakenText.gameObject.SetActive(false);
-        }
         else if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (timeTakenText != null) timeTakenText.gameObject.SetActive(false);
         
         if (completeButton != null)
         {
@@ -104,11 +101,8 @@ public class RepairSummaryUIController : MonoBehaviour
         hasShownSummaryForCurrentItem = false;
         
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
-                if (timeTakenText != null)
-        {
-            timeTakenText.gameObject.SetActive(false);
-        }
         else if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (timeTakenText != null) timeTakenText.gameObject.SetActive(false);
         
         if (trackedItem != null)
         {
@@ -174,6 +168,126 @@ public class RepairSummaryUIController : MonoBehaviour
         
         bool isSprayPaintUnlocked = (saveManager == null) || saveManager.IsToolUnlocked(2);
         ShowSummaryScreen(isSprayPaintUnlocked);
+    }
+
+    /// <summary>
+    /// Evaluates and completes an exterior delivery at a ShopDeliveryPoint (Level 2).
+    /// Allows delivering partially repaired items with proportionally reduced cash, XP, and eco rewards.
+    /// </summary>
+    public bool EvaluateExteriorDelivery(
+        GameObject deliveredItem,
+        ItemData itemData,
+        out int cashEarned,
+        out int xpEarned,
+        out float qualityPercent,
+        out string grade,
+        out bool leveledUp)
+    {
+        cashEarned = 0;
+        xpEarned = 0;
+        qualityPercent = 0f;
+        grade = "F";
+        leveledUp = false;
+
+        if (deliveredItem == null) return false;
+
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
+        ItemStateManager state = deliveredItem.GetComponent<ItemStateManager>();
+        SurfaceCleaning cleaning = deliveredItem.GetComponent<SurfaceCleaning>();
+        SurfacePainting painting = deliveredItem.GetComponent<SurfacePainting>();
+
+        bool partsInstalled = state == null || state.AreAllInternalPartsInstalled();
+        bool coverAttached = state == null || state.IsCoverAttached();
+        bool boltsSecured = state == null || state.AreAllBoltsSecured();
+        float cleanScore = cleaning != null ? Mathf.Clamp01(cleaning.cleanProgress) : 1f;
+        bool isSprayUnlocked = saveManager != null && saveManager.IsToolUnlocked(2);
+        float paintScore = painting != null ? Mathf.Clamp01(painting.paintProgress) : 1f;
+
+        // Weighted quality score so partial repairs scale smoothly rather than hard-failing
+        float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
+        float surfaceScore = isSprayUnlocked
+            ? (cleanScore * 0.15f + paintScore * 0.10f)
+            : (cleanScore * 0.25f);
+
+        qualityPercent = Mathf.Clamp((assemblyScore + surfaceScore) * 100f, 0f, 100f);
+        float qualityMultiplier = qualityPercent / 100f;
+
+        bool isPartial = !partsInstalled || !coverAttached || !boltsSecured;
+        if (isPartial)
+        {
+            grade = qualityPercent >= 50f ? "C (Partial Repair)" : "D (Incomplete Repair)";
+        }
+        else if (qualityPercent >= 95f) grade = "A+";
+        else if (qualityPercent >= 85f) grade = "A";
+        else if (qualityPercent >= 70f) grade = "B";
+        else if (qualityPercent >= 50f) grade = "C";
+        else grade = "D";
+
+        int basePay = itemData != null ? Mathf.Max(10, itemData.basePayout) : 65;
+        int baseXP = itemData != null ? Mathf.Max(10, itemData.baseXPReward) : xpRewardPerRepair;
+
+        // Deduct cash & XP proportionally when partially repaired
+        float partialPenaltyFactor = isPartial ? 0.6f : 1f;
+        cashEarned = Mathf.Max(5, Mathf.RoundToInt(basePay * qualityMultiplier * partialPenaltyFactor));
+        xpEarned = qualityPercent > 5f ? Mathf.Max(10, Mathf.RoundToInt(baseXP * qualityMultiplier * partialPenaltyFactor)) : 0;
+
+        lastEarnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
+        totalEcoPoints += lastEarnedEcoPoints;
+
+        if (saveManager != null)
+        {
+            saveManager.AddCash(cashEarned);
+            if (xpEarned > 0)
+            {
+                leveledUp = saveManager.AddXP(xpEarned);
+            }
+            saveManager.currentData.totalEcoPoints = totalEcoPoints;
+            saveManager.UpdateAccreditationHUD();
+        }
+
+        if (ecoLedger != null)
+        {
+            ecoLedger.TriggerFinalApplianceSave(deliveredItem, Mathf.Max(0.25f, qualityMultiplier));
+        }
+
+        RecordedGrade = grade;
+        RecordedQualityPercent = qualityPercent;
+        IsGradeF = false;
+
+        // Cleanup delivered item, detached parts, and active job state
+        DisassemblyController disasm = deliveredItem.GetComponent<DisassemblyController>();
+        if (disasm != null) disasm.SweepDetachedParts();
+
+        ItemPickupController pickup = deliveredItem.GetComponent<ItemPickupController>();
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (pickup != null && (zone.currentItem == pickup || zone.customerItem == pickup))
+            {
+                zone.ClearOccupancy(pickup);
+            }
+        }
+
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && (tm.itemController == null || tm.itemController.gameObject == deliveredItem))
+        {
+            tm.UnequipTool();
+            tm.itemController = null;
+            tm.stateManager = null;
+        }
+
+        Destroy(deliveredItem);
+
+        if (jobManager != null) jobManager.ClearActiveJob();
+        if (ShiftTimerManager.Instance != null) ShiftTimerManager.Instance.RecordJobDelivered();
+        if (saveManager != null) saveManager.SaveGame();
+
+        hasShownSummaryForCurrentItem = false;
+        Debug.Log($"[Exterior Delivery] Delivered '{(itemData != null ? itemData.itemName : "Item")}' | Quality: {qualityPercent:F0}% ({grade}) | +${cashEarned} | +{xpEarned} XP");
+        return true;
     }
 
     public void TriggerPhysicalDelivery(GameObject deliveredItem)
@@ -302,12 +416,16 @@ public class RepairSummaryUIController : MonoBehaviour
             lastEarnedEcoPoints = basePoints + speedBonus + Mathf.RoundToInt(50 * qualityMultiplier);
             totalEcoPoints += lastEarnedEcoPoints;
             
-            cashEarned = Mathf.Max(10, 30 + Mathf.FloorToInt(qualityPercent * 0.7f));
+            ItemDataHandler dh = trackedItem != null ? trackedItem.GetComponent<ItemDataHandler>() : null;
+            int basePay = (dh != null && dh.loadedData != null) ? Mathf.Max(10, dh.loadedData.basePayout) : 100;
+            int baseXP = (dh != null && dh.loadedData != null) ? Mathf.Max(10, dh.loadedData.baseXPReward) : xpRewardPerRepair;
+
+            cashEarned = Mathf.Max(10, Mathf.RoundToInt(basePay * qualityMultiplier));
             
             if (saveManager != null)
             {
-                saveManager.currentData.playerCash += cashEarned;
-                xpEarned = Mathf.Max(20, Mathf.RoundToInt(xpRewardPerRepair * qualityMultiplier));
+                saveManager.AddCash(cashEarned);
+                xpEarned = Mathf.Max(20, Mathf.RoundToInt(baseXP * qualityMultiplier));
                 leveledUp = saveManager.AddXP(xpEarned);
                 currentLevel = saveManager.currentData.playerLevel;
                 saveManager.currentData.totalEcoPoints = totalEcoPoints;
@@ -316,7 +434,7 @@ public class RepairSummaryUIController : MonoBehaviour
             
             if (ecoLedger != null)
             {
-                ecoLedger.TriggerFinalApplianceSave(trackedItem);
+                ecoLedger.TriggerFinalApplianceSave(trackedItem, qualityMultiplier);
             }
             
             if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
@@ -381,11 +499,8 @@ public class RepairSummaryUIController : MonoBehaviour
     private void FinalizeJobCompletion()
     {
         if (slidePanel != null) slidePanel.gameObject.SetActive(false);
-                if (timeTakenText != null)
-        {
-            timeTakenText.gameObject.SetActive(false);
-        }
         else if (summaryPanel != null) summaryPanel.SetActive(false);
+        if (timeTakenText != null) timeTakenText.gameObject.SetActive(false);
         
         // F37: Clean up detached parts (loose bolts, removed covers on tables/trays)
         GameObject itemToClean = pendingDeliveryItem != null ? pendingDeliveryItem : (jobManager != null ? jobManager.currentActiveItem : null);

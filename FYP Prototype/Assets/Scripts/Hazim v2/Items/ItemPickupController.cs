@@ -76,6 +76,10 @@ public class ItemPickupController : MonoBehaviour
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
     }
 
+    public Vector3 OriginalTablePosition => originalTablePosition;
+    public Quaternion OriginalTableRotation => originalTableRotation;
+    public bool IsTransitioning => isTransitioning;
+
     public void UpdateBaseTablePosition(Vector3 newPos, Quaternion newRot)
     {
         originalTablePosition = newPos;
@@ -101,6 +105,11 @@ public class ItemPickupController : MonoBehaviour
 
         if (isPickedUp && Input.GetKeyDown(putDownKey))
         {
+            if (WorkbenchToolController.Instance != null &&
+                (WorkbenchToolController.Instance.HasHeldTool || WorkbenchToolController.Instance.LastToolPutDownFrame == Time.frameCount))
+            {
+                return;
+            }
             TryPutDownItem();
             return;
         }
@@ -115,7 +124,7 @@ public class ItemPickupController : MonoBehaviour
         bool isPointerOverUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
         if (Input.GetMouseButtonDown(0))
         {
-            if (isPointerOverUI)
+            if (isPointerOverUI || (WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.LastToolPickedUpFrame == Time.frameCount))
             {
                 clickedOnUIFlag = true;
                 return;
@@ -162,7 +171,8 @@ public class ItemPickupController : MonoBehaviour
                 }
             }
         }
-        if (isPickedUp && !isToolModeActive)
+        bool allowRotateWithPhysicalTool = WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.HasHeldTool;
+        if (isPickedUp && (!isToolModeActive || allowRotateWithPhysicalTool))
         {
             HandleRotationInput();
         }
@@ -366,9 +376,10 @@ public class ItemPickupController : MonoBehaviour
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null)
         {
-            if (tm.isToolModeActive) tm.UnequipTool();
+            if (tm.isToolModeActive && !tm.isUsingPhysical3DTool) tm.UnequipTool();
             tm.itemController = this;
             tm.stateManager = stateMgr;
+            isToolModeActive = tm.isToolModeActive;
         }
 
         PartsBinUIController partsUI = FindFirstObjectByType<PartsBinUIController>();

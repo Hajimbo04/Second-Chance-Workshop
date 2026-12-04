@@ -1,0 +1,62 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f9523fb6a4976c40be3e2e84c34fef4, type: 3}
+  m_Name: Locker_Level_2
+  m_EditorClassIdentifier: Assembly-CSharp::LockerData
+  lockerLevel: 1
+  minItemsToSpawn: 4
+  maxItemsToSpawn: 8
+  weightPool:
+  - rarityGroup: Common
+    baseWeight: 100
+    itemPrefabs:
+    - {fileID: 8842227731024973140, guid: 37168a62a22ab3443a531d95eddcf937, type: 3}
+    - {fileID: 6744598445369040059, guid: da3455f4151532e43abf4324df571308, type: 3}
+    - {fileID: 3675549253470611475, guid: 38add60607f8a624ab1886a817913463, type: 3}
+    - {fileID: 3750550585398485894, guid: 96a5101e65525ce458185bef188e0e1f, type: 3}
+    computerComponentPrefabs: []
+    damageChance: 0.5
+    affectedByLuck: 0
+    affectedByDebuffs: 0
+    previewColor: {r: 1, g: 1, b: 1, a: 1}
+  - rarityGroup: uncommon
+    baseWeight: 0
+    itemPrefabs: []
+    computerComponentPrefabs: []
+    damageChance: 0.5
+    affectedByLuck: 0
+    affectedByDebuffs: 0
+    previewColor: {r: 0.13333334, g: 1, b: 0.13333334, a: 1}
+  - rarityGroup: rare
+    baseWeight: 0
+    itemPrefabs: []
+    computerComponentPrefabs: []
+    damageChance: 0.2
+    affectedByLuck: 1
+    affectedByDebuffs: 0
+    previewColor: {r: 0, g: 0.46666667, b: 1, a: 1}
+  - rarityGroup: epic
+    baseWeight: 0
+    itemPrefabs: []
+    computerComponentPrefabs: []
+    damageChance: 0.5
+    affectedByLuck: 0
+    affectedByDebuffs: 0
+    previewColor: {r: 0.6666667, g: 0, b: 1, a: 1}
+  - rarityGroup: legendary
+    baseWeight: 0
+    itemPrefabs: []
+    computerComponentPrefabs: []
+    damageChance: 0.05
+    affectedByLuck: 1
+    affectedByDebuffs: 0
+    previewColor: {r: 1, g: 0.6666667, b: 0, a: 1}

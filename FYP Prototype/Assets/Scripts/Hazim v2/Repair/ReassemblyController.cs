@@ -127,7 +127,8 @@ public class ReassemblyController : MonoBehaviour
         }
 
         ToolManager tm = FindFirstObjectByType<ToolManager>();
-        if (tm != null && tm.isToolModeActive)
+        bool holdingPhysicalTool = WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.HasHeldTool;
+        if ((tm != null && tm.isToolModeActive) || holdingPhysicalTool)
         {
             if (heldPart != null) ReturnPartToTray();
             return;

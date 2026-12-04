@@ -26,6 +26,12 @@ public class FirstPersonController : MonoBehaviour
     [Tooltip("How much walking control remains during a push. 0 = none, 1 = full control.")]
     [Range(0f, 1f)] public float movementControlWhilePushed = 0.2f;
 
+    [Header("Dev Shortcuts (Editor / Development Build Only)")]
+    public KeyCode devAddCashKey = KeyCode.Backspace;
+    public int devAddCashAmount = 100;
+    public KeyCode devReduceTimerKey = KeyCode.Backslash;
+    public float devReduceTimerSeconds = 30f;
+
     public void ApplyPushback(Vector3 horizontalVelocity, float duration)
     {
         if (!isActiveAndEnabled || !canMove) return;
@@ -56,6 +62,26 @@ public class FirstPersonController : MonoBehaviour
 
     void Update()
     {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (devAddCashKey != KeyCode.None && Input.GetKeyDown(devAddCashKey))
+        {
+            SaveManager save = FindFirstObjectByType<SaveManager>();
+            if (save != null)
+            {
+                save.AddCash(devAddCashAmount);
+                Debug.Log($"[Dev Shortcut] Added +${devAddCashAmount} cash. Total: ${save.currentData.playerCash}");
+            }
+        }
+        if (devReduceTimerKey != KeyCode.None && Input.GetKeyDown(devReduceTimerKey))
+        {
+            ShiftTimerManager shiftTimer = FindFirstObjectByType<ShiftTimerManager>();
+            if (shiftTimer != null)
+            {
+                shiftTimer.ApplyTimePenalty(devReduceTimerSeconds);
+                Debug.Log($"[Dev Shortcut] Reduced shift timer by {devReduceTimerSeconds}s. Remaining: {shiftTimer.TimeRemaining:F1}s");
+            }
+        }
+#endif
 
         if (!canMove) { pushTimeRemaining = 0f; return; }
         HandleMovement();
@@ -76,7 +102,8 @@ public class FirstPersonController : MonoBehaviour
         if (move.sqrMagnitude > 1f) move.Normalize();
         float pushFraction = pushTimeRemaining > 0f ? pushTimeRemaining / pushTotalDuration : 0f;
         float control = pushTimeRemaining > 0f ? movementControlWhilePushed : 1f;
-        characterController.Move((move * walkSpeed * control + pushVelocity * pushFraction) * Time.deltaTime);
+        float speedMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetWalkSpeedMultiplier() : 1f;
+        characterController.Move((move * (walkSpeed * speedMult) * control + pushVelocity * pushFraction) * Time.deltaTime);
         pushTimeRemaining = Mathf.Max(0f, pushTimeRemaining - Time.deltaTime);
         if (characterController.isGrounded && velocity.y < 0)
         {

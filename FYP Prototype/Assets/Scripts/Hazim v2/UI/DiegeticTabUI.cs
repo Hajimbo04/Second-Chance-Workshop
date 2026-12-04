@@ -20,10 +20,16 @@ public class DiegeticTabUI : MonoBehaviour
 
     [Header("Main Panel - Live Info")]
     [SerializeField] private ShiftTimerManager timerManager;
+    [SerializeField] private JobManager jobManager;
+    [SerializeField] private WorkshopViewManager viewManager;
     [SerializeField] private TMP_Text shiftTimerCountdownText;
     [SerializeField] private TMP_Text currentDayText;
     [SerializeField] private TMP_Text rentProgressText;
     [SerializeField] private TMP_Text totalCashText;
+    [Tooltip("Optional text on Main Panel showing active job name, destination shop & marker color (L-25).")]
+    [SerializeField] private TMP_Text activeJobDestinationText;
+    [Tooltip("Optional compact Workshop Level & Tier readout on Main Panel (L-25).")]
+    [SerializeField] private TMP_Text mainPanelLevelTierText;
 
     [Header("Sub Panel 1 - Daily Tasks (Manual List)")]
     [SerializeField] private TMP_Text dailyTasksText;
@@ -35,6 +41,8 @@ public class DiegeticTabUI : MonoBehaviour
     [SerializeField] private SaveManager saveManager;
     [SerializeField] private TMP_Text currentXpText;
     [SerializeField] private TMP_Text currentLevelText;
+    [Tooltip("Optional dedicated TMP_Text for accreditation tier name. If empty, tier name is appended to currentLevelText.")]
+    [SerializeField] private TMP_Text tierNameText;
     [SerializeField] private TMP_Text workshopAccreditationText;
 
     [Header("Sub Panel 3 - Eco Metrics")]
@@ -82,6 +90,8 @@ public class DiegeticTabUI : MonoBehaviour
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
         if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (playerController == null) playerController = FindFirstObjectByType<FirstPersonController>();
         if (pauseMenuController == null) pauseMenuController = FindFirstObjectByType<PauseMenuController>();
 
@@ -142,10 +152,28 @@ public class DiegeticTabUI : MonoBehaviour
         }
     }
 
+    private bool IsBlockedByCloseupView()
+    {
+        if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
+            return true;
+
+        foreach (ElectricBoxCloseupView closeup in FindObjectsByType<ElectricBoxCloseupView>(FindObjectsSortMode.None))
+        {
+            if (closeup != null && (closeup.IsActive || closeup.IsTransitioning))
+                return true;
+        }
+        return false;
+    }
+
     private void Update()
     {
         if (Input.GetKeyDown(toggleKey))
         {
+            if (!isOpen && IsBlockedByCloseupView())
+            {
+                return;
+            }
+
             if (pauseMenuController != null && pauseMenuController.IsPaused)
             {
                 pauseMenuController.Resume();
@@ -293,6 +321,7 @@ public class DiegeticTabUI : MonoBehaviour
         metricsInfoText.text =
             $"E-Waste Prevented: {ecoLedgerManager.totalEWastePreventedKg:F2} kg\n" +
             $"Carbon Saved: {ecoLedgerManager.totalCarbonSavedKg:F2} kg CO2\n" +
+            $"Lifespan Added: +{ecoLedgerManager.totalLifespanAddedYears:F1} yrs\n" +
             $"Parts Reused: {ecoLedgerManager.partsReusedCount} | Trashed: {ecoLedgerManager.partsTrashedCount}";
     }
 
@@ -306,12 +335,46 @@ public class DiegeticTabUI : MonoBehaviour
         {
             saveManager = FindFirstObjectByType<SaveManager>();
         }
+        if (jobManager == null)
+        {
+            jobManager = FindFirstObjectByType<JobManager>();
+        }
 
         int currentCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
 
         if (totalCashText != null)
         {
             totalCashText.text = $"Cash: ${currentCash}";
+        }
+
+        if (mainPanelLevelTierText != null && saveManager != null && saveManager.currentData != null)
+        {
+            mainPanelLevelTierText.text = $"Lvl {saveManager.currentData.playerLevel} - {saveManager.CurrentTierName}";
+        }
+
+        if (activeJobDestinationText != null)
+        {
+            if (jobManager != null && jobManager.HasActiveCustomerJob())
+            {
+                ItemData job = jobManager.CurrentActiveJobData;
+                if (job != null)
+                {
+                    string hex = job.GetMarkerColorHex();
+                    string shop = job.GetDestinationShopDisplayName();
+                    activeJobDestinationText.text = $"Active Job: {job.itemName} (${job.basePayout})\nDeliver to: <color=#{hex}>{shop}</color>";
+                }
+                else
+                {
+                    string fallbackName = jobManager.currentActiveItem != null
+                        ? jobManager.currentActiveItem.name.Replace("(Clone)", "").Trim()
+                        : "Customer Item";
+                    activeJobDestinationText.text = $"Active Job: {fallbackName}";
+                }
+            }
+            else
+            {
+                activeJobDestinationText.text = "Active Job: None (Visit PC)";
+            }
         }
 
         if (timerManager != null)
@@ -348,6 +411,8 @@ public class DiegeticTabUI : MonoBehaviour
         if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
         if (saveManager == null || saveManager.currentData == null) return;
 
+        string tierName = saveManager.CurrentTierName;
+
         if (currentXpText != null)
         {
             currentXpText.text = $"XP: {saveManager.currentData.currentXP} / {saveManager.GetRequiredXPForNextLevel()}";
@@ -355,14 +420,28 @@ public class DiegeticTabUI : MonoBehaviour
 
         if (currentLevelText != null)
         {
-            currentLevelText.text = $"Level: {saveManager.currentData.playerLevel}";
+            currentLevelText.text = tierNameText != null
+                ? $"Level: {saveManager.currentData.playerLevel}"
+                : $"Level {saveManager.currentData.playerLevel} — {tierName}";
+        }
+
+        if (tierNameText != null)
+        {
+            tierNameText.text = $"Tier: {tierName}";
         }
 
         if (workshopAccreditationText != null)
         {
-            workshopAccreditationText.text = saveManager.IsToolUnlocked(2)
+            string sprayStatus = saveManager.IsToolUnlocked(2)
                 ? "Spray Paint: UNLOCKED"
                 : "Spray Paint: LOCKED (Req. Lvl 2)";
+            string jobLine = "";
+            if (activeJobDestinationText == null && jobManager != null && jobManager.HasActiveCustomerJob() && jobManager.CurrentActiveJobData != null)
+            {
+                ItemData job = jobManager.CurrentActiveJobData;
+                jobLine = $"\nDeliver {job.itemName} -> <color=#{job.GetMarkerColorHex()}>{job.GetDestinationShopDisplayName()}</color>";
+            }
+            workshopAccreditationText.text = $"{sprayStatus}{jobLine}";
         }
     }
 

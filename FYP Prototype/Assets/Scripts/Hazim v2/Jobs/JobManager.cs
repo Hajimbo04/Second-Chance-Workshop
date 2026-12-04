@@ -1,6 +1,6 @@
+using System;
 using UnityEngine;
 using System.Collections.Generic;
-using System.Reflection;
 
 public class JobManager : MonoBehaviour
 {
@@ -8,6 +8,11 @@ public class JobManager : MonoBehaviour
     [Tooltip("Drag your different ItemData ScriptableObjects here.")]
     public List<ItemData> jobDatabase;
     private List<ItemData> currentJobs = new List<ItemData>();
+
+    [Header("Job Dirt Randomization")]
+    [Tooltip("Randomizes startingDirtLevel on a runtime copy of each ItemData so job items vary without modifying the asset files.")]
+    public bool randomizeJobDirt = true;
+    public Vector2 jobDirtRange = new Vector2(0.3f, 1.0f);
 
     [Header("Spawning Setup")]
     [Tooltip("Drag your TestItem_Cube PREFAB here, not the one in the scene.")]
@@ -38,18 +43,39 @@ public class JobManager : MonoBehaviour
     [Header("Feature 28: Active Job Indicator & Limit")]
     [Tooltip("Optional HUD or world-space UI text displaying the currently active job name and status.")]
     public TMPro.TMP_Text activeJobIndicatorText;
-    [Tooltip("Optional GameObject banner or panel to enable when a job is active.")]
-    public GameObject activeJobIndicatorPanel;
     
     // Tracks the accepted ItemData for the single active customer job
     private ItemData currentActiveJobData;
     public ItemData CurrentActiveJobData => currentActiveJobData;
+
+    public static event Action<ItemData> OnJobAccepted;
+    public static event Action OnJobCleared;
 
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         GenerateNewJobs();
         UpdateActiveJobIndicator();
+    }
+
+    private ItemData CreateJobEntry(ItemData template)
+    {
+        if (template == null) return null;
+        ItemData instance = Instantiate(template);
+        instance.name = template.name;
+        if (randomizeJobDirt)
+        {
+            float minDirt = Mathf.Clamp01(Mathf.Min(jobDirtRange.x, jobDirtRange.y));
+            float maxDirt = Mathf.Clamp01(Mathf.Max(jobDirtRange.x, jobDirtRange.y));
+            instance.startingDirtLevel = UnityEngine.Random.Range(minDirt, maxDirt);
+        }
+        return instance;
+    }
+
+    private bool IsJobOnBoard(ItemData candidate)
+    {
+        if (candidate == null) return false;
+        return currentJobs.Exists(j => j != null && j.itemName == candidate.itemName);
     }
 
     public void GenerateNewJobs()
@@ -75,7 +101,7 @@ public class JobManager : MonoBehaviour
         int jobsToPick = Mathf.Min(3, shuffledJobs.Count);
         for (int i = 0; i < jobsToPick; i++)
         {
-            currentJobs.Add(shuffledJobs[i]);
+            currentJobs.Add(CreateJobEntry(shuffledJobs[i]));
         }
         
         Debug.Log($"[Job Manager] Generated {currentJobs.Count} randomized jobs for the Job Board.");
@@ -84,11 +110,11 @@ public class JobManager : MonoBehaviour
     public void FillJobSlots(int target = 3)
     {
         if (jobDatabase == null) return;
-        List<ItemData> candidates = jobDatabase.FindAll(j => j != null && !currentJobs.Contains(j));
+        List<ItemData> candidates = jobDatabase.FindAll(j => j != null && !IsJobOnBoard(j));
         while (currentJobs.Count < target && candidates.Count > 0)
         {
             int r = UnityEngine.Random.Range(0, candidates.Count);
-            currentJobs.Add(candidates[r]);
+            currentJobs.Add(CreateJobEntry(candidates[r]));
             candidates.RemoveAt(r);
         }
     }
@@ -101,14 +127,14 @@ public class JobManager : MonoBehaviour
     private void ReplaceJobAt(int index)
     {
         ItemData accepted = currentJobs[index];
-        List<ItemData> candidates = jobDatabase.FindAll(j => j != null && !currentJobs.Contains(j));
-        if (candidates.Count == 0) candidates = jobDatabase.FindAll(j => j != null && j != accepted);
+        List<ItemData> candidates = jobDatabase.FindAll(j => j != null && !IsJobOnBoard(j));
+        if (candidates.Count == 0) candidates = jobDatabase.FindAll(j => j != null && (accepted == null || j.itemName != accepted.itemName));
         if (candidates.Count == 0)
         {
             currentJobs.RemoveAt(index);
             return;
         }
-        currentJobs[index] = candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        currentJobs[index] = CreateJobEntry(candidates[UnityEngine.Random.Range(0, candidates.Count)]);
         Debug.Log($"[Job Manager] Board refreshed: slot {index} is now {currentJobs[index].itemName}.");
     }
 
@@ -149,6 +175,7 @@ public class JobManager : MonoBehaviour
         currentActiveItem = null;
         currentActiveJobData = null;
         UpdateActiveJobIndicator();
+        OnJobCleared?.Invoke();
     }
 
     public void UpdateActiveJobIndicator()
@@ -162,17 +189,21 @@ public class JobManager : MonoBehaviour
         {
             if (hasJob)
             {
-                activeJobIndicatorText.text = $"ACTIVE JOB: {jobName}";
+                if (currentActiveJobData != null)
+                {
+                    string hex = currentActiveJobData.GetMarkerColorHex();
+                    string shopName = currentActiveJobData.GetDestinationShopDisplayName();
+                    activeJobIndicatorText.text = $"ACTIVE JOB: {jobName} (${currentActiveJobData.basePayout}) -> <color=#{hex}>{shopName}</color>";
+                }
+                else
+                {
+                    activeJobIndicatorText.text = $"ACTIVE JOB: {jobName}";
+                }
             }
             else
             {
                 activeJobIndicatorText.text = "ACTIVE JOB: None (Visit PC)";
             }
-        }
-
-        if (activeJobIndicatorPanel != null)
-        {
-            activeJobIndicatorPanel.SetActive(hasJob);
         }
     }
 
@@ -299,8 +330,10 @@ public class JobManager : MonoBehaviour
                 customerInboxZone.SetOccupied(pickupCtrl);
             }
         }
-        SetActiveJobData(currentJobs[index]);
-        Debug.Log($"[Job Manager] Job Accepted: {currentJobs[index].itemName}. Spawned on Customer Inbox Tray!");
+        ItemData acceptedJob = currentJobs[index];
+        SetActiveJobData(acceptedJob);
+        OnJobAccepted?.Invoke(acceptedJob);
+        Debug.Log($"[Job Manager] Job Accepted: {acceptedJob.itemName} (Deliver to {acceptedJob.GetDestinationShopDisplayName()}, ${acceptedJob.basePayout}). Spawned on Customer Inbox Tray!");
         ReplaceJobAt(index);
     }
 }

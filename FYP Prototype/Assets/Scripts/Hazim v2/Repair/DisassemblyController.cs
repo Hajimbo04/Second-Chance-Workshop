@@ -205,13 +205,8 @@ public class DisassemblyController : MonoBehaviour
 
     private void OnDestroy()
     {
-        // Only sweep loose parts on destroy if this was a customer item or if no active job is using the workbench
-        JobManager jm = FindFirstObjectByType<JobManager>();
-        bool hasActiveJob = jm != null && jm.currentActiveItem != null && jm.currentActiveItem != this.gameObject;
-        if (!hasActiveJob)
-        {
-            SweepDetachedParts();
-        }
+        // Sweep only this item's own detached bolts and access cover (safe even when another job is active)
+        SweepDetachedParts();
         if (progressCanvas != null)
         {
             Destroy(progressCanvas.gameObject);
@@ -248,6 +243,7 @@ public class DisassemblyController : MonoBehaviour
             if (bolt != null && bolt.transform.IsChildOf(this.transform))
             {
                 if (Time.frameCount == boltPlacedFrame) return;
+                if (WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.LastToolPickedUpFrame == Time.frameCount) return;
                 TryBeginBoltHold(bolt);
                 return;
             }
@@ -279,14 +275,47 @@ public class DisassemblyController : MonoBehaviour
         }
     }
 
+    public GameObject ActiveHoldBolt => activeHoldBolt;
+    public float EffectiveScrewRotationSpeed =>
+        screwRotationSpeed * (UpgradeManager.Instance != null ? UpgradeManager.Instance.GetScrewdriverSpeedMultiplier() : 1f);
+
+    public Vector3 GetActiveBoltUnscrewDirection()
+    {
+        return activeHoldBolt != null ? GetBoltWorldUnscrewDirection(activeHoldBolt) : Vector3.up;
+    }
+
     private bool HasMatchingScrewdriver(GameObject bolt, bool logFailure)
     {
         ScrewTypeRequirement requirement = bolt != null ? bolt.GetComponent<ScrewTypeRequirement>() : null;
         ScrewdriverType required = requirement != null ? requirement.requiredType : defaultScrewType;
+
+        // 1. Check physical 3D workbench screwdriver first (bypasses PlayerToolInventory / [I] storage)
+        if (WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.HasPhysicalScrewdriver(required))
+        {
+            return true;
+        }
+
+        // 2. Fallback to legacy PlayerToolInventory hotkeys (3/4/5/6) if no physical workbench screwdriver is held
         PlayerToolInventory inventory = PlayerToolInventory.Instance;
         bool matches = inventory != null && inventory.CanUseOn(itemController, required);
         if (!matches && logFailure)
-            Debug.Log($"[Screwdriver] Cannot turn {bolt.name}. Required: {required}; equipped: {(inventory != null ? inventory.EquippedType : ScrewdriverType.None)}. Store the matching driver and equip it while holding this item at the workbench.", this);
+        {
+            ScrewdriverType physicalEquipped = WorkbenchToolController.Instance != null
+                ? WorkbenchToolController.Instance.ActiveScrewdriverType
+                : ScrewdriverType.None;
+            ScrewdriverType equipped = physicalEquipped != ScrewdriverType.None
+                ? physicalEquipped
+                : (inventory != null ? inventory.EquippedType : ScrewdriverType.None);
+            Debug.Log($"[Screwdriver] Cannot turn {bolt.name}. Required: {required}; equipped: {equipped}. Click the matching screwdriver on the workbench.", this);
+
+            if (WorkbenchToolController.Instance != null)
+            {
+                string msg = equipped == ScrewdriverType.None
+                    ? $"Requires {required} Screwdriver"
+                    : $"Wrong screwdriver! Requires {required} Screwdriver";
+                WorkbenchToolController.Instance.ShowFeedback(msg);
+            }
+        }
         return matches;
     }
     private void TryBeginBoltHold(GameObject bolt)
@@ -353,8 +382,10 @@ public class DisassemblyController : MonoBehaviour
         }
 
         EnsureBoltTracked(activeHoldBolt);
-        float duration = Mathf.Max(0.05f, screwHoldDuration);
+        float speedMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetScrewdriverSpeedMultiplier() : 1f;
+        float duration = Mathf.Max(0.05f, screwHoldDuration / Mathf.Max(0.1f, speedMult));
         float deltaProgress = Time.deltaTime / duration;
+        float effectiveRotSpeed = screwRotationSpeed * speedMult;
         Vector3 worldUnscrewDir = GetBoltWorldUnscrewDirection(activeHoldBolt);
         Vector3 rotAxis = GetScrewRotationAxis();
 
@@ -367,7 +398,7 @@ public class DisassemblyController : MonoBehaviour
             boltClickCounts[activeHoldBolt] = Mathf.RoundToInt(next * Mathf.Max(1, clicksToRemove));
 
             activeHoldBolt.transform.position += worldUnscrewDir * (actualDelta * GetTotalUnscrewDistance());
-            activeHoldBolt.transform.Rotate(rotAxis, screwRotationSpeed * Time.deltaTime, Space.Self);
+            activeHoldBolt.transform.Rotate(rotAxis, effectiveRotSpeed * Time.deltaTime, Space.Self);
 
             int currentStep = GetTurnStep(next);
             if (currentStep != lastTurnStep && next < 1f)
@@ -394,7 +425,7 @@ public class DisassemblyController : MonoBehaviour
             boltClickCounts[activeHoldBolt] = Mathf.RoundToInt(next * Mathf.Max(1, clicksToRemove));
 
             activeHoldBolt.transform.position -= worldUnscrewDir * (actualDelta * GetTotalUnscrewDistance());
-            activeHoldBolt.transform.Rotate(rotAxis, -screwRotationSpeed * Time.deltaTime, Space.Self);
+            activeHoldBolt.transform.Rotate(rotAxis, -effectiveRotSpeed * Time.deltaTime, Space.Self);
 
             int currentStep = GetTurnStep(next);
             if (currentStep != lastTurnStep && next > 0f)
