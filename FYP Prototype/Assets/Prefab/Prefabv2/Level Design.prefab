@@ -3351,6 +3351,7 @@ GameObject:
   - component: {fileID: 8061740866795942976}
   - component: {fileID: 2910462367712467219}
   - component: {fileID: 60410070179940301}
+  - component: {fileID: 5918341248627498814}
   m_Layer: 0
   m_Name: Pegboard Area Type1
   m_TagString: Untagged
@@ -3418,6 +3419,46 @@ MonoBehaviour:
   snapSoundClip: {fileID: 0}
   fmodSnapEvent: 
   placedTools: []
+--- !u!114 &5918341248627498814
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4115646053804517836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411bd44a9b97cda4b8ecb0c970aea168, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ToolPlacementZoneAudioBridge
+  correctPegEvent:
+    Guid:
+      Data1: 369336659
+      Data2: 1267386274
+      Data3: 1759845031
+      Data4: 1688939656
+    Path: event:/PegboardCorrect
+  wrongPegEvent:
+    Guid:
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
+  allSortedEvent:
+    Guid:
+      Data1: 927657419
+      Data2: 1160524305
+      Data3: 40838042
+      Data4: -625277003
+    Path: event:/PegboardAssembled
+  useFMOD: 1
+  correctPegVolume: 1
+  wrongPegVolume: 1
+  allSortedVolume: 1
+  correctPegClip: {fileID: 0}
+  wrongPegClip: {fileID: 0}
+  allSortedClip: {fileID: 0}
 --- !u!1 &4167033150882877554
 GameObject:
   m_ObjectHideFlags: 0
@@ -3975,6 +4016,7 @@ GameObject:
   - component: {fileID: 7627559761338227025}
   - component: {fileID: 1392208666785119469}
   - component: {fileID: 4709913408601709153}
+  - component: {fileID: 7327720627030803363}
   m_Layer: 0
   m_Name: Pegboard Area Type3
   m_TagString: Untagged
@@ -4042,6 +4084,46 @@ MonoBehaviour:
   snapSoundClip: {fileID: 0}
   fmodSnapEvent: 
   placedTools: []
+--- !u!114 &7327720627030803363
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5313398799160399823}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411bd44a9b97cda4b8ecb0c970aea168, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ToolPlacementZoneAudioBridge
+  correctPegEvent:
+    Guid:
+      Data1: 369336659
+      Data2: 1267386274
+      Data3: 1759845031
+      Data4: 1688939656
+    Path: event:/PegboardCorrect
+  wrongPegEvent:
+    Guid:
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
+  allSortedEvent:
+    Guid:
+      Data1: 927657419
+      Data2: 1160524305
+      Data3: 40838042
+      Data4: -625277003
+    Path: event:/PegboardAssembled
+  useFMOD: 1
+  correctPegVolume: 1
+  wrongPegVolume: 1
+  allSortedVolume: 1
+  correctPegClip: {fileID: 0}
+  wrongPegClip: {fileID: 0}
+  allSortedClip: {fileID: 0}
 --- !u!1 &5458122526163866229
 GameObject:
   m_ObjectHideFlags: 0
@@ -6182,6 +6264,7 @@ GameObject:
   - component: {fileID: 3075075706520761468}
   - component: {fileID: 4021283736376900199}
   - component: {fileID: 7729575349048465235}
+  - component: {fileID: 5656729649215296508}
   m_Layer: 0
   m_Name: Pegboard Area Type4
   m_TagString: Untagged
@@ -6249,6 +6332,46 @@ MonoBehaviour:
   snapSoundClip: {fileID: 0}
   fmodSnapEvent: 
   placedTools: []
+--- !u!114 &5656729649215296508
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8509883864949479112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411bd44a9b97cda4b8ecb0c970aea168, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ToolPlacementZoneAudioBridge
+  correctPegEvent:
+    Guid:
+      Data1: 369336659
+      Data2: 1267386274
+      Data3: 1759845031
+      Data4: 1688939656
+    Path: event:/PegboardCorrect
+  wrongPegEvent:
+    Guid:
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
+  allSortedEvent:
+    Guid:
+      Data1: 927657419
+      Data2: 1160524305
+      Data3: 40838042
+      Data4: -625277003
+    Path: event:/PegboardAssembled
+  useFMOD: 1
+  correctPegVolume: 1
+  wrongPegVolume: 1
+  allSortedVolume: 1
+  correctPegClip: {fileID: 0}
+  wrongPegClip: {fileID: 0}
+  allSortedClip: {fileID: 0}
 --- !u!1 &8514212987987461417
 GameObject:
   m_ObjectHideFlags: 0
@@ -6260,6 +6383,7 @@ GameObject:
   - component: {fileID: 6912095938080461284}
   - component: {fileID: 8093762892494416537}
   - component: {fileID: 7898728198639332564}
+  - component: {fileID: 8729543123562647542}
   m_Layer: 0
   m_Name: Pegboard Area Type2
   m_TagString: Untagged
@@ -6327,6 +6451,46 @@ MonoBehaviour:
   snapSoundClip: {fileID: 0}
   fmodSnapEvent: 
   placedTools: []
+--- !u!114 &8729543123562647542
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8514212987987461417}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 411bd44a9b97cda4b8ecb0c970aea168, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ToolPlacementZoneAudioBridge
+  correctPegEvent:
+    Guid:
+      Data1: 369336659
+      Data2: 1267386274
+      Data3: 1759845031
+      Data4: 1688939656
+    Path: event:/PegboardCorrect
+  wrongPegEvent:
+    Guid:
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
+  allSortedEvent:
+    Guid:
+      Data1: 927657419
+      Data2: 1160524305
+      Data3: 40838042
+      Data4: -625277003
+    Path: event:/PegboardAssembled
+  useFMOD: 1
+  correctPegVolume: 1
+  wrongPegVolume: 1
+  allSortedVolume: 1
+  correctPegClip: {fileID: 0}
+  wrongPegClip: {fileID: 0}
+  allSortedClip: {fileID: 0}
 --- !u!1 &8561994252911350179
 GameObject:
   m_ObjectHideFlags: 0
