@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &5407893358425759336
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 3122342404592995933}
+  - component: {fileID: 7698730872357497820}
+  m_Layer: 0
+  m_Name: NPCSpawner
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &3122342404592995933
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5407893358425759336}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 7.36471, y: 5.0837, z: -4.23738}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &7698730872357497820
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5407893358425759336}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f088cee16acb4f4780024fb9032c786, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WaypointPopulationSpawner
+  actorPrefabs:
+  - {fileID: -5978088544146885198, guid: 33b2dc5c2053da749a0f1e6727bc19a2, type: 3}
+  - {fileID: 1965107779351795258, guid: fcd5914c93bb5ed4688b77626a835ecd, type: 3}
+  - {fileID: 3438486528664404335, guid: df27d6ca36b209a4e84f396891081500, type: 3}
+  - {fileID: -1378843875550627721, guid: ab7826f571a39bd46bd0402823f6fc2b, type: 3}
+  - {fileID: 7181719345072585801, guid: 828be842c291be94787e4f37286705e6, type: 3}
+  - {fileID: -3556713413714454819, guid: 787be5173a8c7eb4190494b19456498c, type: 3}
+  - {fileID: 5673230374943119923, guid: d45c04b487efad742a17e81a1074d1bd, type: 3}
+  - {fileID: -5605047551533172374, guid: fc6dfbf654adcc84bb982ae7a49b59d6, type: 3}
+  - {fileID: 5844626708348862156, guid: 4b071e83b32ecc547bec2dff87c14f4f, type: 3}
+  - {fileID: -194661514124134141, guid: 45f74292f67e6614fb5faa71852bff96, type: 3}
+  - {fileID: -2150766808159098245, guid: f5183bf2b9e23794fa277983a3df8c40, type: 3}
+  - {fileID: -1515726227152227900, guid: ae1e5dd8e4da2494eaaeebba39cc711a, type: 3}
+  routes: []
+  routeWaypoints:
+  - {fileID: 0}
+  - {fileID: 0}
+  - {fileID: 0}
+  randomWaypointOrder: 0
+  maxActiveActors: 10
+  spawnInterval: 2
+  randomizeSpawnTiming: 1
+  spawnIntervalRange: {x: 1, y: 4}
+  speedMultiplierRange: {x: 0.85, y: 1.15}
+  extraWaypointWaitRange: {x: 0, y: 0}
+  fadeDuration: 1.2
+  minimumSpawnSeparation: 2
+  spawnedParent: {fileID: 3122342404592995933}
+  spawningEnabled: 1
