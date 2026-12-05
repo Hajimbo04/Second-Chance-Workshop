@@ -207,6 +207,12 @@ public class PauseMenuController : MonoBehaviour
         {
             UpdateCloseupHandVisibility();
         }
+#if UNITY_EDITOR
+        else if (handTransform != null && (handSequence == null || !handSequence.IsActive() || !handSequence.IsPlaying()))
+        {
+            ApplyPausePoseAtRaisedY();
+        }
+#endif
 
         if (!Input.GetKeyDown(pauseKey)) return;
 
@@ -524,11 +530,73 @@ public class PauseMenuController : MonoBehaviour
         handTransform.localEulerAngles = pauseLocalEulerAngles;
     }
 
+    private void ApplyPausePoseAtRaisedY()
+    {
+        if (handTransform == null) return;
+        float targetX = overridePauseLocalXZ ? pauseLocalX : gameplayLocalPosition.x;
+        float targetZ = overridePauseLocalXZ ? pauseLocalZ : gameplayLocalPosition.z;
+        handTransform.localPosition = new Vector3(targetX, handRaisedLocalY, targetZ);
+        handTransform.localEulerAngles = pauseLocalEulerAngles;
+    }
+
     private void ApplyGameplayPoseAtHiddenY()
     {
         if (handTransform == null) return;
         handTransform.localPosition = new Vector3(gameplayLocalPosition.x, handHiddenLocalY, gameplayLocalPosition.z);
         handTransform.localEulerAngles = gameplayLocalEulerAngles;
+    }
+
+    [ContextMenu("Hand Pose/Copy Hand's Current Pose -> Gameplay Pose")]
+    private void CopyCurrentPoseToGameplay()
+    {
+        if (handTransform == null) return;
+#if UNITY_EDITOR
+        UnityEditor.Undo.RecordObject(this, "Copy Gameplay Hand Pose");
+#endif
+        useInitialTransformAsGameplayPose = false;
+        gameplayLocalPosition = handTransform.localPosition;
+        gameplayLocalEulerAngles = handTransform.localEulerAngles;
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    [ContextMenu("Hand Pose/Copy Hand's Current Pose -> Pause Pose")]
+    private void CopyCurrentPoseToPause()
+    {
+        if (handTransform == null) return;
+#if UNITY_EDITOR
+        UnityEditor.Undo.RecordObject(this, "Copy Pause Hand Pose");
+#endif
+        overridePauseLocalXZ = true;
+        pauseLocalX = handTransform.localPosition.x;
+        handRaisedLocalY = handTransform.localPosition.y;
+        pauseLocalZ = handTransform.localPosition.z;
+        pauseLocalEulerAngles = handTransform.localEulerAngles;
+#if UNITY_EDITOR
+        UnityEditor.EditorUtility.SetDirty(this);
+#endif
+    }
+
+    [ContextMenu("Hand Pose/Preview Gameplay Pose")]
+    private void PreviewGameplayPose()
+    {
+        if (handTransform == null) return;
+#if UNITY_EDITOR
+        UnityEditor.Undo.RecordObject(handTransform, "Preview Gameplay Hand Pose");
+#endif
+        handTransform.localPosition = gameplayLocalPosition;
+        handTransform.localEulerAngles = gameplayLocalEulerAngles;
+    }
+
+    [ContextMenu("Hand Pose/Preview Pause Pose")]
+    private void PreviewPausePose()
+    {
+        if (handTransform == null) return;
+#if UNITY_EDITOR
+        UnityEditor.Undo.RecordObject(handTransform, "Preview Pause Hand Pose");
+#endif
+        ApplyPausePoseAtRaisedY();
     }
 
     private bool IsInCloseupView()
