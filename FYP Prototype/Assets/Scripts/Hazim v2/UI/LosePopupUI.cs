@@ -25,6 +25,12 @@ public class LosePopupUI : MonoBehaviour
     public Button retryDayButton;
     public Button mainMenuButton;
 
+    [Header("Fade Before Popup")]
+    [Tooltip("Slowly fade the screen to black after the lose cutscene finishes before showing the Lose UI panel.")]
+    public bool fadeToBlackBeforePopup = true;
+    [Tooltip("Duration (seconds) of the slow fade to black before the Lose UI panel appears.")]
+    [Min(0.05f)] public float fadeToBlackDuration = 1.5f;
+
     [Header("Scene Transition Settings")]
     public string mainMenuSceneName = "Main_Menu";
 
@@ -72,7 +78,7 @@ public class LosePopupUI : MonoBehaviour
 
         if (timeExpiredNoticeText != null)
         {
-            timeExpiredNoticeText.text = $"Shift Time Expired: Day {config.dayNumber} ('{config.dayTitle}') | Best Day: {bestDay}";
+            timeExpiredNoticeText.text = $"Shift Time Expired: Day {config.dayNumber} | Best Day: {bestDay}";
         }
 
         if (noticeBodyText != null)
@@ -83,7 +89,7 @@ public class LosePopupUI : MonoBehaviour
             }
             else
             {
-                noticeBodyText.text = "To the Tenant:\nYour daily lease payment has defaulted. Without meeting your rent obligation, grandfather's workshop cannot remain open.";
+                noticeBodyText.text = "Your daily lease payment has defaulted. Without meeting your rent obligation, the workshop cannot remain open.";
             }
         }
 
@@ -99,6 +105,28 @@ public class LosePopupUI : MonoBehaviour
             }
         }
 
+        ScreenFadeTransition fade = fadeToBlackBeforePopup
+            ? (ScreenFadeTransition.Instance != null ? ScreenFadeTransition.Instance : FindFirstObjectByType<ScreenFadeTransition>())
+            : null;
+
+        if (fade != null && fade.isActiveAndEnabled)
+        {
+            fade.FadeOut(fadeToBlackDuration, () =>
+            {
+                if (this == null) return;
+                Transform targetRoot = popupPanel != null ? popupPanel.transform : transform;
+                fade.EnsureBehind(targetRoot);
+                RevealLosePanel();
+            }, disableRaycastsOnComplete: true);
+        }
+        else
+        {
+            RevealLosePanel();
+        }
+    }
+
+    private void RevealLosePanel()
+    {
         if (popupPanel != null)
         {
             popupPanel.SetActive(true);
@@ -113,6 +141,11 @@ public class LosePopupUI : MonoBehaviour
         if (viewManager != null)
         {
             viewManager.RefreshCursorState();
+        }
+        else
+        {
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
         }
     }
 

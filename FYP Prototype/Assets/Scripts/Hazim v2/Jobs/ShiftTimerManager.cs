@@ -735,10 +735,13 @@ public class ShiftTimerManager : MonoBehaviour
             showLosePanel();
     }
     /// <summary>
-    /// Pays rent, advances day, saves game progress, and launches next shift.
+    /// Pays rent, advances day, saves game progress, and reloads the scene so the player
+    /// respawns at the spawn point with the black-screen fade transition.
     /// </summary>
     public void AdvanceToNextDay()
     {
+        if (retryInProgress) return;
+
         ClearUnfinishedCustomerJob();
 
         // Clean leftover loose items in inbox/delivery trays for a tidy start to the new day
@@ -754,6 +757,7 @@ public class ShiftTimerManager : MonoBehaviour
         }
 
         int rent = currentDayConfig != null ? currentDayConfig.dailyRentTarget : 0;
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         if (saveManager != null && saveManager.currentData != null)
         {
             saveManager.currentData.playerCash = Mathf.Max(0, saveManager.currentData.playerCash - rent);
@@ -761,6 +765,33 @@ public class ShiftTimerManager : MonoBehaviour
             saveManager.RecordBestDay(nextDay - 1);
             saveManager.AdvanceDay(nextDay);
         }
+
+        Scene scene = gameObject.scene;
+        if (!string.IsNullOrEmpty(scene.path) && Application.CanStreamedLevelBeLoaded(scene.path))
+        {
+            retryInProgress = true;
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+            if (AudioManager.Instance != null) AudioManager.Instance.PrepareForSceneRetry();
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+
+            ScreenFadeTransition fade = ScreenFadeTransition.Instance != null
+                ? ScreenFadeTransition.Instance
+                : FindFirstObjectByType<ScreenFadeTransition>();
+
+            if (fade != null && fade.isActiveAndEnabled)
+            {
+                fade.FadeOutAndLoadScene(scene.path);
+            }
+            else
+            {
+                SceneManager.LoadScene(scene.path, LoadSceneMode.Single);
+            }
+            return;
+        }
+
+        Debug.LogWarning("[Shift Timer] Scene not in Build Settings; falling back to in-place day advance.", this);
 
         if (jobManager != null)
         {

@@ -62,10 +62,17 @@ public class ScreenFadeTransition : MonoBehaviour
         StartFade(1f, 0f, d, delay, onComplete);
     }
 
-    public void FadeOut(float duration = -1f, Action onComplete = null)
+    public void FadeOut(float duration = -1f, Action onComplete = null, bool disableRaycastsOnComplete = false)
     {
         float d = duration > 0f ? duration : fadeOutDuration;
-        StartFade(GetCurrentAlpha(), 1f, d, 0f, onComplete);
+        StartFade(GetCurrentAlpha(), 1f, d, 0f, () =>
+        {
+            if (disableRaycastsOnComplete)
+            {
+                SetRaycastBlocking(false);
+            }
+            onComplete?.Invoke();
+        });
     }
 
     public void FadeOutAndLoadScene(string sceneName, float duration = -1f)
@@ -73,8 +80,41 @@ public class ScreenFadeTransition : MonoBehaviour
         FadeOut(duration, () =>
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene(sceneName);
+            SceneManager.LoadScene(sceneName, LoadSceneMode.Single);
         });
+    }
+
+    /// <summary>
+    /// Ensures a UI panel renders in front of this fade overlay (handles both shared and separate Canvases).
+    /// </summary>
+    public void EnsureBehind(Transform uiRoot)
+    {
+        if (uiRoot == null) return;
+
+        Canvas fadeCanvas = GetComponentInParent<Canvas>();
+        Canvas uiCanvas = uiRoot.GetComponentInParent<Canvas>();
+
+        if (fadeCanvas != null && uiCanvas != null && fadeCanvas.rootCanvas == uiCanvas.rootCanvas)
+        {
+            uiRoot.SetAsLastSibling();
+        }
+        else if (fadeCanvas != null && uiCanvas != null && fadeCanvas.sortingOrder >= uiCanvas.sortingOrder)
+        {
+            fadeCanvas.sortingOrder = uiCanvas.sortingOrder - 1;
+        }
+    }
+
+    public void SetRaycastBlocking(bool blocking)
+    {
+        if (canvasGroup != null)
+        {
+            canvasGroup.blocksRaycasts = blocking;
+            canvasGroup.interactable = blocking;
+        }
+        else if (fadeImage != null)
+        {
+            fadeImage.raycastTarget = blocking;
+        }
     }
 
     private void StartFade(float from, float to, float duration, float delay, Action onComplete)

@@ -204,7 +204,17 @@ public class WinPopupUI : MonoBehaviour
         if (lastWinWasTutorial && !string.IsNullOrEmpty(level2SceneName) && Application.CanStreamedLevelBeLoaded(level2SceneName))
         {
             Time.timeScale = 1f;
-            SceneManager.LoadScene(level2SceneName);
+            ScreenFadeTransition fade = ScreenFadeTransition.Instance != null
+                ? ScreenFadeTransition.Instance
+                : FindFirstObjectByType<ScreenFadeTransition>();
+            if (fade != null && fade.isActiveAndEnabled)
+            {
+                fade.FadeOutAndLoadScene(level2SceneName);
+            }
+            else
+            {
+                SceneManager.LoadScene(level2SceneName, LoadSceneMode.Single);
+            }
             return;
         }
 
@@ -216,11 +226,6 @@ public class WinPopupUI : MonoBehaviour
         if (timerManager != null)
         {
             timerManager.AdvanceToNextDay();
-        }
-
-        if (viewManager != null)
-        {
-            viewManager.RefreshCursorState();
         }
     }
 
