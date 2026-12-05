@@ -259,10 +259,6 @@ public class ShopDeliveryPoint : MonoBehaviour
             Destroy(itemObj);
         }
 
-        string levelUpTag = leveledUp ? " | <color=#FFD700>LEVEL UP!</color>" : "";
-        string payoutMsg = $"<color=#66FF66>Delivered to {GetDisplayName()}!</color> +${cashEarned} | +{xpEarned} XP ({qualityPercent:F0}% {grade}){levelUpTag}";
-        ShowFeedback(raycaster, payoutMsg);
-
         OnJobDelivered?.Invoke(this, data, cashEarned, xpEarned, qualityPercent);
         onDeliveredSuccess?.Invoke();
         return true;
