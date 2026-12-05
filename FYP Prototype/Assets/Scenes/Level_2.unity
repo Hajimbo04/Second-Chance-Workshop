@@ -2266,9 +2266,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ComputerOSController
   jobUI: {fileID: 309191747}
   shopUI: {fileID: 841681770}
+  upgradesUI: {fileID: 0}
   jobManager: {fileID: 309191746}
   jobBoardTabButton: {fileID: 1614897708}
   shopTabButton: {fileID: 1274146117}
+  upgradesTabButton: {fileID: 0}
   closeAppsButton: {fileID: 10374930}
   abortJobButton: {fileID: 1808626725}
   viewManager: {fileID: 309191743}
@@ -5244,11 +5246,13 @@ MonoBehaviour:
   saveManager: {fileID: 0}
   itemController: {fileID: 0}
   stateManager: {fileID: 0}
+  allowLegacyKeyEquip: 0
   cursorController: {fileID: 567459611}
   spongeSprite: {fileID: 21300000, guid: ed3736b7cb8e82e41a7276f439638b5b, type: 3}
   spraySprite: {fileID: 21300000, guid: fd18d270e9d03f946a16958feb854d20, type: 3}
   isToolModeActive: 0
   activeToolID: 0
+  isUsingPhysical3DTool: 0
 --- !u!114 &309191745
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5277,6 +5281,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: e62d9f3e91a5a28499e6580ca898e0c7, type: 2}
   - {fileID: 11400000, guid: 3d3b35130cb7b2f4589adc67755a8dce, type: 2}
   - {fileID: 11400000, guid: 7ea37da80ae502145a8c79cbbb97b64c, type: 2}
+  randomizeJobDirt: 1
+  jobDirtRange: {x: 0.3, y: 1}
   itemPrefab: {fileID: 3750550585398485894, guid: 96a5101e65525ce458185bef188e0e1f, type: 3}
   customerInboxZone: {fileID: 612772455}
   sceneInspectionPoint: {fileID: 176005790}
@@ -5287,7 +5293,6 @@ MonoBehaviour:
   abortCashPenalty: 50
   abortEcoPenalty: 20
   activeJobIndicatorText: {fileID: 1126505034}
-  activeJobIndicatorPanel: {fileID: 682244095}
 --- !u!114 &309191747
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5331,9 +5336,11 @@ MonoBehaviour:
   eWasteText: {fileID: 1255271653}
   carbonSavedText: {fileID: 2117415675}
   partsRatioText: {fileID: 431660121}
+  lifespanSavedText: {fileID: 0}
   cashText: {fileID: 777279412}
   totalEWastePreventedKg: 0
   totalCarbonSavedKg: 0
+  totalLifespanAddedYears: 0
   partsReusedCount: 0
   partsTrashedCount: 0
   carbonMultiplierPerKg: 4.2
@@ -5396,13 +5403,21 @@ MonoBehaviour:
     savedInventory: []
     savedShelfItemNames: []
     savedShelfZoneIds: []
+    savedShelfItemStates: []
     savedShelfDonors: []
     savedEWasteKg: 0
     savedCarbonKg: 0
+    savedLifespanYears: 0
     savedPartsReused: 0
     savedPartsTrashed: 0
     currentDay: 1
     dayStartCash: 0
+    hasDayStartCashSnapshot: 0
+    bestDay: 0
+    level1Complete: 0
+    electricBoxFixed: 0
+    pcFixed: 0
+    purchasedUpgradeIds: []
   saveShortcutKey: 286
   deleteSaveShortcutKey: 0
 --- !u!114 &309191751
@@ -5433,7 +5448,14 @@ MonoBehaviour:
     targetAppliance: Pop-up Toaster (Mains AC thermal)
     shiftDurationSeconds: 120
     dailyRentTarget: 140
+  difficultyConfig: {fileID: 0}
+  useShorterShiftCurve: 1
+  useRentQuotaWinRule: 1
+  bonusShiftDurationSeconds: 0
   winTutorialAfterPCRepair: 1
+  restrictTutorialToScene: 1
+  tutorialSceneName: Proto_v4
+  defaultStartingDayOutsideTutorial: 2
   tutorialDayNumber: 1
   tutorialPC: {fileID: 1402209849}
   tutorialElectricBox: {fileID: 958483702}
@@ -13749,6 +13771,11 @@ MonoBehaviour:
   eWasteSummaryText: {fileID: 1719888155}
   carbonSummaryText: {fileID: 2093646772}
   partsRatioSummaryText: {fileID: 666390974}
+  lifespanSummaryText: {fileID: 0}
+  xpSummaryText: {fileID: 0}
+  nextDayPreviewText: {fileID: 0}
+  nextDayButtonLabel: {fileID: 0}
+  level2SceneName: Proto_v4 1
   nextDayButton: {fileID: 2047418955}
   timerManager: {fileID: 309191751}
   viewManager: {fileID: 309191743}
@@ -24173,10 +24200,17 @@ MonoBehaviour:
   pauseKey: 27
   mainMenuSceneName: Main_Menu
   PlayerHand: {fileID: 0}
-  handDisableDelay: 0.3
   handTransform: {fileID: 0}
+  useInitialTransformAsGameplayPose: 1
+  gameplayLocalPosition: {x: 0, y: 0, z: 0}
+  gameplayLocalEulerAngles: {x: 0, y: 0, z: 0}
+  pauseLocalEulerAngles: {x: 0, y: 0, z: 0}
+  overridePauseLocalXZ: 0
+  pauseLocalX: 0
+  pauseLocalZ: 0
   handHiddenLocalY: -1.006
   handRaisedLocalY: -0.788
+  handDipDuration: 0.15
   handAnimDuration: 0.3
   hologramTransform: {fileID: 0}
   hologramCanvasGroup: {fileID: 0}
@@ -30249,6 +30283,7 @@ Transform:
   - {fileID: 1197271277}
   - {fileID: 1243246612}
   - {fileID: 1160516875}
+  - {fileID: 1848908630}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1800923351
@@ -31526,6 +31561,133 @@ RectTransform:
   m_AnchoredPosition: {x: -30.500008, y: 180.5}
   m_SizeDelta: {x: 200.00006, y: 391}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!1 &1848908629
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1848908630}
+  - component: {fileID: 1848908632}
+  - component: {fileID: 1848908631}
+  m_Layer: 0
+  m_Name: Moon
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1848908630
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1848908629}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1799129491}
+  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!114 &1848908631
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1848908629}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
+--- !u!108 &1848908632
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1848908629}
+  m_Enabled: 1
+  serializedVersion: 13
+  m_Type: 1
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Intensity: 1
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 0
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShapeRadius: 0.025
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
 --- !u!4 &1856926034 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1647383725162066757, guid: fdbd99d0a4a60f2409bb355d6ef45d1f, type: 3}
@@ -36182,6 +36344,78 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2063225678}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &2067206341
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2067206343}
+  - component: {fileID: 2067206342}
+  m_Layer: 0
+  m_Name: DayNightController
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2067206342
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2067206341}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2d393f5350db33e43bfa4d8dd1449bd1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ShiftDayNightController
+  timerManager: {fileID: 309191751}
+  dayPercentage: 20
+  CurrentShiftProgress: 0
+  sunLight: {fileID: 1197271276}
+  moonLight: {fileID: 1848908632}
+  orbitYaw: 170
+  sunIntensity: 1.2
+  moonIntensity: 0.15
+  sunDayColor: {r: 1, g: 0.95, b: 0.85, a: 1}
+  sunHorizonColor: {r: 1, g: 0.45, b: 0.2, a: 1}
+  moonColor: {r: 0.55, g: 0.68, b: 1, a: 1}
+  lightDisableThreshold: 0.001
+  controlAmbient: 1
+  dayAmbientColor: {r: 0.55, g: 0.62, b: 0.7, a: 1}
+  nightAmbientColor: {r: 0.035, g: 0.05, b: 0.09, a: 1}
+  dayReflectionIntensity: 1
+  nightReflectionIntensity: 0.15
+  twilightFraction: 0.15
+  controlSkyboxExposure: 1
+  daySkyExposure: 1.3
+  nightSkyExposure: 0.12
+  controlFogColor: 0
+  dayFogColor: {r: 0.65, g: 0.72, b: 0.8, a: 1}
+  nightFogColor: {r: 0.015, g: 0.025, b: 0.05, a: 1}
+  sunVisual: {fileID: 0}
+  moonVisual: {fileID: 0}
+  orbitCenter: {fileID: 0}
+  visualOrbitRadius: 200
+--- !u!4 &2067206343
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2067206341}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: -0.35204, y: 0.92447, z: -0.52505}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2069028819
 GameObject:
   m_ObjectHideFlags: 0
@@ -43725,6 +43959,7 @@ SceneRoots:
   - {fileID: 1772049034}
   - {fileID: 52195194}
   - {fileID: 744699321}
+  - {fileID: 2067206343}
   - {fileID: 971177173}
   - {fileID: 1239259806}
   - {fileID: 309191742}
