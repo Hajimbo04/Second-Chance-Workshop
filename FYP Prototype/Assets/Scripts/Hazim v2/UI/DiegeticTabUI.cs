@@ -391,7 +391,7 @@ public class DiegeticTabUI : MonoBehaviour
             {
                 if (currentDayText != null)
                 {
-                    currentDayText.text = $"Day {timerManager.CurrentConfig.dayNumber}: {timerManager.CurrentConfig.dayTitle}";
+                    currentDayText.text = $"Day: {timerManager.CurrentConfig.dayNumber}";
                 }
 
                 if (rentProgressText != null)
