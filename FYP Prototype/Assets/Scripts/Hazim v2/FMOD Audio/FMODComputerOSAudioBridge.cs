@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.UI;
 using FMODUnity;
 using FMOD.Studio;
 using System;
@@ -41,6 +42,8 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
     private ComputerOSController osController;
     private ShopUIController shopUI;
     private JobManager jobManager;
+    private System.Collections.Generic.HashSet<Button> hookedButtons = new System.Collections.Generic.HashSet<Button>();
+    private UpgradesUIController upgradesUI;
     private int lastCash;
 
     private void Awake()
@@ -57,6 +60,7 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
     {
         osController = FindFirstObjectByType<ComputerOSController>();
         shopUI = FindFirstObjectByType<ShopUIController>();
+        upgradesUI = FindFirstObjectByType<UpgradesUIController>();
         jobManager = FindFirstObjectByType<JobManager>();
 
         JobManager.OnJobAccepted += HandleJobAccepted;
@@ -106,6 +110,53 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
         lastCash = newCash;
     }
 
+    private void Update()
+    {
+        HookShopButtons();
+        HookUpgradeButtons();
+    }
+
+    private void HookShopButtons()
+    {
+        if (shopUI == null) return;
+        if (shopUI.closeShopButton != null) TryHook(shopUI.closeShopButton, PlayMouseClick);
+        if (shopUI.shopItems == null) return;
+        foreach (var item in shopUI.shopItems)
+        {
+            if (item == null) continue;
+            if (item.buyButton != null) TryHook(item.buyButton, PlayMouseClick);
+            if (item.plusButton != null) TryHook(item.plusButton, PlayMouseClick);
+            if (item.minusButton != null) TryHook(item.minusButton, PlayMouseClick);
+        }
+    }
+
+    private void HookUpgradeButtons()
+    {
+        if (upgradesUI == null) return;
+        if (upgradesUI.closeButton != null) TryHook(upgradesUI.closeButton, PlayMouseClick);
+        if (upgradesUI.manualRows != null)
+        {
+            foreach (var row in upgradesUI.manualRows)
+            {
+                if (row != null && row.buyButton != null) TryHook(row.buyButton, PlayMouseClick);
+            }
+        }
+        if (upgradesUI.listContainer != null)
+        {
+            foreach (var btn in upgradesUI.listContainer.GetComponentsInChildren<Button>(true))
+            {
+                TryHook(btn, PlayMouseClick);
+            }
+        }
+    }
+
+    private void TryHook(Button btn, UnityEngine.Events.UnityAction action)
+    {
+        if (btn == null) return;
+        if (hookedButtons.Contains(btn)) return;
+        btn.onClick.AddListener(action);
+        hookedButtons.Add(btn);
+    }
     public void PlayMouseClick()
     {
         PlayOneShot(mouseClickEvent, mouseClickClip, mouseClickVolume);
