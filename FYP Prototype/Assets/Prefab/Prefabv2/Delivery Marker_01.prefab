@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 4167818710784224386}
   - component: {fileID: 5060077833150184371}
   - component: {fileID: 6188130008628224118}
+  - component: {fileID: 3640541166699928493}
   m_Layer: 0
   m_Name: Delivery Marker_01
   m_TagString: Untagged
@@ -269,6 +270,34 @@ MonoBehaviour:
   onWrongShopError:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3640541166699928493
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5693444026656161721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0870c34146188ac48881a0775cfea538, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arrow3DAnimation
+  enableBobbing: 1
+  bobHeight: 0.25
+  bobDuration: 0.8
+  bobEase: 4
+  bobDirection: {x: 0, y: 1, z: 0}
+  enableSpin: 1
+  spinAxis: 1
+  spinDuration: 2
+  reverseSpin: 0
+  spinEase: 1
+  playOnEnable: 1
+  ignoreTimeScale: 0
+  maxRandomStartDelay: 0
+  ignoredObjects:
+  - {fileID: 8907755614541366735}
+  - {fileID: 2728097145965924073}
 --- !u!1 &8907755614541366735
 GameObject:
   m_ObjectHideFlags: 0
@@ -296,7 +325,7 @@ Transform:
   m_GameObject: {fileID: 8907755614541366735}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1.286, z: 0}
+  m_LocalPosition: {x: 0.068, y: 1.543, z: -0.04}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
