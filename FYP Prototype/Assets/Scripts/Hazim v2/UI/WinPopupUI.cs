@@ -49,16 +49,21 @@ public class WinPopupUI : MonoBehaviour
 
     private bool lastWinWasTutorial = false;
     private int lastRentPaid = 0;
+    private bool isNextDayButtonWired = false;
 
     private void Awake()
     {
         if (popupPanel == null) popupPanel = gameObject;
         if (slidePanel == null && popupPanel != null) slidePanel = popupPanel.GetComponent<UISlidePanel>();
 
-        if (nextDayButton != null)
-        {
-            nextDayButton.onClick.AddListener(OnNextDayClicked);
-        }
+        WireNextDayButton();
+    }
+
+    private void WireNextDayButton()
+    {
+        if (isNextDayButtonWired || nextDayButton == null) return;
+        nextDayButton.onClick.AddListener(OnNextDayClicked);
+        isNextDayButtonWired = true;
     }
 
     private void Start()
@@ -169,6 +174,8 @@ public class WinPopupUI : MonoBehaviour
             nextDayButtonLabel.text = isTutorialWin ? "Continue to Day 2" : "Start Next Day";
         }
 
+        WireNextDayButton();
+
         if (popupPanel != null)
         {
             popupPanel.SetActive(true);
@@ -180,10 +187,26 @@ public class WinPopupUI : MonoBehaviour
             slidePanel.Show();
         }
 
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (viewManager != null)
         {
+            if (viewManager.winPopupPanel == null)
+            {
+                viewManager.winPopupPanel = popupPanel != null ? popupPanel : gameObject;
+            }
             viewManager.RefreshCursorState();
         }
+
+        FirstPersonController fpc = viewManager != null && viewManager.fpc != null
+            ? viewManager.fpc
+            : FindFirstObjectByType<FirstPersonController>();
+        if (fpc != null)
+        {
+            fpc.canMove = false;
+            fpc.LockCursor(false);
+        }
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
     }
 
     private void OnNextDayClicked()
