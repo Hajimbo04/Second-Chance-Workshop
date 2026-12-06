@@ -3613,7 +3613,7 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2410567385821933190}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0, z: -0}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
   m_LocalScale: {x: 1.28, y: 1.28, z: 1.28}
   m_ConstrainProportionsScale: 1
   m_Children: []
@@ -3621,7 +3621,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 382.30008, y: 275}
+  m_AnchoredPosition: {x: 398.1, y: 320.7}
   m_SizeDelta: {x: 200, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4500307130313277163
@@ -3652,7 +3652,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Shift Timer
+  m_text: 00:00
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8fd60c7aeeb79eb438cb739374b7995c, type: 2}
   m_sharedMaterial: {fileID: 2748422308247456275, guid: 8fd60c7aeeb79eb438cb739374b7995c, type: 2}
@@ -3679,14 +3679,14 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 36
-  m_fontSizeBase: 36
+  m_fontSize: 70.5
+  m_fontSizeBase: 70.5
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
   m_fontSizeMax: 72
   m_fontStyle: 5
-  m_HorizontalAlignment: 1
+  m_HorizontalAlignment: 2
   m_VerticalAlignment: 256
   m_textAlignment: 65535
   m_characterSpacing: 0
@@ -3718,7 +3718,7 @@ MonoBehaviour:
   m_VertexBufferAutoSizeReduction: 0
   m_useMaxVisibleDescender: 1
   m_pageToDisplay: 1
-  m_margin: {x: 0, y: 0, z: -80.20706, w: 0}
+  m_margin: {x: 0, y: 0, z: -36.899536, w: 0}
   m_isUsingLegacyAnimationComponent: 0
   m_isVolumetricText: 0
   m_hasFontAssetChanged: 0
@@ -7538,6 +7538,10 @@ MonoBehaviour:
   jobManager: {fileID: 0}
   viewManager: {fileID: 0}
   shiftTimerCountdownText: {fileID: 226881167035913631}
+  enableTimerJuice: 1
+  timerTickFlashColor: {r: 1, g: 0.25, b: 0.25, a: 1}
+  timerTickPunchScale: 0.14
+  timerTickAnimDuration: 0.28
   currentDayText: {fileID: 5554789233305835274}
   rentProgressText: {fileID: 5564274946907242297}
   totalCashText: {fileID: 8496935097250836901}
@@ -9977,6 +9981,7 @@ MonoBehaviour:
   dropKey: 113
   allowLeftClickToPlace: 1
   holdDurationForBulkPickup: 0.45
+  allowTakeOutFromPegboard: 0
   validGhostMaterial: {fileID: 0}
   invalidGhostMaterial: {fileID: 0}
   interactionPromptText: {fileID: 0}

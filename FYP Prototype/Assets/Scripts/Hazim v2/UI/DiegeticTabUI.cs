@@ -23,6 +23,11 @@ public class DiegeticTabUI : MonoBehaviour
     [SerializeField] private JobManager jobManager;
     [SerializeField] private WorkshopViewManager viewManager;
     [SerializeField] private TMP_Text shiftTimerCountdownText;
+    [Header("Timer Juice")]
+    [SerializeField] private bool enableTimerJuice = true;
+    [SerializeField] private Color timerTickFlashColor = new Color(1f, 0.25f, 0.25f, 1f);
+    [SerializeField] private float timerTickPunchScale = 0.14f;
+    [SerializeField] private float timerTickAnimDuration = 0.28f;
     [SerializeField] private TMP_Text currentDayText;
     [SerializeField] private TMP_Text rentProgressText;
     [SerializeField] private TMP_Text totalCashText;
@@ -77,6 +82,9 @@ public class DiegeticTabUI : MonoBehaviour
     private Vector3 hologramOriginalScale = Vector3.one;
     private Vector3[] subPanelOriginalScales = new Vector3[3];
     private Coroutine disableHandCoroutine;
+    private Vector3 timerOriginalScale = Vector3.one;
+    private Color timerOriginalColor = Color.white;
+    private int lastTimerSecond = -1;
 
     private void Awake()
     {
@@ -103,6 +111,12 @@ public class DiegeticTabUI : MonoBehaviour
         if (hologramTransform != null)
         {
             hologramOriginalScale = hologramTransform.localScale;
+        }
+
+        if (shiftTimerCountdownText != null)
+        {
+            timerOriginalScale = shiftTimerCountdownText.transform.localScale;
+            timerOriginalColor = shiftTimerCountdownText.color;
         }
 
         CacheSubPanelScale(0, subPanel1);
@@ -259,6 +273,8 @@ public class DiegeticTabUI : MonoBehaviour
         }
         else
         {
+            lastTimerSecond = -1;
+            ResetTimerJuiceVisuals();
             PlayCloseAnimations();
         }
     }
@@ -382,9 +398,12 @@ public class DiegeticTabUI : MonoBehaviour
             if (shiftTimerCountdownText != null)
             {
                 float remaining = Mathf.Max(0f, timerManager.TimeRemaining);
-                int minutes = Mathf.FloorToInt(remaining / 60f);
-                int seconds = Mathf.FloorToInt(remaining % 60f);
+                int totalSeconds = Mathf.FloorToInt(remaining);
+                int minutes = totalSeconds / 60;
+                int seconds = totalSeconds % 60;
                 shiftTimerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
+
+                UpdateTimerJuice(totalSeconds);
             }
 
             if (timerManager.CurrentConfig != null)
@@ -443,6 +462,52 @@ public class DiegeticTabUI : MonoBehaviour
             }
             workshopAccreditationText.text = $"{sprayStatus}{jobLine}";
         }
+    }
+
+    private void UpdateTimerJuice(int totalSeconds)
+    {
+        if (!enableTimerJuice || shiftTimerCountdownText == null || timerManager == null) return;
+
+        bool isTicking = timerManager.CurrentState == ShiftTimerManager.ShiftState.Active;
+        if (!isTicking)
+        {
+            if (lastTimerSecond != -1)
+            {
+                lastTimerSecond = -1;
+                ResetTimerJuiceVisuals();
+            }
+            return;
+        }
+
+        if (lastTimerSecond != totalSeconds)
+        {
+            bool shouldPulse = lastTimerSecond != -1;
+            lastTimerSecond = totalSeconds;
+
+            if (shouldPulse)
+            {
+                Transform timerTransform = shiftTimerCountdownText.transform;
+                timerTransform.DOKill();
+                timerTransform.localScale = timerOriginalScale;
+                timerTransform.DOPunchScale(timerOriginalScale * timerTickPunchScale, timerTickAnimDuration, 4, 0.5f)
+                    .SetUpdate(true);
+
+                shiftTimerCountdownText.DOKill();
+                shiftTimerCountdownText.color = timerTickFlashColor;
+                shiftTimerCountdownText.DOColor(timerOriginalColor, timerTickAnimDuration)
+                    .SetEase(Ease.OutQuad)
+                    .SetUpdate(true);
+            }
+        }
+    }
+
+    private void ResetTimerJuiceVisuals()
+    {
+        if (shiftTimerCountdownText == null) return;
+        shiftTimerCountdownText.transform.DOKill();
+        shiftTimerCountdownText.transform.localScale = timerOriginalScale;
+        shiftTimerCountdownText.DOKill();
+        shiftTimerCountdownText.color = timerOriginalColor;
     }
 
     private void PlayOpenAnimations()
