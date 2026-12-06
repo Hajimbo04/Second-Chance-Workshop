@@ -29,13 +29,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when the countdown timer expires (reaches 0).")]
     [SerializeField] private EventReference timerExpiredEvent;
 
-    [Header("FMOD Event References - SEC C (Level Outcomes)")]
-    [Tooltip("Fanfare / audio event played when the shift is won.")]
-    [SerializeField] private EventReference winLevelEvent;
-
-    [Tooltip("Buzzer / audio event played when the shift is failed / eviction occurs.")]
-    [SerializeField] private EventReference loseLevelEvent;
-
     [Header("Ticking Settings")]
     [Tooltip("Remaining seconds threshold to switch from normal to rushed (red) ticking.")]
     [SerializeField] private int rushedThresholdSeconds = 10;
@@ -49,11 +42,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
     [Range(0f, 1f)] public float timerTickVolume = 1f;
     [Tooltip("Volume multiplier for timer expired alarm (0-1). Multiplies with global SFX volume.")]
     [Range(0f, 1f)] public float timerExpiredVolume = 1f;
-    [Tooltip("Volume multiplier for win level fanfare (0-1). Multiplies with global SFX volume.")]
-    [Range(0f, 1f)] public float winVolume = 1f;
-    [Tooltip("Volume multiplier for lose level buzzer (0-1). Multiplies with global SFX volume.")]
-    [Range(0f, 1f)] public float loseVolume = 1f;
-
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource component for Unity native audio playback. Auto-created if null.")]
     [SerializeField] private AudioSource unityAudioSource;
@@ -66,12 +54,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
 
     [Tooltip("Timer expired alarm clip (e.g. TIMER END WARNING.ogg).")]
     [SerializeField] private AudioClip timerExpiredClip;
-
-    [Tooltip("Win level fanfare clip (e.g. WIN SFX SAMPLE.ogg).")]
-    [SerializeField] private AudioClip winLevelClip;
-
-    [Tooltip("Lose level buzzer clip (e.g. LOSE SFX SAMPLE.ogg).")]
-    [SerializeField] private AudioClip loseLevelClip;
 
     public bool IsFMODActive
     {
@@ -105,8 +87,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         PreloadClip(timerTickNormalClip);
         PreloadClip(timerTickRushedClip);
         PreloadClip(timerExpiredClip);
-        PreloadClip(winLevelClip);
-        PreloadClip(loseLevelClip);
     }
 
     private void PreloadClip(AudioClip clip)
@@ -122,8 +102,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
         ShiftTimerManager.OnTimeUpdated += HandleTimeUpdated;
         ShiftTimerManager.OnLowTimeTick += HandleLowTimeTick;
-        ShiftTimerManager.OnShiftWon += HandleShiftWon;
-        ShiftTimerManager.OnShiftLost += HandleShiftLost;
     }
 
     private void OnDisable()
@@ -131,8 +109,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
         ShiftTimerManager.OnTimeUpdated -= HandleTimeUpdated;
         ShiftTimerManager.OnLowTimeTick -= HandleLowTimeTick;
-        ShiftTimerManager.OnShiftWon -= HandleShiftWon;
-        ShiftTimerManager.OnShiftLost -= HandleShiftLost;
     }
 
     private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
@@ -187,42 +163,6 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
         else
         {
             PlayUnityClip(timerExpiredClip, timerExpiredVolume);
-        }
-    }
-
-    private void HandleShiftWon(ShiftTimerManager.DayConfig config)
-    {
-        if (IsFMODActive)
-        {
-            if (!winLevelEvent.IsNull)
-            {
-                var instance = RuntimeManager.CreateInstance(winLevelEvent);
-                instance.setVolume(winVolume);
-                instance.start();
-                instance.release();
-            }
-        }
-        else
-        {
-            PlayUnityClip(winLevelClip, winVolume);
-        }
-    }
-
-    private void HandleShiftLost(ShiftTimerManager.DayConfig config)
-    {
-        if (IsFMODActive)
-        {
-            if (!loseLevelEvent.IsNull)
-            {
-                var instance = RuntimeManager.CreateInstance(loseLevelEvent);
-                instance.setVolume(loseVolume);
-                instance.start();
-                instance.release();
-            }
-        }
-        else
-        {
-            PlayUnityClip(loseLevelClip, loseVolume);
         }
     }
 

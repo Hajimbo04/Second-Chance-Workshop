@@ -2887,6 +2887,7 @@ GameObject:
   - component: {fileID: 3289001067112229877}
   - component: {fileID: 2152675596672590872}
   - component: {fileID: 5365029196089878104}
+  - component: {fileID: 6344048164506754869}
   m_Layer: 5
   m_Name: Lose Panel
   m_TagString: Untagged
@@ -2999,6 +3000,28 @@ MonoBehaviour:
   hideEase: 26
   offscreenOffsetY: 0
   ignoreTimeScale: 1
+--- !u!114 &6344048164506754869
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2441228646780816033}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89391fc83b208624b8fddf6b7c71eb4c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LosePanelAudioBridge
+  loseLevelEvent:
+    Guid:
+      Data1: 1011015149
+      Data2: 1252937503
+      Data3: 1118161817
+      Data4: -517740497
+    Path: event:/Outcomes/Lose
+  loseLevelClip: {fileID: 8300000, guid: 246c6119fabd2044f810c69b6eda2759, type: 3}
+  useFMOD: 1
+  loseVolume: 1
 --- !u!1 &2487478836037371826
 GameObject:
   m_ObjectHideFlags: 0
@@ -7222,6 +7245,7 @@ GameObject:
   - component: {fileID: 2756324243456612800}
   - component: {fileID: 345073575414213446}
   - component: {fileID: 1073891104407796480}
+  - component: {fileID: 1425966833250002201}
   m_Layer: 5
   m_Name: Win Panel
   m_TagString: Untagged
@@ -7345,6 +7369,28 @@ MonoBehaviour:
   hideEase: 26
   offscreenOffsetY: 0
   ignoreTimeScale: 1
+--- !u!114 &1425966833250002201
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5478196080735903814}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8900453f2aaaefa49b0a06bdea805855, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WinPanelAudioBridge
+  winLevelEvent:
+    Guid:
+      Data1: -1629854493
+      Data2: 1324942589
+      Data3: -580209987
+      Data4: -37909760
+    Path: event:/Outcomes/Win
+  winLevelClip: {fileID: 8300000, guid: e129a35d40e817b4e85e5149444b24d3, type: 3}
+  useFMOD: 1
+  winVolume: 1
 --- !u!1 &5492745956310459717
 GameObject:
   m_ObjectHideFlags: 0

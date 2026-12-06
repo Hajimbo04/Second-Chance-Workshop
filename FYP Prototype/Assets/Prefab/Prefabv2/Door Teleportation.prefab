@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 5154697916333043722}
   - component: {fileID: 1498487954465685673}
   - component: {fileID: 8968186649971127258}
+  - component: {fileID: 5471384479269038141}
   m_Layer: 0
   m_Name: Door Marker (1)
   m_TagString: Untagged
@@ -137,6 +138,29 @@ MonoBehaviour:
   bobAmplitude: 0.08
   bobSpeed: 2
   scalePulseAmount: 0.05
+--- !u!114 &5471384479269038141
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3707757128502935221}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d76926de68df2df4baa0dd60b6669aa5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODDoorTeleportAudioBridge
+  teleportEvent:
+    Guid:
+      Data1: 1316280817
+      Data2: 1124317943
+      Data3: -47503207
+      Data4: 241857981
+    Path: event:/WorkshopEntryExit
+  useFMOD: 1
+  teleportVolume: 1
+  unityAudioSource: {fileID: 0}
+  teleportClip: {fileID: 0}
 --- !u!1 &6339326372651444641
 GameObject:
   m_ObjectHideFlags: 0
@@ -181,6 +205,7 @@ GameObject:
   - component: {fileID: 7390282943840560507}
   - component: {fileID: 3589491263021276312}
   - component: {fileID: 3615352911276883474}
+  - component: {fileID: 3155298680935499274}
   m_Layer: 0
   m_Name: Door Marker
   m_TagString: Untagged
@@ -305,6 +330,29 @@ MonoBehaviour:
   bobAmplitude: 0.08
   bobSpeed: 2
   scalePulseAmount: 0.05
+--- !u!114 &3155298680935499274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6523160100475554384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d76926de68df2df4baa0dd60b6669aa5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODDoorTeleportAudioBridge
+  teleportEvent:
+    Guid:
+      Data1: 1316280817
+      Data2: 1124317943
+      Data3: -47503207
+      Data4: 241857981
+    Path: event:/WorkshopEntryExit
+  useFMOD: 1
+  teleportVolume: 1
+  unityAudioSource: {fileID: 0}
+  teleportClip: {fileID: 0}
 --- !u!1 &7730690339771920251
 GameObject:
   m_ObjectHideFlags: 0

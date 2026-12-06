@@ -187,6 +187,8 @@ public class WinPopupUI : MonoBehaviour
             slidePanel.Show();
         }
 
+        GetComponent<WinPanelAudioBridge>()?.PlayWinAudio();
+
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (viewManager != null)
         {

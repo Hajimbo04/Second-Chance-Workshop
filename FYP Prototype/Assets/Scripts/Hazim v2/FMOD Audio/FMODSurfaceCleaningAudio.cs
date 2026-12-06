@@ -82,7 +82,7 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
         if (isToolActive && isHoldingClick && !surfaceCleaning.isClean)
         {
             Ray ray = Camera.main.ScreenPointToRay(currentMousePos);
-            if (Physics.Raycast(ray, out RaycastHit hit) && hit.collider.gameObject == gameObject)
+            if (Physics.Raycast(ray, out RaycastHit hit) && (hit.collider.gameObject == gameObject || hit.collider.transform.IsChildOf(transform)))
             {
                 float pixelDelta = (currentMousePos - previousMousePos).magnitude;
                 float instantSpeed = pixelDelta / Mathf.Max(Time.deltaTime, 0.0001f);

@@ -2361,32 +2361,14 @@ MonoBehaviour:
       Data3: -801190766
       Data4: 154041688
     Path: event:/Timers/SFX_TimerEND
-  winLevelEvent:
-    Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
-  loseLevelEvent:
-    Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
   rushedThresholdSeconds: 10
   useFMOD: 1
   timerTickVolume: 1
   timerExpiredVolume: 0.469
-  winVolume: 1
-  loseVolume: 0.483
   unityAudioSource: {fileID: 309191756}
   timerTickNormalClip: {fileID: 8300000, guid: fb18b375b00c28f43b65a049bffcea9d, type: 3}
   timerTickRushedClip: {fileID: 8300000, guid: 5d08905e24e46ec44a1c326048bb3638, type: 3}
   timerExpiredClip: {fileID: 8300000, guid: ef701a6df486b9b49b6f3d16cc4d5a40, type: 3}
-  winLevelClip: {fileID: 8300000, guid: e129a35d40e817b4e85e5149444b24d3, type: 3}
-  loseLevelClip: {fileID: 8300000, guid: 246c6119fabd2044f810c69b6eda2759, type: 3}
 --- !u!114 &309191758
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -8918,6 +8900,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1553610889}
   - component: {fileID: 1553610890}
+  - component: {fileID: 1553610891}
   m_Layer: 2
   m_Name: Diegetic Drawer System
   m_TagString: Untagged
@@ -9016,6 +8999,37 @@ MonoBehaviour:
   inStockColor: {r: 1, g: 1, b: 1, a: 1}
   emptyColor: {r: 0.6, g: 0.6, b: 0.6, a: 0.5}
   toggleDrawerKey: 55
+--- !u!114 &1553610891
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1553610888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9aec68d086a8f4e4486af73c63491afa, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODDiegeticInventoryDrawerAudioBridge
+  openEvent:
+    Guid:
+      Data1: -1688329472
+      Data2: 1103091451
+      Data3: -2086590318
+      Data4: 353663268
+    Path: event:/DrawerOpen
+  closeEvent:
+    Guid:
+      Data1: 1594350403
+      Data2: 1117742337
+      Data3: 19989406
+      Data4: -909697560
+    Path: event:/DrawerClose
+  useFMOD: 1
+  drawerVolume: 1
+  unityAudioSource: {fileID: 0}
+  openClip: {fileID: 0}
+  closeClip: {fileID: 0}
 --- !u!4 &1564138336 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2937563594208090328, guid: d8e3d57e22af61a408cd5ac26fe24b28, type: 3}

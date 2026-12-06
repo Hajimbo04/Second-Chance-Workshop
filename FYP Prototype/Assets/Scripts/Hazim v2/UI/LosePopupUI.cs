@@ -138,6 +138,8 @@ public class LosePopupUI : MonoBehaviour
             slidePanel.Show();
         }
 
+        GetComponent<LosePanelAudioBridge>()?.PlayLoseAudio();
+
         if (viewManager != null)
         {
             viewManager.RefreshCursorState();

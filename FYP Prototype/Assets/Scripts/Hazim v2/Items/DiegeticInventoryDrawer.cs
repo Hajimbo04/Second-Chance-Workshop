@@ -48,6 +48,8 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     private Coroutine activeCoroutine;
     private bool isOpen = false;
 
+    public bool IsOpen => isOpen;
+
     void Start()
     {
         if (drawerTransform != null)
