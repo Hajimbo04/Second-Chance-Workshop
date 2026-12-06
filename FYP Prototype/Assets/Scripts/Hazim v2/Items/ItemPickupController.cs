@@ -103,6 +103,13 @@ public class ItemPickupController : MonoBehaviour
         if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
             return;
 
+        if (WorkbenchTutorialDevice.Instance != null &&
+            (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning || WorkbenchTutorialDevice.Instance.LastActionFrame == Time.frameCount))
+        {
+            isDraggingOnTable = false;
+            return;
+        }
+
         if (isPickedUp && Input.GetKeyDown(putDownKey))
         {
             if (WorkbenchToolController.Instance != null &&

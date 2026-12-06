@@ -149,7 +149,11 @@ public class WorkshopViewManager : MonoBehaviour
             return;
         }
 
-        if (isTransitioning || 
+        bool isTutorialOpen =
+            (TutorialPopupUI.Instance != null && TutorialPopupUI.Instance.IsOpen) ||
+            (WorkbenchTutorialDevice.Instance != null && WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning);
+
+        if (isTransitioning || isTutorialOpen ||
            (clipboardPanel != null && clipboardPanel.activeInHierarchy) ||
            (summaryPanel != null && summaryPanel.activeInHierarchy) ||
            (shopPanel != null && shopPanel.activeInHierarchy))
@@ -293,7 +297,8 @@ public class WorkshopViewManager : MonoBehaviour
             (summaryPanel != null && summaryPanel.activeInHierarchy) ||
             (shopPanel != null && shopPanel.activeInHierarchy) ||
             (winPopupPanel != null && winPopupPanel.activeInHierarchy) ||
-            (losePopupPanel != null && losePopupPanel.activeInHierarchy);
+            (losePopupPanel != null && losePopupPanel.activeInHierarchy) ||
+            (TutorialPopupUI.Instance != null && TutorialPopupUI.Instance.IsOpen);
 
         bool shouldFreeCursor = IsInWorkshopMode || IsInComputerMode || isAnyUIPanelOpen;
         

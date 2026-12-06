@@ -129,6 +129,12 @@ public class WorkbenchToolController : MonoBehaviour
         }
         wasInWorkshopMode = true;
 
+        if (WorkbenchTutorialDevice.Instance != null &&
+            (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning || WorkbenchTutorialDevice.Instance.LastActionFrame == Time.frameCount))
+        {
+            return;
+        }
+
         // Priority 1: Spacebar puts down held 3D tool BEFORE ItemPickupController puts down the inspected appliance
         if (heldTool != null && Input.GetKeyDown(putDownToolKey))
         {

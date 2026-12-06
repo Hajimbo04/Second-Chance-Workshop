@@ -223,6 +223,18 @@ public class PauseMenuController : MonoBehaviour
                 return;
             }
 
+            if (TutorialPopupUI.Instance != null && (TutorialPopupUI.Instance.IsOpen || TutorialPopupUI.Instance.LastCloseFrame == Time.frameCount))
+            {
+                if (TutorialPopupUI.Instance.IsOpen) TutorialPopupUI.Instance.Close();
+                return;
+            }
+
+            if (WorkbenchTutorialDevice.Instance != null && (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning || WorkbenchTutorialDevice.Instance.LastCloseFrame == Time.frameCount))
+            {
+                if (WorkbenchTutorialDevice.Instance.IsOpen) WorkbenchTutorialDevice.Instance.Close();
+                return;
+            }
+
             if (viewManager != null && viewManager.LastComputerExitFrame == Time.frameCount)
             {
                 return;

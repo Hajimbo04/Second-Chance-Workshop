@@ -34,6 +34,7 @@ public class ComputerOSController : MonoBehaviour
 
     public void OpenJobBoard()
     {
+        if (viewManager != null && !viewManager.IsInComputerMode) return;
         if (shopUI != null) shopUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.ClosePanel();
         if (jobUI != null) jobUI.OpenPanel();
@@ -42,6 +43,7 @@ public class ComputerOSController : MonoBehaviour
 
     public void OpenShop()
     {
+        if (viewManager != null && !viewManager.IsInComputerMode) return;
         if (jobUI != null) jobUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.ClosePanel();
         if (shopUI != null) shopUI.OpenPanel();
@@ -50,6 +52,7 @@ public class ComputerOSController : MonoBehaviour
 
     public void OpenUpgrades()
     {
+        if (viewManager != null && !viewManager.IsInComputerMode) return;
         if (jobUI != null) jobUI.ClosePanel();
         if (shopUI != null) shopUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.OpenPanel();

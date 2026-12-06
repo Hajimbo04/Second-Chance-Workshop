@@ -8,10 +8,13 @@ public class ComputerUIConfigurator : MonoBehaviour
     public WorkshopViewManager viewManager;
     
     private Canvas targetCanvas;
+    private GraphicRaycaster[] raycasters;
 
     void Start()
     {
         targetCanvas = GetComponent<Canvas>();
+        raycasters = GetComponentsInChildren<GraphicRaycaster>(true);
+
         if (viewManager == null)
         {
             viewManager = FindFirstObjectByType<WorkshopViewManager>();
@@ -27,6 +30,29 @@ public class ComputerUIConfigurator : MonoBehaviour
             else
             {
                 Debug.LogWarning("[Computer UI] Could not find the ComputerCamera on the ViewManager!");
+            }
+        }
+
+        UpdateRaycasterState();
+    }
+
+    void Update()
+    {
+        UpdateRaycasterState();
+    }
+
+    private void UpdateRaycasterState()
+    {
+        if (raycasters == null || raycasters.Length == 0 || viewManager == null) return;
+
+        // Unity's GraphicRaycaster still raycasts through an inactive World-Space Canvas worldCamera!
+        // Only allow clicks on the Computer OS canvas while actively in Computer Mode.
+        bool allowClicks = viewManager.IsInComputerMode && !viewManager.IsTransitioning;
+        for (int i = 0; i < raycasters.Length; i++)
+        {
+            if (raycasters[i] != null && raycasters[i].enabled != allowClicks)
+            {
+                raycasters[i].enabled = allowClicks;
             }
         }
     }
