@@ -306,13 +306,13 @@ public class DisassemblyController : MonoBehaviour
             ScrewdriverType equipped = physicalEquipped != ScrewdriverType.None
                 ? physicalEquipped
                 : (inventory != null ? inventory.EquippedType : ScrewdriverType.None);
-            Debug.Log($"[Screwdriver] Cannot turn {bolt.name}. Required: {required}; equipped: {equipped}. Click the matching screwdriver on the workbench.", this);
+            Debug.Log($"[Screwdriver] Cannot turn {bolt.name}. Required: {required.ToDisplayName()}; equipped: {equipped.ToDisplayName()}. Click the matching screwdriver on the workbench.", this);
 
             if (WorkbenchToolController.Instance != null)
             {
                 string msg = equipped == ScrewdriverType.None
-                    ? $"Requires {required} Screwdriver"
-                    : $"Wrong screwdriver! Requires {required} Screwdriver";
+                    ? $"Requires {required.ToScrewdriverName()}"
+                    : $"Wrong screwdriver! Requires {required.ToScrewdriverName()}";
                 WorkbenchToolController.Instance.ShowFeedback(msg);
             }
         }

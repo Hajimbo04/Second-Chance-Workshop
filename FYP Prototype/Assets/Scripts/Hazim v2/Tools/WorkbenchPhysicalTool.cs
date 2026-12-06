@@ -90,7 +90,7 @@ public class WorkbenchPhysicalTool : MonoBehaviour
         if (!string.IsNullOrWhiteSpace(displayName)) return displayName;
         switch (toolKind)
         {
-            case WorkbenchToolKind.Screwdriver: return $"Screwdriver ({screwdriverType})";
+            case WorkbenchToolKind.Screwdriver: return screwdriverType.ToScrewdriverName();
             case WorkbenchToolKind.CleaningCloth: return "Cleaning Cloth";
             case WorkbenchToolKind.SprayPaint: return "Spray Paint Can";
             default: return gameObject.name;

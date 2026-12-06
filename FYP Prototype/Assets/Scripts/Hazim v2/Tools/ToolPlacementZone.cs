@@ -76,7 +76,7 @@ public class ToolPlacementZone : MonoBehaviour
         ScrewdriverTool driver = tool.GetComponent<ScrewdriverTool>();
         if (driver == null || driver.type != allowedScrewdriverType)
         {
-            rejectReason = $"Only {allowedScrewdriverType} tools allowed!";
+            rejectReason = $"Only {allowedScrewdriverType.ToDisplayName()} tools allowed!";
             return false;
         }
 

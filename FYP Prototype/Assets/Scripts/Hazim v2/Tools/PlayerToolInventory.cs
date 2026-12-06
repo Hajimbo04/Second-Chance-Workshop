@@ -96,7 +96,7 @@ public class PlayerToolInventory : MonoBehaviour
             return Reject("The top tool in your hand is not a configured screwdriver.");
         if (!driver.EligibleForInventory)
             return Reject("Pick this screwdriver up from a Pegboard zone after finishing sorting.");
-        if (HasTool(driver.type)) return Reject($"You already own {driver.type}. Tool stays in your hand.");
+        if (HasTool(driver.type)) return Reject($"You already own {driver.type.ToScrewdriverName()}. Tool stays in your hand.");
         if (StoredCount >= Mathf.Clamp(capacity, 1, 4)) return Reject("Inventory full. Tool stays in your hand.");
         handStack.PopNextTool();
         storedTools.Add(driver);
@@ -105,18 +105,18 @@ public class PlayerToolInventory : MonoBehaviour
         held.transform.SetParent(transform, true);
         held.gameObject.SetActive(false);
         sortingManager.RecalculateGlobalSortedCount();
-        Debug.Log($"[Tool Inventory] Stored Screwdriver_{driver.type}. Inventory: {StoredCount}/{capacity}.", this);
+        Debug.Log($"[Tool Inventory] Stored {driver.type.ToScrewdriverName()}. Inventory: {StoredCount}/{capacity}.", this);
         OnInventoryChanged?.Invoke();
         return true;
     }
     public bool EquipScrewdriver(ScrewdriverType type)
     {
         if (!WorkbenchItemHeld()) return Reject("Enter workbench view and pick up the appliance first.");
-        if (!HasTool(type)) return Reject($"Screwdriver_{type} is not in your inventory.");
+        if (!HasTool(type)) return Reject($"{type.ToScrewdriverName()} is not in your inventory.");
         if (equippedType == type) { UnequipScrewdriver(); return true; }
         toolManager.UnequipTool();
         equippedType = type;
-        Debug.Log($"[Tool Inventory] Equipped Screwdriver_{type}.", this);
+        Debug.Log($"[Tool Inventory] Equipped {type.ToScrewdriverName()}.", this);
         OnEquippedChanged?.Invoke(type);
         return true;
     }
