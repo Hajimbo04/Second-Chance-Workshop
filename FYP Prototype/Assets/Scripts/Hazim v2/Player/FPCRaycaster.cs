@@ -423,6 +423,11 @@ public class FPCRaycaster : MonoBehaviour
     {
         ClearOutline();
         ClearHoveredButton();
+        if (interactionPromptText != null)
+        {
+            interactionPromptText.text = "";
+            interactionPromptText.gameObject.SetActive(false);
+        }
     }
 
     private void ClearHoveredButton()

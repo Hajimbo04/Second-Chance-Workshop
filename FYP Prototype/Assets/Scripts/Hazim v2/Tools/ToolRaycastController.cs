@@ -453,6 +453,13 @@ public class ToolRaycastController : MonoBehaviour
         return true;
     }
 
+    private void OnDisable()
+    {
+        ClearHoverState();
+        HideGhost();
+        UpdatePrompt("");
+    }
+
     private void OnDestroy()
     {
         if (currentGhostInstance != null) Destroy(currentGhostInstance);
