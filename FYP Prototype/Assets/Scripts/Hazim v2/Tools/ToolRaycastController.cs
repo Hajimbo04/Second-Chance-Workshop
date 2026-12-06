@@ -17,6 +17,10 @@ public class ToolRaycastController : MonoBehaviour
     [Tooltip("How long in seconds player must hold interactKey on a zone to scoop multiple tools.")]
     public float holdDurationForBulkPickup = 0.45f;
 
+    [Header("Pegboard Removal")]
+    [Tooltip("If false, players cannot pick up or scoop tools once placed on a Pegboard zone.")]
+    public bool allowTakeOutFromPegboard = false;
+
     [Header("Ghost Hologram Materials")]
     public Material validGhostMaterial;
     public Material invalidGhostMaterial;
@@ -110,7 +114,7 @@ public class ToolRaycastController : MonoBehaviour
         foreach (RaycastHit hit in hits)
         {
             SortableTool tool = hit.collider.GetComponentInParent<SortableTool>();
-            if (tool != null && !tool.IsCarried && hit.distance < closestToolDist)
+            if (CanPickUpTool(tool) && hit.distance < closestToolDist)
             {
                 closestToolDist = hit.distance;
                 hitTool = tool;
@@ -189,7 +193,7 @@ public class ToolRaycastController : MonoBehaviour
         }
 
         // Case 3: Hovering a zone with empty hands -> Bulk scoop prompt
-        if (currentHoveredZone != null && heldCount == 0 && currentHoveredZone.PlacedCount > 0)
+        if (currentHoveredZone != null && heldCount == 0 && currentHoveredZone.PlacedCount > 0 && CanTakeOutFromZone(currentHoveredZone))
         {
             UpdatePrompt($"Hold [E] to Scoop Tools from {currentHoveredZone.zoneName} ({currentHoveredZone.PlacedCount} tools)");
             return;
@@ -225,7 +229,7 @@ public class ToolRaycastController : MonoBehaviour
             keyHoldTimer += Time.deltaTime;
             if (keyHoldTimer >= holdDurationForBulkPickup && !hasTriggeredBulkPickup)
             {
-                if (currentHoveredZone != null && handStack != null && !handStack.IsFull && currentHoveredZone.PlacedCount > 0)
+                if (currentHoveredZone != null && handStack != null && !handStack.IsFull && currentHoveredZone.PlacedCount > 0 && CanTakeOutFromZone(currentHoveredZone))
                 {
                     hasTriggeredBulkPickup = true;
                     ExecuteBulkPickup(currentHoveredZone);
@@ -289,7 +293,7 @@ public class ToolRaycastController : MonoBehaviour
 
     private void ExecuteBulkPickup(ToolPlacementZone zone)
     {
-        if (zone == null || handStack == null) return;
+        if (zone == null || handStack == null || !CanTakeOutFromZone(zone)) return;
 
         int toTake = Mathf.Min(handStack.RemainingCapacity, zone.PlacedCount);
         for (int i = 0; i < toTake; i++)
@@ -430,6 +434,23 @@ public class ToolRaycastController : MonoBehaviour
             interactionPromptText.gameObject.SetActive(hasText);
             interactionPromptText.text = text;
         }
+    }
+
+    private static bool IsPegboardZone(ToolPlacementZone zone)
+    {
+        return zone != null && string.Equals(zone.zoneCategory, "Pegboard", System.StringComparison.OrdinalIgnoreCase);
+    }
+
+    private bool CanTakeOutFromZone(ToolPlacementZone zone)
+    {
+        return allowTakeOutFromPegboard || !IsPegboardZone(zone);
+    }
+
+    private bool CanPickUpTool(SortableTool tool)
+    {
+        if (tool == null || tool.IsCarried) return false;
+        if (tool.IsPlacedInZone && !CanTakeOutFromZone(tool.CurrentZone)) return false;
+        return true;
     }
 
     private void OnDestroy()
