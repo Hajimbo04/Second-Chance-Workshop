@@ -48,6 +48,7 @@ public class WinPopupUI : MonoBehaviour
     public WorkshopViewManager viewManager;
 
     private bool lastWinWasTutorial = false;
+    private int lastRentPaid = 0;
 
     private void Awake()
     {
@@ -88,6 +89,7 @@ public class WinPopupUI : MonoBehaviour
         bool isTutorialWin = false)
     {
         lastWinWasTutorial = isTutorialWin;
+        lastRentPaid = Mathf.Max(0, rentPaid);
         int remainingSavings = Mathf.Max(0, totalCash - rentPaid);
 
         if (titleText != null)
@@ -203,6 +205,14 @@ public class WinPopupUI : MonoBehaviour
 
         if (lastWinWasTutorial && !string.IsNullOrEmpty(level2SceneName) && Application.CanStreamedLevelBeLoaded(level2SceneName))
         {
+            SaveManager save = FindFirstObjectByType<SaveManager>();
+            if (save != null && save.currentData != null)
+            {
+                save.currentData.playerCash = Mathf.Max(0, save.currentData.playerCash - lastRentPaid);
+                save.RecordBestDay(1);
+                save.AdvanceDay(2);
+            }
+
             Time.timeScale = 1f;
             ScreenFadeTransition fade = ScreenFadeTransition.Instance != null
                 ? ScreenFadeTransition.Instance

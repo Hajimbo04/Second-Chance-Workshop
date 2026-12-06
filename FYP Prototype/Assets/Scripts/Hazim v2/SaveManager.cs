@@ -455,7 +455,9 @@ public class SaveManager : MonoBehaviour
         if (!restoringRetry && !File.Exists(saveFilePath))
         {
             Debug.Log($"[SaveManager] No existing save file found for Slot {activeSlot}. Starting fresh session.");
+            currentData = new WorkshopSaveData();
             CheckToolUnlocks();
+            if (ecoLedger != null) ecoLedger.UpdateCashUI();
             SaveGame();
             return;
         }

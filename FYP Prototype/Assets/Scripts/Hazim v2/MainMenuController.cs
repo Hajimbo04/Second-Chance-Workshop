@@ -74,7 +74,7 @@ public class MainMenuController : MonoBehaviour
     {
         if (continueButton != null) continueButton.onClick.AddListener(OnContinueClicked);
         if (newGameButton != null) newGameButton.onClick.AddListener(OnNewGameClicked);
-        if (playButton != null) playButton.onClick.AddListener(OnPlayClicked);
+        if (playButton != null && playButton != newGameButton) playButton.onClick.AddListener(OnPlayClicked);
         if (loadButton != null) loadButton.onClick.AddListener(OnLoadClicked);
         if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
@@ -193,6 +193,7 @@ public class MainMenuController : MonoBehaviour
         if (string.IsNullOrEmpty(targetScene)) targetScene = gameSceneName;
 
         Debug.Log($"[MainMenu] Continuing Slot {slot} in scene '{targetScene}' (Day {(data != null ? data.currentDay : 1)}).");
+        HideAllPanelsBeforeLoad();
         Time.timeScale = 1f;
         SceneLoadingUI.LoadScene(targetScene);
     }
@@ -205,6 +206,7 @@ public class MainMenuController : MonoBehaviour
         RefreshMainMenuStatus();
         string targetScene = !string.IsNullOrEmpty(level1SceneName) ? level1SceneName : gameSceneName;
         Debug.Log($"[MainMenu] Starting New Game in '{targetScene}'.");
+        HideAllPanelsBeforeLoad();
         Time.timeScale = 1f;
         SceneLoadingUI.LoadScene(targetScene);
     }
@@ -353,6 +355,12 @@ public class MainMenuController : MonoBehaviour
     }
 
     // ---- Helpers ----
+    private void HideAllPanelsBeforeLoad()
+    {
+        if (confirmationPanel != null) confirmationPanel.SetActive(false);
+        ShowPanel(null);
+    }
+
     private void ShowPanel(GameObject target)
     {
         if (mainPanel != null) mainPanel.SetActive(mainPanel == target);
