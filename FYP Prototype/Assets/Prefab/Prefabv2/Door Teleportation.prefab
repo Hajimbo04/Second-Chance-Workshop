@@ -131,7 +131,7 @@ MonoBehaviour:
   teleportDestination: {fileID: 1602564014019148289}
   interactKey: 101
   playerTag: Player
-  promptMessage: Press E to Exit
+  promptMessage: Press E to Enter
   fpcRaycaster: {fileID: 0}
   enableBreathingAnimation: 1
   bobAmplitude: 0.08
@@ -383,27 +383,27 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalScale.x
-      value: 55.1657
+      value: 82.47272
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalScale.y
-      value: 55.1657
+      value: 82.47272
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalScale.z
-      value: 55.1657
+      value: 82.47272
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 0.091
+      value: 0.826
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 2.499
+      value: 3.05
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0.127
+      value: 0.48
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalRotation.w
@@ -440,8 +440,42 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 336168763683225184}
   m_SourcePrefab: {fileID: 100100000, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
+--- !u!1 &1683951527471528786 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
+  m_PrefabInstance: {fileID: 1990574748276852227}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &336168763683225184
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1683951527471528786}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0870c34146188ac48881a0775cfea538, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arrow3DAnimation
+  enableBobbing: 0
+  bobHeight: 0.25
+  bobDuration: 0.8
+  bobEase: 0
+  bobDirection: {x: 0, y: 1, z: 0}
+  enableSpin: 1
+  spinAxis: 0
+  spinDuration: 2
+  reverseSpin: 0
+  spinEase: 1
+  playOnEnable: 1
+  ignoreTimeScale: 0
+  maxRandomStartDelay: 0
+  ignoredObjects: []
 --- !u!4 &2023603127270957544 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
@@ -581,11 +615,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 1.86
+      value: 2.733
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 6.796
+      value: 6.912
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
       propertyPath: m_LocalRotation.w
@@ -622,13 +656,47 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 1482560695966713377}
   m_SourcePrefab: {fileID: 100100000, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
 --- !u!4 &2396796732367603763 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
   m_PrefabInstance: {fileID: 2794932790572609496}
   m_PrefabAsset: {fileID: 0}
+--- !u!1 &3028936012981523081 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: d17e241b7325e8b47ab5bc5e4a8d55c8, type: 3}
+  m_PrefabInstance: {fileID: 2794932790572609496}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &1482560695966713377
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3028936012981523081}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0870c34146188ac48881a0775cfea538, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Arrow3DAnimation
+  enableBobbing: 0
+  bobHeight: 0.25
+  bobDuration: 0.8
+  bobEase: 0
+  bobDirection: {x: 0, y: 1, z: 0}
+  enableSpin: 1
+  spinAxis: 0
+  spinDuration: 2
+  reverseSpin: 0
+  spinEase: 1
+  playOnEnable: 1
+  ignoreTimeScale: 0
+  maxRandomStartDelay: 0
+  ignoredObjects: []
 --- !u!1001 &3982342976775275241
 PrefabInstance:
   m_ObjectHideFlags: 0
