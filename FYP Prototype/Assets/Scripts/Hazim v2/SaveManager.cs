@@ -59,6 +59,8 @@ public class WorkshopSaveData
     public bool pcFixed = false;
     public List<string> purchasedUpgradeIds = new List<string>();
     public List<string> claimedEcoMilestoneIds = new List<string>();
+    public List<string> unlockedDecorIds = new List<string>();
+    public List<string> enabledDecorIds = new List<string>();
 }
 
 [DefaultExecutionOrder(50)]
@@ -94,6 +96,23 @@ public class SaveManager : MonoBehaviour
     public static event System.Action<int, int, int> OnXPChanged;
     public static event System.Action<int> OnXPAdded;
     public static event System.Action<int> OnCashChanged;
+    public static event System.Action<int> OnEcoPointsChanged;
+
+    public bool TrySpendEcoPoints(int amount)
+    {
+        if (amount < 0) return false;
+        if (currentData == null) return false;
+        if (currentData.totalEcoPoints < amount) return false;
+
+        currentData.totalEcoPoints -= amount;
+        if (summaryController != null)
+        {
+            summaryController.totalEcoPoints = currentData.totalEcoPoints;
+        }
+        OnEcoPointsChanged?.Invoke(currentData.totalEcoPoints);
+        SaveGame();
+        return true;
+    }
 
     public static int GetBestDayAcrossAllSlots(int maxSlots = 3)
     {

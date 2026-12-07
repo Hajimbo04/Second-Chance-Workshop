@@ -8,6 +8,7 @@ public class ComputerOSController : MonoBehaviour
     public ShopUIController shopUI;
     public UpgradesUIController upgradesUI;
     public EcoMilestonesUIController ecoMilestonesUI;
+    public WorkshopCustomizationUIController customizationUI;
     public EcoLedgerManager ecoLedgerManager;
     public JobManager jobManager;
 
@@ -16,6 +17,7 @@ public class ComputerOSController : MonoBehaviour
     public Button shopTabButton;
     public Button upgradesTabButton;
     public Button ecoMilestonesTabButton;
+    public Button customizationTabButton;
     [Tooltip("Optional notification dot/icon on the Eco Milestones tab button when a reward is ready to claim.")]
     public GameObject ecoMilestonesReadyBadge;
     public Button closeAppsButton;
@@ -44,10 +46,12 @@ public class ComputerOSController : MonoBehaviour
         if (shopUI == null) shopUI = FindFirstObjectByType<ShopUIController>();
         if (upgradesUI == null) upgradesUI = FindFirstObjectByType<UpgradesUIController>();
         if (ecoMilestonesUI == null) ecoMilestonesUI = FindFirstObjectByType<EcoMilestonesUIController>();
+        if (customizationUI == null) customizationUI = FindFirstObjectByType<WorkshopCustomizationUIController>();
         if (jobBoardTabButton != null) jobBoardTabButton.onClick.AddListener(OpenJobBoard);
         if (shopTabButton != null) shopTabButton.onClick.AddListener(OpenShop);
         if (upgradesTabButton != null) upgradesTabButton.onClick.AddListener(OpenUpgrades);
         if (ecoMilestonesTabButton != null) ecoMilestonesTabButton.onClick.AddListener(OpenEcoMilestones);
+        if (customizationTabButton != null) customizationTabButton.onClick.AddListener(OpenCustomization);
         if (closeAppsButton != null) closeAppsButton.onClick.AddListener(CloseAndExitComputer);
         CloseAllApps();
         RefreshEcoReadyBadge();
@@ -59,6 +63,7 @@ public class ComputerOSController : MonoBehaviour
         if (shopUI != null) shopUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.ClosePanel();
         if (ecoMilestonesUI != null) ecoMilestonesUI.ClosePanel();
+        if (customizationUI != null) customizationUI.ClosePanel();
         if (jobUI != null) jobUI.OpenPanel();
         Debug.Log("[Computer OS] Opened Job Board Application.");
     }
@@ -69,6 +74,7 @@ public class ComputerOSController : MonoBehaviour
         if (jobUI != null) jobUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.ClosePanel();
         if (ecoMilestonesUI != null) ecoMilestonesUI.ClosePanel();
+        if (customizationUI != null) customizationUI.ClosePanel();
         if (shopUI != null) shopUI.OpenPanel();
         Debug.Log("[Computer OS] Opened Parts Store Application.");
     }
@@ -79,6 +85,7 @@ public class ComputerOSController : MonoBehaviour
         if (jobUI != null) jobUI.ClosePanel();
         if (shopUI != null) shopUI.ClosePanel();
         if (ecoMilestonesUI != null) ecoMilestonesUI.ClosePanel();
+        if (customizationUI != null) customizationUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.OpenPanel();
         Debug.Log("[Computer OS] Opened Workshop Upgrades Application.");
     }
@@ -89,8 +96,20 @@ public class ComputerOSController : MonoBehaviour
         if (jobUI != null) jobUI.ClosePanel();
         if (shopUI != null) shopUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.ClosePanel();
+        if (customizationUI != null) customizationUI.ClosePanel();
         if (ecoMilestonesUI != null) ecoMilestonesUI.OpenPanel();
         Debug.Log("[Computer OS] Opened Eco Milestones Application.");
+    }
+
+    public void OpenCustomization()
+    {
+        if (viewManager != null && !viewManager.IsInComputerMode) return;
+        if (jobUI != null) jobUI.ClosePanel();
+        if (shopUI != null) shopUI.ClosePanel();
+        if (upgradesUI != null) upgradesUI.ClosePanel();
+        if (ecoMilestonesUI != null) ecoMilestonesUI.ClosePanel();
+        if (customizationUI != null) customizationUI.OpenPanel();
+        Debug.Log("[Computer OS] Opened Workshop Customization Application.");
     }
 
     public void CloseAndExitComputer()
@@ -111,6 +130,7 @@ public class ComputerOSController : MonoBehaviour
         if (shopUI != null) shopUI.ClosePanel();
         if (upgradesUI != null) upgradesUI.ClosePanel();
         if (ecoMilestonesUI != null) ecoMilestonesUI.ClosePanel();
+        if (customizationUI != null) customizationUI.ClosePanel();
     }
 
     private void RefreshEcoReadyBadge()
