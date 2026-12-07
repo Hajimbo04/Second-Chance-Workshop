@@ -34,6 +34,9 @@ public class SurfacePainting : MonoBehaviour
     [Header("State Tracking")]
     [Range(0f,1f)] public float paintProgress;
     public bool isPainted;
+
+    public float CurrentSprayVelocity { get; private set; }
+
     [Header("Paint Diagnostics")]
     public bool logPaintDiagnostics = true;
     [SerializeField] private string paintingStatus = "Not initialized";
@@ -97,6 +100,10 @@ public class SurfacePainting : MonoBehaviour
         { ReportStatus("Blocked by UI: "+BlockingUIName(),true);StopSpraying();return; }
         Vector2 mouse=Input.mousePosition;
         if(!hasPreviousStroke)previousMouse=mouse;
+
+        float sprayVelocity = (mouse - previousMouse).magnitude / Mathf.Max(Time.deltaTime, 0.0001f);
+        CurrentSprayVelocity = sprayVelocity;
+
         Camera camera=Camera.main;
         Vector3 centre=camera.WorldToScreenPoint(transform.position);
         Vector3 edge=camera.WorldToScreenPoint(transform.position+camera.transform.right*EffectiveBrushRadius);
@@ -177,6 +184,7 @@ public class SurfacePainting : MonoBehaviour
     private void StopSpraying()
     {
         hasPreviousStroke=false;
+        CurrentSprayVelocity = 0f;
         if(!isCurrentlySpraying)return;
         isCurrentlySpraying=false;OnSprayStop?.Invoke();
     }

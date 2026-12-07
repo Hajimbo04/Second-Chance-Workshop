@@ -65,6 +65,9 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when an incorrect screwdriver is used on a screw.")]
     [SerializeField] private AudioClip screwNotFitClip;
 
+    [Header("Granular Synthesis (Version B - FMOD Backend)")]
+    [SerializeField] private GranularSynthDSP granularDSP;
+
     public bool IsFMODActive
     {
         get
@@ -83,7 +86,6 @@ public class DisassemblyAudioBridge : MonoBehaviour
     private bool isLoopInstanceValid = false;
     private bool isLoopPlaying = false;
 
-    // Dedicated sources for loop vs one-shots to prevent voice cannibalization
     private AudioSource unityLoopSource;
     private AudioSource unityOneShotSource;
     private bool isUnityLoopPlaying = false;
@@ -92,7 +94,6 @@ public class DisassemblyAudioBridge : MonoBehaviour
     {
         disassemblyController = GetComponent<DisassemblyController>();
 
-        // 1. Setup looping AudioSource (for bolt turn loop)
         if (unityAudioSource != null)
         {
             unityLoopSource = unityAudioSource;
@@ -105,19 +106,27 @@ public class DisassemblyAudioBridge : MonoBehaviour
         unityLoopSource.spatialBlend = 0f;
         unityLoopSource.loop = true;
 
-        // 2. Setup dedicated one-shot AudioSource (so PlayOneShot is never killed by StopUnityHoldLoop)
         unityOneShotSource = gameObject.AddComponent<AudioSource>();
         unityOneShotSource.playOnAwake = false;
         unityOneShotSource.spatialBlend = 0f;
         unityOneShotSource.volume = 1f;
 
-        // Preload clips into memory so PlayOneShot never drops them
         PreloadClip(boltHoldLoopClip);
         PreloadClip(boltRemovedClip);
         PreloadClip(screwTrayClip);
         PreloadClip(panelExtractedClip);
         PreloadClip(screwFitClip);
         PreloadClip(screwNotFitClip);
+
+        granularDSP = GetComponent<GranularSynthDSP>();
+        if (granularDSP == null)
+        {
+            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
+        }
+        if (boltHoldLoopClip != null)
+        {
+            granularDSP.SourceClip = boltHoldLoopClip;
+        }
     }
 
     private void PreloadClip(AudioClip clip)
@@ -161,6 +170,7 @@ public class DisassemblyAudioBridge : MonoBehaviour
         }
         StopHoldLoop(immediate: true);
         StopUnityHoldLoop();
+        if (granularDSP != null) granularDSP.IsActive = false;
     }
 
     private void Update()
@@ -183,22 +193,40 @@ public class DisassemblyAudioBridge : MonoBehaviour
                     }
                     else
                     {
-                        // Update volume in real-time if slider changed
                         holdLoopInstance.setVolume(boltHoldVolume);
                     }
                     holdLoopInstance.set3DAttributes(RuntimeUtils.To3DAttributes(disassemblyController.ActiveBoltPosition));
+                }
+
+                if (granularDSP != null)
+                {
+                    granularDSP.IsActive = true;
+                    float prog = disassemblyController.CurrentBoltProgress;
+                    bool unscrew = disassemblyController.IsUnscrewing;
+                    float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+
+                    granularDSP.SetParams(
+                        density: Mathf.Lerp(20f, 120f, prog),
+                        durMs: Mathf.Lerp(30f, 80f, prog),
+                        rate: unscrew ? Mathf.Lerp(0.9f, 1.5f, prog) : Mathf.Lerp(1.5f, 0.9f, prog),
+                        cutoff: Mathf.Lerp(4000f, 8000f, prog),
+                        gain: boltHoldVolume * sfxVol,
+                        matID: 0
+                    );
                 }
             }
             else
             {
                 StopHoldLoop(immediate: false);
                 StartUnityHoldLoop();
+                if (granularDSP != null) granularDSP.IsActive = false;
             }
         }
         else
         {
             StopHoldLoop(immediate: false);
             StopUnityHoldLoop();
+            if (granularDSP != null) granularDSP.IsActive = false;
         }
     }
 
@@ -239,6 +267,7 @@ public class DisassemblyAudioBridge : MonoBehaviour
         float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
         if (volume <= 0.001f) volume = 1f;
         unityLoopSource.volume = volume * boltHoldVolume;
+        unityLoopSource.pitch = 1f;
         unityLoopSource.Play();
         isUnityLoopPlaying = true;
     }
@@ -378,7 +407,6 @@ public class DisassemblyAudioBridge : MonoBehaviour
             unityOneShotSource.spatialBlend = 0f;
         }
 
-        // Dedicated one-shot source guarantees no interference with the hold loop
         unityOneShotSource.volume = 1f;
         unityOneShotSource.spatialBlend = 0f;
         unityOneShotSource.mute = false;
@@ -393,5 +421,6 @@ public class DisassemblyAudioBridge : MonoBehaviour
             holdLoopInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
             holdLoopInstance.release();
         }
+        if (granularDSP != null) granularDSP.IsActive = false;
     }
 }

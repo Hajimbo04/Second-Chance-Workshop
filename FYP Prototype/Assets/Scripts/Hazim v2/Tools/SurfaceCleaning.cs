@@ -65,6 +65,9 @@ public class SurfaceCleaning : MonoBehaviour
     public float cleanProgress = 0f;
     public bool isClean = false;
     public event Action<float> OnScrubVelocityChanged;
+
+    public float CurrentScrubVelocity { get; private set; }
+
     private Vector2 lastMousePos;
     private int lastLoggedProgress = -1;
     private float lastVisualProgress = -1f;
@@ -159,14 +162,16 @@ public class SurfaceCleaning : MonoBehaviour
                                         && (brushHit.collider.gameObject==gameObject || brushHit.collider.transform.IsChildOf(transform)))
                                         wiped |= dirtyObject.Wipe(brushRay,dragDistance*scrubSensitivity*cleanUpgradeMult*0.15f/steps,deferUpload: true);
                                 }
-                                if (wiped)
-                                {
-                                    dirtyObject.FlushCleanUpload();
-                                    float fraction=dirtyObject.LocalCleanFraction;
-                                    cleanProgress=Mathf.Lerp(localStartingProgress,1f,fraction);
-                                    lastVisualProgress=cleanProgress;
-                                    OnScrubVelocityChanged?.Invoke(dragDistance/Mathf.Max(Time.deltaTime,0.0001f));
-                                    int percent=Mathf.FloorToInt(cleanProgress*100);
+                                    if (wiped)
+                                    {
+                                        dirtyObject.FlushCleanUpload();
+                                        float fraction=dirtyObject.LocalCleanFraction;
+                                        cleanProgress=Mathf.Lerp(localStartingProgress,1f,fraction);
+                                        lastVisualProgress=cleanProgress;
+                                        float velocity = dragDistance/Mathf.Max(Time.deltaTime,0.0001f);
+                                        CurrentScrubVelocity = velocity;
+                                        OnScrubVelocityChanged?.Invoke(velocity);
+                                        int percent=Mathf.FloorToInt(cleanProgress*100);
                                     if (percent!=lastLoggedProgress)
                                     {
                                         lastLoggedProgress=percent;
@@ -187,12 +192,14 @@ public class SurfaceCleaning : MonoBehaviour
             }
             else
             {
+                CurrentScrubVelocity = 0f;
                 OnScrubVelocityChanged?.Invoke(0f);
             }
             lastMousePos = currentMousePos;
         }
         else if (Input.GetMouseButtonUp(0))
         {
+            CurrentScrubVelocity = 0f;
             OnScrubVelocityChanged?.Invoke(0f);
         }
     }
@@ -200,6 +207,7 @@ public class SurfaceCleaning : MonoBehaviour
     private void PerformScrubbing(float dragAmount)
     {
         float velocity = dragAmount / Mathf.Max(Time.deltaTime, 0.0001f);
+        CurrentScrubVelocity = velocity;
         OnScrubVelocityChanged?.Invoke(velocity);
         float cleanUpgradeMult = UpgradeManager.Instance != null ? UpgradeManager.Instance.GetCleaningSpeedMultiplier() : 1f;
         cleanProgress += dragAmount * scrubSensitivity * cleanUpgradeMult * Time.deltaTime;
@@ -222,6 +230,7 @@ public class SurfaceCleaning : MonoBehaviour
         cleanProgress = 1f;
         isClean = true;
         UpdateSurfaceMaterialVisuals();
+        CurrentScrubVelocity = 0f;
         OnScrubVelocityChanged?.Invoke(0f);
         if (lastLoggedProgress < 100)
         {

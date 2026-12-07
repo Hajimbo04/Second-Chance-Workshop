@@ -349,6 +349,7 @@ public class AudioManager : MonoBehaviour
         notificationTimer = 3.0f;
 
         OnAudioBackendChanged?.Invoke(CurrentBackend);
+        GranularSynthDSP.NotifyBackendChanged(CurrentBackend);
         Debug.Log($"[AudioManager] Switched Audio Backend to: {CurrentBackend}");
     }
 

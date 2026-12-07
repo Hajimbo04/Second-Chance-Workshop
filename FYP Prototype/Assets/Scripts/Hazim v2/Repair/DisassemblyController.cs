@@ -84,6 +84,19 @@ public class DisassemblyController : MonoBehaviour
     public bool IsHoldingBolt => activeHoldBolt != null;
     /// <summary>Read-only: world position of the bolt currently being held (falls back to the item position).</summary>
     public Vector3 ActiveBoltPosition => activeHoldBolt != null ? activeHoldBolt.transform.position : transform.position;
+
+    public float CurrentBoltProgress
+    {
+        get
+        {
+            if (activeHoldBolt != null && boltProgress.TryGetValue(activeHoldBolt, out float prog))
+                return prog;
+            return 0f;
+        }
+    }
+
+    public bool IsUnscrewing => !isReassemblingBolts;
+
     private List<GameObject> boltObjects = new List<GameObject>();
     private Dictionary<GameObject, int> boltClickCounts = new Dictionary<GameObject, int>();
     private Dictionary<GameObject, float> boltProgress = new Dictionary<GameObject, float>();

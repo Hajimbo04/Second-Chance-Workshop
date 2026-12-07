@@ -14,7 +14,7 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
 
     [Header("Telemetry Settings")]
     [SerializeField] private float velocitySmoothing = 10f;
-    [SerializeField] private float maxScreenDelta = 1200f; // Screen pixels per sec mapping to 10.0 in FMOD
+    [SerializeField] private float maxScreenDelta = 1200f;
     [SerializeField] private float stopInactivityTimeout = 0.12f;
 
     [Header("A/B Comparative Toggle")]
@@ -27,6 +27,9 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip scrubbingClip;
     [Tooltip("One-shot played when cleaning reaches 100%.")]
     [SerializeField] private AudioClip completionChimeClip;
+
+    [Header("Granular Synthesis (Version B - FMOD Backend)")]
+    [SerializeField] private GranularSynthDSP granularDSP;
 
     public bool IsFMODActive => AudioManager.Instance != null
         ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
@@ -56,6 +59,16 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             unityAudioSource.minDistance = 0.5f;
             unityAudioSource.maxDistance = 15f;
         }
+
+        granularDSP = GetComponent<GranularSynthDSP>();
+        if (granularDSP == null)
+        {
+            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
+        }
+        if (scrubbingClip != null)
+        {
+            granularDSP.SourceClip = scrubbingClip;
+        }
     }
 
     private void Start()
@@ -75,7 +88,6 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
 
         Vector2 currentMousePos = Input.mousePosition;
 
-        // Check if Sponge (Tool 1) is active and item is not yet fully clean
         bool isToolActive = (surfaceCleaning.toolManager != null && surfaceCleaning.toolManager.activeToolID == 1);
         bool isHoldingClick = Input.GetMouseButton(0);
 
@@ -109,11 +121,29 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
                         scrubbingInstance.setParameterByName("Rust_Level", dirtLevel);
                         scrubbingInstance.setParameterByName("Material_ID", materialID);
                     }
+
+                    if (granularDSP != null)
+                    {
+                        granularDSP.IsActive = true;
+                        float dirtLevel = Mathf.Clamp01(1.0f - surfaceCleaning.cleanProgress);
+                        int materialID = cleanableSurface != null ? cleanableSurface.MaterialID : 0;
+                        float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+
+                        granularDSP.SetParams(
+                            density: Mathf.Lerp(10f, 200f, currentVelocityNormalized / 10f),
+                            durMs: Mathf.Lerp(50f, 10f, dirtLevel),
+                            rate: Mathf.Lerp(0.8f, 1.4f, currentVelocityNormalized / 10f),
+                            cutoff: Mathf.Lerp(8000f, 1500f, dirtLevel),
+                            gain: Mathf.Clamp01(currentVelocityNormalized / 8f) * sfxVol,
+                            matID: materialID
+                        );
+                    }
                 }
                 else
                 {
                     StopFMODScrubbingAudio();
                     UpdateUnityScrubbingTelemetry(currentVelocityNormalized);
+                    if (granularDSP != null) granularDSP.IsActive = false;
                 }
             }
             else
@@ -131,7 +161,6 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             StopScrubbingAudio();
         }
 
-        // Check for 100% completion chime
         if (surfaceCleaning.isClean && !hasPlayedCompletionSound)
         {
             hasPlayedCompletionSound = true;
@@ -184,8 +213,8 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     {
         if (unityAudioSource == null) return;
         float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
-        unityAudioSource.volume = Mathf.Clamp01(velocityNormalized / 6f) * sfxVol;
-        unityAudioSource.pitch = Mathf.Lerp(0.85f, 1.25f, velocityNormalized / 10f);
+        unityAudioSource.volume = sfxVol;
+        unityAudioSource.pitch = 1f;
     }
 
     private void StopScrubbingAudio()
@@ -194,6 +223,7 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
 
         StopFMODScrubbingAudio();
         StopUnityScrubbingAudio();
+        if (granularDSP != null) granularDSP.IsActive = false;
 
         isScrubbing = false;
     }
@@ -244,5 +274,6 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             scrubbingInstance.release();
         }
         StopUnityScrubbingAudio();
+        if (granularDSP != null) granularDSP.IsActive = false;
     }
 }

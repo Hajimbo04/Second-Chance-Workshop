@@ -1,0 +1,313 @@
+using System;
+using UnityEngine;
+
+[RequireComponent(typeof(AudioSource))]
+public class GranularSynthDSP : MonoBehaviour
+{
+    internal sealed class DSPParams
+    {
+        public readonly float grainDensity;
+        public readonly float grainDurationMs;
+        public readonly float playbackRate;
+        public readonly float lowPassCutoffHz;
+        public readonly float outputGain;
+        public readonly int materialID;
+
+        public DSPParams(float density, float durMs, float rate, float cutoff, float gain, int matID)
+        {
+            grainDensity = density;
+            grainDurationMs = durMs;
+            playbackRate = rate;
+            lowPassCutoffHz = cutoff;
+            outputGain = gain;
+            materialID = matID;
+        }
+    }
+
+    [Header("Sample Source")]
+    [Tooltip("Base audio clip for granular synthesis. Must have Load Type = Decompress On Load.")]
+    [SerializeField] private AudioClip sourceClip;
+
+    [Header("Real-time Parameters (driven by gameplay scripts)")]
+    [Range(1f, 500f)] [SerializeField] private float grainDensity = 50f;
+    [Range(1f, 200f)] [SerializeField] private float grainDurationMs = 20f;
+    [Range(0.1f, 3f)] [SerializeField] private float playbackRate = 1f;
+    [Range(100f, 20000f)] [SerializeField] private float lowPassCutoffHz = 8000f;
+    [Range(0f, 2f)] [SerializeField] private float outputGain = 1f;
+
+    [Header("Internal State")]
+    [SerializeField] private bool isActive = true;
+
+    private AudioSource _audioSource;
+    private float[] _sampleBuffer;
+    private int _sampleRate;
+    private int _bufferLength;
+
+    private volatile DSPParams _currentParams;
+    private DSPParams _nextParams;
+
+    private uint _randomSeed;
+    private float[] _hannWindow;
+    private int _maxGrainSamples;
+
+    private float _lpStateL;
+    private float _lpStateR;
+    private float _targetGain;
+    private float _currentGain;
+    private const float GainRampSpeed = 50f;
+
+    private static readonly System.Collections.Generic.List<GranularSynthDSP> _instances = new System.Collections.Generic.List<GranularSynthDSP>();
+
+    public bool IsActive
+    {
+        get => isActive;
+        set
+        {
+            isActive = value;
+            _targetGain = value ? 1f : 0f;
+        }
+    }
+
+    public float GrainDensity
+    {
+        get => grainDensity;
+        set => grainDensity = Mathf.Clamp(value, 1f, 500f);
+    }
+
+    public float GrainDurationMs
+    {
+        get => grainDurationMs;
+        set => grainDurationMs = Mathf.Clamp(value, 1f, 200f);
+    }
+
+    public float PlaybackRate
+    {
+        get => playbackRate;
+        set => playbackRate = Mathf.Clamp(value, 0.1f, 3f);
+    }
+
+    public float LowPassCutoffHz
+    {
+        get => lowPassCutoffHz;
+        set => lowPassCutoffHz = Mathf.Clamp(value, 100f, 20000f);
+    }
+
+    public float OutputGain
+    {
+        get => outputGain;
+        set => outputGain = Mathf.Clamp(value, 0f, 2f);
+    }
+
+    public AudioClip SourceClip
+    {
+        get => sourceClip;
+        set
+        {
+            sourceClip = value;
+            if (value != null) LoadSampleBuffer(value);
+        }
+    }
+
+    private void Awake()
+    {
+        _audioSource = GetComponent<AudioSource>();
+        _instances.Add(this);
+
+        _randomSeed = (uint)(GetInstanceID() ^ Environment.TickCount);
+
+        var silentClip = AudioClip.Create("GranularSilentTrigger", 1, 1, 48000, false);
+        silentClip.SetData(new float[1] { 0f }, 0);
+
+        _audioSource.clip = silentClip;
+        _audioSource.loop = true;
+        _audioSource.playOnAwake = true;
+        _audioSource.volume = 1f;
+        _audioSource.spatialBlend = 1f;
+        _audioSource.Play();
+
+        if (sourceClip != null)
+        {
+            LoadSampleBuffer(sourceClip);
+        }
+
+        _currentParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, 0);
+        _nextParams = _currentParams;
+        _targetGain = isActive ? 1f : 0f;
+        _currentGain = _targetGain;
+    }
+
+    private void OnDestroy()
+    {
+        _instances.Remove(this);
+    }
+
+    private void Update()
+    {
+        var newParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, _currentParams.materialID);
+        System.Threading.Interlocked.Exchange(ref _currentParams, newParams);
+
+        if (_currentGain != _targetGain)
+        {
+            float step = GainRampSpeed * Time.unscaledDeltaTime;
+            if (_currentGain < _targetGain)
+            {
+                _currentGain = Math.Min(_currentGain + step, _targetGain);
+            }
+            else
+            {
+                _currentGain = Math.Max(_currentGain - step, _targetGain);
+            }
+        }
+
+        var am = AudioManager.Instance;
+        if (am != null)
+        {
+            bool shouldBeActive = am.CurrentBackend == AudioBackend.FMOD;
+            if (shouldBeActive != isActive)
+            {
+                IsActive = shouldBeActive;
+            }
+        }
+    }
+
+    public void SetParams(float density, float durMs, float rate, float cutoff, float gain, int matID)
+    {
+        grainDensity = Mathf.Clamp(density, 1f, 500f);
+        grainDurationMs = Mathf.Clamp(durMs, 1f, 200f);
+        playbackRate = Mathf.Clamp(rate, 0.1f, 3f);
+        lowPassCutoffHz = Mathf.Clamp(cutoff, 100f, 20000f);
+        outputGain = Mathf.Clamp(gain, 0f, 2f);
+
+        _nextParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, matID);
+    }
+
+    public void LoadSampleBuffer(AudioClip clip)
+    {
+        if (clip == null) return;
+
+        int channels = clip.channels;
+        int samples = clip.samples;
+        _sampleRate = clip.frequency;
+
+        float[] raw = new float[samples * channels];
+        if (!clip.GetData(raw, 0))
+        {
+            Debug.LogWarning($"[GranularSynthDSP] GetData failed for clip: {clip.name}. Ensure Load Type = Decompress On Load.");
+            return;
+        }
+
+        _sampleBuffer = new float[samples];
+        _bufferLength = samples;
+
+        for (int i = 0; i < samples; i++)
+        {
+            float sum = 0f;
+            for (int ch = 0; ch < channels; ch++)
+            {
+                sum += raw[i * channels + ch];
+            }
+            _sampleBuffer[i] = sum / channels;
+        }
+
+        int maxGrainMs = 200;
+        _maxGrainSamples = (int)(_sampleRate * maxGrainMs / 1000f);
+        _hannWindow = new float[_maxGrainSamples];
+        for (int i = 0; i < _maxGrainSamples; i++)
+        {
+            double phase = Math.PI * i / (_maxGrainSamples - 1);
+            _hannWindow[i] = (float)(0.5 * (1.0 - Math.Cos(2.0 * phase)));
+        }
+
+        Debug.Log($"[GranularSynthDSP] Loaded '{clip.name}': {samples} samples, {channels}ch, {_sampleRate}Hz, mono buffer ready.");
+    }
+
+    private void OnAudioFilterRead(float[] data, int channels)
+    {
+        var p = System.Threading.Volatile.Read(ref _currentParams);
+        if (p == null || !isActive || _sampleBuffer == null || _bufferLength == 0)
+        {
+            Array.Clear(data, 0, data.Length);
+            return;
+        }
+
+        int blockSize = data.Length / channels;
+        float gain = p.outputGain * _currentGain;
+
+        float grainsPerSample = p.grainDensity / _sampleRate;
+        float lpCoeff = 1f - (float)Math.Exp(-2.0 * Math.PI * p.lowPassCutoffHz / _sampleRate);
+
+        uint randState = _randomSeed;
+
+        for (int i = 0; i < blockSize; i++)
+        {
+            float grainTrigger = grainsPerSample;
+            int grainsThisSample = (int)grainTrigger;
+            float frac = grainTrigger - grainsThisSample;
+
+            randState = randState * 1664525u + 1013904223u;
+            if ((randState >> 8) * (1f / 16777216f) < frac)
+            {
+                grainsThisSample++;
+            }
+
+            float outL = 0f, outR = 0f;
+
+            for (int g = 0; g < grainsThisSample; g++)
+            {
+                randState = randState * 1664525u + 1013904223u;
+                int grainOffset = (int)((randState >> 8) * (1f / 16777216f) * (_bufferLength - 1));
+
+                randState = randState * 1664525u + 1013904223u;
+                int grainLenSamples = (int)(_sampleRate * p.grainDurationMs / 1000f);
+                grainLenSamples = Math.Min(grainLenSamples, _maxGrainSamples);
+                grainLenSamples = Math.Max(grainLenSamples, 2);
+
+                randState = randState * 1664525u + 1013904223u;
+                float pitchJitter = 1f + ((randState >> 8) * (1f / 16777216f) - 0.5f) * 0.05f;
+                float effectiveRate = p.playbackRate * pitchJitter;
+
+                float phase = 0f;
+                float phaseInc = effectiveRate;
+
+                float grainOutL = 0f, grainOutR = 0f;
+
+                for (int s = 0; s < grainLenSamples; s++)
+                {
+                    int readIdx = grainOffset + (int)phase;
+                    if (readIdx >= _bufferLength) readIdx = _bufferLength - 1;
+
+                    float env = _hannWindow[s];
+                    float sample = _sampleBuffer[readIdx] * env;
+
+                    grainOutL += sample;
+                    grainOutR += sample;
+
+                    phase += phaseInc;
+                    if (phase >= grainLenSamples) break;
+                }
+
+                outL += grainOutL;
+                outR += grainOutR;
+            }
+
+            _lpStateL = lpCoeff * outL + (1f - lpCoeff) * _lpStateL;
+            _lpStateR = lpCoeff * outR + (1f - lpCoeff) * _lpStateR;
+
+            float limitedL = (float)Math.Tanh(gain * _lpStateL);
+            float limitedR = (float)Math.Tanh(gain * _lpStateR);
+
+            data[i * channels] = limitedL;
+            if (channels > 1) data[i * channels + 1] = limitedR;
+        }
+
+        _randomSeed = randState;
+    }
+
+    public static void NotifyBackendChanged(AudioBackend backend)
+    {
+        foreach (var dsp in _instances)
+        {
+            dsp.IsActive = (backend == AudioBackend.FMOD);
+        }
+    }
+}

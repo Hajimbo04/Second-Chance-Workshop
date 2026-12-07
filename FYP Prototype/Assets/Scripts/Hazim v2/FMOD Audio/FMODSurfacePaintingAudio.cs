@@ -23,6 +23,9 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when painting reaches 100%.")]
     [SerializeField] private AudioClip finishChimeClip;
 
+    [Header("Granular Synthesis (Version B - FMOD Backend)")]
+    [SerializeField] private GranularSynthDSP granularDSP;
+
     public bool IsFMODActive => AudioManager.Instance != null
         ? (AudioManager.Instance.CurrentBackend == AudioBackend.FMOD)
         : useFMOD;
@@ -44,6 +47,16 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             unityAudioSource.spatialBlend = 1f;
             unityAudioSource.minDistance = 0.5f;
             unityAudioSource.maxDistance = 15f;
+        }
+
+        granularDSP = GetComponent<GranularSynthDSP>();
+        if (granularDSP == null)
+        {
+            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
+        }
+        if (sprayLoopClip != null)
+        {
+            granularDSP.SourceClip = sprayLoopClip;
         }
     }
 
@@ -73,13 +86,33 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     {
         if (surfacePainting == null) return;
 
-        // Keep 3D spatial position locked to the object/can
         if (isSpraying && IsFMODActive && isInstanceValid)
         {
             sprayInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
+
+            if (granularDSP != null)
+            {
+                granularDSP.IsActive = true;
+                float sprayVel = surfacePainting.CurrentSprayVelocity;
+                float normVel = Mathf.Clamp01(sprayVel / 1200f) * 10f;
+                float paintProg = surfacePainting.paintProgress;
+                float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+
+                granularDSP.SetParams(
+                    density: Mathf.Lerp(5f, 150f, normVel / 10f),
+                    durMs: Mathf.Lerp(80f, 20f, paintProg),
+                    rate: Mathf.Lerp(0.7f, 1.3f, normVel / 10f),
+                    cutoff: Mathf.Lerp(6000f, 2000f, paintProg),
+                    gain: Mathf.Clamp01(normVel / 6f) * sfxVol,
+                    matID: 0
+                );
+            }
+        }
+        else if (granularDSP != null)
+        {
+            granularDSP.IsActive = false;
         }
 
-        // Check for 100% paint completion cue
         if (surfacePainting.isPainted && !hasPlayedFinishChime)
         {
             hasPlayedFinishChime = true;
@@ -122,6 +155,7 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
 
         StopFMODSprayAudio();
         StopUnitySprayAudio();
+        if (granularDSP != null) granularDSP.IsActive = false;
 
         isSpraying = false;
     }
@@ -136,6 +170,7 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             unityAudioSource.loop = true;
             float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;
             unityAudioSource.volume = volume;
+            unityAudioSource.pitch = 1f;
             unityAudioSource.Play();
         }
     }
@@ -183,6 +218,7 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             sprayInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
         }
         StopUnitySprayAudio();
+        if (granularDSP != null) granularDSP.IsActive = false;
         isSpraying = false;
     }
 
@@ -194,5 +230,6 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             sprayInstance.release();
         }
         StopUnitySprayAudio();
+        if (granularDSP != null) granularDSP.IsActive = false;
     }
 }
