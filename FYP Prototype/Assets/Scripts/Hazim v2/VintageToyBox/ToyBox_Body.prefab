@@ -455,7 +455,7 @@ MonoBehaviour:
   boltTag: Bolt
   defaultScrewType: 3
   clicksToRemove: 3
-  movePerClick: 0.002
+  movePerClick: 0.01
   unscrewDirection: {x: 0, y: 0, z: -1}
   screwHoldDuration: 2
   screwRotationAxis: {x: 0, y: 0, z: -1}
@@ -533,7 +533,7 @@ MonoBehaviour:
   stateManager: {fileID: 95005}
   ghostSocketTag: GhostSocket
   partsBin: {fileID: 0}
-  requiredPartID: ToyBoxSoundModule
+  requiredPartID: NewCircuitBoard
   ghostSocketRef: {fileID: 95120}
   cleanPartObject: {fileID: 95110}
   extraParts: []
