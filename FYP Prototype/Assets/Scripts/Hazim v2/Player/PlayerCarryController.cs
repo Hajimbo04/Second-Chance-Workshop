@@ -463,13 +463,22 @@ public class PlayerCarryController : MonoBehaviour
         float singleDuration = 0.4f;
         float staggerDelay = 0.12f;
 
-        // Hide original main mesh and badge while sequential items fly
-        MeshRenderer[] renderers = item.GetComponentsInChildren<MeshRenderer>();
-        foreach (MeshRenderer r in renderers) if (r != null) r.enabled = false;
+        // Collect all currently visible part meshes (excluding UI badges) before hiding them
+        MeshRenderer[] allRenderers = item.GetComponentsInChildren<MeshRenderer>(true);
+        var visiblePartRenderers = new System.Collections.Generic.List<MeshRenderer>();
+        foreach (MeshRenderer r in allRenderers)
+        {
+            if (r == null) continue;
+            if (r.enabled && r.GetComponent<TMPro.TMP_Text>() == null && r.GetComponentInParent<Canvas>() == null)
+            {
+                visiblePartRenderers.Add(r);
+            }
+            r.enabled = false;
+        }
 
         for (int i = 0; i < countToAnimate; i++)
         {
-            StartCoroutine(AnimateSingleRestockFlyer(item, startPos, targetPos, startScale, singleDuration));
+            StartCoroutine(AnimateSingleRestockFlyer(item, visiblePartRenderers, startPos, targetPos, startScale, singleDuration));
             yield return new WaitForSeconds(staggerDelay);
         }
 
@@ -493,22 +502,46 @@ public class PlayerCarryController : MonoBehaviour
         if (drawer != null) drawer.SyncPhysicalInventory();
     }
 
-    private System.Collections.IEnumerator AnimateSingleRestockFlyer(GameObject originalItem, Vector3 startPos, Vector3 targetPos, Vector3 startScale, float duration)
+    private System.Collections.IEnumerator AnimateSingleRestockFlyer(
+        GameObject originalItem,
+        System.Collections.Generic.List<MeshRenderer> partRenderers,
+        Vector3 startPos,
+        Vector3 targetPos,
+        Vector3 startScale,
+        float duration)
     {
-        // Duplicate the base mesh (excluding UI badges or scripts) for the flying animation
+        // Duplicate all visible part meshes (preserving child offsets/scales, excluding UI badges or scripts)
         GameObject flyer = new GameObject($"RestockFlyer_{originalItem.name}");
         flyer.transform.position = startPos;
         flyer.transform.rotation = originalItem.transform.rotation;
         flyer.transform.localScale = startScale;
 
-        MeshFilter mf = originalItem.GetComponentInChildren<MeshFilter>();
-        MeshRenderer mr = originalItem.GetComponentInChildren<MeshRenderer>();
-        if (mf != null && mr != null)
+        Vector3 rootLossy = originalItem.transform.lossyScale;
+        if (partRenderers != null)
         {
-            MeshFilter fmf = flyer.AddComponent<MeshFilter>();
-            fmf.sharedMesh = mf.sharedMesh;
-            MeshRenderer fmr = flyer.AddComponent<MeshRenderer>();
-            fmr.sharedMaterials = mr.sharedMaterials;
+            foreach (MeshRenderer mr in partRenderers)
+            {
+                if (mr == null) continue;
+                MeshFilter mf = mr.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+
+                GameObject meshPart = new GameObject(mr.gameObject.name);
+                meshPart.transform.SetParent(flyer.transform, false);
+                meshPart.transform.localPosition = originalItem.transform.InverseTransformPoint(mr.transform.position);
+                meshPart.transform.localRotation = Quaternion.Inverse(originalItem.transform.rotation) * mr.transform.rotation;
+
+                Vector3 mrLossy = mr.transform.lossyScale;
+                meshPart.transform.localScale = new Vector3(
+                    Mathf.Abs(rootLossy.x) > 1e-5f ? mrLossy.x / rootLossy.x : mrLossy.x,
+                    Mathf.Abs(rootLossy.y) > 1e-5f ? mrLossy.y / rootLossy.y : mrLossy.y,
+                    Mathf.Abs(rootLossy.z) > 1e-5f ? mrLossy.z / rootLossy.z : mrLossy.z
+                );
+
+                MeshFilter fmf = meshPart.AddComponent<MeshFilter>();
+                fmf.sharedMesh = mf.sharedMesh;
+                MeshRenderer fmr = meshPart.AddComponent<MeshRenderer>();
+                fmr.sharedMaterials = mr.sharedMaterials;
+            }
         }
 
         float elapsed = 0f;
