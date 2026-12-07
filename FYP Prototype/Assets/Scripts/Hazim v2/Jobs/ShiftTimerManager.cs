@@ -767,6 +767,10 @@ public class ShiftTimerManager : MonoBehaviour
         }
 
         Scene scene = gameObject.scene;
+        if (string.IsNullOrEmpty(scene.path))
+        {
+            scene = SceneManager.GetActiveScene();
+        }
         if (!string.IsNullOrEmpty(scene.path) && Application.CanStreamedLevelBeLoaded(scene.path))
         {
             retryInProgress = true;
@@ -811,6 +815,10 @@ public class ShiftTimerManager : MonoBehaviour
     {
         if (retryInProgress) return;
         Scene scene = gameObject.scene;
+        if (string.IsNullOrEmpty(scene.path))
+        {
+            scene = SceneManager.GetActiveScene();
+        }
         if (string.IsNullOrEmpty(scene.path) || !Application.CanStreamedLevelBeLoaded(scene.path))
         {
             Debug.LogError("[Shift Timer] Add this gameplay scene to the active Build Profile scene list before retrying.", this);

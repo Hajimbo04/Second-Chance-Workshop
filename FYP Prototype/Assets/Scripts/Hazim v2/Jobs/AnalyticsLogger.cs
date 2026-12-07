@@ -54,11 +54,41 @@ public class AnalyticsLogger : MonoBehaviour
     private int shiftUpgradesBought;
     private bool hasUnsentEvents;
 
+    private static AnalyticsLogger pendingConfigSource;
+
     private void Awake()
     {
+        bool isSharedGameObject = GetComponents<MonoBehaviour>().Length > 1 || transform.parent != null;
+
         if (Instance != null && Instance != this)
         {
-            Destroy(gameObject);
+            if (isSharedGameObject)
+            {
+                enabled = false;
+                Destroy(this);
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
+            return;
+        }
+
+        if (pendingConfigSource != null)
+        {
+            CopyConfigFrom(pendingConfigSource);
+            pendingConfigSource = null;
+        }
+        else if (isSharedGameObject)
+        {
+            // Never call DontDestroyOnLoad on a shared scene manager GameObject —
+            // that moves scene-bound managers (like ShiftTimerManager) into the
+            // DontDestroyOnLoad scene and breaks scene reload / retry checks.
+            pendingConfigSource = this;
+            GameObject host = new GameObject("AnalyticsLogger");
+            host.AddComponent<AnalyticsLogger>();
+            enabled = false;
+            Destroy(this);
             return;
         }
 
@@ -71,6 +101,26 @@ public class AnalyticsLogger : MonoBehaviour
 
         InitializeLocalCsv();
         LogEvent("SessionStart", SceneManager.GetActiveScene().name, 0f, 0f, 0, 0, "Logger initialized");
+    }
+
+    private void CopyConfigFrom(AnalyticsLogger source)
+    {
+        enableLocalCsv = source.enableLocalCsv;
+        verboseLogs = source.verboseLogs;
+        enableRemoteUpload = source.enableRemoteUpload;
+        googleFormUrl = source.googleFormUrl;
+        entrySessionId = source.entrySessionId;
+        entryDay = source.entryDay;
+        entryShiftResult = source.entryShiftResult;
+        entryDurationSec = source.entryDurationSec;
+        entryJobsDelivered = source.entryJobsDelivered;
+        entryAvgQuality = source.entryAvgQuality;
+        entryWrongShopCount = source.entryWrongShopCount;
+        entryEcoDetailsOpened = source.entryEcoDetailsOpened;
+        entryUpgradesBought = source.entryUpgradesBought;
+        entryLevelAndCash = source.entryLevelAndCash;
+        entryEcoSummary = source.entryEcoSummary;
+        entryBestDay = source.entryBestDay;
     }
 
     private void OnEnable()
