@@ -27,6 +27,14 @@ public enum DeliveryShopType
     SunnyToyCorner = 4   // Toy Box
 }
 
+public enum UpcycleChallengeType
+{
+    None = 0,
+    CustomPaintColor = 1,   // Restore & spray-paint with requested rainbow swatch
+    SalvagePartOnly = 2,    // Install a harvested donor part from LX Storage Locker
+    ShowroomQuality = 3     // Deliver at >= 95% (A+ Grade) quality
+}
+
 [CreateAssetMenu(fileName = "New Repair Item", menuName = "FYP/Repair Item Data")]
 public class ItemData : ScriptableObject
 {
@@ -44,6 +52,26 @@ public class ItemData : ScriptableObject
 
     [HideInInspector]
     public string activeCustomerDialogue;
+
+    [HideInInspector]
+    public UpcycleChallengeType upcycleChallenge = UpcycleChallengeType.None;
+
+    [HideInInspector]
+    public string targetPaintColorName = "";
+
+    [HideInInspector]
+    public Color targetPaintColor = Color.white;
+
+    [HideInInspector]
+    public float upcycleRewardMultiplier = 1.5f;
+
+    [HideInInspector]
+    public int upcycleBonusEcoPoints = 30;
+
+    [HideInInspector]
+    public bool lastUpcycleCompleted = false;
+
+    public bool IsUpcycleChallenge => upcycleChallenge != UpcycleChallengeType.None;
 
     [Header("Restoration Settings")]
     [Tooltip("Starting dirt value (0 = clean, 1 = filthy). PCG script can randomize this.")]
@@ -211,5 +239,36 @@ public class ItemData : ScriptableObject
                     new CustomerDialogueEntry("Customer", "This item means a lot to me—hope you can repair it instead of letting it go to waste!")
                 };
         }
+    }
+
+    public string GetUpcycleChallengeSummary()
+    {
+        switch (upcycleChallenge)
+        {
+            case UpcycleChallengeType.CustomPaintColor:
+                string colorHex = ColorUtility.ToHtmlStringRGB(targetPaintColor);
+                string colorLabel = string.IsNullOrWhiteSpace(targetPaintColorName) ? "Custom" : targetPaintColorName;
+                return $"Spray-paint in <color=#{colorHex}>{colorLabel}</color> ({upcycleRewardMultiplier:F1}x Cash & XP, +{upcycleBonusEcoPoints} EP)";
+            case UpcycleChallengeType.SalvagePartOnly:
+                return $"Install a salvaged locker part ({upcycleRewardMultiplier:F1}x Cash & XP, +{upcycleBonusEcoPoints} EP)";
+            case UpcycleChallengeType.ShowroomQuality:
+                return $"Deliver at 95%+ A+ Quality ({upcycleRewardMultiplier:F1}x Cash & XP, +{upcycleBonusEcoPoints} EP)";
+            default:
+                return string.Empty;
+        }
+    }
+
+    public static (string name, Color color)[] GetDefaultUpcyclePaintSwatches()
+    {
+        return new (string, Color)[]
+        {
+            ("Red",    new Color(0.90f, 0.20f, 0.20f, 1f)),
+            ("Orange", new Color(0.96f, 0.52f, 0.14f, 1f)),
+            ("Yellow", new Color(0.96f, 0.84f, 0.18f, 1f)),
+            ("Green",  new Color(0.20f, 0.74f, 0.34f, 1f)),
+            ("Blue",   new Color(0.18f, 0.50f, 0.92f, 1f)),
+            ("Indigo", new Color(0.32f, 0.24f, 0.76f, 1f)),
+            ("Violet", new Color(0.62f, 0.26f, 0.84f, 1f))
+        };
     }
 }

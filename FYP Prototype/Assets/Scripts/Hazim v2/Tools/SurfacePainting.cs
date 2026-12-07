@@ -34,6 +34,8 @@ public class SurfacePainting : MonoBehaviour
     [Header("State Tracking")]
     [Range(0f,1f)] public float paintProgress;
     public bool isPainted;
+    [HideInInspector] public bool hasSprayedColor;
+    [HideInInspector] public Color lastSprayedColor = Color.white;
 
     public float CurrentSprayVelocity { get; private set; }
 
@@ -139,6 +141,8 @@ public class SurfacePainting : MonoBehaviour
         }
         if(local)dirtyObject.EndSprayStroke();
         if(!sprayed) { StopSpraying();return; }
+        hasSprayedColor = true;
+        lastSprayedColor = paintColor;
         previousMouse=mouse;hasPreviousStroke=true;
         if(!isCurrentlySpraying)
         { isCurrentlySpraying=true;OnSprayStart?.Invoke(); }

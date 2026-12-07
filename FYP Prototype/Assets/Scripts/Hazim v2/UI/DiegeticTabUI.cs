@@ -393,7 +393,10 @@ public class DiegeticTabUI : MonoBehaviour
                 {
                     string hex = job.GetMarkerColorHex();
                     string shop = job.GetDestinationShopDisplayName();
-                    activeJobDestinationText.text = $"Active Job: {job.itemName} (${job.basePayout})\nDeliver to: <color=#{hex}>{shop}</color>";
+                    string upcycleLine = job.IsUpcycleChallenge
+                        ? $"\n<color=#FFD166>★ Upcycle: {job.GetUpcycleChallengeSummary()}</color>"
+                        : "";
+                    activeJobDestinationText.text = $"Active Job: {job.itemName} (${job.basePayout})\nDeliver to: <color=#{hex}>{shop}</color>{upcycleLine}";
                 }
                 else
                 {

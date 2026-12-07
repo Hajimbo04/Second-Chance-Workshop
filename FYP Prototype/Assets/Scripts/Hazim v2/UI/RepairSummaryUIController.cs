@@ -236,6 +236,22 @@ public class RepairSummaryUIController : MonoBehaviour
         xpEarned = qualityPercent > 5f ? Mathf.Max(10, Mathf.RoundToInt(baseXP * qualityMultiplier * partialPenaltyFactor)) : 0;
 
         lastEarnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
+
+        // Evaluate Upcycling Challenge Quest bonus (1.5x Cash, 1.5x XP, +Bonus Eco-Points)
+        bool upcycleCompleted = EvaluateUpcycleChallenge(itemData, state, painting, partsInstalled, isPartial, qualityPercent);
+        if (itemData != null)
+        {
+            itemData.lastUpcycleCompleted = upcycleCompleted;
+        }
+        if (upcycleCompleted && itemData != null)
+        {
+            float mult = Mathf.Max(1f, itemData.upcycleRewardMultiplier);
+            cashEarned = Mathf.RoundToInt(cashEarned * mult);
+            xpEarned = Mathf.RoundToInt(xpEarned * mult);
+            lastEarnedEcoPoints += Mathf.Max(0, itemData.upcycleBonusEcoPoints);
+            Debug.Log($"[Upcycle Challenge] COMPLETED ({itemData.upcycleChallenge})! Applied {mult:F1}x Cash & XP and +{itemData.upcycleBonusEcoPoints} EP.");
+        }
+
         totalEcoPoints += lastEarnedEcoPoints;
 
         if (saveManager != null)
@@ -288,6 +304,39 @@ public class RepairSummaryUIController : MonoBehaviour
         hasShownSummaryForCurrentItem = false;
         Debug.Log($"[Exterior Delivery] Delivered '{(itemData != null ? itemData.itemName : "Item")}' | Quality: {qualityPercent:F0}% ({grade}) | +${cashEarned} | +{xpEarned} XP");
         return true;
+    }
+
+    private bool EvaluateUpcycleChallenge(
+        ItemData itemData,
+        ItemStateManager state,
+        SurfacePainting painting,
+        bool partsInstalled,
+        bool isPartial,
+        float qualityPercent)
+    {
+        if (itemData == null || !itemData.IsUpcycleChallenge) return false;
+
+        switch (itemData.upcycleChallenge)
+        {
+            case UpcycleChallengeType.CustomPaintColor:
+                if (painting == null) return false;
+                bool enoughPaint = painting.isPainted || painting.paintProgress >= 0.85f;
+                if (!enoughPaint) return false;
+                Color applied = painting.hasSprayedColor ? painting.lastSprayedColor : painting.paintColor;
+                float colorDist = Vector3.Distance(
+                    new Vector3(applied.r, applied.g, applied.b),
+                    new Vector3(itemData.targetPaintColor.r, itemData.targetPaintColor.g, itemData.targetPaintColor.b));
+                return colorDist <= 0.25f;
+
+            case UpcycleChallengeType.SalvagePartOnly:
+                return partsInstalled && state != null && state.usedSalvagedDonorPart;
+
+            case UpcycleChallengeType.ShowroomQuality:
+                return !isPartial && qualityPercent >= 95f;
+
+            default:
+                return false;
+        }
     }
 
     public void TriggerPhysicalDelivery(GameObject deliveredItem)

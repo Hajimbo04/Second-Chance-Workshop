@@ -14,6 +14,16 @@ public class JobManager : MonoBehaviour
     public bool randomizeJobDirt = true;
     public Vector2 jobDirtRange = new Vector2(0.3f, 1.0f);
 
+    [Header("Upcycling Challenge Quests")]
+    [Tooltip("When enabled, jobs can roll as highlighted [UPCYCLE CHALLENGE] orders for bonus rewards.")]
+    public bool enableUpcycleChallenges = true;
+    [Range(0f, 1f)]
+    public float upcycleChallengeChance = 0.35f;
+    [Tooltip("Ensures at least 1 of the 3 job board slots is always an Upcycling Challenge.")]
+    public bool guaranteeOneUpcycleOnBoard = true;
+    public float upcyclePayoutMultiplier = 1.5f;
+    public int upcycleBonusEcoPoints = 30;
+
     [Header("Spawning Setup")]
     [Tooltip("Drag your TestItem_Cube PREFAB here, not the one in the scene.")]
     public GameObject itemPrefab;
@@ -74,7 +84,63 @@ public class JobManager : MonoBehaviour
         }
 
         AssignRandomCustomerDialogue(instance);
+        AssignUpcycleChallenge(instance, force: false);
         return instance;
+    }
+
+    private void AssignUpcycleChallenge(ItemData jobInstance, bool force)
+    {
+        if (jobInstance == null) return;
+
+        jobInstance.upcycleChallenge = UpcycleChallengeType.None;
+        jobInstance.targetPaintColorName = "";
+        jobInstance.targetPaintColor = Color.white;
+        jobInstance.upcycleRewardMultiplier = Mathf.Max(1f, upcyclePayoutMultiplier);
+        jobInstance.upcycleBonusEcoPoints = Mathf.Max(0, upcycleBonusEcoPoints);
+        jobInstance.lastUpcycleCompleted = false;
+
+        if (!enableUpcycleChallenges) return;
+        if (!force && UnityEngine.Random.value > upcycleChallengeChance) return;
+
+        SaveManager save = FindFirstObjectByType<SaveManager>();
+        bool sprayUnlocked = save != null && save.IsToolUnlocked(2);
+        bool salvageUnlocked = save == null || save.currentData == null || save.currentData.playerLevel >= 2;
+
+        List<UpcycleChallengeType> eligible = new List<UpcycleChallengeType>
+        {
+            UpcycleChallengeType.ShowroomQuality
+        };
+        if (sprayUnlocked) eligible.Add(UpcycleChallengeType.CustomPaintColor);
+        if (salvageUnlocked) eligible.Add(UpcycleChallengeType.SalvagePartOnly);
+
+        UpcycleChallengeType picked = eligible[UnityEngine.Random.Range(0, eligible.Count)];
+        jobInstance.upcycleChallenge = picked;
+
+        if (picked == UpcycleChallengeType.CustomPaintColor)
+        {
+            var swatches = ItemData.GetDefaultUpcyclePaintSwatches();
+            var swatch = swatches[UnityEngine.Random.Range(0, swatches.Length)];
+            jobInstance.targetPaintColorName = swatch.name;
+            jobInstance.targetPaintColor = swatch.color;
+        }
+    }
+
+    private void EnsureGuaranteedUpcycleOnBoard()
+    {
+        if (!enableUpcycleChallenges || !guaranteeOneUpcycleOnBoard || currentJobs == null || currentJobs.Count == 0)
+            return;
+
+        for (int i = 0; i < currentJobs.Count; i++)
+        {
+            if (currentJobs[i] != null && currentJobs[i].IsUpcycleChallenge)
+                return;
+        }
+
+        int slotIndex = UnityEngine.Random.Range(0, currentJobs.Count);
+        if (currentJobs[slotIndex] != null)
+        {
+            AssignUpcycleChallenge(currentJobs[slotIndex], force: true);
+        }
     }
 
     private void AssignRandomCustomerDialogue(ItemData jobInstance)
@@ -132,7 +198,8 @@ public class JobManager : MonoBehaviour
         {
             currentJobs.Add(CreateJobEntry(shuffledJobs[i]));
         }
-        
+
+        EnsureGuaranteedUpcycleOnBoard();
         Debug.Log($"[Job Manager] Generated {currentJobs.Count} randomized jobs for the Job Board.");
     }
 
@@ -146,6 +213,7 @@ public class JobManager : MonoBehaviour
             currentJobs.Add(CreateJobEntry(candidates[r]));
             candidates.RemoveAt(r);
         }
+        EnsureGuaranteedUpcycleOnBoard();
     }
 
     public List<ItemData> GetCurrentJobs()
@@ -164,6 +232,7 @@ public class JobManager : MonoBehaviour
             return;
         }
         currentJobs[index] = CreateJobEntry(candidates[UnityEngine.Random.Range(0, candidates.Count)]);
+        EnsureGuaranteedUpcycleOnBoard();
         Debug.Log($"[Job Manager] Board refreshed: slot {index} is now {currentJobs[index].itemName}.");
     }
 
@@ -222,7 +291,10 @@ public class JobManager : MonoBehaviour
                 {
                     string hex = currentActiveJobData.GetMarkerColorHex();
                     string shopName = currentActiveJobData.GetDestinationShopDisplayName();
-                    activeJobIndicatorText.text = $"ACTIVE JOB: {jobName} (${currentActiveJobData.basePayout}) -> <color=#{hex}>{shopName}</color>";
+                    string upcycleLine = currentActiveJobData.IsUpcycleChallenge
+                        ? $"\n<color=#FFD166>★ UPCYCLE: {currentActiveJobData.GetUpcycleChallengeSummary()}</color>"
+                        : "";
+                    activeJobIndicatorText.text = $"ACTIVE JOB: {jobName} (${currentActiveJobData.basePayout}) -> <color=#{hex}>{shopName}</color>{upcycleLine}";
                 }
                 else
                 {

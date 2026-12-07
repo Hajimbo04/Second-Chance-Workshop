@@ -16,6 +16,9 @@ public class ItemStateManager : MonoBehaviour
     [Header("Current Phase")]
     public ItemState currentState = ItemState.Disassembly;
 
+    [HideInInspector]
+    public bool usedSalvagedDonorPart = false;
+
     public void ChangeState(ItemState newState)
     {
         if (currentState == newState) return;

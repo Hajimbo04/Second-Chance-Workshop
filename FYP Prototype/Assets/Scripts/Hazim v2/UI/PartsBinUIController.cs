@@ -18,6 +18,7 @@ public class PartsBinUIController : MonoBehaviour
     public bool isPartSelected = false;
 
     public Dictionary<string, int> inventoryCounts = new Dictionary<string, int>();
+    public Dictionary<string, int> salvagedPartCounts = new Dictionary<string, int>();
     private Dictionary<Button, Color> defaultButtonColors = new Dictionary<Button, Color>();
     private Color highlightColor = Color.green;
 
@@ -68,12 +69,40 @@ public class PartsBinUIController : MonoBehaviour
         }
     }
 
+    public void AddSalvagedPart(string partID)
+    {
+        if (string.IsNullOrEmpty(partID)) return;
+        partID = partID.Trim();
+        if (!salvagedPartCounts.ContainsKey(partID))
+        {
+            salvagedPartCounts[partID] = 0;
+        }
+        salvagedPartCounts[partID]++;
+        AddPart(partID);
+    }
+
+    public bool ConsumeSalvagedFlag(string partID)
+    {
+        if (string.IsNullOrEmpty(partID)) return false;
+        partID = partID.Trim();
+        if (salvagedPartCounts.TryGetValue(partID, out int count) && count > 0)
+        {
+            salvagedPartCounts[partID] = count - 1;
+            return true;
+        }
+        return false;
+    }
+
     public void ConsumePart(string partID)
     {
         partID = partID.Trim();
         if (inventoryCounts.ContainsKey(partID) && inventoryCounts[partID] > 0)
         {
             inventoryCounts[partID]--;
+            if (salvagedPartCounts.TryGetValue(partID, out int salvCount) && salvCount > inventoryCounts[partID])
+            {
+                salvagedPartCounts[partID] = inventoryCounts[partID];
+            }
             UpdateButtonVisuals();
             DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
             if (drawer != null) drawer.SyncPhysicalInventory();

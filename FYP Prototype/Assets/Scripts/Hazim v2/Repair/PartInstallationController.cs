@@ -127,6 +127,12 @@ public class PartInstallationController : MonoBehaviour
 
         if (installedAny)
         {
+            if (partsBin == null) partsBin = FindFirstObjectByType<PartsBinUIController>();
+            if (partsBin != null && partsBin.ConsumeSalvagedFlag(installedID) && stateManager != null)
+            {
+                stateManager.usedSalvagedDonorPart = true;
+                Debug.Log($"[Upcycle] Installed salvaged donor part '{installedID}' on '{gameObject.name}'.");
+            }
             OnPartInstalled?.Invoke(installedID);
             Debug.Log($"[Part Installation] Part '{installedID}' Installed successfully!");
         }

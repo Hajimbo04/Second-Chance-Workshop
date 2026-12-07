@@ -142,10 +142,15 @@ public class JobQueueUIController : MonoBehaviour
             {
                 jobEntries[i].acceptButton.gameObject.SetActive(true);
                 jobEntries[i].acceptButton.interactable = !hasActiveJob;
-                jobEntries[i].titleText.text = $"{jobs[i].itemName}  (${jobs[i].basePayout})";
+                string titlePrefix = jobs[i].IsUpcycleChallenge ? "<color=#FFD166>[UPCYCLE]</color> " : "";
+                jobEntries[i].titleText.text = $"{titlePrefix}{jobs[i].itemName}  (${jobs[i].basePayout})";
                 string shopHex = jobs[i].GetMarkerColorHex();
                 string shopName = jobs[i].GetDestinationShopDisplayName();
                 string baseDetail = $"Deliver: <color=#{shopHex}>{shopName}</color>\nDirt: {Mathf.RoundToInt(jobs[i].startingDirtLevel * 100)}%";
+                if (jobs[i].IsUpcycleChallenge)
+                {
+                    baseDetail += $"\n<color=#FFD166>★ Upcycle: {jobs[i].GetUpcycleChallengeSummary()}</color>";
+                }
 
                 string dialogueLine = showCustomerDialogue
                     ? jobs[i].GetDisplayDialogue(showCustomerName, italicizeDialogue)

@@ -241,22 +241,8 @@ public class ShopDeliveryPoint : MonoBehaviour
         }
         else
         {
-            // Safe fallback if RepairSummaryUIController isn't in scene
-            cashEarned = data != null ? data.basePayout : 65;
-            xpEarned = data != null ? data.baseXPReward : 100;
-            SaveManager save = FindFirstObjectByType<SaveManager>();
-            if (save != null)
-            {
-                save.AddCash(cashEarned);
-                leveledUp = save.AddXP(xpEarned);
-                save.SaveGame();
-            }
-            EcoLedgerManager eco = FindFirstObjectByType<EcoLedgerManager>();
-            if (eco != null) eco.TriggerFinalApplianceSave(itemObj, 1f);
-            JobManager jm = FindFirstObjectByType<JobManager>();
-            if (jm != null) jm.ClearActiveJob();
-            if (ShiftTimerManager.Instance != null) ShiftTimerManager.Instance.RecordJobDelivered();
-            Destroy(itemObj);
+            // Self-contained evaluation when RepairSummaryUIController is not in the scene
+            EvaluateStandaloneDelivery(itemObj, data, out cashEarned, out xpEarned, out qualityPercent, out grade, out leveledUp);
         }
 
         OnJobDelivered?.Invoke(this, data, cashEarned, xpEarned, qualityPercent);
@@ -284,6 +270,142 @@ public class ShopDeliveryPoint : MonoBehaviour
             return jm.CurrentActiveJobData;
 
         return null;
+    }
+
+    private void EvaluateStandaloneDelivery(
+        GameObject deliveredItem,
+        ItemData itemData,
+        out int cashEarned,
+        out int xpEarned,
+        out float qualityPercent,
+        out string grade,
+        out bool leveledUp)
+    {
+        SaveManager save = FindFirstObjectByType<SaveManager>();
+        EcoLedgerManager eco = FindFirstObjectByType<EcoLedgerManager>();
+        JobManager jm = FindFirstObjectByType<JobManager>();
+
+        ItemStateManager state = deliveredItem.GetComponent<ItemStateManager>();
+        SurfaceCleaning cleaning = deliveredItem.GetComponent<SurfaceCleaning>();
+        SurfacePainting painting = deliveredItem.GetComponent<SurfacePainting>();
+
+        bool partsInstalled = state == null || state.AreAllInternalPartsInstalled();
+        bool coverAttached = state == null || state.IsCoverAttached();
+        bool boltsSecured = state == null || state.AreAllBoltsSecured();
+        float cleanScore = cleaning != null ? Mathf.Clamp01(cleaning.cleanProgress) : 1f;
+        bool isSprayUnlocked = save != null && save.IsToolUnlocked(2);
+        float paintScore = painting != null ? Mathf.Clamp01(painting.paintProgress) : 1f;
+
+        float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
+        float surfaceScore = isSprayUnlocked
+            ? (cleanScore * 0.15f + paintScore * 0.10f)
+            : (cleanScore * 0.25f);
+
+        qualityPercent = Mathf.Clamp((assemblyScore + surfaceScore) * 100f, 0f, 100f);
+        float qualityMultiplier = qualityPercent / 100f;
+        bool isPartial = !partsInstalled || !coverAttached || !boltsSecured;
+
+        if (isPartial) grade = qualityPercent >= 50f ? "C (Partial Repair)" : "D (Incomplete Repair)";
+        else if (qualityPercent >= 95f) grade = "A+";
+        else if (qualityPercent >= 85f) grade = "A";
+        else if (qualityPercent >= 70f) grade = "B";
+        else if (qualityPercent >= 50f) grade = "C";
+        else grade = "D";
+
+        int basePay = itemData != null ? Mathf.Max(10, itemData.basePayout) : 65;
+        int baseXP = itemData != null ? Mathf.Max(10, itemData.baseXPReward) : 100;
+        float partialPenaltyFactor = isPartial ? 0.6f : 1f;
+
+        cashEarned = Mathf.Max(5, Mathf.RoundToInt(basePay * qualityMultiplier * partialPenaltyFactor));
+        xpEarned = qualityPercent > 5f ? Mathf.Max(10, Mathf.RoundToInt(baseXP * qualityMultiplier * partialPenaltyFactor)) : 0;
+        int earnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
+
+        bool upcycleCompleted = EvaluateUpcycleChallenge(itemData, state, painting, partsInstalled, isPartial, qualityPercent);
+        if (itemData != null)
+        {
+            itemData.lastUpcycleCompleted = upcycleCompleted;
+        }
+        if (upcycleCompleted && itemData != null)
+        {
+            float mult = Mathf.Max(1f, itemData.upcycleRewardMultiplier);
+            cashEarned = Mathf.RoundToInt(cashEarned * mult);
+            xpEarned = Mathf.RoundToInt(xpEarned * mult);
+            earnedEcoPoints += Mathf.Max(0, itemData.upcycleBonusEcoPoints);
+            Debug.Log($"[Upcycle Challenge] COMPLETED ({itemData.upcycleChallenge})! Applied {mult:F1}x Cash & XP and +{itemData.upcycleBonusEcoPoints} EP.");
+        }
+
+        leveledUp = false;
+        if (save != null)
+        {
+            save.AddCash(cashEarned);
+            if (xpEarned > 0) leveledUp = save.AddXP(xpEarned);
+            if (save.currentData != null) save.currentData.totalEcoPoints += earnedEcoPoints;
+            save.UpdateAccreditationHUD();
+        }
+
+        if (eco != null)
+        {
+            eco.TriggerFinalApplianceSave(deliveredItem, Mathf.Max(0.25f, qualityMultiplier));
+        }
+
+        DisassemblyController disasm = deliveredItem.GetComponent<DisassemblyController>();
+        if (disasm != null) disasm.SweepDetachedParts();
+
+        ItemPickupController pickup = deliveredItem.GetComponent<ItemPickupController>();
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (pickup != null && (zone.currentItem == pickup || zone.customerItem == pickup))
+            {
+                zone.ClearOccupancy(pickup);
+            }
+        }
+
+        ToolManager tm = FindFirstObjectByType<ToolManager>();
+        if (tm != null && (tm.itemController == null || tm.itemController.gameObject == deliveredItem))
+        {
+            tm.UnequipTool();
+            tm.itemController = null;
+            tm.stateManager = null;
+        }
+
+        Destroy(deliveredItem);
+
+        if (jm != null) jm.ClearActiveJob();
+        if (ShiftTimerManager.Instance != null) ShiftTimerManager.Instance.RecordJobDelivered();
+        if (save != null) save.SaveGame();
+    }
+
+    private static bool EvaluateUpcycleChallenge(
+        ItemData itemData,
+        ItemStateManager state,
+        SurfacePainting painting,
+        bool partsInstalled,
+        bool isPartial,
+        float qualityPercent)
+    {
+        if (itemData == null || !itemData.IsUpcycleChallenge) return false;
+
+        switch (itemData.upcycleChallenge)
+        {
+            case UpcycleChallengeType.CustomPaintColor:
+                if (painting == null) return false;
+                bool enoughPaint = painting.isPainted || painting.paintProgress >= 0.85f;
+                if (!enoughPaint) return false;
+                Color applied = painting.hasSprayedColor ? painting.lastSprayedColor : painting.paintColor;
+                float colorDist = Vector3.Distance(
+                    new Vector3(applied.r, applied.g, applied.b),
+                    new Vector3(itemData.targetPaintColor.r, itemData.targetPaintColor.g, itemData.targetPaintColor.b));
+                return colorDist <= 0.25f;
+
+            case UpcycleChallengeType.SalvagePartOnly:
+                return partsInstalled && state != null && state.usedSalvagedDonorPart;
+
+            case UpcycleChallengeType.ShowroomQuality:
+                return !isPartial && qualityPercent >= 95f;
+
+            default:
+                return false;
+        }
     }
 
     private void OnTriggerEnter(Collider other)

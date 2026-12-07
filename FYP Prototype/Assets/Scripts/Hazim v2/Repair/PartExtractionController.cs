@@ -332,8 +332,8 @@ public class PartExtractionController : MonoBehaviour
             yield return null;
         }
         PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
-        if (partsBin != null) partsBin.AddPart(partID);
-        Debug.Log($"[Scavenging] Harvested working {partID}! Added to Parts Bin inventory.");
+        if (partsBin != null) partsBin.AddSalvagedPart(partID);
+        Debug.Log($"[Scavenging] Harvested working {partID}! Added to Parts Bin inventory (salvaged).");
         part.SetActive(false);
     }
 }

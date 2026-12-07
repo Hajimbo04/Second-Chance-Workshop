@@ -29,6 +29,8 @@ public class ShopDeliveryPopupUI : MonoBehaviour
     [SerializeField] private TMP_Text cashEarnedText;
     [SerializeField] private TMP_Text xpEarnedText;
     [SerializeField] private TMP_Text qualityText;
+    [Tooltip("Optional dedicated text for Upcycling Challenge bonus result. If empty, shown on titleText / qualityText.")]
+    [SerializeField] private TMP_Text upcycleStatusText;
 
     [Header("Eco-Ledger Receipt (Optional / Null-Safe)")]
     [Tooltip("Compact 1-line eco summary shown on the main delivery toast (e.g., E-Waste + CO2).")]
@@ -178,12 +180,42 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         string shopName = point != null ? point.GetDisplayName() : "Shop";
         string itemName = itemData != null ? itemData.itemName : "Customer Item";
 
-        if (titleText != null) titleText.text = "Job Delivered!";
+        bool isUpcycle = itemData != null && itemData.IsUpcycleChallenge;
+        bool upcycleWon = isUpcycle && itemData.lastUpcycleCompleted;
+
+        if (titleText != null)
+        {
+            titleText.text = upcycleWon
+                ? "<color=#FFD166>Upcycle Challenge Complete!</color>"
+                : "Job Delivered!";
+        }
         if (shopNameText != null) shopNameText.text = $"Delivered to: {shopName}";
         if (itemNameText != null) itemNameText.text = $"Item: {itemName}";
         if (cashEarnedText != null) cashEarnedText.text = $"+${cashEarned}";
         if (xpEarnedText != null) xpEarnedText.text = $"+{xpEarned} XP";
-        if (qualityText != null) qualityText.text = $"Quality: {qualityPercent:F0}%";
+
+        string upcycleSummary = "";
+        if (upcycleWon)
+        {
+            upcycleSummary = $"<color=#66FF66>★ {itemData.upcycleRewardMultiplier:F1}x Bonus + {itemData.upcycleBonusEcoPoints} EP!</color>";
+        }
+        else if (isUpcycle)
+        {
+            upcycleSummary = "<color=#AAAAAA>Upcycle Goal Missed (Standard Payout)</color>";
+        }
+
+        if (upcycleStatusText != null)
+        {
+            upcycleStatusText.gameObject.SetActive(isUpcycle);
+            upcycleStatusText.text = upcycleSummary;
+        }
+
+        if (qualityText != null)
+        {
+            qualityText.text = (upcycleStatusText == null && isUpcycle)
+                ? $"Quality: {qualityPercent:F0}%\n{upcycleSummary}"
+                : $"Quality: {qualityPercent:F0}%";
+        }
 
         // Compute scaled Eco-Ledger metrics matching EcoLedgerManager.TriggerFinalApplianceSave
         float qualityMult = Mathf.Clamp(qualityPercent / 100f, 0.25f, 1f);
