@@ -201,6 +201,7 @@ public class DisassemblyController : MonoBehaviour
     private void OnDisable()
     {
         StopHoldingBolt();
+        isPanelFlying = false;
     }
 
     private void OnDestroy()
@@ -670,7 +671,6 @@ public class DisassemblyController : MonoBehaviour
     {
         isBackPanelReadyToRemove = false; 
         lastPanelExtractFrame = Time.frameCount;
-        isPanelFlying = true;
         Vector3 panelPos = accessCoverMesh != null ? accessCoverMesh.transform.position : transform.position;
         OnPanelExtracted?.Invoke(panelPos);
 
@@ -683,13 +683,19 @@ public class DisassemblyController : MonoBehaviour
         WorkbenchPartHolders holders = FindFirstObjectByType<WorkbenchPartHolders>();
         if (holders != null && accessCoverMesh != null)
         {
+            isPanelFlying = true;
             accessCoverMesh.transform.SetParent(null);
             StartCoroutine(FlyPanelToTable(accessCoverMesh, holders));
         }
         else if (accessCoverMesh != null)
         {
+            isPanelFlying = false;
             accessCoverMesh.SetActive(false); 
             if (stateManager != null) stateManager.EvaluateOverallItemState();
+        }
+        else
+        {
+            isPanelFlying = false;
         }
     }
 

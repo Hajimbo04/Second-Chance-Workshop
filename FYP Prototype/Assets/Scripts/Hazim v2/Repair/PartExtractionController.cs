@@ -89,6 +89,11 @@ public class PartExtractionController : MonoBehaviour
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && tm.isToolModeActive) return;
 
+        // Prevent click bleed-through from back-panel removal (same frame and while panel is flying to the table)
+        DisassemblyController dis = GetComponent<DisassemblyController>();
+        if (dis != null && (dis.isPanelFlying || dis.lastPanelExtractFrame == Time.frameCount))
+            return;
+
         // Bug a44: Do not extract internal parts if tweezers are currently holding a part or just placed/dropped one this frame
         ReassemblyController reassembly = GetComponent<ReassemblyController>();
         if (reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount))
@@ -116,8 +121,15 @@ public class PartExtractionController : MonoBehaviour
             if (hit.collider.GetComponent<PhysicalReplacementPart>() != null)
                 return;
             DisassemblyController dis = GetComponent<DisassemblyController>();
-            if (dis != null && (hit.collider.gameObject == dis.accessCoverMesh || hit.collider.CompareTag(dis.boltTag)))
-                return;
+            if (dis != null)
+            {
+                if (dis.accessCoverMesh != null &&
+                    (hit.collider.gameObject == dis.accessCoverMesh || hit.collider.transform.IsChildOf(dis.accessCoverMesh.transform)))
+                    return;
+
+                if (!string.IsNullOrEmpty(dis.boltTag) && IsColliderPartOfBolt(hit.collider.transform, dis.boltTag))
+                    return;
+            }
 
             if (hit.collider.CompareTag(brokenPartTag))
             {
@@ -127,6 +139,17 @@ public class PartExtractionController : MonoBehaviour
             if (hit.collider.transform.IsChildOf(this.transform)) continue;
             return;
         }
+    }
+
+    private bool IsColliderPartOfBolt(Transform t, string boltTag)
+    {
+        Transform curr = t;
+        while (curr != null)
+        {
+            if (curr.CompareTag(boltTag)) return true;
+            curr = curr.parent;
+        }
+        return false;
     }
 
     private void ExtractPart(GameObject part)

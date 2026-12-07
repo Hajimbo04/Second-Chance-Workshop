@@ -311,7 +311,12 @@ public class ReassemblyController : MonoBehaviour
         
         if (Input.GetMouseButtonDown(0))
         {
-            if (heldPart == null) TryPickUpPart();
+            if (heldPart == null)
+            {
+                if (disassemblyController != null && (disassemblyController.isPanelFlying || disassemblyController.lastPanelExtractFrame == Time.frameCount))
+                    return;
+                TryPickUpPart();
+            }
             else TryInstallPart(); 
         }
         if (Input.GetMouseButtonDown(1) && heldPart != null)
