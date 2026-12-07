@@ -1998,6 +1998,7 @@ MonoBehaviour:
   partsReusedCount: 0
   partsTrashedCount: 0
   carbonMultiplierPerKg: 4.2
+  milestones: []
 --- !u!114 &309191749
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2072,6 +2073,7 @@ MonoBehaviour:
     electricBoxFixed: 0
     pcFixed: 0
     purchasedUpgradeIds: []
+    claimedEcoMilestoneIds: []
   saveShortcutKey: 286
   deleteSaveShortcutKey: 0
 --- !u!114 &309191751
@@ -18402,6 +18404,18 @@ PrefabInstance:
       propertyPath: viewManager
       value: 
       objectReference: {fileID: 309191743}
+    - target: {fileID: 6120503899024657624, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+      propertyPath: ecoMilestonesUI
+      value: 
+      objectReference: {fileID: 9023646805698119227}
+    - target: {fileID: 6120503899024657624, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+      propertyPath: ecoLedgerManager
+      value: 
+      objectReference: {fileID: 309191748}
+    - target: {fileID: 6120503899024657624, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+      propertyPath: ecoMilestonesTabButton
+      value: 
+      objectReference: {fileID: 9023646805698119226}
     - target: {fileID: 6139702023240134266, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
       propertyPath: m_Name
       value: Comp Monitor Canvas
@@ -18591,6 +18605,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!114 &9023646805698119226 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7594486648806559716, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+  m_PrefabInstance: {fileID: 9023646805698119222}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &9023646805698119227 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1072561431105142498, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+  m_PrefabInstance: {fileID: 9023646805698119222}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e7f61b8b7aa2a84faa82f32cb65f967, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::EcoMilestonesUIController
 --- !u!222 &9093929934602853324
 CanvasRenderer:
   m_ObjectHideFlags: 0

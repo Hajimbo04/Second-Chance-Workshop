@@ -53,6 +53,8 @@ public class DiegeticTabUI : MonoBehaviour
     [Header("Sub Panel 3 - Eco Metrics")]
     [SerializeField] private EcoLedgerManager ecoLedgerManager;
     [SerializeField] private TMP_Text metricsInfoText;
+    [Tooltip("Optional dedicated text for the compact Next Milestone / Claim on PC readout. If empty, appended below metricsInfoText.")]
+    [SerializeField] private TMP_Text nextMilestoneText;
 
     [Header("Cursor Handling")]
     [SerializeField] private bool unlockCursorWhenOpen = true;
@@ -330,15 +332,29 @@ public class DiegeticTabUI : MonoBehaviour
 
     private void RefreshMetricsText()
     {
-        if (metricsInfoText == null) return;
+        if (metricsInfoText == null && nextMilestoneText == null) return;
         if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
         if (ecoLedgerManager == null) return;
 
-        metricsInfoText.text =
-            $"E-Waste Prevented: {ecoLedgerManager.totalEWastePreventedKg:F2} kg\n" +
-            $"Carbon Saved: {ecoLedgerManager.totalCarbonSavedKg:F2} kg CO2\n" +
-            $"Lifespan Added: +{ecoLedgerManager.totalLifespanAddedYears:F1} yrs\n" +
-            $"Parts Reused: {ecoLedgerManager.partsReusedCount} | Trashed: {ecoLedgerManager.partsTrashedCount}";
+        string milestoneSummary = ecoLedgerManager.GetCompactWatchMilestoneSummary();
+
+        if (metricsInfoText != null)
+        {
+            string baseMetrics =
+                $"E-Waste Prevented: {ecoLedgerManager.totalEWastePreventedKg:F2} kg\n" +
+                $"Carbon Saved: {ecoLedgerManager.totalCarbonSavedKg:F2} kg CO2\n" +
+                $"Lifespan Added: +{ecoLedgerManager.totalLifespanAddedYears:F1} yrs\n" +
+                $"Parts Reused: {ecoLedgerManager.partsReusedCount} | Trashed: {ecoLedgerManager.partsTrashedCount}";
+
+            metricsInfoText.text = nextMilestoneText == null
+                ? $"{baseMetrics}\n{milestoneSummary}"
+                : baseMetrics;
+        }
+
+        if (nextMilestoneText != null)
+        {
+            nextMilestoneText.text = milestoneSummary;
+        }
     }
 
     private void RefreshMainPanelTexts()

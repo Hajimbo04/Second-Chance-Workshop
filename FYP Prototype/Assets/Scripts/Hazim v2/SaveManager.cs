@@ -58,6 +58,7 @@ public class WorkshopSaveData
     public bool electricBoxFixed = false;
     public bool pcFixed = false;
     public List<string> purchasedUpgradeIds = new List<string>();
+    public List<string> claimedEcoMilestoneIds = new List<string>();
 }
 
 [DefaultExecutionOrder(50)]

@@ -1,6 +1,29 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using TMPro;
+
+public enum EcoMilestoneMetric
+{
+    EWastePreventedKg,
+    CarbonSavedKg,
+    LifespanAddedYears,
+    PartsReusedCount,
+    TotalEcoPoints
+}
+
+[System.Serializable]
+public struct EcoMilestoneDefinition
+{
+    public string id;
+    public string title;
+    [Tooltip("Image logo displayed on the Computer OS Eco-Badges shelf when unlocked.")]
+    public Sprite badgeLogo;
+    public EcoMilestoneMetric metric;
+    public float targetValue;
+    public int cashReward;
+    public int xpReward;
+}
 
 public class EcoLedgerManager : MonoBehaviour
 {
@@ -23,7 +46,12 @@ public class EcoLedgerManager : MonoBehaviour
     [Header("Environmental Impact Constants")]
     public float carbonMultiplierPerKg = 4.2f;
 
+    [Header("Eco-Ledger Milestones & Rewards")]
+    [Tooltip("Editable milestone thresholds. Auto-populated with 6 default milestones if left empty.")]
+    public List<EcoMilestoneDefinition> milestones = new List<EcoMilestoneDefinition>();
+
     public static event Action OnEcoLedgerUpdated;
+    public static event Action OnEcoMilestonesChanged;
 
     private GameObject trackedItem;
     private ItemStateManager trackedStateManager;
@@ -42,6 +70,7 @@ public class EcoLedgerManager : MonoBehaviour
     {
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        EnsureDefaultMilestones();
         UpdateLedgerUI();
     }
 
@@ -217,5 +246,191 @@ public class EcoLedgerManager : MonoBehaviour
         int cash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
         lastDisplayedCash = cash;
         cashText.text = $"Cash: ${cash}";
+    }
+
+    public void EnsureDefaultMilestones()
+    {
+        if (milestones != null && milestones.Count > 0) return;
+
+        milestones = new List<EcoMilestoneDefinition>
+        {
+            new EcoMilestoneDefinition
+            {
+                id = "eco_ewaste_3",
+                title = "First Landfill Save",
+                metric = EcoMilestoneMetric.EWastePreventedKg,
+                targetValue = 3.0f,
+                cashReward = 40,
+                xpReward = 50
+            },
+            new EcoMilestoneDefinition
+            {
+                id = "eco_parts_10",
+                title = "Salvage Specialist",
+                metric = EcoMilestoneMetric.PartsReusedCount,
+                targetValue = 10f,
+                cashReward = 50,
+                xpReward = 60
+            },
+            new EcoMilestoneDefinition
+            {
+                id = "eco_carbon_20",
+                title = "Carbon Cutter",
+                metric = EcoMilestoneMetric.CarbonSavedKg,
+                targetValue = 20.0f,
+                cashReward = 65,
+                xpReward = 80
+            },
+            new EcoMilestoneDefinition
+            {
+                id = "eco_lifespan_10",
+                title = "Second-Life Crafter",
+                metric = EcoMilestoneMetric.LifespanAddedYears,
+                targetValue = 10.0f,
+                cashReward = 75,
+                xpReward = 90
+            },
+            new EcoMilestoneDefinition
+            {
+                id = "eco_ewaste_15",
+                title = "Circular Champion",
+                metric = EcoMilestoneMetric.EWastePreventedKg,
+                targetValue = 15.0f,
+                cashReward = 120,
+                xpReward = 150
+            },
+            new EcoMilestoneDefinition
+            {
+                id = "eco_carbon_75",
+                title = "Sustainability Master",
+                metric = EcoMilestoneMetric.CarbonSavedKg,
+                targetValue = 75.0f,
+                cashReward = 200,
+                xpReward = 250
+            }
+        };
+    }
+
+    public float GetMetricValue(EcoMilestoneMetric metric)
+    {
+        switch (metric)
+        {
+            case EcoMilestoneMetric.EWastePreventedKg: return totalEWastePreventedKg;
+            case EcoMilestoneMetric.CarbonSavedKg: return totalCarbonSavedKg;
+            case EcoMilestoneMetric.LifespanAddedYears: return totalLifespanAddedYears;
+            case EcoMilestoneMetric.PartsReusedCount: return partsReusedCount;
+            case EcoMilestoneMetric.TotalEcoPoints:
+                return (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.totalEcoPoints : 0f;
+            default: return 0f;
+        }
+    }
+
+    public static string FormatMetricProgress(EcoMilestoneMetric metric, float current, float target)
+    {
+        float clamped = Mathf.Min(current, target);
+        switch (metric)
+        {
+            case EcoMilestoneMetric.EWastePreventedKg: return $"{clamped:F1} / {target:F1} kg E-Waste";
+            case EcoMilestoneMetric.CarbonSavedKg: return $"{clamped:F1} / {target:F1} kg CO2";
+            case EcoMilestoneMetric.LifespanAddedYears: return $"{clamped:F1} / {target:F1} yrs";
+            case EcoMilestoneMetric.PartsReusedCount: return $"{Mathf.FloorToInt(clamped)} / {Mathf.RoundToInt(target)} parts";
+            case EcoMilestoneMetric.TotalEcoPoints: return $"{Mathf.FloorToInt(clamped)} / {Mathf.RoundToInt(target)} EP";
+            default: return $"{clamped:F1} / {target:F1}";
+        }
+    }
+
+    public bool IsMilestoneReached(EcoMilestoneDefinition milestone)
+    {
+        return GetMetricValue(milestone.metric) >= milestone.targetValue;
+    }
+
+    public bool IsMilestoneClaimed(string milestoneId)
+    {
+        if (string.IsNullOrEmpty(milestoneId)) return false;
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (saveManager == null || saveManager.currentData == null || saveManager.currentData.claimedEcoMilestoneIds == null)
+            return false;
+
+        return saveManager.currentData.claimedEcoMilestoneIds.Contains(milestoneId);
+    }
+
+    public bool HasClaimableMilestone()
+    {
+        EnsureDefaultMilestones();
+        for (int i = 0; i < milestones.Count; i++)
+        {
+            if (IsMilestoneReached(milestones[i]) && !IsMilestoneClaimed(milestones[i].id))
+                return true;
+        }
+        return false;
+    }
+
+    public bool ClaimMilestone(string milestoneId)
+    {
+        EnsureDefaultMilestones();
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (saveManager == null || saveManager.currentData == null) return false;
+
+        int idx = milestones.FindIndex(m => m.id == milestoneId);
+        if (idx < 0) return false;
+
+        EcoMilestoneDefinition m = milestones[idx];
+        if (!IsMilestoneReached(m) || IsMilestoneClaimed(m.id)) return false;
+
+        if (saveManager.currentData.claimedEcoMilestoneIds == null)
+            saveManager.currentData.claimedEcoMilestoneIds = new List<string>();
+
+        saveManager.currentData.claimedEcoMilestoneIds.Add(m.id);
+
+        if (m.cashReward > 0)
+        {
+            saveManager.currentData.playerCash += m.cashReward;
+        }
+        if (m.xpReward > 0)
+        {
+            saveManager.AddXP(m.xpReward);
+        }
+
+        saveManager.UpdateAccreditationHUD();
+        saveManager.SaveGame();
+        UpdateLedgerUI();
+        OnEcoMilestonesChanged?.Invoke();
+
+        Debug.Log($"[Eco-Ledger] Claimed milestone '{m.title}' (+${m.cashReward}, +{m.xpReward} XP).");
+        return true;
+    }
+
+    public string GetCompactWatchMilestoneSummary()
+    {
+        EnsureDefaultMilestones();
+        if (HasClaimableMilestone())
+        {
+            return "<color=#FFD166>Eco Reward Ready! Claim on PC</color>";
+        }
+
+        float bestRatio = -1f;
+        int bestIndex = -1;
+
+        for (int i = 0; i < milestones.Count; i++)
+        {
+            if (IsMilestoneClaimed(milestones[i].id)) continue;
+
+            float target = Mathf.Max(0.001f, milestones[i].targetValue);
+            float ratio = Mathf.Clamp01(GetMetricValue(milestones[i].metric) / target);
+            if (ratio > bestRatio)
+            {
+                bestRatio = ratio;
+                bestIndex = i;
+            }
+        }
+
+        if (bestIndex >= 0)
+        {
+            EcoMilestoneDefinition next = milestones[bestIndex];
+            string progress = FormatMetricProgress(next.metric, GetMetricValue(next.metric), next.targetValue);
+            return $"Next: {next.title} ({progress})";
+        }
+
+        return "<color=#66FF66>All Eco Milestones Claimed!</color>";
     }
 }
