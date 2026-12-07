@@ -1956,14 +1956,23 @@ MonoBehaviour:
   jobEntries:
   - titleText: {fileID: 1907648353}
     detailsText: {fileID: 1209179617}
+    dialogueText: {fileID: 9023646805698119225}
     acceptButton: {fileID: 1222416641}
   - titleText: {fileID: 234684671}
     detailsText: {fileID: 384994368}
+    dialogueText: {fileID: 9023646805698119224}
     acceptButton: {fileID: 979485181}
   - titleText: {fileID: 143951214}
     detailsText: {fileID: 86094431}
+    dialogueText: {fileID: 9023646805698119223}
     acceptButton: {fileID: 1490945439}
   activeJobStatusText: {fileID: 1127653370}
+  showCustomerDialogue: 1
+  dialoguePlacement: 0
+  showCustomerName: 1
+  italicizeDialogue: 1
+  dialogueColor: {r: 0.85, g: 0.92, b: 1, a: 1}
+  dedicatedDialogueOffset: {x: 0, y: 0}
 --- !u!114 &309191748
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -13895,6 +13904,9 @@ MonoBehaviour:
   surfaceHoverOffset: 0.025
   followSmoothSpeed: 24
   returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
   spinSpeedMultiplier: 1
   boltTipClearance: 0.005
   plungeAmplitude: 0.003
@@ -16910,6 +16922,9 @@ MonoBehaviour:
   surfaceHoverOffset: 0.025
   followSmoothSpeed: 24
   returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
   spinSpeedMultiplier: 1
   boltTipClearance: 0.005
   plungeAmplitude: 0.003
@@ -16946,6 +16961,9 @@ MonoBehaviour:
   surfaceHoverOffset: 0.025
   followSmoothSpeed: 24
   returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
   spinSpeedMultiplier: 1
   boltTipClearance: 0.005
   plungeAmplitude: 0.003
@@ -17449,6 +17467,9 @@ MonoBehaviour:
   surfaceHoverOffset: 0.025
   followSmoothSpeed: 24
   returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
   spinSpeedMultiplier: 1
   boltTipClearance: 0.005
   plungeAmplitude: 0.003
@@ -17942,6 +17963,9 @@ MonoBehaviour:
   surfaceHoverOffset: 0.025
   followSmoothSpeed: 24
   returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
   spinSpeedMultiplier: 1
   boltTipClearance: 0.005
   plungeAmplitude: 0.003
@@ -18172,6 +18196,9 @@ MonoBehaviour:
   surfaceHoverOffset: 0.025
   followSmoothSpeed: 24
   returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
   spinSpeedMultiplier: 1
   boltTipClearance: 0.005
   plungeAmplitude: 0.003
@@ -18531,6 +18558,39 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 1580497345}
   m_SourcePrefab: {fileID: 100100000, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+--- !u!114 &9023646805698119223 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2637339130233041613, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+  m_PrefabInstance: {fileID: 9023646805698119222}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!114 &9023646805698119224 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4285188784907932029, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+  m_PrefabInstance: {fileID: 9023646805698119222}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
+--- !u!114 &9023646805698119225 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2830122607910843805, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
+  m_PrefabInstance: {fileID: 9023646805698119222}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!222 &9093929934602853324
 CanvasRenderer:
   m_ObjectHideFlags: 0

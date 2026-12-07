@@ -48,6 +48,9 @@ public class JobManager : MonoBehaviour
     private ItemData currentActiveJobData;
     public ItemData CurrentActiveJobData => currentActiveJobData;
 
+    // Anti-repeat tracking for customer dialogues per item shop type
+    private readonly Dictionary<DeliveryShopType, int> lastDialogueIndexByShop = new Dictionary<DeliveryShopType, int>();
+
     public static event Action<ItemData> OnJobAccepted;
     public static event Action OnJobCleared;
 
@@ -69,7 +72,33 @@ public class JobManager : MonoBehaviour
             float maxDirt = Mathf.Clamp01(Mathf.Max(jobDirtRange.x, jobDirtRange.y));
             instance.startingDirtLevel = UnityEngine.Random.Range(minDirt, maxDirt);
         }
+
+        AssignRandomCustomerDialogue(instance);
         return instance;
+    }
+
+    private void AssignRandomCustomerDialogue(ItemData jobInstance)
+    {
+        if (jobInstance == null) return;
+
+        List<CustomerDialogueEntry> pool = jobInstance.GetDialoguePool();
+        if (pool == null || pool.Count == 0)
+        {
+            jobInstance.activeCustomerName = string.Empty;
+            jobInstance.activeCustomerDialogue = jobInstance.itemDescription;
+            return;
+        }
+
+        int pickedIndex = UnityEngine.Random.Range(0, pool.Count);
+        if (pool.Count > 1 && lastDialogueIndexByShop.TryGetValue(jobInstance.destinationShop, out int lastIndex) && pickedIndex == lastIndex)
+        {
+            pickedIndex = (pickedIndex + UnityEngine.Random.Range(1, pool.Count)) % pool.Count;
+        }
+
+        lastDialogueIndexByShop[jobInstance.destinationShop] = pickedIndex;
+        CustomerDialogueEntry selected = pool[pickedIndex];
+        jobInstance.activeCustomerName = selected.customerName;
+        jobInstance.activeCustomerDialogue = selected.dialogueLine;
     }
 
     private bool IsJobOnBoard(ItemData candidate)
