@@ -124,7 +124,7 @@ public static class TutorialPresetFactory
                 pageBody =
                     "• With the cover off, click Broken Parts inside the appliance to remove them (damaged parts go to the trash).\n" +
                     "• Need replacement parts? Either buy them on the PC Parts Store, OR spawn Donor Husks from the Locker and extract their working parts.\n" +
-                    "• Salvaged parts are stored in the Parts Drawer—press [7] to toggle the drawer."
+                    "• Salvaged parts are stored in the Parts Drawer—press [TAB] while in Workbench View to toggle the drawer."
             },
             new TutorialPageEntry
             {
