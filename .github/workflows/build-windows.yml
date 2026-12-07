@@ -3,6 +3,10 @@ name: Build Standalone Windows 64
 on:
   workflow_dispatch:
     inputs:
+      release_version:
+        description: 'Release version (e.g. v1.0.0)'
+        required: true
+        default: 'v1.0.0'
       build_description:
         description: 'Optional note for this build'
         required: false
@@ -79,6 +83,6 @@ jobs:
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: StandaloneWindows64_Build
+          name: SecondChanceWorkshop-${{ inputs.release_version }}
           path: FYP Prototype/build/StandaloneWindows64/**
           if-no-files-found: error
