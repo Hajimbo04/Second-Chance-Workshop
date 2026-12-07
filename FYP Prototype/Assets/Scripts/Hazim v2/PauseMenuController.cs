@@ -235,6 +235,12 @@ public class PauseMenuController : MonoBehaviour
                 return;
             }
 
+            if (ShopDeliveryPopupUI.Instance != null && (ShopDeliveryPopupUI.Instance.IsEcoDetailsOpen || ShopDeliveryPopupUI.Instance.LastEcoDetailsCloseFrame == Time.frameCount))
+            {
+                if (ShopDeliveryPopupUI.Instance.IsEcoDetailsOpen) ShopDeliveryPopupUI.Instance.CloseEcoDetails();
+                return;
+            }
+
             if (viewManager != null && viewManager.LastComputerExitFrame == Time.frameCount)
             {
                 return;

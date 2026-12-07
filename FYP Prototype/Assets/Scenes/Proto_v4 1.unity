@@ -1818,6 +1818,7 @@ GameObject:
   - component: {fileID: 309191758}
   - component: {fileID: 309191759}
   - component: {fileID: 309191761}
+  - component: {fileID: 309191762}
   m_Layer: 0
   m_Name: Game Manager
   m_TagString: Untagged
@@ -2442,6 +2443,34 @@ MonoBehaviour:
   saveManager: {fileID: 309191750}
   feedbackText: {fileID: 1814691599}
   feedbackDisplaySeconds: 2.5
+--- !u!114 &309191762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309191741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3be0dd063349dd544aabcc40f96434a3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AnalyticsLogger
+  enableLocalCsv: 1
+  verboseLogs: 1
+  enableRemoteUpload: 1
+  googleFormUrl: https://docs.google.com/forms/d/e/1FAIpQLSe23xIf--u0MjWvSiuhyNA7TTOjf6HRxqmp2A9m1-gZXLzllg/formResponse?usp=dialog
+  entrySessionId: entry.1441772450
+  entryDay: entry.1434841367
+  entryShiftResult: entry.836956333
+  entryDurationSec: entry.1329809151
+  entryJobsDelivered: entry.1795957074
+  entryAvgQuality: entry.466751249
+  entryWrongShopCount: entry.1348429619
+  entryEcoDetailsOpened: entry.1647734708
+  entryUpgradesBought: entry.1146158589
+  entryLevelAndCash: entry.82961663
+  entryEcoSummary: entry.600007398
+  entryBestDay: entry.1048935073
 --- !u!4 &310593320 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1872325421576267479, guid: c49cd22dbacfed1429003561dd9fb7e3, type: 3}
@@ -6012,6 +6041,16 @@ MonoBehaviour:
   cashEarnedText: {fileID: 732650179974356871}
   xpEarnedText: {fileID: 732650179974356870}
   qualityText: {fileID: 732650179974356869}
+  ecoSummaryText: {fileID: 929493855}
+  learnMoreButton: {fileID: 929493854}
+  learnMoreKey: 102
+  ecoDetailsPanel: {fileID: 0}
+  ecoDetailsTitleText: {fileID: 0}
+  ecoMetricsDetailText: {fileID: 0}
+  ecoComparisonText: {fileID: 0}
+  ecoJustificationText: {fileID: 0}
+  closeEcoDetailsButton: {fileID: 0}
+  pauseTimerWhileReadingDetails: 1
   autoCloseDelay: 2
   closeButton: {fileID: 0}
   dismissKey: 0
@@ -6339,6 +6378,28 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.5, y: 1, z: 1}
   m_Center: {x: 0, y: 0, z: 0}
+--- !u!114 &929493854 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 9041477784433336334, guid: 2d60bf835379be144855eb042707b299, type: 3}
+  m_PrefabInstance: {fileID: 732650179974356868}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
+--- !u!114 &929493855 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5011225361746007190, guid: 2d60bf835379be144855eb042707b299, type: 3}
+  m_PrefabInstance: {fileID: 732650179974356868}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f4688fdb7df04437aeb418b961361dc5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.TextMeshPro::TMPro.TextMeshProUGUI
 --- !u!4 &933775108 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8616412534841730092, guid: c49cd22dbacfed1429003561dd9fb7e3, type: 3}
