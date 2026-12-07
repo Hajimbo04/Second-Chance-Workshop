@@ -45,13 +45,25 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     [Tooltip("Color of the text label when stock is empty (if not hidden).")]
     public Color emptyColor = new Color(0.6f, 0.6f, 0.6f, 0.5f);
 
+    [Header("Workbench View Integration")]
+    public WorkshopViewManager viewManager;
+
     private Coroutine activeCoroutine;
     private bool isOpen = false;
+    private bool wasInWorkshopMode = false;
 
     public bool IsOpen => isOpen;
 
     void Start()
     {
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
+        // Migrate legacy Alpha7 scene/prefab overrides to Tab
+        if (toggleDrawerKey == KeyCode.Alpha7)
+        {
+            toggleDrawerKey = KeyCode.Tab;
+        }
+
         if (drawerTransform != null)
         {
             drawerTransform.localPosition = closedLocalPosition;
@@ -61,15 +73,40 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         SyncPhysicalInventory();
     }
 
-    [Tooltip("Drawer shortcut (3-6 are reserved for screwdriver selection).") ]
-    public KeyCode toggleDrawerKey = KeyCode.Alpha7;
+    [Tooltip("Drawer shortcut while in Workbench View (outside Workbench View, TAB opens DiegeticTabUI).")]
+    public KeyCode toggleDrawerKey = KeyCode.Tab;
 
     void Update()
     {
+        if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
+
+        bool inWorkshop = viewManager != null && viewManager.IsInWorkshopMode && !viewManager.IsTransitioning;
+        if (!inWorkshop)
+        {
+            if (wasInWorkshopMode && isOpen)
+            {
+                CloseDrawer();
+            }
+            wasInWorkshopMode = false;
+            return;
+        }
+        wasInWorkshopMode = true;
+
+        if (Time.timeScale <= 0f) return;
+        if (WorkbenchTutorialDevice.Instance != null && WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning) return;
+
         if (Input.GetKeyDown(toggleDrawerKey))
         {
             ToggleDrawer();
         }
+    }
+
+    public void CloseDrawer()
+    {
+        if (!isOpen) return;
+        isOpen = false;
+        if (activeCoroutine != null) StopCoroutine(activeCoroutine);
+        activeCoroutine = StartCoroutine(SlideDrawer(closedLocalPosition));
     }
 
     public void ToggleDrawer()
