@@ -1955,13 +1955,17 @@ MonoBehaviour:
   - {fileID: -2614862469963461234}
   - {fileID: 2593955651600910204}
   - {fileID: 35081490998228603}
+  - {fileID: 1632208214840257890}
+  - {fileID: 4383135570768198154}
+  - {fileID: 1097448890740967179}
+  - {fileID: 3553185969272426545}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639320729973870237
+  cacheTime: 639322485167720524
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -2183,6 +2187,14 @@ MonoBehaviour:
     index: 108
   - key: event:/AbortJob
     index: 109
+  - key: event:/DrawerOpen
+    index: 110
+  - key: event:/DrawerClose
+    index: 111
+  - key: event:/JobDeliver
+    index: 112
+  - key: event:/WorkshopEntryExit
+    index: 113
 --- !u!114 &35081490998228603
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2369,6 +2381,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 215
+--- !u!114 &1097448890740967179
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/JobDeliver
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/JobDeliver
+  Guid:
+    Data1: 1836491475
+    Data2: 1174877210
+    Data3: 1176646578
+    Data4: 1416614127
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 2542
 --- !u!114 &1114606053063056314
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2559,6 +2598,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &1632208214840257890
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/DrawerOpen
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/DrawerOpen
+  Guid:
+    Data1: -1688329472
+    Data2: 1103091451
+    Data3: -2086590318
+    Data4: 353663268
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 0
+  MaxDistance: 40
+  Length: 550
 --- !u!114 &1993568728923930044
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2829,6 +2895,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 170
+--- !u!114 &3553185969272426545
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/WorkshopEntryExit
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/WorkshopEntryExit
+  Guid:
+    Data1: 1316280817
+    Data2: 1124317943
+    Data3: -47503207
+    Data4: 241857981
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 1024
 --- !u!114 &3667901124497319922
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2964,6 +3057,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &4383135570768198154
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/DrawerClose
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/DrawerClose
+  Guid:
+    Data1: 1594350403
+    Data2: 1117742337
+    Data3: 19989406
+    Data4: -909697560
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 0
+  MaxDistance: 40
+  Length: 749
 --- !u!114 &4388927826829061715
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2979,10 +3099,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639320729973860261
+  lastModified: 639322485167720524
   FileSizes:
   - Name: Desktop
-    Value: 3151808
+    Value: 3316928
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -3134,10 +3254,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639320729973870237
+  lastModified: 639322485167720524
   FileSizes:
   - Name: Desktop
-    Value: 6378
+    Value: 6566
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
