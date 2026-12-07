@@ -5891,6 +5891,7 @@ GameObject:
   - component: {fileID: 841681769}
   - component: {fileID: 841681770}
   - component: {fileID: 841681771}
+  - component: {fileID: 841681772}
   m_Layer: 0
   m_Name: UI Manager
   m_TagString: Untagged
@@ -6067,6 +6068,54 @@ MonoBehaviour:
   dismissKey: 27
   unlockCursorWhileOpen: 1
   playerController: {fileID: 4897937293202105712}
+--- !u!114 &841681772
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841681767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 787c181c9a73d2349a00e9aa684d1b72, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchHoverTooltip
+  viewManager: {fileID: 0}
+  toolController: {fileID: 0}
+  toolManager: {fileID: 0}
+  saveManager: {fileID: 0}
+  hideWhileHoldingTool: 1
+  hideWhileHoldingTweezerPart: 1
+  maxRaycastDistance: 8
+  raycastLayers:
+    serializedVersion: 2
+    m_Bits: 315
+  showDelay: 0.04
+  fadeSpeed: 18
+  showStatusHints: 1
+  showScrewColor: 1
+  showItemRoleTag: 1
+  tutorialTabletLabel: Tutorial Tablet
+  screwLabelSuffix: Screw
+  backPanelLabel: Back Panel
+  backPanelLockedHint: Unscrew bolts first
+  backPanelReadyHint: Click to remove
+  jobItemRoleLabel: Job Item
+  donorItemRoleLabel: Donor Item
+  brokenComponentHint: Broken
+  workingComponentHint: Working
+  sprayPaintLockedHint: Locked - Lv. 2
+  tooltipRoot: {fileID: 0}
+  tooltipText: {fileID: 0}
+  tooltipCanvasGroup: {fileID: 0}
+  customFont: {fileID: 0}
+  cursorOffset: {x: 18, y: -18}
+  screenEdgePadding: 12
+  canvasSortingOrder: 250
+  fontSize: 18
+  textColor: {r: 1, g: 1, b: 1, a: 1}
+  backgroundColor: {r: 0.08, g: 0.09, b: 0.12, a: 0.9}
+  panelPadding: {x: 14, y: 8}
 --- !u!4 &843921475 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8799417624116845835, guid: c49cd22dbacfed1429003561dd9fb7e3, type: 3}
