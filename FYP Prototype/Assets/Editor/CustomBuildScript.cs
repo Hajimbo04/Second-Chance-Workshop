@@ -28,7 +28,7 @@ namespace CustomBuilderAction
                 };
             }
 
-            string buildPath = "build/StandaloneWindows64/StandaloneWindows64.exe";
+            string buildPath = "build/StandaloneWindows64/SecondChanceWorkshop.exe";
             string buildDir = Path.GetDirectoryName(buildPath);
 
             if (!string.IsNullOrEmpty(buildDir) && !Directory.Exists(buildDir))
