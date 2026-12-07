@@ -2578,6 +2578,7 @@ MonoBehaviour:
   panelExtractedClip: {fileID: 8300000, guid: daa285e9d2e08cb4faf58697ab64e8c8, type: 3}
   screwFitClip: {fileID: 8300000, guid: 6ed8e396ba3cec14ebe54f613be3ae86, type: 3}
   screwNotFitClip: {fileID: 8300000, guid: 430fc1d2cd3ed1d4cb2661aa6e4bd347, type: 3}
+  granularDSP: {fileID: 0}
 --- !u!114 &8842227731024973202
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2673,11 +2674,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SurfaceCleaningAudioBridge
   scrubbingEvent:
     Guid:
-      Data1: 730043034
-      Data2: 1099309665
-      Data3: 1764873088
-      Data4: 667605790
-    Path: event:/ToolsNScrews/Tool_Scrubbing
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
   completionChimeEvent:
     Guid:
       Data1: 716472110
@@ -2692,6 +2693,7 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   scrubbingClip: {fileID: 8300000, guid: 44060c2e43b4a7641808d9e13f5ef3ac, type: 3}
   completionChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  granularDSP: {fileID: 0}
 --- !u!114 &8842227731024973205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2722,6 +2724,7 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   sprayLoopClip: {fileID: 8300000, guid: ba277b1c1fda3ad44b95a17d4d8376a3, type: 3}
   finishChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  granularDSP: {fileID: 0}
 --- !u!114 &8842227731024973206
 MonoBehaviour:
   m_ObjectHideFlags: 0

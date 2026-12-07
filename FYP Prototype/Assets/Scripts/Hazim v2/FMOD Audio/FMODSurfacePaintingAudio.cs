@@ -49,12 +49,11 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             unityAudioSource.maxDistance = 15f;
         }
 
-        granularDSP = GetComponent<GranularSynthDSP>();
-        if (granularDSP == null)
-        {
-            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
-        }
-        if (sprayLoopClip != null)
+        var dspGO = new GameObject("GranularDSP_Spray");
+        dspGO.transform.SetParent(transform, false);
+        var dspSource = dspGO.AddComponent<AudioSource>();
+        granularDSP = dspGO.AddComponent<GranularSynthDSP>();
+        if (sprayLoopClip != null && granularDSP.SourceClip == null)
         {
             granularDSP.SourceClip = sprayLoopClip;
         }
@@ -85,6 +84,13 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     private void Update()
     {
         if (surfacePainting == null) return;
+
+        if (surfacePainting.toolManager == null || surfacePainting.toolManager.itemController == null ||
+            surfacePainting.toolManager.itemController.gameObject != gameObject)
+        {
+            if (isSpraying) HandleSprayStop();
+            return;
+        }
 
         if (isSpraying && IsFMODActive && isInstanceValid)
         {
@@ -126,6 +132,10 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
 
     private void HandleSprayStart()
     {
+        if (surfacePainting.toolManager == null || surfacePainting.toolManager.itemController == null ||
+            surfacePainting.toolManager.itemController.gameObject != gameObject)
+            return;
+
         if (isSpraying) return;
 
         if (IsFMODActive)

@@ -118,12 +118,11 @@ public class DisassemblyAudioBridge : MonoBehaviour
         PreloadClip(screwFitClip);
         PreloadClip(screwNotFitClip);
 
-        granularDSP = GetComponent<GranularSynthDSP>();
-        if (granularDSP == null)
-        {
-            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
-        }
-        if (boltHoldLoopClip != null)
+        var dspGO = new GameObject("GranularDSP_Disassembly");
+        dspGO.transform.SetParent(transform, false);
+        var dspSource = dspGO.AddComponent<AudioSource>();
+        granularDSP = dspGO.AddComponent<GranularSynthDSP>();
+        if (boltHoldLoopClip != null && granularDSP.SourceClip == null)
         {
             granularDSP.SourceClip = boltHoldLoopClip;
         }

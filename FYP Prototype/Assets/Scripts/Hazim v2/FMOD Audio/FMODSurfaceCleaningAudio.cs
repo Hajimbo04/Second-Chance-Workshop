@@ -60,12 +60,11 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             unityAudioSource.maxDistance = 15f;
         }
 
-        granularDSP = GetComponent<GranularSynthDSP>();
-        if (granularDSP == null)
-        {
-            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
-        }
-        if (scrubbingClip != null)
+        var dspGO = new GameObject("GranularDSP_Scrub");
+        dspGO.transform.SetParent(transform, false);
+        var dspSource = dspGO.AddComponent<AudioSource>();
+        granularDSP = dspGO.AddComponent<GranularSynthDSP>();
+        if (scrubbingClip != null && granularDSP.SourceClip == null)
         {
             granularDSP.SourceClip = scrubbingClip;
         }
@@ -85,6 +84,13 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     private void Update()
     {
         if (surfaceCleaning == null) return;
+
+        if (surfaceCleaning.toolManager == null || surfaceCleaning.toolManager.itemController == null ||
+            surfaceCleaning.toolManager.itemController.gameObject != gameObject)
+        {
+            if (granularDSP != null) granularDSP.IsActive = false;
+            return;
+        }
 
         Vector2 currentMousePos = Input.mousePosition;
 

@@ -1,7 +1,6 @@
 using System;
 using UnityEngine;
 
-[RequireComponent(typeof(AudioSource))]
 public class GranularSynthDSP : MonoBehaviour
 {
     internal sealed class DSPParams
@@ -36,7 +35,7 @@ public class GranularSynthDSP : MonoBehaviour
     [Range(0f, 2f)] [SerializeField] private float outputGain = 1f;
 
     [Header("Internal State")]
-    [SerializeField] private bool isActive = true;
+    [SerializeField] private bool isActive = false;
 
     private AudioSource _audioSource;
     private float[] _sampleBuffer;
@@ -50,10 +49,22 @@ public class GranularSynthDSP : MonoBehaviour
     private float[] _hannWindow;
     private int _maxGrainSamples;
 
+    private struct GrainVoice
+    {
+        public bool active;
+        public int startOffset;
+        public float phase;
+        public float phaseInc;
+        public int lengthSamples;
+    }
+    private const int MaxVoices = 32;
+    private GrainVoice[] _voices;
+
     private float _lpStateL;
     private float _lpStateR;
     private float _targetGain;
     private float _currentGain;
+    private int _materialID;
     private const float GainRampSpeed = 50f;
 
     private static readonly System.Collections.Generic.List<GranularSynthDSP> _instances = new System.Collections.Generic.List<GranularSynthDSP>();
@@ -65,6 +76,7 @@ public class GranularSynthDSP : MonoBehaviour
         {
             isActive = value;
             _targetGain = value ? 1f : 0f;
+            if (value) AudioManager.Instance?.EnsureActiveAudioListener();
         }
     }
 
@@ -111,9 +123,14 @@ public class GranularSynthDSP : MonoBehaviour
     private void Awake()
     {
         _audioSource = GetComponent<AudioSource>();
+        if (_audioSource == null)
+        {
+            _audioSource = gameObject.AddComponent<AudioSource>();
+        }
         _instances.Add(this);
 
         _randomSeed = (uint)(GetInstanceID() ^ Environment.TickCount);
+        _voices = new GrainVoice[MaxVoices];
 
         var silentClip = AudioClip.Create("GranularSilentTrigger", 1, 1, 48000, false);
         silentClip.SetData(new float[1] { 0f }, 0);
@@ -122,7 +139,7 @@ public class GranularSynthDSP : MonoBehaviour
         _audioSource.loop = true;
         _audioSource.playOnAwake = true;
         _audioSource.volume = 1f;
-        _audioSource.spatialBlend = 1f;
+        _audioSource.spatialBlend = 0f;
         _audioSource.Play();
 
         if (sourceClip != null)
@@ -143,7 +160,7 @@ public class GranularSynthDSP : MonoBehaviour
 
     private void Update()
     {
-        var newParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, _currentParams.materialID);
+        var newParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, _materialID);
         System.Threading.Interlocked.Exchange(ref _currentParams, newParams);
 
         if (_currentGain != _targetGain)
@@ -158,16 +175,6 @@ public class GranularSynthDSP : MonoBehaviour
                 _currentGain = Math.Max(_currentGain - step, _targetGain);
             }
         }
-
-        var am = AudioManager.Instance;
-        if (am != null)
-        {
-            bool shouldBeActive = am.CurrentBackend == AudioBackend.FMOD;
-            if (shouldBeActive != isActive)
-            {
-                IsActive = shouldBeActive;
-            }
-        }
     }
 
     public void SetParams(float density, float durMs, float rate, float cutoff, float gain, int matID)
@@ -177,8 +184,10 @@ public class GranularSynthDSP : MonoBehaviour
         playbackRate = Mathf.Clamp(rate, 0.1f, 3f);
         lowPassCutoffHz = Mathf.Clamp(cutoff, 100f, 20000f);
         outputGain = Mathf.Clamp(gain, 0f, 2f);
+        _materialID = matID;
 
         _nextParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, matID);
+        System.Threading.Interlocked.Exchange(ref _currentParams, _nextParams);
     }
 
     public void LoadSampleBuffer(AudioClip clip)
@@ -240,61 +249,73 @@ public class GranularSynthDSP : MonoBehaviour
 
         for (int i = 0; i < blockSize; i++)
         {
-            float grainTrigger = grainsPerSample;
-            int grainsThisSample = (int)grainTrigger;
-            float frac = grainTrigger - grainsThisSample;
-
+            // Trigger new grains probabilistically into first inactive voice slot
             randState = randState * 1664525u + 1013904223u;
-            if ((randState >> 8) * (1f / 16777216f) < frac)
+            float triggerProb = (randState >> 8) * (1f / 16777216f);
+            if (triggerProb < grainsPerSample)
             {
-                grainsThisSample++;
+                for (int v = 0; v < MaxVoices; v++)
+                {
+                    if (!_voices[v].active)
+                    {
+                        randState = randState * 1664525u + 1013904223u;
+                        int grainOffset = (int)((randState >> 8) * (1f / 16777216f) * (_bufferLength - 1));
+
+                        randState = randState * 1664525u + 1013904223u;
+                        int grainLenSamples = (int)(_sampleRate * p.grainDurationMs / 1000f);
+                        grainLenSamples = Math.Min(grainLenSamples, _maxGrainSamples);
+                        grainLenSamples = Math.Max(grainLenSamples, 2);
+
+                        randState = randState * 1664525u + 1013904223u;
+                        float pitchJitter = 1f + ((randState >> 8) * (1f / 16777216f) - 0.5f) * 0.05f;
+                        float effectiveRate = p.playbackRate * pitchJitter;
+
+                        _voices[v].active = true;
+                        _voices[v].startOffset = grainOffset;
+                        _voices[v].phase = 0f;
+                        _voices[v].phaseInc = effectiveRate;
+                        _voices[v].lengthSamples = grainLenSamples;
+                        break;
+                    }
+                }
             }
 
             float outL = 0f, outR = 0f;
 
-            for (int g = 0; g < grainsThisSample; g++)
+            for (int v = 0; v < MaxVoices; v++)
             {
-                randState = randState * 1664525u + 1013904223u;
-                int grainOffset = (int)((randState >> 8) * (1f / 16777216f) * (_bufferLength - 1));
+                if (!_voices[v].active) continue;
 
-                randState = randState * 1664525u + 1013904223u;
-                int grainLenSamples = (int)(_sampleRate * p.grainDurationMs / 1000f);
-                grainLenSamples = Math.Min(grainLenSamples, _maxGrainSamples);
-                grainLenSamples = Math.Max(grainLenSamples, 2);
+                var voice = _voices[v];
+                int readIdx = voice.startOffset + (int)voice.phase;
+                if (readIdx >= _bufferLength) readIdx = _bufferLength - 1;
 
-                randState = randState * 1664525u + 1013904223u;
-                float pitchJitter = 1f + ((randState >> 8) * (1f / 16777216f) - 0.5f) * 0.05f;
-                float effectiveRate = p.playbackRate * pitchJitter;
+                float envPos = voice.phase / voice.lengthSamples;
+                int winIdx = (int)(envPos * (_maxGrainSamples - 1));
+                if (winIdx < 0) winIdx = 0;
+                if (winIdx >= _maxGrainSamples) winIdx = _maxGrainSamples - 1;
+                float env = _hannWindow[winIdx];
 
-                float phase = 0f;
-                float phaseInc = effectiveRate;
+                float sample = _sampleBuffer[readIdx] * env;
+                outL += sample;
+                outR += sample;
 
-                float grainOutL = 0f, grainOutR = 0f;
-
-                for (int s = 0; s < grainLenSamples; s++)
+                voice.phase += voice.phaseInc;
+                if (voice.phase >= voice.lengthSamples)
                 {
-                    int readIdx = grainOffset + (int)phase;
-                    if (readIdx >= _bufferLength) readIdx = _bufferLength - 1;
-
-                    float env = _hannWindow[s];
-                    float sample = _sampleBuffer[readIdx] * env;
-
-                    grainOutL += sample;
-                    grainOutR += sample;
-
-                    phase += phaseInc;
-                    if (phase >= grainLenSamples) break;
+                    voice.active = false;
                 }
-
-                outL += grainOutL;
-                outR += grainOutR;
+                _voices[v] = voice;
             }
+
+            outL *= 0.35f;
+            outR *= 0.35f;
 
             _lpStateL = lpCoeff * outL + (1f - lpCoeff) * _lpStateL;
             _lpStateR = lpCoeff * outR + (1f - lpCoeff) * _lpStateR;
 
-            float limitedL = (float)Math.Tanh(gain * _lpStateL);
-            float limitedR = (float)Math.Tanh(gain * _lpStateR);
+            float limitedL = (float)Math.Tanh(gain * 2.5f * _lpStateL);
+            float limitedR = (float)Math.Tanh(gain * 2.5f * _lpStateR);
 
             data[i * channels] = limitedL;
             if (channels > 1) data[i * channels + 1] = limitedR;
