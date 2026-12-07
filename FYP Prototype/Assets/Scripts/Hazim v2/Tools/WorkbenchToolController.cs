@@ -155,6 +155,15 @@ public class WorkbenchToolController : MonoBehaviour
     private void LateUpdate()
     {
         if (heldTool == null) return;
+
+        // Freeze the 3D Spray Paint Can at its last cursor position while the color picker row is open
+        if (heldTool.toolKind == WorkbenchToolKind.SprayPaint &&
+            PaintColorWheelUI.Instance != null &&
+            PaintColorWheelUI.Instance.IsOpen)
+        {
+            return;
+        }
+
         Camera cam = GetWorkbenchCamera();
         if (cam == null) return;
 

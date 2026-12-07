@@ -241,6 +241,12 @@ public class PauseMenuController : MonoBehaviour
                 return;
             }
 
+            if (PaintColorWheelUI.Instance != null && (PaintColorWheelUI.Instance.IsOpen || PaintColorWheelUI.Instance.LastCloseFrame == Time.frameCount))
+            {
+                if (PaintColorWheelUI.Instance.IsOpen) PaintColorWheelUI.Instance.Close();
+                return;
+            }
+
             if (viewManager != null && viewManager.LastComputerExitFrame == Time.frameCount)
             {
                 return;

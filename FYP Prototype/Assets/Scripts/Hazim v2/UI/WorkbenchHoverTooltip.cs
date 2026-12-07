@@ -12,6 +12,8 @@ using TMPro;
 /// </summary>
 public class WorkbenchHoverTooltip : MonoBehaviour
 {
+    public static WorkbenchHoverTooltip Instance { get; private set; }
+
     [Header("References (Auto-found if null)")]
     public WorkshopViewManager viewManager;
     public WorkbenchToolController toolController;
@@ -77,6 +79,20 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     private string pendingText = string.Empty;
     private float hoverTimer = 0f;
     private bool isVisible = false;
+    private string temporaryStatusText = string.Empty;
+    private float temporaryStatusTimer = 0f;
+
+    public void ShowTemporaryStatus(string message, float duration = 1.5f)
+    {
+        temporaryStatusText = message ?? string.Empty;
+        temporaryStatusTimer = Mathf.Max(0f, duration);
+    }
+
+    private void Awake()
+    {
+        if (Instance == null) Instance = this;
+        else if (Instance != this) Instance = this;
+    }
 
     private void Start()
     {
@@ -92,6 +108,7 @@ public class WorkbenchHoverTooltip : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (Instance == this) Instance = null;
         if (runtimeCanvas != null)
         {
             Destroy(runtimeCanvas.gameObject);
@@ -123,6 +140,22 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     private void LateUpdate()
     {
         if (viewManager == null) ResolveReferences();
+
+        if (temporaryStatusTimer > 0f)
+        {
+            temporaryStatusTimer -= Time.unscaledDeltaTime;
+            if (temporaryStatusTimer <= 0f)
+            {
+                temporaryStatusText = string.Empty;
+            }
+        }
+
+        // Special case: Spray Paint Can tooltip ("Press [C] to choose color" / "Picked Color")
+        if (TryUpdateSprayPaintTooltip())
+        {
+            UpdateFadeAndPosition();
+            return;
+        }
 
         if (!CanShowTooltipNow())
         {
@@ -166,6 +199,34 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         }
 
         UpdateFadeAndPosition();
+    }
+
+    private bool TryUpdateSprayPaintTooltip()
+    {
+        if (viewManager == null || !viewManager.IsInWorkshopMode || viewManager.IsTransitioning)
+            return false;
+        if (Time.timeScale <= 0f)
+            return false;
+        if (PaintColorWheelUI.Instance != null && PaintColorWheelUI.Instance.IsOpen)
+            return false;
+
+        if (toolController == null) toolController = WorkbenchToolController.Instance;
+        bool holdingSpray = toolController != null &&
+                            toolController.HeldTool != null &&
+                            toolController.HeldTool.toolKind == WorkbenchToolKind.SprayPaint;
+        if (!holdingSpray) return false;
+
+        string msg = !string.IsNullOrEmpty(temporaryStatusText)
+            ? temporaryStatusText
+            : (PaintColorWheelUI.Instance != null ? PaintColorWheelUI.Instance.ChooseColorTooltip : "Press [C] to choose color");
+
+        if (currentTargetText != msg)
+        {
+            currentTargetText = msg;
+            ApplyTooltipText(currentTargetText);
+        }
+        isVisible = true;
+        return true;
     }
 
     private bool CanShowTooltipNow()

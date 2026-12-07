@@ -5892,6 +5892,7 @@ GameObject:
   - component: {fileID: 841681770}
   - component: {fileID: 841681771}
   - component: {fileID: 841681772}
+  - component: {fileID: 841681773}
   m_Layer: 0
   m_Name: UI Manager
   m_TagString: Untagged
@@ -6116,6 +6117,46 @@ MonoBehaviour:
   textColor: {r: 1, g: 1, b: 1, a: 1}
   backgroundColor: {r: 0.08, g: 0.09, b: 0.12, a: 0.9}
   panelPadding: {x: 14, y: 8}
+--- !u!114 &841681773
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 841681767}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3a868b00fd02ef4b9c32756ea0820eb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PaintColorWheelUI
+  toggleKey: 99
+  swatches:
+  - colorName: Red
+    color: {r: 0.9, g: 0.2, b: 0.2, a: 1}
+  - colorName: Orange
+    color: {r: 0.96, g: 0.52, b: 0.14, a: 1}
+  - colorName: Yellow
+    color: {r: 0.96, g: 0.84, b: 0.18, a: 1}
+  - colorName: Green
+    color: {r: 0.2, g: 0.74, b: 0.34, a: 1}
+  - colorName: Blue
+    color: {r: 0.18, g: 0.5, b: 0.92, a: 1}
+  - colorName: Indigo
+    color: {r: 0.32, g: 0.24, b: 0.76, a: 1}
+  - colorName: Violet
+    color: {r: 0.62, g: 0.26, b: 0.84, a: 1}
+  chooseColorTooltip: Press [C] to choose color
+  pickedColorTooltip: Picked Color
+  pickedTooltipDuration: 1.5
+  colorRowPanel: {fileID: 0}
+  canvasGroup: {fileID: 0}
+  customSwatchButtons: []
+  animDuration: 0.2
+  canvasSortingOrder: 260
+  swatchSize: 44
+  swatchSpacing: 8
+  screenEdgePadding: 16
+  panelBackgroundColor: {r: 0.08, g: 0.09, b: 0.12, a: 0.92}
 --- !u!4 &843921475 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 8799417624116845835, guid: c49cd22dbacfed1429003561dd9fb7e3, type: 3}

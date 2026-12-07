@@ -38,6 +38,14 @@ public class WorkbenchPhysicalTool : MonoBehaviour
     public float followSmoothSpeed = 24f;
     public float returnDuration = 0.18f;
 
+    [Header("Table Anti-Clipping")]
+    [Tooltip("Prevents the bottom of this tool from sinking below its resting workbench surface height.")]
+    public bool preventTableClipping = true;
+    [Tooltip("When true, only applies anti-clipping to Spray Paint cans (leaves screwdrivers & cleaning cloth untouched).")]
+    public bool antiClipSprayPaintOnly = true;
+    [Tooltip("Extra upward clearance (meters) above the workbench table surface.")]
+    public float tableFloorClearance = 0.01f;
+
     [Header("Screwing Animation QOL (Screwdrivers Only)")]
     [Tooltip("Multiplier for visible screwdriver spin speed when screwing/unscrewing a bolt.")]
     public float spinSpeedMultiplier = 1f;
@@ -65,6 +73,9 @@ public class WorkbenchPhysicalTool : MonoBehaviour
     private Coroutine returnCoroutine;
     private float currentSpinAngle = 0f;
     private bool isEngagedOnBolt = false;
+    private float dockTableSurfaceY = 0f;
+    private float cachedBottomDropFromRoot = 0f;
+    private bool hasDockBounds = false;
 
     private void Awake()
     {
@@ -83,6 +94,42 @@ public class WorkbenchPhysicalTool : MonoBehaviour
         dockWorldPos = transform.position;
         dockWorldRot = transform.rotation;
         dockLocalScale = transform.localScale;
+        CaptureDockFloorBounds();
+    }
+
+    private void CaptureDockFloorBounds()
+    {
+        Renderer[] renderers = GetComponentsInChildren<Renderer>(false);
+        bool found = false;
+        Bounds combined = default;
+        foreach (Renderer r in renderers)
+        {
+            if (r == null || !r.enabled) continue;
+            if (lockedIndicatorObject != null && r.transform.IsChildOf(lockedIndicatorObject.transform)) continue;
+            if (!found)
+            {
+                combined = r.bounds;
+                found = true;
+            }
+            else
+            {
+                combined.Encapsulate(r.bounds);
+            }
+        }
+
+        if (found)
+        {
+            dockTableSurfaceY = combined.min.y;
+            cachedBottomDropFromRoot = Mathf.Max(0f, transform.position.y - combined.min.y);
+            hasDockBounds = true;
+        }
+    }
+
+    private bool ShouldPreventTableClipping()
+    {
+        if (!preventTableClipping) return false;
+        if (antiClipSprayPaintOnly && toolKind != WorkbenchToolKind.SprayPaint) return false;
+        return true;
     }
 
     public string GetDisplayName()
@@ -224,6 +271,15 @@ public class WorkbenchPhysicalTool : MonoBehaviour
             targetRot = dockWorldRot * Quaternion.Euler(heldEulerOffset);
         }
         Vector3 targetRootPos = ComputeRootPosForTip(tipTargetPos, targetRot);
+
+        if (ShouldPreventTableClipping() && hasDockBounds)
+        {
+            float minRootY = dockTableSurfaceY + cachedBottomDropFromRoot + tableFloorClearance;
+            if (targetRootPos.y < minRootY)
+            {
+                targetRootPos.y = minRootY;
+            }
+        }
 
         float lerpT = Mathf.Clamp01(Time.deltaTime * followSmoothSpeed);
         transform.position = Vector3.Lerp(transform.position, targetRootPos, lerpT);

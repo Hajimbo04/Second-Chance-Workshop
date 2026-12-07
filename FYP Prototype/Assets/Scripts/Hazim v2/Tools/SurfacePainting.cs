@@ -62,9 +62,10 @@ public class SurfacePainting : MonoBehaviour
     private Vector2 previousMouse;
     public static event Action OnSprayStart;
     public static event Action OnSprayStop;
+    public static Color? GlobalPaintColor;
 
     // Color changes affect future strokes; existing painted colors are retained.
-    public void SetPaintColor(Color color) { paintColor=color; paintColor.a=1; }
+    public void SetPaintColor(Color color) { paintColor=color; paintColor.a=1; GlobalPaintColor=paintColor; }
     public void SetBrushRadius(float radius)
     { if(!float.IsNaN(radius) && !float.IsInfinity(radius))brushRadius=Mathf.Max(.001f,radius); }
     public void SetBrushSizeMultiplier(float multiplier)
@@ -73,6 +74,7 @@ public class SurfacePainting : MonoBehaviour
 
     void Start()
     {
+        if(GlobalPaintColor.HasValue) paintColor=GlobalPaintColor.Value;
         itemRenderer=GetComponent<Renderer>();
         dirtyObject=GetComponent<DirtyObject>();
         if(dirtyObject!=null)dirtyObject.Initialize();
@@ -94,6 +96,7 @@ public class SurfacePainting : MonoBehaviour
         if(isPainted) { ReportStatus("Already painted");StopSpraying();return; }
         if(toolManager==null) { ReportStatus("No ToolManager assigned",Input.GetMouseButton(0));StopSpraying();return; }
         if(toolManager.activeToolID!=2) { ReportStatus("Spray tool not selected");StopSpraying();return; }
+        if(PaintColorWheelUI.Instance!=null && (PaintColorWheelUI.Instance.IsOpen || PaintColorWheelUI.Instance.LastCloseFrame==Time.frameCount)) { ReportStatus("Color picker active");StopSpraying();return; }
         if(!Input.GetMouseButton(0)) { ReportStatus("Spray equipped: hold LEFT mouse button");StopSpraying();return; }
         if(Camera.main==null) { ReportStatus("No enabled MainCamera",true);StopSpraying();return; }
         if(EventSystem.current!=null && EventSystem.current.IsPointerOverGameObject())
