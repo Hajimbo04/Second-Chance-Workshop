@@ -46,6 +46,10 @@ public class StorageLocker : MonoBehaviour
     [Range(1f, 3f)] [SerializeField] private float mockLuckMultiplier = 1.0f;
     [SerializeField] private int mockActiveDebuffModifier = 0;
 
+#if UNITY_EDITOR
+    [Header("Loot Evidence")]
+    [SerializeField] private bool recordLootEvidence;
+#endif
     private bool isOpened = false;
     private bool isCycling = false;
     private bool isDoorUp = false;
@@ -141,6 +145,18 @@ public class StorageLocker : MonoBehaviour
         Debug.Log($"[Locker PCG] Level {lockerConfiguration.lockerLevel} Locker rolling density: {practicalSpawnCount} items requested across {internalSpawnPoints.Count} safe slots.");
         float activeLuck = (useMockPlayerStats && UpgradeManager.Instance == null) ? mockLuckMultiplier : FetchCurrentPlayerLuck();
         int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
+#if UNITY_EDITOR
+        var evidence = recordLootEvidence ? new System.Text.StringBuilder() : null;
+        if (evidence != null)
+        {
+            evidence.AppendLine($"=== {System.DateTimeOffset.Now:O} | {gameObject.scene.name} | {name} ===");
+            evidence.AppendLine($"Config: {lockerConfiguration.name} | Luck: {activeLuck} | Debuff: {activeDebuff} | Config count: {lockerConfiguration.minItemsToSpawn}-{lockerConfiguration.maxItemsToSpawn} | Rolled: {itemsToGenerate} | Slots: {internalSpawnPoints.Count}");
+            if (lockerConfiguration.weightPool != null)
+                foreach (var tier in lockerConfiguration.weightPool)
+                    if (tier != null)
+                        evidence.AppendLine($"{tier.rarityGroup}: base weight {tier.baseWeight}, effective weight {tier.GetEffectiveWeight(activeLuck, activeDebuff)}, damage chance {tier.damageChance:P0}");
+        }
+#endif
         List<Transform> availablePoints = new List<Transform>(internalSpawnPoints);
         for (int i = 0; i < practicalSpawnCount; i++)
         {
@@ -149,6 +165,9 @@ public class StorageLocker : MonoBehaviour
             Transform spawnTarget = availablePoints[randomIndex];
             availablePoints.RemoveAt(randomIndex);
             GameObject chosenPrefab = StorageGenerator.Instance.RollLootItem(lockerConfiguration, activeLuck, activeDebuff, out RarityWeight selectedTier);
+#if UNITY_EDITOR
+            evidence?.AppendLine($"Slot {internalSpawnPoints.IndexOf(spawnTarget) + 1} ({spawnTarget.name}) | {selectedTier?.rarityGroup} | {(chosenPrefab != null ? chosenPrefab.name : "No prefab rolled")}");
+#endif
             if (chosenPrefab != null)
             {
                 GameObject spawnedDeviceObj = Instantiate(chosenPrefab, spawnTarget.position, spawnTarget.rotation);
@@ -174,6 +193,26 @@ public class StorageLocker : MonoBehaviour
                 }
             }
         }
+#if UNITY_EDITOR
+        if (evidence != null)
+        {
+            const string relativePath = "Scripts/Hazim v2/LockerLootEvidence.txt";
+            string reportPath = System.IO.Path.Combine(Application.dataPath, relativePath);
+            try
+            {
+                System.IO.File.AppendAllText(reportPath, evidence.AppendLine().ToString());
+                Debug.Log($"[Locker Evidence] Saved to {reportPath}", this);
+            }
+            catch (System.IO.IOException error)
+            {
+                Debug.LogWarning($"[Locker Evidence] {error.Message}", this);
+            }
+            catch (System.UnauthorizedAccessException error)
+            {
+                Debug.LogWarning($"[Locker Evidence] {error.Message}", this);
+            }
+        }
+#endif
     }
 
     /// <summary>
