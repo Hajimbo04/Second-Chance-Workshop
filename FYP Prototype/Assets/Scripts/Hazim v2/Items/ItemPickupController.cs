@@ -103,11 +103,30 @@ public class ItemPickupController : MonoBehaviour
         if (viewManager == null || !viewManager.IsInWorkshopMode || isTransitioning)
             return;
 
-        if (WorkbenchTutorialDevice.Instance != null &&
-            (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning || WorkbenchTutorialDevice.Instance.LastActionFrame == Time.frameCount))
+        if (WorkbenchTutorialDevice.Instance != null)
         {
-            isDraggingOnTable = false;
-            return;
+            if (WorkbenchTutorialDevice.Instance.LastActionFrame == Time.frameCount)
+            {
+                isDraggingOnTable = false;
+                return;
+            }
+
+            if (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning)
+            {
+                isDraggingOnTable = false;
+                if (!isPickedUp && !IsAnyOtherItemInspected(this) && Input.GetMouseButtonDown(0))
+                {
+                    bool overUI = EventSystem.current != null && EventSystem.current.IsPointerOverGameObject();
+                    bool pickedToolThisFrame = WorkbenchToolController.Instance != null &&
+                                               WorkbenchToolController.Instance.LastToolPickedUpFrame == Time.frameCount;
+                    if (!overUI && !pickedToolThisFrame && hoverHandler != null && hoverHandler.IsHovered)
+                    {
+                        WorkbenchTutorialDevice.Instance.Close();
+                        StartPickup();
+                    }
+                }
+                return;
+            }
         }
 
         if (isPickedUp && Input.GetKeyDown(putDownKey))

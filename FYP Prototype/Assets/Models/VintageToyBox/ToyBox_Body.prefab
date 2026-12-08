@@ -482,6 +482,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemStateManager
   currentState: 0
+  usedSalvagedDonorPart: 0
 --- !u!114 &95006
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -563,6 +564,8 @@ MonoBehaviour:
   completionThreshold: 0.292
   paintProgress: 0
   isPainted: 0
+  hasSprayedColor: 0
+  lastSprayedColor: {r: 1, g: 1, b: 1, a: 1}
   logPaintDiagnostics: 1
   paintingStatus: Not initialized
 --- !u!114 &95010
@@ -634,6 +637,7 @@ MonoBehaviour:
   panelExtractedClip: {fileID: 8300000, guid: daa285e9d2e08cb4faf58697ab64e8c8, type: 3}
   screwFitClip: {fileID: 0}
   screwNotFitClip: {fileID: 0}
+  granularDSP: {fileID: 0}
 --- !u!114 &95011
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -748,6 +752,7 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   scrubbingClip: {fileID: 8300000, guid: 44060c2e43b4a7641808d9e13f5ef3ac, type: 3}
   completionChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  granularDSP: {fileID: 0}
 --- !u!114 &95014
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -778,6 +783,7 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   sprayLoopClip: {fileID: 8300000, guid: ba277b1c1fda3ad44b95a17d4d8376a3, type: 3}
   finishChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  granularDSP: {fileID: 0}
 --- !u!114 &95015
 MonoBehaviour:
   m_ObjectHideFlags: 0

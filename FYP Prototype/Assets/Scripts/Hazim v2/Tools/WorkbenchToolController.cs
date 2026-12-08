@@ -129,10 +129,20 @@ public class WorkbenchToolController : MonoBehaviour
         }
         wasInWorkshopMode = true;
 
-        if (WorkbenchTutorialDevice.Instance != null &&
-            (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning || WorkbenchTutorialDevice.Instance.LastActionFrame == Time.frameCount))
+        if (WorkbenchTutorialDevice.Instance != null)
         {
-            return;
+            if (WorkbenchTutorialDevice.Instance.LastActionFrame == Time.frameCount)
+                return;
+
+            if (WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning)
+            {
+                if (Input.GetMouseButtonDown(0) &&
+                    (EventSystem.current == null || !EventSystem.current.IsPointerOverGameObject()))
+                {
+                    TryClickWorkbenchTool(closeTutorialOnHit: true);
+                }
+                return;
+            }
         }
 
         // Priority 1: Spacebar puts down held 3D tool BEFORE ItemPickupController puts down the inspected appliance
@@ -186,7 +196,7 @@ public class WorkbenchToolController : MonoBehaviour
         heldTool.UpdateCursorFollow(cam);
     }
 
-    private void TryClickWorkbenchTool()
+    private void TryClickWorkbenchTool(bool closeTutorialOnHit = false)
     {
         Camera cam = GetWorkbenchCamera();
         if (cam == null) return;
@@ -203,6 +213,10 @@ public class WorkbenchToolController : MonoBehaviour
             WorkbenchPhysicalTool clickedTool = hit.collider.GetComponentInParent<WorkbenchPhysicalTool>();
             if (clickedTool != null && clickedTool != heldTool)
             {
+                if (closeTutorialOnHit && WorkbenchTutorialDevice.Instance != null && WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning)
+                {
+                    WorkbenchTutorialDevice.Instance.Close();
+                }
                 TryPickUpTool(clickedTool);
                 return;
             }
