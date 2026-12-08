@@ -49,6 +49,7 @@ public class StorageLocker : MonoBehaviour
 #if UNITY_EDITOR
     [Header("Loot Evidence")]
     [SerializeField] private bool recordLootEvidence;
+    [SerializeField] private bool recordDamageEvidence;
 #endif
     private bool isOpened = false;
     private bool isCycling = false;
@@ -147,6 +148,12 @@ public class StorageLocker : MonoBehaviour
         int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
 #if UNITY_EDITOR
         var evidence = recordLootEvidence ? new System.Text.StringBuilder() : null;
+        var damageEvidence = recordDamageEvidence ? new System.Text.StringBuilder() : null;
+        if (damageEvidence != null)
+        {
+            damageEvidence.AppendLine($"=== {System.DateTimeOffset.Now:O} | {gameObject.scene.name} | {name} ===");
+            damageEvidence.AppendLine($"Config: {lockerConfiguration.name} | Luck: {activeLuck} | Debuff: {activeDebuff}");
+        }
         if (evidence != null)
         {
             evidence.AppendLine($"=== {System.DateTimeOffset.Now:O} | {gameObject.scene.name} | {name} ===");
@@ -188,6 +195,26 @@ public class StorageLocker : MonoBehaviour
                     deviceScript.prefabKey = chosenPrefab.name;
                     deviceScript.EnsureComponentsPopulated();
                     StorageGenerator.Instance.ApplyDefectDistribution(deviceScript, selectedTier);
+#if UNITY_EDITOR
+                    if (damageEvidence != null && deviceScript.internalComponents != null)
+                    {
+                        var observed = new HashSet<ReplaceableComponent>();
+                        var damaged = new List<string>();
+                        foreach (var component in deviceScript.internalComponents)
+                        {
+                            if (component == null || !observed.Add(component)) continue;
+                            if (component.currentState == ReplaceableComponent.ComponentState.Damaged)
+                                damaged.Add(component.componentName);
+                        }
+
+                        if (observed.Count > 0)
+                        {
+                            string names = damaged.Count > 0 ? string.Join(", ", damaged) : "None";
+                            damageEvidence.AppendLine(
+                                $"Slot {internalSpawnPoints.IndexOf(spawnTarget) + 1} | {chosenPrefab.name} | Tier: {selectedTier?.rarityGroup} | Configured chance: {selectedTier?.damageChance:P0} | Damaged: {damaged.Count}/{observed.Count} | {names}");
+                        }
+                    }
+#endif
                     Debug.Log($"[Locker PCG] Successfully populated slot with item structural array: {deviceScript.deviceName} ({deviceScript.rarityGroup}).");
                 }
                 else
@@ -197,6 +224,23 @@ public class StorageLocker : MonoBehaviour
             }
         }
 #if UNITY_EDITOR
+        if (damageEvidence != null)
+        {
+            string damagePath = System.IO.Path.Combine(Application.dataPath, "Scripts/Hazim v2/LockerDamageEvidence.txt");
+            try
+            {
+                System.IO.File.AppendAllText(damagePath, damageEvidence.AppendLine().ToString());
+                Debug.Log($"[Locker Damage Evidence] Saved to {damagePath}", this);
+            }
+            catch (System.IO.IOException error)
+            {
+                Debug.LogWarning($"[Locker Damage Evidence] {error.Message}", this);
+            }
+            catch (System.UnauthorizedAccessException error)
+            {
+                Debug.LogWarning($"[Locker Damage Evidence] {error.Message}", this);
+            }
+        }
         if (evidence != null)
         {
             const string relativePath = "Scripts/Hazim v2/LockerLootEvidence.txt";
