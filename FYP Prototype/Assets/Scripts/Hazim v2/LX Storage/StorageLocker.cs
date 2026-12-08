@@ -157,6 +157,7 @@ public class StorageLocker : MonoBehaviour
                         evidence.AppendLine($"{tier.rarityGroup}: base weight {tier.baseWeight}, effective weight {tier.GetEffectiveWeight(activeLuck, activeDebuff)}, damage chance {tier.damageChance:P0}");
         }
 #endif
+        TryGetComponent(out LockerSpawnCountCollector countCollector);
         List<Transform> availablePoints = new List<Transform>(internalSpawnPoints);
         for (int i = 0; i < practicalSpawnCount; i++)
         {
@@ -172,6 +173,8 @@ public class StorageLocker : MonoBehaviour
             {
                 GameObject spawnedDeviceObj = Instantiate(chosenPrefab, spawnTarget.position, spawnTarget.rotation);
                 spawnedDeviceObj.transform.SetParent(spawnTarget);
+                if (countCollector != null && countCollector.isActiveAndEnabled)
+                    countCollector.RecordSpawn(chosenPrefab);
                 DonorDevice deviceScript = spawnedDeviceObj.GetComponent<DonorDevice>();
                 if (spawnedDeviceObj.GetComponent<ElectricBoxPartPickup>() != null)
                 {

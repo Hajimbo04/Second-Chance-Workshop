@@ -835,6 +835,7 @@ GameObject:
   - component: {fileID: 122734295}
   - component: {fileID: 122734301}
   - component: {fileID: 122734300}
+  - component: {fileID: 122734302}
   m_Layer: 0
   m_Name: Storage Locker
   m_TagString: Untagged
@@ -1126,6 +1127,28 @@ MonoBehaviour:
   shutterCloseClip: {fileID: 8300000, guid: dde80d18a6db9d647b9282582a39d718, type: 3}
   shutterOpenClip: {fileID: 8300000, guid: 69760f8cd1694e547a2ccb41ff4b85c1, type: 3}
   itemSpawnClip: {fileID: 8300000, guid: ca217dc96d19293468c78240d6ee29b0, type: 3}
+--- !u!114 &122734302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 122734294}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a7ba27ca0600fd4093973a13ec59fd8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LockerSpawnCountCollector
+  googleFormUrl: https://docs.google.com/forms/d/e/1FAIpQLSf2IW1lv3JAfSP8IK-8-4JHKYhrkeyaL2QEGi8LTTVMGc49BA/formResponse
+  countFields:
+  - prefab: {fileID: 480357853699428612, guid: 3603add013d65604fa176ba3e8b1d491, type: 3}
+    entryId: entry.1994276697
+  - prefab: {fileID: 3675549253470611475, guid: 38add60607f8a624ab1886a817913463, type: 3}
+    entryId: entry.1215203597
+  - prefab: {fileID: 6744598445369040059, guid: da3455f4151532e43abf4324df571308, type: 3}
+    entryId: entry.873231693
+  - prefab: {fileID: 8842227731024973140, guid: 37168a62a22ab3443a531d95eddcf937, type: 3}
+    entryId: entry.117893038
 --- !u!1 &129401728
 GameObject:
   m_ObjectHideFlags: 0
@@ -1934,6 +1957,7 @@ GameObject:
   - component: {fileID: 309191759}
   - component: {fileID: 309191761}
   - component: {fileID: 309191762}
+  - component: {fileID: 309191764}
   m_Layer: 0
   m_Name: Game Manager
   m_TagString: Untagged
@@ -2604,6 +2628,34 @@ MonoBehaviour:
   entryLevelAndCash: entry.82961663
   entryEcoSummary: entry.600007398
   entryBestDay: entry.1048935073
+--- !u!114 &309191764
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 309191741}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cfda4581a838b0647837e78de5cb2a5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::StorageLocker
+  lockerConfiguration: {fileID: 0}
+  internalSpawnPoints: []
+  visualSettings:
+    doorAnimator: {fileID: 0}
+    openTriggerName: Open
+    openParticleFeedback: {fileID: 0}
+  lockerDoorTransform: {fileID: 0}
+  doorMoveDistance: 2.5
+  doorMoveSpeed: 5
+  doorWaitTime: 1
+  smokeVFXPrefab: {fileID: 0}
+  smokeSpawnPoint: {fileID: 0}
+  useMockPlayerStats: 1
+  mockLuckMultiplier: 1
+  mockActiveDebuffModifier: 0
+  recordLootEvidence: 0
 --- !u!4 &310593320 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 1872325421576267479, guid: c49cd22dbacfed1429003561dd9fb7e3, type: 3}
