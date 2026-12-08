@@ -5,6 +5,7 @@ using UnityEngine.Audio;
 using UnityEngine.SceneManagement;
 #if FMOD_UNITY
 using FMODUnity;
+using FMOD.Studio;
 #endif
 
 public enum AudioChannelType

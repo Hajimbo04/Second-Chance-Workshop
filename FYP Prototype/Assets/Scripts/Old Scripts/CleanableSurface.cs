@@ -1,11 +1,5 @@
 using UnityEngine;
 using System;
-public enum SurfaceMaterial
-{
-    Metal = 0,
-    Wood = 1,
-    Glass = 2
-}
 
 public class CleanableSurface : MonoBehaviour
 {

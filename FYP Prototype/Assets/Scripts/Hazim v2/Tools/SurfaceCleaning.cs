@@ -52,6 +52,11 @@ public class SurfaceCleaning : MonoBehaviour
         UpdateSurfaceMaterialVisuals();
     }
 
+    [Header("Acoustic Material")]
+    [Tooltip("Physical material sent to FMOD as Material_ID (0=Metal, 1=Wood, 2=Glass).")]
+    public SurfaceMaterial surfaceMaterial = SurfaceMaterial.Metal;
+    public int MaterialID => (int)surfaceMaterial;
+
     [Header("Materials")]
     public Material matDirty;
     public Material matClean;

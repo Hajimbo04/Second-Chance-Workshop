@@ -23,7 +23,15 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when painting reaches 100%.")]
     [SerializeField] private AudioClip finishChimeClip;
 
-    [Header("Granular Synthesis (Version B - FMOD Backend)")]
+    [Header("Granular DSP Customization")]
+    [SerializeField] private AudioClip customGranularClip;
+    [Tooltip("Dedicated audio clip sliced by GranularSynthDSP in Version B. Falls back to the Unity Native clip if left empty.")]
+    [SerializeField] private AudioClip granularSourceClip;
+    [SerializeField] private Vector2 grainDensityRange = new Vector2(20f, 85f);
+    [SerializeField] private Vector2 grainDurationMsRange = new Vector2(40f, 85f);
+    [SerializeField] private Vector2 playbackRateRange = new Vector2(0.85f, 1.15f);
+    [Range(0f, 10f)] [SerializeField] private float granularGainMultiplier = 1.5f;
+
     [SerializeField] private GranularSynthDSP granularDSP;
 
     public bool IsFMODActive => AudioManager.Instance != null
@@ -49,13 +57,12 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
             unityAudioSource.maxDistance = 15f;
         }
 
-        var dspGO = new GameObject("GranularDSP_Spray");
-        dspGO.transform.SetParent(transform, false);
-        var dspSource = dspGO.AddComponent<AudioSource>();
-        granularDSP = dspGO.AddComponent<GranularSynthDSP>();
-        if (sprayLoopClip != null && granularDSP.SourceClip == null)
-        {
-            granularDSP.SourceClip = sprayLoopClip;
+        AudioClip granClip = granularSourceClip != null ? granularSourceClip : (customGranularClip != null ? customGranularClip : sprayLoopClip);
+        var existingDsps = GetComponents<GranularSynthDSP>();
+        foreach (var d in existingDsps) { if (d.SourceClip == granClip && granClip != null) { granularDSP = d; break; } }
+        if (granularDSP == null) {
+            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
+            if (granClip != null) granularDSP.SourceClip = granClip;
         }
     }
 
@@ -98,20 +105,24 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
 
             if (granularDSP != null)
             {
-                granularDSP.IsActive = true;
                 float sprayVel = surfacePainting.CurrentSprayVelocity;
-                float normVel = Mathf.Clamp01(sprayVel / 1200f) * 10f;
-                float paintProg = surfacePainting.paintProgress;
-                float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+                bool isMoving = sprayVel > 10f;
+                granularDSP.IsActive = isMoving;
+                if (isMoving)
+                {
+                    float normVel = Mathf.Clamp01(sprayVel / 1200f) * 10f;
+                    float paintProg = surfacePainting.paintProgress;
+                    float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
 
-                granularDSP.SetParams(
-                    density: Mathf.Lerp(5f, 150f, normVel / 10f),
-                    durMs: Mathf.Lerp(80f, 20f, paintProg),
-                    rate: Mathf.Lerp(0.7f, 1.3f, normVel / 10f),
-                    cutoff: Mathf.Lerp(6000f, 2000f, paintProg),
-                    gain: Mathf.Clamp01(normVel / 6f) * sfxVol,
-                    matID: 0
-                );
+                    granularDSP.SetParams(
+                        density: Mathf.Lerp(grainDensityRange.x, grainDensityRange.y, normVel / 10f),
+                        durMs: Mathf.Lerp(grainDurationMsRange.y, grainDurationMsRange.x, paintProg),
+                        rate: Mathf.Lerp(playbackRateRange.x, playbackRateRange.y, normVel / 10f),
+                        cutoff: Mathf.Lerp(6000f, 2000f, paintProg),
+                        gain: Mathf.Max(0.35f, Mathf.Clamp01(normVel / 6f)) * sfxVol * granularGainMultiplier,
+                        matID: 0
+                    );
+                }
             }
         }
         else if (granularDSP != null)
@@ -243,3 +254,10 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
         if (granularDSP != null) granularDSP.IsActive = false;
     }
 }
+
+
+
+
+
+
+

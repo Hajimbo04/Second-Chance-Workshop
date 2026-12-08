@@ -65,7 +65,15 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when an incorrect screwdriver is used on a screw.")]
     [SerializeField] private AudioClip screwNotFitClip;
 
-    [Header("Granular Synthesis (Version B - FMOD Backend)")]
+    [Header("Granular DSP Customization")]
+    [SerializeField] private AudioClip customGranularClip;
+    [Tooltip("Dedicated audio clip sliced by GranularSynthDSP in Version B. Falls back to the Unity Native clip if left empty.")]
+    [SerializeField] private AudioClip granularSourceClip;
+    [SerializeField] private Vector2 grainDensityRange = new Vector2(20f, 85f);
+    [SerializeField] private Vector2 grainDurationMsRange = new Vector2(40f, 85f);
+    [SerializeField] private Vector2 playbackRateRange = new Vector2(0.85f, 1.15f);
+    [Range(0f, 10f)] [SerializeField] private float granularGainMultiplier = 1.5f;
+
     [SerializeField] private GranularSynthDSP granularDSP;
 
     public bool IsFMODActive
@@ -118,13 +126,12 @@ public class DisassemblyAudioBridge : MonoBehaviour
         PreloadClip(screwFitClip);
         PreloadClip(screwNotFitClip);
 
-        var dspGO = new GameObject("GranularDSP_Disassembly");
-        dspGO.transform.SetParent(transform, false);
-        var dspSource = dspGO.AddComponent<AudioSource>();
-        granularDSP = dspGO.AddComponent<GranularSynthDSP>();
-        if (boltHoldLoopClip != null && granularDSP.SourceClip == null)
-        {
-            granularDSP.SourceClip = boltHoldLoopClip;
+        AudioClip granClip = granularSourceClip != null ? granularSourceClip : (customGranularClip != null ? customGranularClip : boltHoldLoopClip);
+        var existingDsps = GetComponents<GranularSynthDSP>();
+        foreach (var d in existingDsps) { if (d.SourceClip == granClip && granClip != null) { granularDSP = d; break; } }
+        if (granularDSP == null) {
+            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
+            if (granClip != null) granularDSP.SourceClip = granClip;
         }
     }
 
@@ -205,11 +212,11 @@ public class DisassemblyAudioBridge : MonoBehaviour
                     float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
 
                     granularDSP.SetParams(
-                        density: Mathf.Lerp(20f, 120f, prog),
-                        durMs: Mathf.Lerp(30f, 80f, prog),
-                        rate: unscrew ? Mathf.Lerp(0.9f, 1.5f, prog) : Mathf.Lerp(1.5f, 0.9f, prog),
+                        density: Mathf.Lerp(grainDensityRange.x, grainDensityRange.y, prog),
+                        durMs: Mathf.Lerp(grainDurationMsRange.y, grainDurationMsRange.x, prog),
+                        rate: unscrew ? Mathf.Lerp(playbackRateRange.x, playbackRateRange.y, prog) : Mathf.Lerp(playbackRateRange.y, playbackRateRange.x, prog),
                         cutoff: Mathf.Lerp(4000f, 8000f, prog),
-                        gain: boltHoldVolume * sfxVol,
+                        gain: boltHoldVolume * sfxVol * granularGainMultiplier,
                         matID: 0
                     );
                 }
@@ -423,3 +430,9 @@ public class DisassemblyAudioBridge : MonoBehaviour
         if (granularDSP != null) granularDSP.IsActive = false;
     }
 }
+
+
+
+
+
+

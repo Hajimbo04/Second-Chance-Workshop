@@ -32,7 +32,7 @@ public class GranularSynthDSP : MonoBehaviour
     [Range(1f, 200f)] [SerializeField] private float grainDurationMs = 20f;
     [Range(0.1f, 3f)] [SerializeField] private float playbackRate = 1f;
     [Range(100f, 20000f)] [SerializeField] private float lowPassCutoffHz = 8000f;
-    [Range(0f, 2f)] [SerializeField] private float outputGain = 1f;
+    [Range(0f, 5f)] [SerializeField] private float outputGain = 1f;
 
     [Header("Internal State")]
     [SerializeField] private bool isActive = false;
@@ -56,6 +56,7 @@ public class GranularSynthDSP : MonoBehaviour
         public float phase;
         public float phaseInc;
         public int lengthSamples;
+        public float amplitude;
     }
     private const int MaxVoices = 32;
     private GrainVoice[] _voices;
@@ -122,11 +123,7 @@ public class GranularSynthDSP : MonoBehaviour
 
     private void Awake()
     {
-        _audioSource = GetComponent<AudioSource>();
-        if (_audioSource == null)
-        {
-            _audioSource = gameObject.AddComponent<AudioSource>();
-        }
+        _audioSource = gameObject.AddComponent<AudioSource>();
         _instances.Add(this);
 
         _randomSeed = (uint)(GetInstanceID() ^ Environment.TickCount);
@@ -208,6 +205,7 @@ public class GranularSynthDSP : MonoBehaviour
         _sampleBuffer = new float[samples];
         _bufferLength = samples;
 
+        float peak = 0f;
         for (int i = 0; i < samples; i++)
         {
             float sum = 0f;
@@ -216,6 +214,13 @@ public class GranularSynthDSP : MonoBehaviour
                 sum += raw[i * channels + ch];
             }
             _sampleBuffer[i] = sum / channels;
+            float abs = Math.Abs(_sampleBuffer[i]);
+            if (abs > peak) peak = abs;
+        }
+        if (peak > 0f)
+        {
+            float scale = 0.95f / peak;
+            for (int i = 0; i < samples; i++) _sampleBuffer[i] *= scale;
         }
 
         int maxGrainMs = 200;
@@ -267,6 +272,9 @@ public class GranularSynthDSP : MonoBehaviour
                         grainLenSamples = Math.Max(grainLenSamples, 2);
 
                         randState = randState * 1664525u + 1013904223u;
+                        float grainAmp = 0.7f + ((randState >> 8) * (1f / 16777216f)) * 0.3f;
+
+                        randState = randState * 1664525u + 1013904223u;
                         float pitchJitter = 1f + ((randState >> 8) * (1f / 16777216f) - 0.5f) * 0.05f;
                         float effectiveRate = p.playbackRate * pitchJitter;
 
@@ -275,6 +283,7 @@ public class GranularSynthDSP : MonoBehaviour
                         _voices[v].phase = 0f;
                         _voices[v].phaseInc = effectiveRate;
                         _voices[v].lengthSamples = grainLenSamples;
+                        _voices[v].amplitude = grainAmp;
                         break;
                     }
                 }
@@ -296,7 +305,7 @@ public class GranularSynthDSP : MonoBehaviour
                 if (winIdx >= _maxGrainSamples) winIdx = _maxGrainSamples - 1;
                 float env = _hannWindow[winIdx];
 
-                float sample = _sampleBuffer[readIdx] * env;
+                float sample = _sampleBuffer[readIdx] * env * voice.amplitude;
                 outL += sample;
                 outR += sample;
 
@@ -308,8 +317,8 @@ public class GranularSynthDSP : MonoBehaviour
                 _voices[v] = voice;
             }
 
-            outL *= 0.35f;
-            outR *= 0.35f;
+            outL *= 0.85f;
+            outR *= 0.85f;
 
             _lpStateL = lpCoeff * outL + (1f - lpCoeff) * _lpStateL;
             _lpStateR = lpCoeff * outR + (1f - lpCoeff) * _lpStateR;
@@ -332,3 +341,5 @@ public class GranularSynthDSP : MonoBehaviour
         }
     }
 }
+
+

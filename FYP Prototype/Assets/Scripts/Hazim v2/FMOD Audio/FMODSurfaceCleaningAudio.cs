@@ -28,7 +28,15 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when cleaning reaches 100%.")]
     [SerializeField] private AudioClip completionChimeClip;
 
-    [Header("Granular Synthesis (Version B - FMOD Backend)")]
+    [Header("Granular DSP Customization")]
+    [SerializeField] private AudioClip customGranularClip;
+    [Tooltip("Dedicated audio clip sliced by GranularSynthDSP in Version B. Falls back to the Unity Native clip if left empty.")]
+    [SerializeField] private AudioClip granularSourceClip;
+    [SerializeField] private Vector2 grainDensityRange = new Vector2(20f, 85f);
+    [SerializeField] private Vector2 grainDurationMsRange = new Vector2(40f, 85f);
+    [SerializeField] private Vector2 playbackRateRange = new Vector2(0.85f, 1.15f);
+    [Range(0f, 10f)] [SerializeField] private float granularGainMultiplier = 1.5f;
+
     [SerializeField] private GranularSynthDSP granularDSP;
 
     public bool IsFMODActive => AudioManager.Instance != null
@@ -60,13 +68,12 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
             unityAudioSource.maxDistance = 15f;
         }
 
-        var dspGO = new GameObject("GranularDSP_Scrub");
-        dspGO.transform.SetParent(transform, false);
-        var dspSource = dspGO.AddComponent<AudioSource>();
-        granularDSP = dspGO.AddComponent<GranularSynthDSP>();
-        if (scrubbingClip != null && granularDSP.SourceClip == null)
-        {
-            granularDSP.SourceClip = scrubbingClip;
+        AudioClip granClip = granularSourceClip != null ? granularSourceClip : (customGranularClip != null ? customGranularClip : scrubbingClip);
+        var existingDsps = GetComponents<GranularSynthDSP>();
+        foreach (var d in existingDsps) { if (d.SourceClip == granClip && granClip != null) { granularDSP = d; break; } }
+        if (granularDSP == null) {
+            granularDSP = gameObject.AddComponent<GranularSynthDSP>();
+            if (granClip != null) granularDSP.SourceClip = granClip;
         }
     }
 
@@ -120,7 +127,7 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
                     if (isInstanceValid)
                     {
                         float dirtLevel = Mathf.Clamp01(1.0f - surfaceCleaning.cleanProgress);
-                        int materialID = cleanableSurface != null ? cleanableSurface.MaterialID : 0;
+                        int materialID = surfaceCleaning.MaterialID;
 
                         scrubbingInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
                         scrubbingInstance.setParameterByName("Tool_Velocity", currentVelocityNormalized);
@@ -130,19 +137,23 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
 
                     if (granularDSP != null)
                     {
-                        granularDSP.IsActive = true;
-                        float dirtLevel = Mathf.Clamp01(1.0f - surfaceCleaning.cleanProgress);
-                        int materialID = cleanableSurface != null ? cleanableSurface.MaterialID : 0;
-                        float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
+                        bool isMoving = instantSpeed > 30f;
+                        granularDSP.IsActive = isMoving;
+                        if (isMoving)
+                        {
+                            float dirtLevel = Mathf.Clamp01(1.0f - surfaceCleaning.cleanProgress);
+                        int materialID = surfaceCleaning.MaterialID;
+                            float sfxVol = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1f;
 
-                        granularDSP.SetParams(
-                            density: Mathf.Lerp(10f, 200f, currentVelocityNormalized / 10f),
-                            durMs: Mathf.Lerp(50f, 10f, dirtLevel),
-                            rate: Mathf.Lerp(0.8f, 1.4f, currentVelocityNormalized / 10f),
-                            cutoff: Mathf.Lerp(8000f, 1500f, dirtLevel),
-                            gain: Mathf.Clamp01(currentVelocityNormalized / 8f) * sfxVol,
-                            matID: materialID
-                        );
+                            granularDSP.SetParams(
+                                density: Mathf.Lerp(grainDensityRange.x, grainDensityRange.y, currentVelocityNormalized / 10f),
+                                durMs: Mathf.Lerp(grainDurationMsRange.y, grainDurationMsRange.x, dirtLevel),
+                                rate: Mathf.Lerp(playbackRateRange.x, playbackRateRange.y, currentVelocityNormalized / 10f),
+                                cutoff: Mathf.Lerp(8000f, 1500f, dirtLevel),
+                                gain: Mathf.Max(0.35f, Mathf.Clamp01(currentVelocityNormalized / 8f)) * sfxVol * granularGainMultiplier,
+                                matID: materialID
+                            );
+                        }
                     }
                 }
                 else
@@ -283,3 +294,10 @@ public class SurfaceCleaningAudioBridge : MonoBehaviour
         if (granularDSP != null) granularDSP.IsActive = false;
     }
 }
+
+
+
+
+
+
+
