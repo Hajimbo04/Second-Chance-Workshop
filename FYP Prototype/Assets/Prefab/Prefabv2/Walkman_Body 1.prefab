@@ -917,6 +917,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ItemStateManager
   currentState: 0
+  usedSalvagedDonorPart: 0
 --- !u!114 &2258599252860620916
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -981,6 +982,7 @@ MonoBehaviour:
   saveManager: {fileID: 0}
   completionThreshold: 0.45
   minScrubDelta: 0.05
+  surfaceMaterial: 2
   matDirty: {fileID: 2100000, guid: 8a9654f5346b4174ba2ede2eac7499a4, type: 2}
   matClean: {fileID: 0}
   scrubSensitivity: 0.5
@@ -1012,6 +1014,8 @@ MonoBehaviour:
   completionThreshold: 0.296
   paintProgress: 0
   isPainted: 0
+  hasSprayedColor: 0
+  lastSprayedColor: {r: 1, g: 1, b: 1, a: 1}
   logPaintDiagnostics: 1
   paintingStatus: Not initialized
 --- !u!114 &4862770028489352056
@@ -1235,6 +1239,13 @@ MonoBehaviour:
   panelExtractedClip: {fileID: 8300000, guid: daa285e9d2e08cb4faf58697ab64e8c8, type: 3}
   screwFitClip: {fileID: 8300000, guid: 6ed8e396ba3cec14ebe54f613be3ae86, type: 3}
   screwNotFitClip: {fileID: 8300000, guid: 430fc1d2cd3ed1d4cb2661aa6e4bd347, type: 3}
+  customGranularClip: {fileID: 0}
+  granularSourceClip: {fileID: 8300000, guid: ef7edcc0d5b88af4e82807d49ea016be, type: 3}
+  grainDensityRange: {x: 20, y: 85}
+  grainDurationMsRange: {x: 40, y: 85}
+  playbackRateRange: {x: 0.85, y: 1.15}
+  granularGainMultiplier: 0.1
+  granularDSP: {fileID: 0}
 --- !u!114 &3675549253470611502
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1349,6 +1360,13 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   scrubbingClip: {fileID: 8300000, guid: 44060c2e43b4a7641808d9e13f5ef3ac, type: 3}
   completionChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  customGranularClip: {fileID: 0}
+  granularSourceClip: {fileID: 8300000, guid: 6f39c8e98c98b994b81e132829ef2ee4, type: 3}
+  grainDensityRange: {x: 20, y: 85}
+  grainDurationMsRange: {x: 40, y: 85}
+  playbackRateRange: {x: 0.85, y: 1.15}
+  granularGainMultiplier: 0.5
+  granularDSP: {fileID: 0}
 --- !u!114 &3675549253470611505
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1379,6 +1397,13 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   sprayLoopClip: {fileID: 8300000, guid: ba277b1c1fda3ad44b95a17d4d8376a3, type: 3}
   finishChimeClip: {fileID: 8300000, guid: 260012910a76f344d8b2f4d4f68b7da9, type: 3}
+  customGranularClip: {fileID: 0}
+  granularSourceClip: {fileID: 0}
+  grainDensityRange: {x: 20, y: 85}
+  grainDurationMsRange: {x: 40, y: 85}
+  playbackRateRange: {x: 0.85, y: 1.15}
+  granularGainMultiplier: 0.8
+  granularDSP: {fileID: 0}
 --- !u!114 &3675549253470611506
 MonoBehaviour:
   m_ObjectHideFlags: 0
