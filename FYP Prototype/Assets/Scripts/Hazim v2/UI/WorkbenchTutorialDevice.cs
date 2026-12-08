@@ -316,6 +316,22 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             WorkbenchToolController.Instance.PutDownCurrentTool(instant: false, suppressFrameStamp: true);
         }
 
+        // Put down any currently inspected job/donor item cleanly so it returns to the workbench
+        ItemPickupController[] allItems = FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None);
+        foreach (ItemPickupController item in allItems)
+        {
+            if (item != null && item.isPickedUp)
+            {
+                if (item.isToolModeActive)
+                {
+                    ToolManager tm = FindFirstObjectByType<ToolManager>();
+                    if (tm != null && tm.isToolModeActive) tm.UnequipTool();
+                    item.SetToolModeState(false);
+                }
+                item.TryPutDownItem();
+            }
+        }
+
         CaptureDockPose();
         AssignWorldCanvasCamera();
 
