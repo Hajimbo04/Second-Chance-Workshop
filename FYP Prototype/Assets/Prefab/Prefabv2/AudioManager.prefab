@@ -1,0 +1,82 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!1 &9185613708176535112
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 7635531422345886876}
+  - component: {fileID: 419416196876914259}
+  m_Layer: 0
+  m_Name: AudioManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &7635531422345886876
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9185613708176535112}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: -8.40308, y: 5.09293, z: -0.11588}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &419416196876914259
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9185613708176535112}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 232b3a0039784952922eb75e086c8cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AudioManager
+  defaultBackend: 0
+  toggleBackendKey: 112
+  showOnScreenNotification: 1
+  defaultMasterVolume: 1
+  defaultMusicVolume: 0.8
+  defaultSFXVolume: 1
+  defaultAmbienceVolume: 0.6
+  masterBusPath: bus:/Master Bus
+  musicBusPath: bus:/Music
+  sfxBusPath: bus:/SFX
+  ambienceBusPath: 
+  masterVCAPath: 
+  musicVCAPath: vca:/Music
+  sfxVCAPath: vca:/SFX
+  ambienceVCAPath: 
+  audioMixer: {fileID: 24100000, guid: 474f593c5e2760f449ebbd219bf7d136, type: 2}
+  mixerMasterParam: MasterVolume
+  mixerMusicParam: MusicVolume
+  mixerSFXParam: SFXVolume
+  mixerAmbienceParam: AmbienceVolume
+  musicSource: {fileID: 0}
+  ambienceSource: {fileID: 0}
+  musicEvent:
+    Guid:
+      Data1: 0
+      Data2: 0
+      Data3: 0
+      Data4: 0
+    Path: 
+  ambienceEvent:
+    Guid:
+      Data1: -102314594
+      Data2: 1098685499
+      Data3: 1463619977
+      Data4: 683382524
+    Path: event:/AdaptiveAmbience/WorldSoundscape

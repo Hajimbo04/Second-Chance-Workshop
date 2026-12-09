@@ -127,6 +127,7 @@ public class AudioManager : MonoBehaviour
     private bool isMusicPlaying = false;
     private bool isAmbiencePlaying = false;
 
+    public AudioSource AmbienceSource => ambienceSource;
     public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
     public float MasterVolume { get; private set; } = DEFAULT_MASTER;
     public float MusicVolume { get; private set; } = DEFAULT_MUSIC;
@@ -154,7 +155,7 @@ public class AudioManager : MonoBehaviour
     private float notificationTimer = 0f;
     private string notificationText = "";
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void AutoInitialize()
     {
         if (instance == null)
@@ -167,6 +168,11 @@ public class AudioManager : MonoBehaviour
     {
         if (instance != null && instance != this)
         {
+            // Transfer Inspector references from scene instance to auto-created empty instance
+            if (IsAutoCreatedEmpty(instance) && HasInspectorAssignments(this))
+            {
+                TransferInspectorReferences(this, instance);
+            }
             Destroy(gameObject);
             return;
         }
@@ -806,6 +812,7 @@ public class AudioManager : MonoBehaviour
                 FMOD.Studio.Bus bus = FMODUnity.RuntimeManager.GetBus(busPath);
                 if (bus.isValid())
                 {
+                    if (volume > 1f) { Debug.LogWarning($"[AudioManager] Bus volume {volume} exceeds 1.0f ceiling, clamping."); volume = 1f; }
                     bus.setVolume(volume);
                     return true;
                 }
@@ -843,6 +850,16 @@ public class AudioManager : MonoBehaviour
         return false;
     }
 
+    public void SetAmbienceParameter(string paramName, float value)
+    {
+#if FMOD_UNITY
+        if (CurrentBackend == AudioBackend.FMOD && isAmbiencePlaying && !string.IsNullOrEmpty(paramName))
+        {
+            ambienceInstance.setParameterByName(paramName, value);
+        }
+#endif
+    }
+
     private void SetMixerFloat(string paramName, float linearVolume)
     {
         if (audioMixer == null || string.IsNullOrEmpty(paramName)) return;
@@ -851,5 +868,46 @@ public class AudioManager : MonoBehaviour
         float clamped = Mathf.Clamp(linearVolume, 0.0001f, 1f);
         float db = Mathf.Log10(clamped) * 20f;
         audioMixer.SetFloat(paramName, db);
+    }
+
+    private static bool IsAutoCreatedEmpty(AudioManager am)
+    {
+        bool emptyAmbience = (am.ambienceSource == null);
+#if FMOD_UNITY
+        emptyAmbience = emptyAmbience && am.ambienceEvent.IsNull;
+#endif
+        return emptyAmbience;
+    }
+
+    private static bool HasInspectorAssignments(AudioManager am)
+    {
+        bool has = (am.ambienceSource != null);
+#if FMOD_UNITY
+        has = has || !am.ambienceEvent.IsNull || !am.musicEvent.IsNull;
+#endif
+        return has;
+    }
+
+    private static void TransferInspectorReferences(AudioManager from, AudioManager to)
+    {
+#if FMOD_UNITY
+        to.musicEvent = from.musicEvent;
+        to.ambienceEvent = from.ambienceEvent;
+#endif
+        to.musicSource = from.musicSource;
+        to.ambienceSource = from.ambienceSource;
+        to.masterBusPath = from.masterBusPath;
+        to.musicBusPath = from.musicBusPath;
+        to.sfxBusPath = from.sfxBusPath;
+        to.ambienceBusPath = from.ambienceBusPath;
+        to.masterVCAPath = from.masterVCAPath;
+        to.musicVCAPath = from.musicVCAPath;
+        to.sfxVCAPath = from.sfxVCAPath;
+        to.ambienceVCAPath = from.ambienceVCAPath;
+        to.audioMixer = from.audioMixer;
+        to.mixerMasterParam = from.mixerMasterParam;
+        to.mixerMusicParam = from.mixerMusicParam;
+        to.mixerSFXParam = from.mixerSFXParam;
+        to.mixerAmbienceParam = from.mixerAmbienceParam;
     }
 }

@@ -32,7 +32,8 @@ public class GranularSynthDSP : MonoBehaviour
     [Range(1f, 200f)] [SerializeField] private float grainDurationMs = 20f;
     [Range(0.1f, 3f)] [SerializeField] private float playbackRate = 1f;
     [Range(100f, 20000f)] [SerializeField] private float lowPassCutoffHz = 8000f;
-    [Range(0f, 5f)] [SerializeField] private float outputGain = 1f;
+    [Range(0f, 1f)] [SerializeField] private float outputGain = 0.8f;
+    [Range(0.1f, 1.0f)] [SerializeField] private float safePeakCeiling = 0.85f;
 
     [Header("Internal State")]
     [SerializeField] private bool isActive = false;
@@ -108,7 +109,7 @@ public class GranularSynthDSP : MonoBehaviour
     public float OutputGain
     {
         get => outputGain;
-        set => outputGain = Mathf.Clamp(value, 0f, 2f);
+        set => outputGain = Mathf.Clamp(value, 0f, 1f);
     }
 
     public AudioClip SourceClip
@@ -150,6 +151,11 @@ public class GranularSynthDSP : MonoBehaviour
         _currentGain = _targetGain;
     }
 
+    private void OnDisable()
+    {
+        ForceDeactivate();
+    }
+
     private void OnDestroy()
     {
         _instances.Remove(this);
@@ -180,7 +186,7 @@ public class GranularSynthDSP : MonoBehaviour
         grainDurationMs = Mathf.Clamp(durMs, 1f, 200f);
         playbackRate = Mathf.Clamp(rate, 0.1f, 3f);
         lowPassCutoffHz = Mathf.Clamp(cutoff, 100f, 20000f);
-        outputGain = Mathf.Clamp(gain, 0f, 2f);
+        outputGain = Mathf.Clamp(gain, 0f, 1f);
         _materialID = matID;
 
         _nextParams = new DSPParams(grainDensity, grainDurationMs, playbackRate, lowPassCutoffHz, outputGain, matID);
@@ -325,6 +331,10 @@ public class GranularSynthDSP : MonoBehaviour
 
             float limitedL = (float)Math.Tanh(gain * 2.5f * _lpStateL);
             float limitedR = (float)Math.Tanh(gain * 2.5f * _lpStateR);
+            if (float.IsNaN(limitedL) || float.IsInfinity(limitedL)) limitedL = 0f;
+            if (float.IsNaN(limitedR) || float.IsInfinity(limitedR)) limitedR = 0f;
+            limitedL = Mathf.Clamp(limitedL, -safePeakCeiling, safePeakCeiling);
+            limitedR = Mathf.Clamp(limitedR, -safePeakCeiling, safePeakCeiling);
 
             data[i * channels] = limitedL;
             if (channels > 1) data[i * channels + 1] = limitedR;
@@ -333,13 +343,31 @@ public class GranularSynthDSP : MonoBehaviour
         _randomSeed = randState;
     }
 
+    public void ForceDeactivate()
+    {
+        isActive = false;
+        _targetGain = 0f;
+        _currentGain = 0f;
+        for (int i = 0; i < MaxVoices; i++) _voices[i].active = false;
+        System.Threading.Interlocked.Exchange(ref _currentParams, new DSPParams(0f, 1f, 1f, 100f, 0f, 0));
+    }
     public static void NotifyBackendChanged(AudioBackend backend)
     {
         foreach (var dsp in _instances)
         {
-            dsp.IsActive = (backend == AudioBackend.FMOD);
+            dsp.ForceDeactivate();
+            if (backend == AudioBackend.FMOD)
+            {
+                if (dsp._audioSource != null) dsp._audioSource.mute = false;
+            }
+            else
+            {
+                if (dsp._audioSource != null) dsp._audioSource.mute = true;
+            }
         }
     }
 }
+
+
 
 

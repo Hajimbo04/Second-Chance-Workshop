@@ -30,7 +30,7 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
     [SerializeField] private Vector2 grainDensityRange = new Vector2(20f, 85f);
     [SerializeField] private Vector2 grainDurationMsRange = new Vector2(40f, 85f);
     [SerializeField] private Vector2 playbackRateRange = new Vector2(0.85f, 1.15f);
-    [Range(0f, 10f)] [SerializeField] private float granularGainMultiplier = 1.5f;
+    [Range(0f, 1f)] [SerializeField] private float granularGainMultiplier = 0.75f;
 
     [SerializeField] private GranularSynthDSP granularDSP;
 
@@ -254,6 +254,7 @@ public class SurfacePaintingAudioBridge : MonoBehaviour
         if (granularDSP != null) granularDSP.IsActive = false;
     }
 }
+
 
 
 
