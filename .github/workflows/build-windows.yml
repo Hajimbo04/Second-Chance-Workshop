@@ -1,10 +1,10 @@
-name: Build Standalone Windows 64
+name: Build & Release Second Chance Workshop
 
 on:
   workflow_dispatch:
     inputs:
       release_version:
-        description: 'Release version (e.g. v1.0.0)'
+        description: 'Release version tag (e.g. v1.0.0)'
         required: true
         default: 'v1.0.0'
       build_description:
@@ -13,11 +13,24 @@ on:
         default: 'Manual test build'
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
+  prepareRelease:
+    name: Create GitHub Release
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create Release & Changelog
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_version }}
+          name: SecondChanceWorkshop ${{ inputs.release_version }}
+          body: ${{ inputs.build_description }}
+          generate_release_notes: true
+
   buildWindows:
     name: Build for Windows 64-bit
+    needs: prepareRelease
     runs-on: ubuntu-latest
     steps:
       - name: Free Disk Space (Ubuntu)
@@ -58,11 +71,11 @@ jobs:
         uses: actions/cache@v4
         with:
           path: FYP Prototype/Library
-          key: Library-${{ hashFiles('FYP Prototype/Assets/**', 'FYP Prototype/Packages/**', 'FYP Prototype/ProjectSettings/**') }}
+          key: Win-Library-${{ hashFiles('FYP Prototype/Assets/**', 'FYP Prototype/Packages/**', 'FYP Prototype/ProjectSettings/**') }}
           restore-keys: |
-            Library-
+            Win-Library-
 
-      - name: Build Unity Player
+      - name: Build Unity Player (Windows)
         uses: game-ci/unity-builder@v4
         env:
           HOME: ${{ github.workspace }}
@@ -79,10 +92,90 @@ jobs:
           versioning: None
           buildMethod: CustomBuilderAction.CustomBuildScript.BuildWindows
 
-      - name: Upload Windows Build Artifact
+      - name: Zip Windows Build
         if: success()
-        uses: actions/upload-artifact@v4
+        working-directory: FYP Prototype/build/StandaloneWindows64
+        run: zip -r "${{ github.workspace }}/SecondChanceWorkshop-${{ inputs.release_version }}-Windows.zip" .
+
+      - name: Upload Windows Build to Release
+        if: success()
+        uses: softprops/action-gh-release@v2
         with:
-          name: SecondChanceWorkshop-${{ inputs.release_version }}
-          path: FYP Prototype/build/StandaloneWindows64/**
-          if-no-files-found: error
+          tag_name: ${{ inputs.release_version }}
+          files: ${{ github.workspace }}/SecondChanceWorkshop-${{ inputs.release_version }}-Windows.zip
+
+  buildMac:
+    name: Build for macOS
+    needs: prepareRelease
+    runs-on: ubuntu-latest
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          lfs: false
+
+      - name: Restore LFS cache
+        uses: actions/cache@v4
+        with:
+          path: .git/lfs
+          key: ${{ runner.os }}-lfs-${{ hashFiles('.gitattributes') }}
+          restore-keys: |
+            ${{ runner.os }}-lfs-
+
+      - name: Git LFS Pull
+        run: git lfs pull
+
+      - name: Prepare Unity writable cache dirs
+        run: |
+          mkdir -p "${{ github.workspace }}/.unity-cache"
+          mkdir -p "${{ github.workspace }}/.unity-temp"
+          chmod -R 777 "${{ github.workspace }}/.unity-cache"
+          chmod -R 777 "${{ github.workspace }}/.unity-temp"
+
+      - name: Cache Unity Library
+        uses: actions/cache@v4
+        with:
+          path: FYP Prototype/Library
+          key: Mac-Library-${{ hashFiles('FYP Prototype/Assets/**', 'FYP Prototype/Packages/**', 'FYP Prototype/ProjectSettings/**') }}
+          restore-keys: |
+            Mac-Library-
+
+      - name: Build Unity Player (macOS)
+        uses: game-ci/unity-builder@v4
+        env:
+          HOME: ${{ github.workspace }}
+          UNITY_CACHE_DIR: ${{ github.workspace }}/.unity-cache
+          UNITY_TMP_DIR: ${{ github.workspace }}/.unity-temp
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+        with:
+          projectPath: FYP Prototype
+          targetPlatform: StandaloneOSX
+          unityVersion: 6000.4.1f1
+          versioning: None
+          buildMethod: CustomBuilderAction.CustomBuildScript.BuildMac
+
+      - name: Zip macOS Build
+        if: success()
+        working-directory: FYP Prototype/build/StandaloneOSX
+        run: zip -r "${{ github.workspace }}/SecondChanceWorkshop-${{ inputs.release_version }}-macOS.zip" .
+
+      - name: Upload macOS Build to Release
+        if: success()
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_version }}
+          files: ${{ github.workspace }}/SecondChanceWorkshop-${{ inputs.release_version }}-macOS.zip
