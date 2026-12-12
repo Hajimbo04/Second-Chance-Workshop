@@ -16,8 +16,10 @@ public class FPCRaycaster : MonoBehaviour
     [Header("Dev Shortcuts")]
     public KeyCode devAddCashKey = KeyCode.Equals;
     public int devAddCashAmount = 100;
-    public KeyCode devAddEcoPointsKey = KeyCode.Minus;
+    public KeyCode devAddEcoPointsKey = KeyCode.Alpha0;
     public int devAddEcoPointsAmount = 100;
+    public KeyCode devAddXPKey = KeyCode.Alpha9;
+    public int devAddXPAmount = 100;
 
     [Header("References")]
     public WorkshopViewManager viewManager;
@@ -73,6 +75,17 @@ public class FPCRaycaster : MonoBehaviour
             {
                 saveManager.AddEcoPoints(devAddEcoPointsAmount);
                 Debug.Log($"[Dev Shortcut] Added {devAddEcoPointsAmount} Eco-Points.");
+            }
+        }
+
+        if (Input.GetKeyDown(devAddXPKey))
+        {
+            SaveManager saveManager = FindFirstObjectByType<SaveManager>();
+            if (saveManager != null)
+            {
+                saveManager.AddXP(devAddXPAmount);
+                saveManager.UpdateAccreditationHUD();
+                Debug.Log($"[Dev Shortcut] Added {devAddXPAmount} XP.");
             }
         }
 
@@ -225,17 +238,26 @@ public class FPCRaycaster : MonoBehaviour
         {
             isLookingAtWorkbench = false; 
             isLookingAtComputer = false;
-            // F37: Allow picking up customer items at any stage (even unfinished / disassembled) so they can be delivered or moved
-            currentPrompt = "Press [E] to Pick Up Item";
-            
-            if (ghostController != null) ghostController.HideGhost();
-            
-            if (Input.GetKeyDown(interactKey))
-            {
-                WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
-                if (zone != null) zone.ClearOccupancy(hitCarryableItem);
+            ItemStateManager carryItemState = hitCarryableItem.GetComponent<ItemStateManager>();
+            bool isMidRepairJob = hitCarryableItem.isCustomerItem && carryItemState != null && carryItemState.IsMidRepair();
 
-                carryController.PickUpItem(hitCarryableItem);
+            if (ghostController != null) ghostController.HideGhost();
+
+            if (isMidRepairJob)
+            {
+                currentPrompt = "<color=#FFB84D>Reassemble cover & screws on Workbench before picking up</color>";
+            }
+            else
+            {
+                currentPrompt = "Press [E] to Pick Up Item";
+                
+                if (Input.GetKeyDown(interactKey))
+                {
+                    WorkshopDropZone zone = hitCarryableItem.GetComponentInParent<WorkshopDropZone>();
+                    if (zone != null) zone.ClearOccupancy(hitCarryableItem);
+
+                    carryController.PickUpItem(hitCarryableItem);
+                }
             }
         }
         else if (hitDropZone != null && carryController != null && carryController.isCarrying)

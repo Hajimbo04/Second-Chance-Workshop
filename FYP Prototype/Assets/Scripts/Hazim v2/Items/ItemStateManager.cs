@@ -34,8 +34,23 @@ public class ItemStateManager : MonoBehaviour
     public bool IsCoverAttached()
     {
         DisassemblyController dis = GetComponent<DisassemblyController>();
-        if (dis == null || dis.accessCoverMesh == null) return true;
+        if (dis == null) return true;
+        if (dis.accessCoverMesh == null) return !dis.HasCoverBeenDetached;
         return dis.accessCoverMesh.activeInHierarchy && dis.accessCoverMesh.transform.IsChildOf(this.transform);
+    }
+
+    /// <summary>
+    /// Returns true when the appliance is mid-repair (back cover detached, panel in flight,
+    /// or bolts unscrewed / not fully tightened back in).
+    /// </summary>
+    public bool IsMidRepair()
+    {
+        DisassemblyController dis = GetComponent<DisassemblyController>();
+        if (dis == null) return false;
+        if (dis.isPanelFlying) return true;
+        if (!IsCoverAttached()) return true;
+        if (!AreAllBoltsSecured()) return true;
+        return false;
     }
 
     public bool AreAllBoltsSecured()

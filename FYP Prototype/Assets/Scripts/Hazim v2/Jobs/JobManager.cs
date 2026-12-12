@@ -367,12 +367,8 @@ public class JobManager : MonoBehaviour
         SaveManager save = FindFirstObjectByType<SaveManager>();
         if (save != null)
         {
-            save.currentData.playerCash = Mathf.Max(0, save.currentData.playerCash - abortCashPenalty);
-            if (save.summaryController != null)
-            {
-                save.summaryController.totalEcoPoints = Mathf.Max(0, save.summaryController.totalEcoPoints - abortEcoPenalty);
-            }
-            save.currentData.totalEcoPoints = Mathf.Max(0, save.currentData.totalEcoPoints - abortEcoPenalty);
+            save.AddCash(-abortCashPenalty);
+            save.AddEcoPoints(-abortEcoPenalty, saveImmediately: false);
             save.UpdateAccreditationHUD();
             save.SaveGame();
         }

@@ -4646,20 +4646,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d110e165f1ebdd04898f21fcb939376a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToolSortingManager
+  useFixedSortingEcoReward: 1
+  sortingCompletionEcoPoints: 5
   syncQuotaToSceneTools: 1
   dayQuotas:
   - dayNumber: 1
     requiredToolsToOrganize: 15
     organizationBonusCash: 30
-    organizationBonusEcoPoints: 50
+    organizationBonusEcoPoints: 5
   - dayNumber: 2
     requiredToolsToOrganize: 30
     organizationBonusCash: 50
-    organizationBonusEcoPoints: 80
+    organizationBonusEcoPoints: 5
   - dayNumber: 3
     requiredToolsToOrganize: 50
     organizationBonusCash: 80
-    organizationBonusEcoPoints: 120
+    organizationBonusEcoPoints: 5
   toolsSortedCount: 0
   currentRequiredQuota: 15
   hasAwardedBonusToday: 0
@@ -4680,7 +4682,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DisassemblySpeedChallenge
   secondsPerBolt: 5
   panelStripGraceSeconds: 4
-  bonusCashReward: 25
+  bonusCashReward: 3
   bonusEcoReward: 30
   timePenaltySeconds: 0
   badgeRoot: {fileID: 1283240644}
@@ -4712,7 +4714,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ReassemblySpeedChallenge
   secondsPerBolt: 5
   panelSnapGraceSeconds: 5
-  bonusCashReward: 30
+  bonusCashReward: 3
   bonusEcoReward: 35
   timePenaltySeconds: 0
   badgeRoot: {fileID: 1328556573}
@@ -9869,6 +9871,11 @@ MonoBehaviour:
   - {fileID: 1566582878}
   - {fileID: 789204056}
   - {fileID: 470466628}
+  showShiftTimerInWorkbench: 1
+  autoSpawnWorkbenchDigitalClock: 1
+  workbenchTimerCardRoot: {fileID: 0}
+  workbenchDayText: {fileID: 0}
+  workbenchTimerText: {fileID: 0}
   deliverToCardRoot: {fileID: 923011655}
   shopPillBackground: {fileID: 111442943}
   shopPillDot: {fileID: 1270026944}
@@ -9888,6 +9895,7 @@ MonoBehaviour:
   activeTextColor: {r: 0.9098, g: 1, b: 0.9412, a: 1}
   doneTextColor: {r: 0.4039, g: 0.5686, b: 0.4588, a: 1}
   emptyBoxColor: {r: 0.0431, g: 0.1216, b: 0.0706, a: 1}
+  lowTimeWarningColor: {r: 1, g: 0.25, b: 0.25, a: 1}
 --- !u!114 &687718969
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12913,6 +12921,7 @@ MonoBehaviour:
   toolManager: {fileID: 0}
   saveManager: {fileID: 0}
   hideWhileHoldingTool: 1
+  showScrewdriverHintOnNonScrewParts: 1
   hideWhileHoldingTweezerPart: 1
   maxRaycastDistance: 8
   raycastLayers:
@@ -12934,6 +12943,7 @@ MonoBehaviour:
   workingComponentHint: Working
   ghostSocketHint: Empty Slot
   sprayPaintLockedHint: Locked - Lv. 2
+  putDownScrewdriverHint: Put down screwdriver first
   tooltipRoot: {fileID: 0}
   tooltipText: {fileID: 0}
   tooltipCanvasGroup: {fileID: 0}
@@ -15148,7 +15158,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 31321ba15b8f8eb4c954353edc038b1d, type: 2}
+  - {fileID: 2100000, guid: 6dda44a3d50e5f84383034f81589c645, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -27926,6 +27936,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameplayGuidanceHUD
   levelMode: 0
   hudRoot: {fileID: 100879372}
+  shiftStripRoot: {fileID: 0}
+  objectivePillRoot: {fileID: 0}
+  crosshairRoot: {fileID: 0}
+  sortingToastDuration: 3.5
+  sortingToastTitle: Screwdrivers Sorted!
+  sortingToastSubtitle: All workshop tools organized
   objectiveTitleText: {fileID: 449280769}
   objectiveCountText: {fileID: 530304954}
   objectiveHintFooterText: {fileID: 779038479}

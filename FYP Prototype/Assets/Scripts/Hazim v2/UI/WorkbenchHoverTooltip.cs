@@ -23,6 +23,8 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     [Header("Behavior")]
     [Tooltip("Hide tooltips whenever the player is holding any physical workbench tool or legacy tool.")]
     public bool hideWhileHoldingTool = true;
+    [Tooltip("When holding a screwdriver, show a 'Put down screwdriver first' hint over non-screw parts (internal components, back panel, ghost sockets) instead of hiding tooltips.")]
+    public bool showScrewdriverHintOnNonScrewParts = true;
     [Tooltip("Hide tooltips while holding a part with the tweezers.")]
     public bool hideWhileHoldingTweezerPart = true;
     [Tooltip("Maximum raycast distance from the workbench camera.")]
@@ -53,6 +55,7 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     public string workingComponentHint = "Working";
     public string ghostSocketHint = "Empty Slot";
     public string sprayPaintLockedHint = "Locked - Lv. 2";
+    public string putDownScrewdriverHint = "Put down screwdriver first";
 
     [Header("Optional Custom UI Override (Auto-built if left empty)")]
     [Tooltip("Optional custom RectTransform panel for the tooltip. If unassigned, a runtime UI is created automatically.")]
@@ -230,6 +233,33 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         return true;
     }
 
+    private bool IsHoldingScrewdriver()
+    {
+        if (toolController == null) toolController = WorkbenchToolController.Instance;
+        if (toolController != null && toolController.HeldTool != null &&
+            toolController.HeldTool.toolKind == WorkbenchToolKind.Screwdriver)
+        {
+            return true;
+        }
+
+        if ((toolManager == null || !toolManager.isToolModeActive) &&
+            PlayerToolInventory.Instance != null &&
+            PlayerToolInventory.Instance.EquippedType != ScrewdriverType.None)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
+    private string FormatPutDownScrewdriverTooltip(string partLabel)
+    {
+        string hint = string.IsNullOrWhiteSpace(putDownScrewdriverHint) ? "Put down screwdriver first" : putDownScrewdriverHint;
+        if (string.IsNullOrWhiteSpace(partLabel))
+            return $"<color=#FFB84D>{hint}</color>";
+        return $"{partLabel}\n<color=#FFB84D>{hint}</color>";
+    }
+
     private bool CanShowTooltipNow()
     {
         if (viewManager == null || !viewManager.IsInWorkshopMode || viewManager.IsTransitioning)
@@ -253,8 +283,12 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         if (hideWhileHoldingTool)
         {
             if (toolController == null) toolController = WorkbenchToolController.Instance;
+            bool holdingScrewdriver = IsHoldingScrewdriver();
             if (toolController != null && toolController.HasHeldTool)
-                return false;
+            {
+                if (!holdingScrewdriver || !showScrewdriverHintOnNonScrewParts)
+                    return false;
+            }
             if (toolManager != null && toolManager.isToolModeActive)
                 return false;
         }
@@ -317,6 +351,7 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
         DisassemblyController[] allDisassemblers = FindObjectsByType<DisassemblyController>(FindObjectsSortMode.None);
+        bool holdingScrewdriver = IsHoldingScrewdriver();
 
         // Walk hits from nearest to farthest and resolve the nearest interactive workbench target.
         // When an ItemPickupController is the nearest interactive target, resolve its internal
@@ -327,22 +362,26 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             if (hit.collider == null) continue;
             Transform hitTransform = hit.collider.transform;
 
-            // 1. Loose PhysicalReplacementPart already has its own world-space UI — stop here without tooltip
+            // 1. Loose PhysicalReplacementPart already has its own world-space UI — if holding a screwdriver, hint to put it down
             if (hitTransform.GetComponentInParent<PhysicalReplacementPart>() != null)
-                return null;
+            {
+                return holdingScrewdriver && showScrewdriverHintOnNonScrewParts
+                    ? FormatPutDownScrewdriverTooltip(null)
+                    : null;
+            }
 
             // 2. Tutorial Tablet
             WorkbenchTutorialDevice tutorialDevice = hitTransform.GetComponentInParent<WorkbenchTutorialDevice>();
             if (tutorialDevice != null)
             {
-                return tutorialTabletLabel;
+                return holdingScrewdriver ? null : tutorialTabletLabel;
             }
 
             // 3. Workbench Physical Tool (4 screwdrivers, spray paint can, cleaning cloth)
             WorkbenchPhysicalTool physTool = hitTransform.GetComponentInParent<WorkbenchPhysicalTool>();
             if (physTool != null && !physTool.IsHeld)
             {
-                return FormatPhysicalToolLabel(physTool);
+                return holdingScrewdriver ? null : FormatPhysicalToolLabel(physTool);
             }
 
             // 4. Loose Bolt on the tray (not parented under an ItemPickupController)
@@ -352,6 +391,12 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 GameObject looseBolt = FindBoltRootInHierarchy(hitTransform, "Bolt");
                 if (looseBolt != null)
                 {
+                    if (holdingScrewdriver)
+                    {
+                        return showScrewdriverHintOnNonScrewParts
+                            ? FormatPutDownScrewdriverTooltip(FormatScrewLabel(looseBolt, FindOwnerDisassemblyForBolt(looseBolt, allDisassemblers)))
+                            : null;
+                    }
                     return FormatScrewLabel(looseBolt, FindOwnerDisassemblyForBolt(looseBolt, allDisassemblers));
                 }
 
@@ -359,6 +404,12 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 DisassemblyController looseCoverOwner = FindOwnerDisassemblyForCover(hitTransform, allDisassemblers);
                 if (looseCoverOwner != null)
                 {
+                    if (holdingScrewdriver)
+                    {
+                        return showScrewdriverHintOnNonScrewParts
+                            ? FormatPutDownScrewdriverTooltip(backPanelLabel)
+                            : null;
+                    }
                     return FormatBackPanelLabel(looseCoverOwner, isAttached: false);
                 }
 
@@ -369,13 +420,13 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             if (!IsItemOnWorkbenchOrInspected(parentItem))
                 continue;
 
-            return ResolveItemSubTargetTooltip(parentItem, hits, cam.transform.position);
+            return ResolveItemSubTargetTooltip(parentItem, hits, cam.transform.position, holdingScrewdriver);
         }
 
         return null;
     }
 
-    private string ResolveItemSubTargetTooltip(ItemPickupController item, RaycastHit[] sortedHits, Vector3 camPos)
+    private string ResolveItemSubTargetTooltip(ItemPickupController item, RaycastHit[] sortedHits, Vector3 camPos, bool holdingScrewdriver)
     {
         DisassemblyController dis = item.GetComponent<DisassemblyController>();
         ItemStateManager stateMgr = item.GetComponent<ItemStateManager>();
@@ -424,6 +475,9 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 if (!isClosestHit && (occludedByBodyMesh || !IsPointOnCameraFacingSide(hit.point, itemCenter, toCamera)))
                     continue;
 
+                if (holdingScrewdriver)
+                    return null;
+
                 return FormatScrewLabel(bolt, dis);
             }
         }
@@ -446,7 +500,7 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 // Check internal replacement part Ghost Socket first
                 if (TryResolveInternalGhostSocketLabel(t, installers, out string ghostLabel))
                 {
-                    return ghostLabel;
+                    return holdingScrewdriver ? FormatPutDownScrewdriverTooltip(ghostLabel) : ghostLabel;
                 }
 
                 if (t.CompareTag("GhostSocket")) continue;
@@ -454,18 +508,21 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 ReplaceableComponent repComp = t.GetComponentInParent<ReplaceableComponent>();
                 if (repComp != null && repComp.transform.IsChildOf(item.transform))
                 {
-                    return FormatInternalComponentLabel(repComp, t.GetComponentInParent<BrokenPartData>(), repComp.gameObject);
+                    string compLabel = FormatInternalComponentLabel(repComp, t.GetComponentInParent<BrokenPartData>(), repComp.gameObject);
+                    return holdingScrewdriver ? FormatPutDownScrewdriverTooltip(compLabel) : compLabel;
                 }
 
                 BrokenPartData brokenData = t.GetComponentInParent<BrokenPartData>();
                 if (brokenData != null && brokenData.transform.IsChildOf(item.transform))
                 {
-                    return FormatInternalComponentLabel(null, brokenData, brokenData.gameObject);
+                    string compLabel = FormatInternalComponentLabel(null, brokenData, brokenData.gameObject);
+                    return holdingScrewdriver ? FormatPutDownScrewdriverTooltip(compLabel) : compLabel;
                 }
 
                 if (t.CompareTag(brokenTag))
                 {
-                    return FormatInternalComponentLabel(null, null, t.gameObject);
+                    string compLabel = FormatInternalComponentLabel(null, null, t.gameObject);
+                    return holdingScrewdriver ? FormatPutDownScrewdriverTooltip(compLabel) : compLabel;
                 }
             }
         }
@@ -484,12 +541,20 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                     if (!isClosestHit && (occludedByBodyMesh || !IsPointOnCameraFacingSide(hit.point, itemCenter, toCamera)))
                         continue;
 
+                    if (holdingScrewdriver)
+                    {
+                        return FormatPutDownScrewdriverTooltip(backPanelLabel);
+                    }
+
                     return FormatBackPanelLabel(dis, isAttached: true);
                 }
             }
         }
 
         // Priority D: Item body itself (Job Item / Donor Item)
+        if (holdingScrewdriver)
+            return null;
+
         return FormatItemBodyLabel(item);
     }
 

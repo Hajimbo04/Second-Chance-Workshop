@@ -22,7 +22,7 @@ public class DisassemblySpeedChallenge : MonoBehaviour
     public float panelStripGraceSeconds = 4f;
 
     [Header("Rewards & Penalties")]
-    public int bonusCashReward = 25;
+    public int bonusCashReward = 3;
     public int bonusEcoReward = 30;
     [Tooltip("Seconds deducted from the shift timer if the player fails this speed challenge.")]
     public float timePenaltySeconds = 0f;
@@ -38,7 +38,7 @@ public class DisassemblySpeedChallenge : MonoBehaviour
     public Image timerFillBar;
     [Tooltip("Optional border/outline Image tinted green -> amber -> red based on urgency.")]
     public Image badgeBorderImage;
-    [Tooltip("Text component flashing '+$25 | +30 EP' upon success.")]
+    [Tooltip("Text component flashing '+$3 | +30 EP' upon success.")]
     public TMP_Text successNoticeText;
 
     private static readonly Color ColPhosphor = new Color(0.3608f, 1f, 0.5412f, 1f);   // #5CFF8A
@@ -198,11 +198,10 @@ public class DisassemblySpeedChallenge : MonoBehaviour
         isChallengeActive = false;
         isChallengeCompleted = true;
 
-        if (saveManager != null && saveManager.currentData != null)
+        if (saveManager != null)
         {
-            saveManager.currentData.playerCash += bonusCashReward;
-            saveManager.currentData.totalEcoPoints += bonusEcoReward;
-            saveManager.UpdateAccreditationHUD();
+            if (bonusCashReward != 0) saveManager.AddCash(bonusCashReward);
+            if (bonusEcoReward != 0) saveManager.AddEcoPoints(bonusEcoReward);
         }
 
         if (ecoLedger != null)

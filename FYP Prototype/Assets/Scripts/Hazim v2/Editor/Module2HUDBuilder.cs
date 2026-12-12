@@ -596,13 +596,45 @@ public static class Module2HUDBuilder
         hintBodyTxt.lineSpacing = 4f;
         hintCard.SetActive(false);
 
+        // Top-Right Column (Shift Timer Card + Deliver To Shop Pill Card)
+        GameObject rightColumn = CreateUIObject("TopRightColumn", root.transform);
+        RectTransform rcRect = rightColumn.GetComponent<RectTransform>();
+        rcRect.anchorMin = new Vector2(1f, 1f);
+        rcRect.anchorMax = new Vector2(1f, 1f);
+        rcRect.pivot = new Vector2(1f, 1f);
+        rcRect.anchoredPosition = new Vector2(-24f, -24f);
+        VerticalLayoutGroup rcVLG = rightColumn.AddComponent<VerticalLayoutGroup>();
+        rcVLG.spacing = 10f;
+        rcVLG.childAlignment = TextAnchor.UpperRight;
+        rcVLG.childControlWidth = true;
+        rcVLG.childControlHeight = true;
+        rcVLG.childForceExpandWidth = false;
+        rcVLG.childForceExpandHeight = false;
+        ContentSizeFitter rcCSF = rightColumn.AddComponent<ContentSizeFitter>();
+        rcCSF.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        rcCSF.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        // Top-Right Shift Timer Card
+        GameObject timerCard = CreateUIObject("WorkbenchShiftTimerCard", rightColumn.transform);
+        ApplySliced(timerCard.AddComponent<Image>(), sprHoloGlass, ColHoloTint);
+        timerCard.GetComponent<Image>().raycastTarget = false;
+        HorizontalLayoutGroup tcHLG = timerCard.AddComponent<HorizontalLayoutGroup>();
+        tcHLG.padding = new RectOffset(16, 16, 10, 10);
+        tcHLG.spacing = 14f;
+        tcHLG.childAlignment = TextAnchor.MiddleLeft;
+        tcHLG.childControlWidth = true;
+        tcHLG.childControlHeight = true;
+        tcHLG.childForceExpandWidth = false;
+        ContentSizeFitter tcCSF = timerCard.AddComponent<ContentSizeFitter>();
+        tcCSF.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        tcCSF.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        TMP_Text wbDayTxt = CreateShiftBlock(timerCard.transform, "DayCol", "SHIFT", "DAY 1", ColTextPrimary, false, out _);
+        CreateVertDivider(timerCard.transform, 28f);
+        TMP_Text wbTimeTxt = CreateShiftBlock(timerCard.transform, "TimeCol", "TIME LEFT", "03:00", ColPhosphor, false, out _);
+
         // Top-Right Deliver To Shop Pill Card
-        GameObject deliverCard = CreateUIObject("DeliverToCard", root.transform);
-        RectTransform dcRect = deliverCard.GetComponent<RectTransform>();
-        dcRect.anchorMin = new Vector2(1f, 1f);
-        dcRect.anchorMax = new Vector2(1f, 1f);
-        dcRect.pivot = new Vector2(1f, 1f);
-        dcRect.anchoredPosition = new Vector2(-24f, -24f);
+        GameObject deliverCard = CreateUIObject("DeliverToCard", rightColumn.transform);
         ApplySliced(deliverCard.AddComponent<Image>(), sprHoloGlass, ColHoloTint);
         deliverCard.GetComponent<Image>().raycastTarget = false;
 
@@ -644,6 +676,9 @@ public static class Module2HUDBuilder
         // Wire WorkbenchGuidanceHUD
         Undo.RecordObject(wbHUD, "Wire WorkbenchGuidanceHUD");
         wbHUD.workbenchHudRoot = root;
+        wbHUD.workbenchTimerCardRoot = timerCard;
+        wbHUD.workbenchDayText = wbDayTxt;
+        wbHUD.workbenchTimerText = wbTimeTxt;
         wbHUD.checklistCardRoot = card;
         wbHUD.checklistTitleText = titleTxt;
         wbHUD.checklistCountText = countTxt;
@@ -940,6 +975,25 @@ public static class Module2HUDBuilder
                 return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
         return null;
+    }
+
+    [MenuItem("Tools/Second Chance UI/Create Workbench Digital Clock (3D Prop)")]
+    public static void CreateWorkbenchDigitalClockInScene()
+    {
+        LoadAssets();
+        WorkshopViewManager vm = Object.FindFirstObjectByType<WorkshopViewManager>(FindObjectsInactive.Include);
+        WorkbenchDigitalClock clock = WorkbenchDigitalClock.EnsureClockOnWorkbench(vm);
+        if (clock == null)
+        {
+            GameObject go = new GameObject("WorkbenchDigitalClock");
+            clock = go.AddComponent<WorkbenchDigitalClock>();
+        }
+        clock.optionalFont = monoFont;
+        clock.BuildProceduralClockVisuals();
+        Undo.RegisterCreatedObjectUndo(clock.gameObject, "Create Workbench Digital Clock");
+        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        Selection.activeGameObject = clock.gameObject;
+        Debug.Log("[Module2HUDBuilder] Created WorkbenchDigitalClock 3D prop on workbench. You can freely reposition it in the Scene view.");
     }
 }
 #endif

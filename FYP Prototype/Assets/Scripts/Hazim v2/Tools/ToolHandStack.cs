@@ -170,6 +170,13 @@ public class ToolHandStack : MonoBehaviour
     {
         if (tool == null || IsFull) return false;
 
+        ElectricBoxInteractor ebInteractor = FindFirstObjectByType<ElectricBoxInteractor>();
+        if (ebInteractor != null && ebInteractor.HeldPart != null)
+        {
+            Debug.LogWarning("[Tool Hand] Cannot pick up screwdriver while holding an electric box part!");
+            return false;
+        }
+
         ScrewdriverTool screwdriver = tool.GetComponent<ScrewdriverTool>();
         if (screwdriver != null) screwdriver.RecordPickup(tool.CurrentZone);
         tool.OnPickedUpIntoHand();

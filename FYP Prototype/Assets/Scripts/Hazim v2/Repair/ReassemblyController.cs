@@ -387,76 +387,28 @@ public class ReassemblyController : MonoBehaviour
 
     public bool IsCoverMatching(GameObject part)
     {
-        if (part == null || disassemblyController == null) return false;
-        if (disassemblyController.accessCoverMesh != null)
-        {
-            if (part == disassemblyController.accessCoverMesh ||
-                part.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
-                disassemblyController.accessCoverMesh.transform.IsChildOf(part.transform))
-            {
-                return true;
-            }
-
-            string ownCoverName = disassemblyController.accessCoverMesh.name.Replace("(Clone)", "").Trim();
-            string partName = part.name.Replace("(Clone)", "").Trim();
-            if (string.Equals(partName, ownCoverName, StringComparison.OrdinalIgnoreCase) ||
-                partName.IndexOf("BackPanel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                partName.IndexOf("Cover", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
-        }
-        else
-        {
-            string partName = part.name.Replace("(Clone)", "").Trim();
-            if (partName.IndexOf("BackPanel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                partName.IndexOf("Cover", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
-        }
-        return false;
+        if (part == null || disassemblyController == null || disassemblyController.accessCoverMesh == null) return false;
+        return part == disassemblyController.accessCoverMesh ||
+               part.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
+               disassemblyController.accessCoverMesh.transform.IsChildOf(part.transform);
     }
 
     private bool IsCompatibleCover(GameObject clickedObj, out GameObject coverRoot)
     {
         coverRoot = null;
-        if (disassemblyController == null || clickedObj == null) return false;
+        if (disassemblyController == null || clickedObj == null || disassemblyController.accessCoverMesh == null) return false;
 
         // Never pick up something still attached to the item currently being inspected
         if (clickedObj.transform.IsChildOf(this.transform)) return false;
 
-        if (disassemblyController.accessCoverMesh != null)
+        // Only allow this item's own original back panel (prevents donor panels installing onto job items and vice versa)
+        if (clickedObj == disassemblyController.accessCoverMesh ||
+            clickedObj.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
+            disassemblyController.accessCoverMesh.transform.IsChildOf(clickedObj.transform))
         {
-            if (clickedObj == disassemblyController.accessCoverMesh ||
-                clickedObj.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
-                disassemblyController.accessCoverMesh.transform.IsChildOf(clickedObj.transform))
-            {
-                coverRoot = disassemblyController.accessCoverMesh;
-                return true;
-            }
-        }
-
-        Transform curr = clickedObj.transform;
-        while (curr != null)
-        {
-            string currName = curr.name.Replace("(Clone)", "").Trim();
-            string ownCoverName = disassemblyController.accessCoverMesh != null
-                ? disassemblyController.accessCoverMesh.name.Replace("(Clone)", "").Trim()
-                : "BackPanel";
-
-            if (string.Equals(currName, ownCoverName, StringComparison.OrdinalIgnoreCase) ||
-                currName.IndexOf("BackPanel", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                currName.IndexOf("Cover", StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                ItemPickupController parentItem = curr.GetComponentInParent<ItemPickupController>();
-                if (parentItem == null || parentItem.transform == curr)
-                {
-                    coverRoot = curr.gameObject;
-                    return true;
-                }
-            }
-            curr = curr.parent;
+            if (disassemblyController.accessCoverMesh.transform.IsChildOf(this.transform)) return false;
+            coverRoot = disassemblyController.accessCoverMesh;
+            return true;
         }
 
         return false;
@@ -556,13 +508,15 @@ public class ReassemblyController : MonoBehaviour
         }
         catch (UnityException) { }
 
-        foreach (DisassemblyController dc in FindObjectsByType<DisassemblyController>(FindObjectsSortMode.None))
+        // Only consider THIS item's own detached back panel (never another item's/donor's cover)
+        GameObject ownCover = disassemblyController.accessCoverMesh;
+        if (ownCover != null &&
+            ownCover.activeInHierarchy &&
+            !ownCover.transform.IsChildOf(this.transform) &&
+            !disassemblyController.isPanelFlying &&
+            Time.frameCount - disassemblyController.lastPanelExtractFrame > 2)
         {
-            GameObject cover = dc != null ? dc.accessCoverMesh : null;
-            if (cover == null || !cover.activeInHierarchy || cover.transform.IsChildOf(dc.transform)) continue;
-            if (dc.isPanelFlying || Time.frameCount - dc.lastPanelExtractFrame <= 2) continue;
-            if (cover.transform.IsChildOf(this.transform)) continue;
-            candidates.Add(cover);
+            candidates.Add(ownCover);
         }
 
         GameObject best = null;

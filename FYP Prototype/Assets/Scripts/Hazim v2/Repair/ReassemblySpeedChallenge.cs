@@ -23,7 +23,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     public float panelSnapGraceSeconds = 5f;
 
     [Header("Rewards & Penalties")]
-    public int bonusCashReward = 30;
+    public int bonusCashReward = 3;
     public int bonusEcoReward = 35;
     [Tooltip("Seconds deducted from the shift timer if the player fails this speed challenge.")]
     public float timePenaltySeconds = 0f;
@@ -39,7 +39,7 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     public Image timerFillBar;
     [Tooltip("Optional border/outline Image tinted green -> amber -> red based on urgency.")]
     public Image badgeBorderImage;
-    [Tooltip("Text component flashing '+$30 | +35 EP' upon success.")]
+    [Tooltip("Text component flashing '+$3 | +35 EP' upon success.")]
     public TMP_Text successNoticeText;
 
     private static readonly Color ColPhosphor = new Color(0.3608f, 1f, 0.5412f, 1f);   // #5CFF8A
@@ -220,11 +220,10 @@ public class ReassemblySpeedChallenge : MonoBehaviour
         isChallengeActive = false;
         isChallengeCompleted = true;
 
-        if (saveManager != null && saveManager.currentData != null)
+        if (saveManager != null)
         {
-            saveManager.currentData.playerCash += bonusCashReward;
-            saveManager.currentData.totalEcoPoints += bonusEcoReward;
-            saveManager.UpdateAccreditationHUD();
+            if (bonusCashReward != 0) saveManager.AddCash(bonusCashReward);
+            if (bonusEcoReward != 0) saveManager.AddEcoPoints(bonusEcoReward);
         }
 
         if (ecoLedger != null)

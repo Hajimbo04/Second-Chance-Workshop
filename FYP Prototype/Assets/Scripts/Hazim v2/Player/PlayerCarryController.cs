@@ -33,6 +33,11 @@ public class PlayerCarryController : MonoBehaviour
 
     public static event System.Action<ItemPickupController> OnItemFreeDropped;
 
+    public bool IsFreeDroppedItem(ItemPickupController item)
+    {
+        return item != null && freeDroppedItems.Contains(item);
+    }
+
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
@@ -200,6 +205,15 @@ public class PlayerCarryController : MonoBehaviour
             Debug.LogWarning("[Carry System] Hands full holding tools! Put down tools before carrying appliances.");
             return;
         }
+        if (item.isCustomerItem)
+        {
+            ItemStateManager itemState = item.GetComponent<ItemStateManager>();
+            if (itemState != null && itemState.IsMidRepair())
+            {
+                Debug.LogWarning("[Carry System] Cannot pick up a mid-repair customer item! Reassemble the cover and bolts on the workbench first.");
+                return;
+            }
+        }
         
         // Customer item stays tracked as currentActiveItem while carried so it isn't lost if placed on a shelf or delivery tray,
         // unless another system clears it on delivery/abort.
@@ -277,6 +291,72 @@ public class PlayerCarryController : MonoBehaviour
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name} (Calculated Y-Offset: {currentItemYOffset})");
     }
 
+    /// <summary>
+    /// Trashes/recycles an item into a trash bin WorkshopDropZone.
+    /// Used both for direct [E] DropItem and for [Q] free-dropped items colliding with a trash bin collider.
+    /// </summary>
+    public bool TrashItem(ItemPickupController item, WorkshopDropZone dropZone)
+    {
+        if (item == null || !item.enabled || dropZone == null || !dropZone.isTrashBin)
+            return false;
+
+        if (isCarrying && heldItem == item)
+        {
+            if (ghostController != null) ghostController.DestroyGhost();
+            localBoundsCenterOffset = Vector3.zero;
+            isCarrying = false;
+            heldItem = null;
+        }
+
+        freeDroppedItems.Remove(item);
+
+        PhysicalReplacementPart repPart = item.GetComponent<PhysicalReplacementPart>();
+        int qty = repPart != null ? repPart.stackQuantity : 1;
+        int totalEcoEarned = 10 * qty;
+
+        Debug.Log($"[Recycling] Trashed {item.gameObject.name} (x{qty}). Gained +{totalEcoEarned} Eco-Points!");
+        EcoLedgerManager eco = FindFirstObjectByType<EcoLedgerManager>();
+        if (eco != null)
+        {
+            eco.totalEWastePreventedKg += 0.5f * qty;
+            eco.UpdateLedgerUI();
+        }
+        SaveManager save = FindFirstObjectByType<SaveManager>();
+        if (save != null)
+        {
+            save.AddEcoPoints(totalEcoEarned);
+        }
+        if (jobManager != null)
+        {
+            if (jobManager.currentActiveItem == item.gameObject) jobManager.ClearActiveJob();
+            if (jobManager.currentDonorItem == item.gameObject) jobManager.currentDonorItem = null;
+        }
+
+        GameObject trashedObject = item.gameObject;
+        DisassemblyController disasm = trashedObject.GetComponent<DisassemblyController>();
+        if (disasm != null) disasm.SweepDetachedParts();
+
+        dropZone.ClearOccupancy(item);
+        item.enabled = false;
+
+        Rigidbody rb = trashedObject.GetComponent<Rigidbody>();
+        if (rb != null)
+        {
+            rb.isKinematic = true;
+            rb.useGravity = false;
+        }
+
+        foreach (Collider col in trashedObject.GetComponentsInChildren<Collider>())
+        {
+            if (col != null) col.enabled = false;
+        }
+        trashedObject.transform.SetParent(null);
+
+        Vector3 binTarget = dropZone.dropPoint != null ? dropZone.dropPoint.position : dropZone.transform.position;
+        StartCoroutine(AnimateTrashToss(trashedObject, binTarget, 0.38f));
+        return true;
+    }
+
     public void DropItem(WorkshopDropZone dropZone, Vector3 exactDropPosition = default)
     {
         if (!isCarrying || heldItem == null || dropZone == null) return;
@@ -289,46 +369,7 @@ public class PlayerCarryController : MonoBehaviour
         
         if (dropZone.isTrashBin)
         {
-            PhysicalReplacementPart repPart = heldItem.GetComponent<PhysicalReplacementPart>();
-            int qty = repPart != null ? repPart.stackQuantity : 1;
-            int totalEcoEarned = 10 * qty;
-
-            Debug.Log($"[Recycling] Trashed {heldItem.gameObject.name} (x{qty}). Gained +{totalEcoEarned} Eco-Points!");
-            EcoLedgerManager eco = FindFirstObjectByType<EcoLedgerManager>();
-            if (eco != null) 
-            { 
-                eco.totalEWastePreventedKg += 0.5f * qty; 
-                eco.UpdateLedgerUI(); 
-            }
-            SaveManager save = FindFirstObjectByType<SaveManager>();
-            if (save != null) 
-            { 
-                save.currentData.totalEcoPoints += totalEcoEarned; 
-            }
-            if (jobManager != null)
-            {
-                if (jobManager.currentActiveItem == heldItem.gameObject) jobManager.ClearActiveJob();
-                if (jobManager.currentDonorItem == heldItem.gameObject) jobManager.currentDonorItem = null;
-            }
-
-            GameObject trashedObject = heldItem.gameObject;
-            DisassemblyController disasm = trashedObject.GetComponent<DisassemblyController>();
-            if (disasm != null) disasm.SweepDetachedParts();
-
-            dropZone.ClearOccupancy(heldItem);
-            heldItem.enabled = false;
-            foreach (Collider col in trashedObject.GetComponentsInChildren<Collider>())
-            {
-                if (col != null) col.enabled = false;
-            }
-            trashedObject.transform.SetParent(null);
-
-            Vector3 binTarget = dropZone.dropPoint != null ? dropZone.dropPoint.position : dropZone.transform.position;
-            StartCoroutine(AnimateTrashToss(trashedObject, binTarget, 0.38f));
-
-            localBoundsCenterOffset = Vector3.zero;
-            isCarrying = false;
-            heldItem = null;
+            TrashItem(heldItem, dropZone);
             return;
         }
 
@@ -342,15 +383,30 @@ public class PlayerCarryController : MonoBehaviour
 
             PhysicalReplacementPart repPart = heldItem.GetComponent<PhysicalReplacementPart>();
             string partID = repPart != null ? repPart.partID : heldItem.gameObject.name.Replace("(Clone)", "").Trim();
-            int qty = repPart != null ? repPart.stackQuantity : 1;
+            int qty = Mathf.Max(1, repPart != null ? repPart.stackQuantity : 1);
 
             Debug.Log($"[Restocking] Depositing {heldItem.gameObject.name} (x{qty}) into the Parts Drawer!");
 
+            // Commit to inventory immediately so entering Workbench View before the flying animation completes
+            // never loses deposited shop parts.
+            PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+            if (partsBin != null)
+            {
+                for (int i = 0; i < qty; i++)
+                {
+                    partsBin.AddPart(partID);
+                }
+            }
+
             DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
-            if (drawer != null) drawer.OpenDrawer();
+            if (drawer != null)
+            {
+                drawer.SyncPhysicalInventory();
+                drawer.OpenDrawer();
+            }
 
             dropZone.SetOccupied(heldItem);
-            StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, qty, dropZone));
+            StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, qty, dropZone, alreadyCommitted: true));
             
             localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;
@@ -447,8 +503,14 @@ public class PlayerCarryController : MonoBehaviour
         heldItem = null;
     }
 
-    private System.Collections.IEnumerator AnimateRestockToDrawer(GameObject item, string partID, int quantity, WorkshopDropZone dropZone)
+    private System.Collections.IEnumerator AnimateRestockToDrawer(GameObject item, string partID, int quantity, WorkshopDropZone dropZone, bool alreadyCommitted = false)
     {
+        if (item == null)
+        {
+            if (dropZone != null) dropZone.ClearOccupancy();
+            yield break;
+        }
+
         DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
         Vector3 startPos = item.transform.position;
         Vector3 startScale = item.transform.localScale;
@@ -458,7 +520,7 @@ public class PlayerCarryController : MonoBehaviour
         Collider[] colliders = item.GetComponentsInChildren<Collider>();
         foreach (Collider col in colliders) if (col != null) col.enabled = false;
 
-        // Animate sequential flying parts (one per item in quantity)
+        // Animate sequential flying parts (one per item in quantity, capped visually at 5)
         int countToAnimate = Mathf.Clamp(quantity, 1, 5);
         float singleDuration = 0.4f;
         float staggerDelay = 0.12f;
@@ -478,26 +540,32 @@ public class PlayerCarryController : MonoBehaviour
 
         for (int i = 0; i < countToAnimate; i++)
         {
-            StartCoroutine(AnimateSingleRestockFlyer(item, visiblePartRenderers, startPos, targetPos, startScale, singleDuration));
+            if (item != null)
+            {
+                StartCoroutine(AnimateSingleRestockFlyer(item, visiblePartRenderers, startPos, targetPos, startScale, singleDuration));
+            }
             yield return new WaitForSeconds(staggerDelay);
         }
 
         // Wait for final flyer to complete
         yield return new WaitForSeconds(singleDuration);
 
-        PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
-        if (partsBin != null)
+        if (!alreadyCommitted)
         {
-            for (int i = 0; i < countToAnimate; i++)
+            PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
+            if (partsBin != null)
             {
-                partsBin.AddPart(partID);
+                for (int i = 0; i < Mathf.Max(1, quantity); i++)
+                {
+                    partsBin.AddPart(partID);
+                }
             }
         }
 
-        Debug.Log($"[Restock] Successfully deposited {countToAnimate}x {partID} into UI inventory!");
+        Debug.Log($"[Restock] Successfully deposited {Mathf.Max(1, quantity)}x {partID} into UI inventory!");
         
-        dropZone.ClearOccupancy();
-        Destroy(item);
+        if (dropZone != null) dropZone.ClearOccupancy();
+        if (item != null) Destroy(item);
         
         if (drawer != null) drawer.SyncPhysicalInventory();
     }

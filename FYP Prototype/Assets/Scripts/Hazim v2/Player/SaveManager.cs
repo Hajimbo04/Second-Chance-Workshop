@@ -114,7 +114,7 @@ public class SaveManager : MonoBehaviour
         return true;
     }
 
-    public void AddEcoPoints(int amount)
+    public void AddEcoPoints(int amount, bool saveImmediately = true)
     {
         if (currentData == null) currentData = new WorkshopSaveData();
         currentData.totalEcoPoints = Mathf.Max(0, currentData.totalEcoPoints + amount);
@@ -124,7 +124,10 @@ public class SaveManager : MonoBehaviour
         }
         UpdateAccreditationHUD();
         OnEcoPointsChanged?.Invoke(currentData.totalEcoPoints);
-        SaveGame();
+        if (saveImmediately)
+        {
+            SaveGame();
+        }
     }
 
     public static int GetBestDayAcrossAllSlots(int maxSlots = 3)
@@ -394,7 +397,11 @@ public class SaveManager : MonoBehaviour
         {
             currentData.purchasedUpgradeIds = UpgradeManager.Instance.ExportPurchasedIds();
         }
-        if (summaryController != null) currentData.totalEcoPoints = summaryController.totalEcoPoints;
+        if (summaryController != null)
+        {
+            // Keep legacy summaryController mirrored from currentData (single source of truth)
+            summaryController.totalEcoPoints = currentData.totalEcoPoints;
+        }
         if (ecoLedger != null)
         {
             currentData.savedEWasteKg = ecoLedger.totalEWastePreventedKg;

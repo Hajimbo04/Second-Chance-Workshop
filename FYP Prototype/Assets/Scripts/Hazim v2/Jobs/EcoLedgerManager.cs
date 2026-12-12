@@ -384,7 +384,7 @@ public class EcoLedgerManager : MonoBehaviour
 
         if (m.cashReward > 0)
         {
-            saveManager.currentData.playerCash += m.cashReward;
+            saveManager.AddCash(m.cashReward);
         }
         if (m.xpReward > 0)
         {

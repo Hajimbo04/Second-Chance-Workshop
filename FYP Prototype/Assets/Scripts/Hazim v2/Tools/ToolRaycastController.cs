@@ -38,6 +38,7 @@ public class ToolRaycastController : MonoBehaviour
     public ToolHandStack handStack;
     public WorkshopViewManager viewManager;
     public PlayerCarryController carryController;
+    public ElectricBoxInteractor electricBoxInteractor;
 
     private Camera cam;
     private SortableTool currentHoveredTool;
@@ -60,6 +61,7 @@ public class ToolRaycastController : MonoBehaviour
         if (handStack == null) handStack = ToolHandStack.Instance != null ? ToolHandStack.Instance : FindFirstObjectByType<ToolHandStack>();
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (carryController == null) carryController = FindFirstObjectByType<PlayerCarryController>();
+        if (electricBoxInteractor == null) electricBoxInteractor = FindFirstObjectByType<ElectricBoxInteractor>();
 
         ResolveGhostMaterials();
     }
@@ -77,6 +79,12 @@ public class ToolRaycastController : MonoBehaviour
         }
     }
 
+    private bool IsHoldingElectricBoxPart()
+    {
+        if (electricBoxInteractor == null) electricBoxInteractor = FindFirstObjectByType<ElectricBoxInteractor>();
+        return electricBoxInteractor != null && electricBoxInteractor.HeldPart != null;
+    }
+
     private void Update()
     {
         if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
@@ -92,10 +100,17 @@ public class ToolRaycastController : MonoBehaviour
         {
             ClearHoverState();
             HideGhost();
+            UpdatePrompt("");
             return;
         }
 
         PerformRaycast();
+        if (IsHoldingElectricBoxPart())
+        {
+            keyHoldTimer = 0f;
+            hasTriggeredBulkPickup = false;
+            return;
+        }
         HandleInputs();
     }
 
@@ -129,11 +144,16 @@ public class ToolRaycastController : MonoBehaviour
         }
 
         // Update Tool Hover
+        bool holdingElectricBoxPart = IsHoldingElectricBoxPart();
         if (hitTool != currentHoveredTool)
         {
             if (currentHoveredTool != null) currentHoveredTool.SetOutline(false);
             currentHoveredTool = hitTool;
-            if (currentHoveredTool != null) currentHoveredTool.SetOutline(true);
+            if (currentHoveredTool != null && !holdingElectricBoxPart) currentHoveredTool.SetOutline(true);
+        }
+        else if (currentHoveredTool != null && holdingElectricBoxPart)
+        {
+            currentHoveredTool.SetOutline(false);
         }
 
         currentHoveredZone = hitZone;
@@ -143,6 +163,20 @@ public class ToolRaycastController : MonoBehaviour
 
     private void UpdateHoverFeedback()
     {
+        if (IsHoldingElectricBoxPart())
+        {
+            HideGhost();
+            if (currentHoveredTool != null)
+            {
+                UpdatePrompt("<color=#FFB84D>Drop held part [Q] before picking up screwdriver</color>");
+            }
+            else
+            {
+                UpdatePrompt("");
+            }
+            return;
+        }
+
         int heldCount = handStack != null ? handStack.Count : 0;
         int maxCount = handStack != null ? handStack.maxCapacity : 5;
 
@@ -259,6 +293,8 @@ public class ToolRaycastController : MonoBehaviour
 
     private void ExecuteTapInteract()
     {
+        if (IsHoldingElectricBoxPart()) return;
+
         // 1) If looking at a zone while holding tools -> Place one tool
         if (currentHoveredZone != null && handStack != null && !handStack.IsEmpty)
         {
@@ -293,6 +329,7 @@ public class ToolRaycastController : MonoBehaviour
 
     private void ExecuteBulkPickup(ToolPlacementZone zone)
     {
+        if (IsHoldingElectricBoxPart()) return;
         if (zone == null || handStack == null || !CanTakeOutFromZone(zone)) return;
 
         int toTake = Mathf.Min(handStack.RemainingCapacity, zone.PlacedCount);

@@ -352,7 +352,7 @@ public class ShopDeliveryPoint : MonoBehaviour
         {
             save.AddCash(cashEarned);
             if (xpEarned > 0) leveledUp = save.AddXP(xpEarned);
-            if (save.currentData != null) save.currentData.totalEcoPoints += earnedEcoPoints;
+            if (earnedEcoPoints != 0) save.AddEcoPoints(earnedEcoPoints, saveImmediately: false);
             save.UpdateAccreditationHUD();
         }
 

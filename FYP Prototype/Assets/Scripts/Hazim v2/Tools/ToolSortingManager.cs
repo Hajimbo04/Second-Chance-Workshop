@@ -20,14 +20,20 @@ public class ToolSortingManager : MonoBehaviour
         public int organizationBonusEcoPoints = 50;
     }
 
+    [Header("Sorting Completion Eco Reward")]
+    [Tooltip("When enabled, awards a fixed Eco Points bonus (default +5 EP) after sorting all screwdrivers.")]
+    public bool useFixedSortingEcoReward = true;
+    [Tooltip("Eco Points awarded upon completing the screwdriver sorting task.")]
+    public int sortingCompletionEcoPoints = 5;
+
     [Header("Day Sorting Quotas")]
     [Tooltip("When enabled, automatically syncs the required quota to the actual number of SortableTools present in the scene.")]
     public bool syncQuotaToSceneTools = true;
     public List<DaySortingQuota> dayQuotas = new List<DaySortingQuota>()
     {
-        new DaySortingQuota { dayNumber = 1, requiredToolsToOrganize = 15, organizationBonusCash = 30, organizationBonusEcoPoints = 50 },
-        new DaySortingQuota { dayNumber = 2, requiredToolsToOrganize = 30, organizationBonusCash = 50, organizationBonusEcoPoints = 80 },
-        new DaySortingQuota { dayNumber = 3, requiredToolsToOrganize = 50, organizationBonusCash = 80, organizationBonusEcoPoints = 120 }
+        new DaySortingQuota { dayNumber = 1, requiredToolsToOrganize = 15, organizationBonusCash = 30, organizationBonusEcoPoints = 5 },
+        new DaySortingQuota { dayNumber = 2, requiredToolsToOrganize = 30, organizationBonusCash = 50, organizationBonusEcoPoints = 5 },
+        new DaySortingQuota { dayNumber = 3, requiredToolsToOrganize = 50, organizationBonusCash = 80, organizationBonusEcoPoints = 5 }
     };
 
     [Header("Current Progress (Read Only)")]
@@ -50,6 +56,7 @@ public class ToolSortingManager : MonoBehaviour
 
     public static event Action<int, int, float> OnSortingProgressChanged; // (sorted, required, normalizedProgress)
     public static event Action<int> OnSortingQuotaAchieved;                // (bonusCashAwarded)
+    public static event Action<int> OnSortingEcoRewardAwarded;             // (bonusEcoPointsAwarded)
 
     private void Awake()
     {
@@ -260,13 +267,15 @@ public class ToolSortingManager : MonoBehaviour
         DaySortingQuota quota = dayQuotas.Find(q => q.dayNumber == dayNum);
 
         int bonusCash = quota != null ? quota.organizationBonusCash : 30;
-        int bonusEco = quota != null ? quota.organizationBonusEcoPoints : 50;
+        int bonusEco = useFixedSortingEcoReward
+            ? Mathf.Max(0, sortingCompletionEcoPoints)
+            : (quota != null ? quota.organizationBonusEcoPoints : 5);
 
-        if (saveManager != null && saveManager.currentData != null)
+        if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
+        if (saveManager != null)
         {
-            saveManager.currentData.playerCash += bonusCash;
-            saveManager.currentData.totalEcoPoints += bonusEco;
-            saveManager.UpdateAccreditationHUD();
+            if (bonusCash > 0) saveManager.AddCash(bonusCash);
+            if (bonusEco > 0) saveManager.AddEcoPoints(bonusEco);
         }
 
         if (ecoLedger != null)
@@ -275,6 +284,7 @@ public class ToolSortingManager : MonoBehaviour
         }
 
         Debug.Log($"[Tool Sorting] WORKBENCH ORGANIZED! Awarded Organization Bonus: +${bonusCash}, +{bonusEco} EP!");
+        OnSortingEcoRewardAwarded?.Invoke(bonusEco);
         OnSortingQuotaAchieved?.Invoke(bonusCash);
     }
 }

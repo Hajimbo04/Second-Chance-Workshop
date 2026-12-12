@@ -26,6 +26,15 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
     [Tooltip("Optional 5 checkbox background Images matching stepLabelTexts.")]
     public Image[] stepCheckBoxes = new Image[5];
 
+    [Header("Top-Right Shift Timer Card (Workbench View)")]
+    [Tooltip("Display the live shift countdown timer on WorkbenchGuidanceHUD while in Workbench View.")]
+    public bool showShiftTimerInWorkbench = true;
+    [Tooltip("Automatically place a 3D digital clock prop on the workbench if none is already present in the scene.")]
+    public bool autoSpawnWorkbenchDigitalClock = true;
+    public GameObject workbenchTimerCardRoot;
+    public TMP_Text workbenchDayText;
+    public TMP_Text workbenchTimerText;
+
     [Header("Top-Right Delivery Shop Pill")]
     public GameObject deliverToCardRoot;
     public Image shopPillBackground;
@@ -54,15 +63,53 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
     public Color activeTextColor = new Color(0.9098f, 1f, 0.9412f, 1f);   // #E8FFF0
     public Color doneTextColor = new Color(0.4039f, 0.5686f, 0.4588f, 1f); // #679175
     public Color emptyBoxColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
+    public Color lowTimeWarningColor = new Color(1f, 0.25f, 0.25f, 1f);    // #FF4040
 
     private bool hasOpenedCoverOnce = false;
     private GameObject lastTrackedItem = null;
+    private ShiftTimerManager shiftTimerManager;
+    private float penaltyFlashTimer = 0f;
+    private Vector2 originalDeliverCardPos;
+    private bool cachedDeliverCardPos = false;
+    private bool runtimeTimerCardCreated = false;
+
+    private void OnEnable()
+    {
+        ShiftTimerManager.OnTimePenaltyApplied += HandleTimePenaltyApplied;
+    }
+
+    private void OnDisable()
+    {
+        ShiftTimerManager.OnTimePenaltyApplied -= HandleTimePenaltyApplied;
+    }
+
+    private void HandleTimePenaltyApplied(float seconds)
+    {
+        penaltyFlashTimer = 1.0f;
+    }
 
     private void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
         if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
         if (toolController == null) toolController = WorkbenchToolController.Instance != null ? WorkbenchToolController.Instance : FindFirstObjectByType<WorkbenchToolController>();
+        shiftTimerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+
+        if (deliverToCardRoot != null)
+        {
+            RectTransform drt = deliverToCardRoot.GetComponent<RectTransform>();
+            if (drt != null)
+            {
+                originalDeliverCardPos = drt.anchoredPosition;
+                cachedDeliverCardPos = true;
+            }
+        }
+
+        if (autoSpawnWorkbenchDigitalClock)
+        {
+            WorkbenchDigitalClock.EnsureClockOnWorkbench(viewManager);
+        }
+
         if (workbenchHudRoot != null) workbenchHudRoot.SetActive(false);
     }
 
@@ -79,8 +126,176 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
 
         if (!show) return;
 
+        UpdateWorkbenchShiftTimer();
         UpdateApplianceChecklistAndShop();
         UpdateDynamicControlStrip();
+    }
+
+    private void UpdateWorkbenchShiftTimer()
+    {
+        if (!showShiftTimerInWorkbench)
+        {
+            if (workbenchTimerCardRoot != null && workbenchTimerCardRoot.activeSelf)
+                workbenchTimerCardRoot.SetActive(false);
+            return;
+        }
+
+        if (workbenchTimerCardRoot == null)
+        {
+            EnsureRuntimeWorkbenchTimerCard();
+        }
+        if (workbenchTimerCardRoot == null) return;
+
+        if (!workbenchTimerCardRoot.activeSelf) workbenchTimerCardRoot.SetActive(true);
+
+        if (shiftTimerManager == null)
+        {
+            shiftTimerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        }
+
+        if (shiftTimerManager != null)
+        {
+            if (workbenchDayText != null)
+            {
+                int dayNum = shiftTimerManager.CurrentConfig != null ? shiftTimerManager.CurrentConfig.dayNumber : 1;
+                workbenchDayText.text = $"DAY {dayNum}";
+            }
+
+            if (workbenchTimerText != null)
+            {
+                float rem = Mathf.Max(0f, shiftTimerManager.TimeRemaining);
+                int mins = Mathf.FloorToInt(rem / 60f);
+                int secs = Mathf.FloorToInt(rem % 60f);
+                workbenchTimerText.text = string.Format("{0:00}:{1:00}", mins, secs);
+
+                if (penaltyFlashTimer > 0f)
+                {
+                    penaltyFlashTimer -= Time.deltaTime;
+                    workbenchTimerText.color = lowTimeWarningColor;
+                }
+                else if (shiftTimerManager.CurrentState != ShiftTimerManager.ShiftState.NotStarted && shiftTimerManager.IsLowTime && rem > 0f)
+                {
+                    float sine = (Mathf.Sin(Time.time * 4f) + 1f) * 0.5f;
+                    workbenchTimerText.color = Color.Lerp(completeColor, lowTimeWarningColor, sine);
+                }
+                else
+                {
+                    workbenchTimerText.color = completeColor;
+                }
+            }
+        }
+
+        // Offset standalone DeliverToCard below the runtime timer card so they never overlap
+        if (runtimeTimerCardCreated && deliverToCardRoot != null && cachedDeliverCardPos)
+        {
+            RectTransform drt = deliverToCardRoot.GetComponent<RectTransform>();
+            if (drt != null && deliverToCardRoot.transform.parent == workbenchHudRoot.transform)
+            {
+                drt.anchoredPosition = new Vector2(originalDeliverCardPos.x, originalDeliverCardPos.y - 78f);
+            }
+        }
+    }
+
+    private void EnsureRuntimeWorkbenchTimerCard()
+    {
+        if (workbenchTimerCardRoot != null || workbenchHudRoot == null) return;
+
+        GameObject card = new GameObject("WorkbenchShiftTimerCard", typeof(RectTransform));
+        card.transform.SetParent(workbenchHudRoot.transform, false);
+        RectTransform rt = card.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(1f, 1f);
+        rt.anchorMax = new Vector2(1f, 1f);
+        rt.pivot = new Vector2(1f, 1f);
+        rt.anchoredPosition = new Vector2(-24f, -24f);
+
+        Image bg = card.AddComponent<Image>();
+        Image sourceBg = deliverToCardRoot != null
+            ? deliverToCardRoot.GetComponent<Image>()
+            : (checklistCardRoot != null ? checklistCardRoot.GetComponent<Image>() : null);
+        if (sourceBg != null && sourceBg.sprite != null)
+        {
+            bg.sprite = sourceBg.sprite;
+            bg.type = sourceBg.type;
+            bg.color = sourceBg.color;
+        }
+        else
+        {
+            bg.color = new Color(0.0431f, 0.1216f, 0.0706f, 0.94f);
+        }
+        bg.raycastTarget = false;
+
+        HorizontalLayoutGroup hlg = card.AddComponent<HorizontalLayoutGroup>();
+        hlg.padding = new RectOffset(16, 16, 10, 10);
+        hlg.spacing = 14f;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = false;
+        hlg.childForceExpandHeight = false;
+
+        ContentSizeFitter csf = card.AddComponent<ContentSizeFitter>();
+        csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        TMP_FontAsset sharedFont = checklistTitleText != null ? checklistTitleText.font : (shopPillText != null ? shopPillText.font : null);
+
+        // Day column
+        GameObject dayCol = new GameObject("DayCol", typeof(RectTransform));
+        dayCol.transform.SetParent(card.transform, false);
+        VerticalLayoutGroup dayVlg = dayCol.AddComponent<VerticalLayoutGroup>();
+        dayVlg.spacing = 2f;
+        dayVlg.childControlWidth = true;
+        dayVlg.childControlHeight = true;
+
+        TextMeshProUGUI dayK = CreateRuntimeTimerTMP(dayCol.transform, "K", "SHIFT", 10f, FontStyles.Bold, doneTextColor, sharedFont);
+        dayK.textWrappingMode = TextWrappingModes.NoWrap;
+        TextMeshProUGUI dayV = CreateRuntimeTimerTMP(dayCol.transform, "V", "DAY 1", 15f, FontStyles.Bold, activeTextColor, sharedFont);
+        dayV.textWrappingMode = TextWrappingModes.NoWrap;
+
+        // Vertical divider
+        GameObject div = new GameObject("Divider", typeof(RectTransform));
+        div.transform.SetParent(card.transform, false);
+        Image divImg = div.AddComponent<Image>();
+        divImg.color = new Color(0.3608f, 1f, 0.5412f, 0.28f);
+        divImg.raycastTarget = false;
+        LayoutElement divLe = div.AddComponent<LayoutElement>();
+        divLe.minWidth = 1f;
+        divLe.preferredWidth = 1f;
+        divLe.minHeight = 28f;
+        divLe.preferredHeight = 28f;
+
+        // Time column
+        GameObject timeCol = new GameObject("TimeCol", typeof(RectTransform));
+        timeCol.transform.SetParent(card.transform, false);
+        VerticalLayoutGroup timeVlg = timeCol.AddComponent<VerticalLayoutGroup>();
+        timeVlg.spacing = 2f;
+        timeVlg.childControlWidth = true;
+        timeVlg.childControlHeight = true;
+
+        TextMeshProUGUI timeK = CreateRuntimeTimerTMP(timeCol.transform, "K", "TIME LEFT", 10f, FontStyles.Bold, doneTextColor, sharedFont);
+        timeK.textWrappingMode = TextWrappingModes.NoWrap;
+        TextMeshProUGUI timeV = CreateRuntimeTimerTMP(timeCol.transform, "V", "03:00", 17f, FontStyles.Bold, completeColor, sharedFont);
+        timeV.textWrappingMode = TextWrappingModes.NoWrap;
+
+        workbenchTimerCardRoot = card;
+        workbenchDayText = dayV;
+        workbenchTimerText = timeV;
+        runtimeTimerCardCreated = true;
+    }
+
+    private static TextMeshProUGUI CreateRuntimeTimerTMP(Transform parent, string name, string text, float size, FontStyles style, Color color, TMP_FontAsset font)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+        if (font != null) tmp.font = font;
+        tmp.text = text;
+        tmp.fontSize = size;
+        tmp.fontStyle = style;
+        tmp.color = color;
+        tmp.alignment = TextAlignmentOptions.Left;
+        tmp.raycastTarget = false;
+        return tmp;
     }
 
     private void UpdateApplianceChecklistAndShop()

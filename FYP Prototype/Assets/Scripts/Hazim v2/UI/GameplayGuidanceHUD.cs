@@ -21,8 +21,18 @@ public class GameplayGuidanceHUD : MonoBehaviour
 
     [Header("Mode & Root")]
     public LevelMode levelMode = LevelMode.AutoDetect;
-    [Tooltip("Root HUD container toggled off during close-up/workbench/computer modes.")]
+    [Tooltip("Root HUD container toggled off during workbench/computer/pause/watch modes.")]
     public GameObject hudRoot;
+    [Tooltip("Optional child roots auto-found under hudRoot so Top-Right ShiftStrip stays visible in Electric Box & PC Repair close-up views.")]
+    public GameObject shiftStripRoot;
+    public GameObject objectivePillRoot;
+    public GameObject crosshairRoot;
+
+    [Header("Sorting Reward Notification (Pickup Pill Style)")]
+    [Tooltip("Duration in seconds to show the pickup-style '+5 Eco Points' toast when all screwdrivers are sorted.")]
+    public float sortingToastDuration = 3.5f;
+    public string sortingToastTitle = "Screwdrivers Sorted!";
+    public string sortingToastSubtitle = "All workshop tools organized";
 
     [Header("Top-Left Objective Pill")]
     public TMP_Text objectiveTitleText;
@@ -50,6 +60,25 @@ public class GameplayGuidanceHUD : MonoBehaviour
     private ElectricBoxCloseupView[] closeupViews;
     private static readonly Regex KeyBracketRegex = new Regex(@"\[([A-Za-z0-9\s/+-]+)\]", RegexOptions.Compiled);
 
+    // Pickup-style notification pill for screwdriver sorting completion (+5 Eco Points)
+    private GameObject sortingToastRoot;
+    private CanvasGroup sortingToastCanvasGroup;
+    private TMP_Text sortingToastTitleText;
+    private TMP_Text sortingToastSubtitleText;
+    private TMP_Text sortingToastBadgeText;
+    private TMP_Text sortingToastActionText;
+    private Coroutine sortingToastCoroutine;
+
+    private void OnEnable()
+    {
+        ToolSortingManager.OnSortingEcoRewardAwarded += HandleSortingEcoRewardAwarded;
+    }
+
+    private void OnDisable()
+    {
+        ToolSortingManager.OnSortingEcoRewardAwarded -= HandleSortingEcoRewardAwarded;
+    }
+
     private void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
@@ -73,6 +102,13 @@ public class GameplayGuidanceHUD : MonoBehaviour
         }
 
         closeupViews = FindObjectsByType<ElectricBoxCloseupView>(FindObjectsSortMode.None);
+
+        if (hudRoot != null)
+        {
+            if (shiftStripRoot == null) shiftStripRoot = hudRoot.transform.Find("ShiftStrip")?.gameObject;
+            if (objectivePillRoot == null) objectivePillRoot = hudRoot.transform.Find("ObjectivePill")?.gameObject;
+            if (crosshairRoot == null) crosshairRoot = hudRoot.transform.Find("Crosshair")?.gameObject;
+        }
 
         if (objectiveHintFooterText != null)
         {
@@ -117,19 +153,45 @@ public class GameplayGuidanceHUD : MonoBehaviour
 
     private void Update()
     {
-        bool shouldHide = ShouldHideGameplayHUD();
-        if (hudRoot != null && hudRoot.activeSelf == shouldHide)
+        bool hideAll = ShouldHideAllGameplayHUD();
+        if (hideAll)
         {
-            hudRoot.SetActive(!shouldHide);
+            if (hudRoot != null && hudRoot.activeSelf)
+            {
+                hudRoot.SetActive(false);
+            }
+            return;
         }
 
-        if (shouldHide) return;
+        if (hudRoot != null && !hudRoot.activeSelf)
+        {
+            hudRoot.SetActive(true);
+        }
+
+        bool inCloseup = IsInAssemblyCloseupView();
+
+        // Keep Top-Right ShiftStrip visible in Electric Box View & PC Repair View, while hiding FPC pills/crosshair
+        if (shiftStripRoot != null && !shiftStripRoot.activeSelf)
+        {
+            shiftStripRoot.SetActive(true);
+        }
+
+        if (inCloseup)
+        {
+            if (objectivePillRoot != null && objectivePillRoot.activeSelf) objectivePillRoot.SetActive(false);
+            if (crosshairRoot != null && crosshairRoot.activeSelf) crosshairRoot.SetActive(false);
+            if (aimTooltipRoot != null && aimTooltipRoot.activeSelf) aimTooltipRoot.SetActive(false);
+            return;
+        }
+
+        if (objectivePillRoot != null && !objectivePillRoot.activeSelf) objectivePillRoot.SetActive(true);
+        if (crosshairRoot != null && !crosshairRoot.activeSelf) crosshairRoot.SetActive(true);
 
         UpdateObjectivePill();
         UpdateAimTooltipPill();
     }
 
-    private bool ShouldHideGameplayHUD()
+    private bool ShouldHideAllGameplayHUD()
     {
         if (viewManager != null)
         {
@@ -147,6 +209,16 @@ public class GameplayGuidanceHUD : MonoBehaviour
         if (pauseMenuController != null && pauseMenuController.IsPaused)
             return true;
 
+        return false;
+    }
+
+    private bool IsInAssemblyCloseupView()
+    {
+        if (closeupViews == null || closeupViews.Length == 0)
+        {
+            closeupViews = FindObjectsByType<ElectricBoxCloseupView>(FindObjectsSortMode.None);
+        }
+
         if (closeupViews != null)
         {
             for (int i = 0; i < closeupViews.Length; i++)
@@ -157,6 +229,196 @@ public class GameplayGuidanceHUD : MonoBehaviour
         }
 
         return false;
+    }
+
+    private void HandleSortingEcoRewardAwarded(int bonusEcoPoints)
+    {
+        if (bonusEcoPoints <= 0) return;
+        ShowSortingRewardToast(bonusEcoPoints);
+    }
+
+    public void ShowSortingRewardToast(int ecoPointsAwarded)
+    {
+        EnsureSortingRewardToastUI();
+        if (sortingToastRoot == null) return;
+
+        if (sortingToastTitleText != null) sortingToastTitleText.text = sortingToastTitle;
+        if (sortingToastSubtitleText != null) sortingToastSubtitleText.text = sortingToastSubtitle;
+        if (sortingToastBadgeText != null) sortingToastBadgeText.text = $"+{ecoPointsAwarded} EP";
+        if (sortingToastActionText != null) sortingToastActionText.text = "Eco Points";
+
+        if (sortingToastCoroutine != null)
+        {
+            StopCoroutine(sortingToastCoroutine);
+        }
+        sortingToastCoroutine = StartCoroutine(AnimateSortingRewardToast());
+    }
+
+    private void EnsureSortingRewardToastUI()
+    {
+        if (sortingToastRoot != null) return;
+
+        Transform canvasParent = hudRoot != null && hudRoot.transform.parent != null
+            ? hudRoot.transform.parent
+            : transform;
+
+        GameObject toast = new GameObject("SortingRewardToast", typeof(RectTransform));
+        toast.transform.SetParent(canvasParent, false);
+        RectTransform rt = toast.GetComponent<RectTransform>();
+        rt.anchorMin = new Vector2(0.5f, 0f);
+        rt.anchorMax = new Vector2(0.5f, 0f);
+        rt.pivot = new Vector2(0.5f, 0f);
+        rt.anchoredPosition = new Vector2(0f, 112f);
+
+        // Reuse the exact Item Pickup / AimTooltipPill visual style (holo-glass frame, font, keycap badge)
+        Image bg = toast.AddComponent<Image>();
+        Image aimBg = aimTooltipRoot != null ? aimTooltipRoot.GetComponent<Image>() : null;
+        if (aimBg != null && aimBg.sprite != null)
+        {
+            bg.sprite = aimBg.sprite;
+            bg.type = aimBg.type;
+            bg.color = aimBg.color;
+        }
+        else
+        {
+            bg.color = new Color(0.0431f, 0.1216f, 0.0706f, 0.94f);
+        }
+        bg.raycastTarget = false;
+
+        sortingToastCanvasGroup = toast.AddComponent<CanvasGroup>();
+        sortingToastCanvasGroup.alpha = 0f;
+        sortingToastCanvasGroup.interactable = false;
+        sortingToastCanvasGroup.blocksRaycasts = false;
+
+        HorizontalLayoutGroup hlg = toast.AddComponent<HorizontalLayoutGroup>();
+        hlg.padding = new RectOffset(18, 18, 10, 10);
+        hlg.spacing = 14f;
+        hlg.childAlignment = TextAnchor.MiddleLeft;
+        hlg.childControlWidth = true;
+        hlg.childControlHeight = true;
+        hlg.childForceExpandWidth = false;
+
+        ContentSizeFitter csf = toast.AddComponent<ContentSizeFitter>();
+        csf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        TMP_FontAsset sharedFont = aimNameText != null ? aimNameText.font : (objectiveTitleText != null ? objectiveTitleText.font : null);
+        Color colPrimary = new Color(0.9098f, 1f, 0.9412f, 1f);    // #E8FFF0
+        Color colSecondary = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
+        Color colPhosphor = new Color(0.3608f, 1f, 0.5412f, 1f);   // #5CFF8A
+
+        // Left info column (mirrors AimInfoCol)
+        GameObject infoCol = new GameObject("InfoCol", typeof(RectTransform));
+        infoCol.transform.SetParent(toast.transform, false);
+        VerticalLayoutGroup vlg = infoCol.AddComponent<VerticalLayoutGroup>();
+        vlg.spacing = 2f;
+        vlg.childControlWidth = true;
+        vlg.childControlHeight = true;
+
+        sortingToastTitleText = CreateToastTMP(infoCol.transform, "TitleText", sortingToastTitle, 15f, FontStyles.Bold, colPrimary, sharedFont);
+        sortingToastSubtitleText = CreateToastTMP(infoCol.transform, "SubtitleText", sortingToastSubtitle, 12f, FontStyles.Normal, colSecondary, sharedFont);
+
+        // Vertical divider (mirrors AimTooltipPill divider)
+        GameObject div = new GameObject("Divider", typeof(RectTransform));
+        div.transform.SetParent(toast.transform, false);
+        Image divImg = div.AddComponent<Image>();
+        divImg.color = new Color(0.3608f, 1f, 0.5412f, 0.28f);
+        divImg.raycastTarget = false;
+        LayoutElement divLe = div.AddComponent<LayoutElement>();
+        divLe.minWidth = 1f;
+        divLe.preferredWidth = 1f;
+        divLe.minHeight = 24f;
+        divLe.preferredHeight = 24f;
+
+        // Right reward badge pair (mirrors ActionPair + KeycapBadge)
+        GameObject rewardPair = new GameObject("RewardPair", typeof(RectTransform));
+        rewardPair.transform.SetParent(toast.transform, false);
+        HorizontalLayoutGroup pairHlg = rewardPair.AddComponent<HorizontalLayoutGroup>();
+        pairHlg.spacing = 8f;
+        pairHlg.childAlignment = TextAnchor.MiddleLeft;
+        pairHlg.childControlWidth = true;
+        pairHlg.childControlHeight = true;
+        pairHlg.childForceExpandWidth = false;
+
+        GameObject badge = new GameObject("EcoBadge", typeof(RectTransform));
+        badge.transform.SetParent(rewardPair.transform, false);
+        Image badgeImg = badge.AddComponent<Image>();
+        Image keyBg = aimKeycapBadge != null ? aimKeycapBadge.GetComponent<Image>() : null;
+        if (keyBg != null && keyBg.sprite != null)
+        {
+            badgeImg.sprite = keyBg.sprite;
+            badgeImg.type = keyBg.type;
+            badgeImg.color = keyBg.color;
+        }
+        else
+        {
+            badgeImg.color = new Color(0.0627f, 0.1725f, 0.102f, 1f);
+        }
+        badgeImg.raycastTarget = false;
+
+        HorizontalLayoutGroup badgeHlg = badge.AddComponent<HorizontalLayoutGroup>();
+        badgeHlg.padding = new RectOffset(9, 9, 3, 3);
+        badgeHlg.childControlWidth = true;
+        badgeHlg.childControlHeight = true;
+        badge.AddComponent<ContentSizeFitter>().horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+        LayoutElement badgeLe = badge.AddComponent<LayoutElement>();
+        badgeLe.minWidth = 48f;
+        badgeLe.minHeight = 24f;
+
+        sortingToastBadgeText = CreateToastTMP(badge.transform, "EcoBadgeText", "+5 EP", 13f, FontStyles.Bold, colPhosphor, sharedFont);
+        sortingToastBadgeText.alignment = TextAlignmentOptions.Center;
+
+        sortingToastActionText = CreateToastTMP(rewardPair.transform, "RewardLabel", "Eco Points", 14f, FontStyles.Normal, colSecondary, sharedFont);
+
+        sortingToastRoot = toast;
+        sortingToastRoot.SetActive(false);
+    }
+
+    private static TMP_Text CreateToastTMP(Transform parent, string name, string text, float size, FontStyles style, Color color, TMP_FontAsset font)
+    {
+        GameObject go = new GameObject(name, typeof(RectTransform));
+        go.transform.SetParent(parent, false);
+        TextMeshProUGUI tmp = go.AddComponent<TextMeshProUGUI>();
+        if (font != null) tmp.font = font;
+        tmp.text = text;
+        tmp.fontSize = size;
+        tmp.fontStyle = style;
+        tmp.color = color;
+        tmp.alignment = TextAlignmentOptions.Left;
+        tmp.textWrappingMode = TextWrappingModes.NoWrap;
+        tmp.raycastTarget = false;
+        return tmp;
+    }
+
+    private System.Collections.IEnumerator AnimateSortingRewardToast()
+    {
+        sortingToastRoot.SetActive(true);
+        LayoutRebuilder.ForceRebuildLayoutImmediate(sortingToastRoot.GetComponent<RectTransform>());
+
+        float fadeIn = 0.2f;
+        float t = 0f;
+        while (t < fadeIn)
+        {
+            t += Time.unscaledDeltaTime;
+            if (sortingToastCanvasGroup != null) sortingToastCanvasGroup.alpha = Mathf.Clamp01(t / fadeIn);
+            yield return null;
+        }
+        if (sortingToastCanvasGroup != null) sortingToastCanvasGroup.alpha = 1f;
+
+        yield return new WaitForSecondsRealtime(Mathf.Max(0.5f, sortingToastDuration));
+
+        float fadeOut = 0.45f;
+        t = 0f;
+        while (t < fadeOut)
+        {
+            t += Time.unscaledDeltaTime;
+            if (sortingToastCanvasGroup != null) sortingToastCanvasGroup.alpha = 1f - Mathf.Clamp01(t / fadeOut);
+            yield return null;
+        }
+
+        if (sortingToastCanvasGroup != null) sortingToastCanvasGroup.alpha = 0f;
+        sortingToastRoot.SetActive(false);
+        sortingToastCoroutine = null;
     }
 
     private bool IsDay1Mode()

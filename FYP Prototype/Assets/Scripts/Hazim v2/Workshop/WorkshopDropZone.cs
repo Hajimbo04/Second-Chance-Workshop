@@ -30,6 +30,8 @@ public class WorkshopDropZone : MonoBehaviour
     public bool HasCustomerItem => customerItem != null;
     public bool HasDonorItem => donorItem != null;
 
+    private PlayerCarryController cachedCarryController;
+
     void Start()
     {
         if (dropPoint == null)
@@ -118,5 +120,43 @@ public class WorkshopDropZone : MonoBehaviour
 
         IsOccupied = false;
         currentItem = null;
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        TryTrashFreeDroppedCollider(other);
+    }
+
+    private void OnTriggerStay(Collider other)
+    {
+        TryTrashFreeDroppedCollider(other);
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (collision != null) TryTrashFreeDroppedCollider(collision.collider);
+    }
+
+    private void OnCollisionStay(Collision collision)
+    {
+        if (collision != null) TryTrashFreeDroppedCollider(collision.collider);
+    }
+
+    private void TryTrashFreeDroppedCollider(Collider other)
+    {
+        if (!isTrashBin || other == null) return;
+
+        ItemPickupController item = other.GetComponentInParent<ItemPickupController>();
+        if (item == null || !item.enabled) return;
+
+        if (cachedCarryController == null)
+        {
+            cachedCarryController = FindFirstObjectByType<PlayerCarryController>();
+        }
+        if (cachedCarryController == null) return;
+        if (cachedCarryController.HeldItem == item) return;
+        if (!cachedCarryController.IsFreeDroppedItem(item)) return;
+
+        cachedCarryController.TrashItem(item, this);
     }
 }

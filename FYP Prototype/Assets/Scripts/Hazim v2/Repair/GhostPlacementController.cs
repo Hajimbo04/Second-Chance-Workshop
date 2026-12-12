@@ -29,6 +29,16 @@ public class GhostPlacementController : MonoBehaviour
         {
             Destroy(rb);
         }
+        // Prevent cloned DisassemblyController.OnDestroy() from sweeping the live item's detached back panel / bolts
+        DisassemblyController[] clonedDisassemblers = currentGhost.GetComponentsInChildren<DisassemblyController>(true);
+        foreach (DisassemblyController dc in clonedDisassemblers)
+        {
+            if (dc != null)
+            {
+                dc.suppressDestroyCleanup = true;
+                dc.accessCoverMesh = null;
+            }
+        }
         MonoBehaviour[] scripts = currentGhost.GetComponentsInChildren<MonoBehaviour>();
         foreach (MonoBehaviour script in scripts) 
         {

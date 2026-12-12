@@ -50,6 +50,7 @@ public class DiegeticInventoryDrawer : MonoBehaviour
 
     private Coroutine activeCoroutine;
     private bool isOpen = false;
+    private bool isAutoCatchRunning = false;
     private bool wasInWorkshopMode = false;
 
     public bool IsOpen => isOpen;
@@ -90,7 +91,18 @@ public class DiegeticInventoryDrawer : MonoBehaviour
             wasInWorkshopMode = false;
             return;
         }
-        wasInWorkshopMode = true;
+        if (!wasInWorkshopMode)
+        {
+            wasInWorkshopMode = true;
+            SyncPhysicalInventory();
+            if (isAutoCatchRunning)
+            {
+                if (activeCoroutine != null) StopCoroutine(activeCoroutine);
+                isAutoCatchRunning = false;
+                isOpen = true;
+                activeCoroutine = StartCoroutine(SlideDrawer(openLocalPosition));
+            }
+        }
 
         if (Time.timeScale <= 0f) return;
         if (WorkbenchTutorialDevice.Instance != null && WorkbenchTutorialDevice.Instance.IsOpenOrTransitioning) return;
@@ -105,6 +117,7 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     {
         if (!isOpen) return;
         isOpen = false;
+        isAutoCatchRunning = false;
         if (activeCoroutine != null) StopCoroutine(activeCoroutine);
         activeCoroutine = StartCoroutine(SlideDrawer(closedLocalPosition));
     }
@@ -112,6 +125,7 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     public void ToggleDrawer()
     {
         isOpen = !isOpen;
+        isAutoCatchRunning = false;
         if (isOpen) SyncPhysicalInventory();
         
         if (activeCoroutine != null) StopCoroutine(activeCoroutine);
@@ -126,12 +140,14 @@ public class DiegeticInventoryDrawer : MonoBehaviour
 
     private IEnumerator AutoCatchSequence()
     {
+        isAutoCatchRunning = true;
         isOpen = true;
         SyncPhysicalInventory();
         yield return StartCoroutine(SlideDrawer(openLocalPosition));
         yield return new WaitForSeconds(openWaitTime);
         isOpen = false;
         yield return StartCoroutine(SlideDrawer(closedLocalPosition));
+        isAutoCatchRunning = false;
     }
 
     private IEnumerator SlideDrawer(Vector3 targetPos)

@@ -18,6 +18,10 @@ public class DisassemblyController : MonoBehaviour
     [HideInInspector] public bool isPanelFlying = false;
     /// <summary>Frame on which the cover was last detached.</summary>
     [HideInInspector] public int lastPanelExtractFrame = -100;
+    /// <summary>When true (e.g. on placement hologram clones), OnDestroy will not sweep detached scene parts.</summary>
+    [HideInInspector] public bool suppressDestroyCleanup = false;
+    private bool hasCoverBeenDetached = false;
+    public bool HasCoverBeenDetached => hasCoverBeenDetached;
     [Header("Disassembly & Reassembly Settings")]
     public string boltTag = "Bolt";
     [Tooltip("Used for bolts without a ScrewTypeRequirement component. Individual bolts can override this.")]
@@ -219,8 +223,11 @@ public class DisassemblyController : MonoBehaviour
 
     private void OnDestroy()
     {
-        // Sweep only this item's own detached bolts and access cover (safe even when another job is active)
-        SweepDetachedParts();
+        if (!suppressDestroyCleanup)
+        {
+            // Sweep only this item's own detached bolts and access cover (safe even when another job is active)
+            SweepDetachedParts();
+        }
         if (progressCanvas != null)
         {
             Destroy(progressCanvas.gameObject);
@@ -275,9 +282,11 @@ public class DisassemblyController : MonoBehaviour
         }
 
         // 3. Third priority: removable cover / back panel on THIS item
+        // Never allow accidental cover detachment while holding a screwdriver, tightening/reassembling bolts, or while any bolt is attached
         ReassemblyController reassembly = GetComponent<ReassemblyController>();
         bool tweezerBusy = reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount);
-        bool coverCanBeDetached = isBackPanelReadyToRemove || remainingParts <= 0;
+        bool screwingOrReassembling = isReassemblingBolts || activeHoldBolt != null || IsHoldingAnyScrewdriver() || HasAnyAttachedBolt();
+        bool coverCanBeDetached = !screwingOrReassembling && (isBackPanelReadyToRemove || remainingParts <= 0);
         if (accessCoverMesh != null && !isPanelFlying && !tweezerBusy && coverCanBeDetached && accessCoverMesh.transform.IsChildOf(this.transform))
         {
             foreach (RaycastHit hit in hits)
@@ -290,6 +299,36 @@ public class DisassemblyController : MonoBehaviour
                 }
             }
         }
+    }
+
+    private bool IsHoldingAnyScrewdriver()
+    {
+        if (WorkbenchToolController.Instance != null &&
+            WorkbenchToolController.Instance.HeldTool != null &&
+            WorkbenchToolController.Instance.HeldTool.toolKind == WorkbenchToolKind.Screwdriver)
+        {
+            return true;
+        }
+        if (PlayerToolInventory.Instance != null &&
+            PlayerToolInventory.Instance.EquippedType != ScrewdriverType.None)
+        {
+            return true;
+        }
+        return false;
+    }
+
+    private bool HasAnyAttachedBolt()
+    {
+        if (boltObjects == null) return false;
+        for (int i = 0; i < boltObjects.Count; i++)
+        {
+            GameObject b = boltObjects[i];
+            if (b != null && b.activeInHierarchy && b.transform.IsChildOf(this.transform))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     public GameObject ActiveHoldBolt => activeHoldBolt;
@@ -489,6 +528,10 @@ public class DisassemblyController : MonoBehaviour
 
         if (remainingParts <= 0)
         {
+            if (!HasAnyAttachedBolt())
+            {
+                isReassemblingBolts = false;
+            }
             if (accessCoverMesh != null)
             {
                 isBackPanelReadyToRemove = true;
@@ -685,7 +728,8 @@ public class DisassemblyController : MonoBehaviour
 
     private void ExtractBackPanel()
     {
-        isBackPanelReadyToRemove = false; 
+        isBackPanelReadyToRemove = false;
+        hasCoverBeenDetached = true;
         lastPanelExtractFrame = Time.frameCount;
         Vector3 panelPos = accessCoverMesh != null ? accessCoverMesh.transform.position : transform.position;
         OnPanelExtracted?.Invoke(panelPos);
@@ -811,7 +855,8 @@ public class DisassemblyController : MonoBehaviour
 
     public void MarkBackPanelReattached()
     {
-        isBackPanelReadyToRemove = remainingParts <= 0;
+        hasCoverBeenDetached = false;
+        isBackPanelReadyToRemove = remainingParts <= 0 && !isReassemblingBolts && !HasAnyAttachedBolt();
     }
 
     public void BeginBoltReassembly() { }
