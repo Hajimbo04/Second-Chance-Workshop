@@ -30,6 +30,7 @@ public class PlayerCarryController : MonoBehaviour
     private Vector3 localBoundsCenterOffset = Vector3.zero;
     private Vector3 initialFallbackRespawnPos;
     private readonly System.Collections.Generic.List<ItemPickupController> freeDroppedItems = new System.Collections.Generic.List<ItemPickupController>();
+    private readonly System.Collections.Generic.Dictionary<ItemPickupController, System.Collections.Generic.List<MeshCollider>> nonConvexRestores = new System.Collections.Generic.Dictionary<ItemPickupController, System.Collections.Generic.List<MeshCollider>>();
 
     public static event System.Action<ItemPickupController> OnItemFreeDropped;
 
@@ -92,12 +93,25 @@ public class PlayerCarryController : MonoBehaviour
         isCarrying = false;
         heldItem = null;
 
-        // Re-enable non-trigger colliders before placing
+        // Re-enable non-trigger colliders before placing; ensure any non-convex MeshColliders
+        // (e.g. ToyBox_Body) are temporarily convex so Unity PhysX collides with the floor on dynamic Rigidbody.
         if (heldItemColliders != null)
         {
+            System.Collections.Generic.List<MeshCollider> converted = null;
             foreach (Collider col in heldItemColliders)
             {
-                if (col != null && !col.isTrigger) col.enabled = true;
+                if (col == null || col.isTrigger) continue;
+                if (col is MeshCollider mc && !mc.convex)
+                {
+                    mc.convex = true;
+                    if (converted == null) converted = new System.Collections.Generic.List<MeshCollider>();
+                    converted.Add(mc);
+                }
+                col.enabled = true;
+            }
+            if (converted != null && converted.Count > 0)
+            {
+                nonConvexRestores[dropped] = converted;
             }
         }
 
@@ -236,6 +250,14 @@ public class PlayerCarryController : MonoBehaviour
         
         heldItem.transform.SetParent(null);
         freeDroppedItems.Remove(heldItem);
+        if (nonConvexRestores.TryGetValue(heldItem, out var toRestore))
+        {
+            foreach (MeshCollider mc in toRestore)
+            {
+                if (mc != null) mc.convex = false;
+            }
+            nonConvexRestores.Remove(heldItem);
+        }
         Rigidbody existingRb = heldItem.GetComponent<Rigidbody>();
         if (existingRb != null)
         {
@@ -403,10 +425,16 @@ public class PlayerCarryController : MonoBehaviour
             {
                 drawer.SyncPhysicalInventory();
                 drawer.OpenDrawer();
+                dropZone.SetOccupied(heldItem);
+                // Run the flying animation on the drawer (always active) so switching to Workbench View
+                // (which disables playerCamera) never kills the coroutine or strands flyers in mid-air.
+                drawer.PlayRestockAnimation(heldItem.gameObject, partID, qty, dropZone);
             }
-
-            dropZone.SetOccupied(heldItem);
-            StartCoroutine(AnimateRestockToDrawer(heldItem.gameObject, partID, qty, dropZone, alreadyCommitted: true));
+            else
+            {
+                dropZone.ClearOccupancy();
+                Destroy(heldItem.gameObject);
+            }
             
             localBoundsCenterOffset = Vector3.zero;
             isCarrying = false;

@@ -138,6 +138,132 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         activeCoroutine = StartCoroutine(AutoCatchSequence());
     }
 
+    /// <summary>
+    /// Runs the flying part deposit animation on the drawer itself (which stays active
+    /// across FPC <-> Workbench camera transitions, unlike PlayerCarryController on the player camera).
+    /// </summary>
+    public void PlayRestockAnimation(GameObject item, string partID, int quantity, WorkshopDropZone dropZone)
+    {
+        StartCoroutine(AnimateRestockRoutine(item, partID, quantity, dropZone));
+    }
+
+    private IEnumerator AnimateRestockRoutine(GameObject item, string partID, int quantity, WorkshopDropZone dropZone)
+    {
+        if (item == null)
+        {
+            if (dropZone != null) dropZone.ClearOccupancy();
+            yield break;
+        }
+
+        Vector3 startPos = item.transform.position;
+        Quaternion startRot = item.transform.rotation;
+        Vector3 startScale = item.transform.localScale;
+        Vector3 targetPos = dropPoint != null ? dropPoint.position : startPos + (Vector3.down * 0.5f);
+
+        Collider[] colliders = item.GetComponentsInChildren<Collider>();
+        foreach (Collider col in colliders) if (col != null) col.enabled = false;
+
+        int countToAnimate = Mathf.Clamp(quantity, 1, 5);
+        float singleDuration = 0.4f;
+        float staggerDelay = 0.12f;
+
+        MeshRenderer[] allRenderers = item.GetComponentsInChildren<MeshRenderer>(true);
+        var visiblePartRenderers = new List<MeshRenderer>();
+        foreach (MeshRenderer r in allRenderers)
+        {
+            if (r == null) continue;
+            if (r.enabled && r.GetComponent<TMP_Text>() == null && r.GetComponentInParent<Canvas>() == null)
+            {
+                visiblePartRenderers.Add(r);
+            }
+            r.enabled = false;
+        }
+
+        for (int i = 0; i < countToAnimate; i++)
+        {
+            if (item != null)
+            {
+                StartCoroutine(AnimateSingleFlyerRoutine(item, visiblePartRenderers, startPos, startRot, targetPos, startScale, singleDuration));
+            }
+            yield return new WaitForSeconds(staggerDelay);
+        }
+
+        yield return new WaitForSeconds(singleDuration);
+
+        Debug.Log($"[Restock] Successfully deposited {Mathf.Max(1, quantity)}x {partID} into UI inventory!");
+
+        if (dropZone != null) dropZone.ClearOccupancy();
+        if (item != null) Destroy(item);
+
+        SyncPhysicalInventory();
+    }
+
+    private IEnumerator AnimateSingleFlyerRoutine(
+        GameObject originalItem,
+        List<MeshRenderer> partRenderers,
+        Vector3 startPos,
+        Quaternion startRot,
+        Vector3 targetPos,
+        Vector3 startScale,
+        float duration)
+    {
+        if (originalItem == null) yield break;
+
+        GameObject flyer = new GameObject($"RestockFlyer_{originalItem.name}");
+        flyer.transform.position = startPos;
+        flyer.transform.rotation = startRot;
+        flyer.transform.localScale = startScale;
+
+        Vector3 rootLossy = originalItem.transform.lossyScale;
+        if (partRenderers != null)
+        {
+            foreach (MeshRenderer mr in partRenderers)
+            {
+                if (mr == null) continue;
+                MeshFilter mf = mr.GetComponent<MeshFilter>();
+                if (mf == null || mf.sharedMesh == null) continue;
+
+                GameObject meshPart = new GameObject(mr.gameObject.name);
+                meshPart.transform.SetParent(flyer.transform, false);
+                meshPart.transform.localPosition = originalItem.transform.InverseTransformPoint(mr.transform.position);
+                meshPart.transform.localRotation = Quaternion.Inverse(originalItem.transform.rotation) * mr.transform.rotation;
+
+                Vector3 mrLossy = mr.transform.lossyScale;
+                meshPart.transform.localScale = new Vector3(
+                    Mathf.Abs(rootLossy.x) > 1e-5f ? mrLossy.x / rootLossy.x : mrLossy.x,
+                    Mathf.Abs(rootLossy.y) > 1e-5f ? mrLossy.y / rootLossy.y : mrLossy.y,
+                    Mathf.Abs(rootLossy.z) > 1e-5f ? mrLossy.z / rootLossy.z : mrLossy.z
+                );
+
+                MeshFilter fmf = meshPart.AddComponent<MeshFilter>();
+                fmf.sharedMesh = mf.sharedMesh;
+                MeshRenderer fmr = meshPart.AddComponent<MeshRenderer>();
+                fmr.sharedMaterials = mr.sharedMaterials;
+            }
+        }
+
+        float elapsed = 0f;
+        Vector3 endScale = startScale * 0.1f;
+
+        while (elapsed < duration)
+        {
+            if (flyer == null) yield break;
+            elapsed += Time.deltaTime;
+            float t = Mathf.Clamp01(elapsed / duration);
+            float smoothT = Mathf.SmoothStep(0f, 1f, t);
+
+            Vector3 liveTarget = dropPoint != null ? dropPoint.position : targetPos;
+            Vector3 currentPos = Vector3.Lerp(startPos, liveTarget, smoothT);
+            currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.15f;
+
+            flyer.transform.position = currentPos;
+            flyer.transform.localScale = Vector3.Lerp(startScale, endScale, smoothT);
+            yield return null;
+        }
+
+        if (flyer != null) Destroy(flyer);
+    }
+
     private IEnumerator AutoCatchSequence()
     {
         isAutoCatchRunning = true;
