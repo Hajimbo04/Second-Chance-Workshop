@@ -454,7 +454,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
   m_AnchoredPosition: {x: 0, y: 24}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 408.36, y: 40.739998}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &41567886
 MonoBehaviour:
@@ -1542,10 +1542,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 2067561154}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 106.62, y: -11.11}
+  m_SizeDelta: {x: 213.24, y: 22.22}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &98361321
 MonoBehaviour:
@@ -1604,7 +1604,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287299420
   m_fontColor: {r: 0.36078432, g: 1, b: 0.5411765, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -1617,7 +1617,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4227,6 +4227,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d110e165f1ebdd04898f21fcb939376a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ToolSortingManager
+  useFixedSortingEcoReward: 1
+  sortingCompletionEcoPoints: 5
   syncQuotaToSceneTools: 1
   dayQuotas:
   - dayNumber: 1
@@ -4814,6 +4816,11 @@ MonoBehaviour:
   - {fileID: 786065901}
   - {fileID: 715919406}
   - {fileID: 707183173}
+  showShiftTimerInWorkbench: 1
+  autoSpawnWorkbenchDigitalClock: 1
+  workbenchTimerCardRoot: {fileID: 0}
+  workbenchDayText: {fileID: 0}
+  workbenchTimerText: {fileID: 0}
   deliverToCardRoot: {fileID: 93675554}
   shopPillBackground: {fileID: 1970802339}
   shopPillDot: {fileID: 1583705401}
@@ -4833,6 +4840,7 @@ MonoBehaviour:
   activeTextColor: {r: 0.9098, g: 1, b: 0.9412, a: 1}
   doneTextColor: {r: 0.4039, g: 0.5686, b: 0.4588, a: 1}
   emptyBoxColor: {r: 0.0431, g: 0.1216, b: 0.0706, a: 1}
+  lowTimeWarningColor: {r: 1, g: 0.25, b: 0.25, a: 1}
 --- !u!114 &323423786
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5918,7 +5926,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 24, y: -24}
-  m_SizeDelta: {x: 300, y: 200}
+  m_SizeDelta: {x: 300, y: 301.22}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &440255628
 MonoBehaviour:
@@ -11918,10 +11926,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 440255627}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 150, y: -46.72}
+  m_SizeDelta: {x: 268, y: 1}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &950741359
 MonoBehaviour:
@@ -13133,7 +13141,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4290106536
   m_fontColor: {r: 0.65882355, g: 0.83137256, b: 0.70980394, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -13146,7 +13154,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -13218,10 +13226,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 41567885}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 204.18, y: -20.369999}
+  m_SizeDelta: {x: 372.36, y: 20.739998}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1083275056 stripped
 MonoBehaviour:
@@ -13437,10 +13445,10 @@ RectTransform:
   - {fileID: 1101278964}
   m_Father: {fileID: 440255627}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 150, y: -172.22}
+  m_SizeDelta: {x: 268, y: 230}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1111984936
 MonoBehaviour:
@@ -13458,7 +13466,7 @@ MonoBehaviour:
   m_MinWidth: -1
   m_MinHeight: 90
   m_PreferredWidth: -1
-  m_PreferredHeight: 230
+  m_PreferredHeight: 250
   m_FlexibleWidth: -1
   m_FlexibleHeight: 0
   m_LayoutPriority: 1
@@ -17629,6 +17637,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::GameplayGuidanceHUD
   levelMode: 0
   hudRoot: {fileID: 2023930034}
+  shiftStripRoot: {fileID: 0}
+  objectivePillRoot: {fileID: 0}
+  crosshairRoot: {fileID: 0}
+  sortingToastDuration: 3.5
+  sortingToastTitle: Screwdrivers Sorted!
+  sortingToastSubtitle: All workshop tools organized
   objectiveTitleText: {fileID: 1132942969}
   objectiveCountText: {fileID: 927239650}
   objectiveHintFooterText: {fileID: 145842693}
@@ -19629,10 +19643,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 2067561154}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 244.62001, y: -11.11}
+  m_SizeDelta: {x: 46.76, y: 22.22}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1710204449
 CanvasRenderer:
@@ -19671,7 +19685,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4283283711
   m_fontColor: {r: 1, g: 0.72156864, b: 0.3019608, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -19684,7 +19698,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -21478,7 +21492,7 @@ MonoBehaviour:
   rowsContent: {fileID: 2034763336}
   checklistRowPrefab: {fileID: 2749202062178837097, guid: cf02a219b0fe6d448905e7aba1930eca, type: 3}
   fallbackListText: {fileID: 0}
-  maxScrollViewportHeight: 230
+  maxScrollViewportHeight: 250
   completeBanner: {fileID: 1639617219}
   completeBannerText: {fileID: 1754706409}
   bottomControlStripText: {fileID: 1077367856}
@@ -21546,7 +21560,7 @@ Canvas:
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
   m_UseReflectionProbes: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 15
@@ -23672,10 +23686,10 @@ RectTransform:
   - {fileID: 1710204448}
   m_Father: {fileID: 440255627}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 150, y: -25.11}
+  m_SizeDelta: {x: 268, y: 22.22}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2067561155
 MonoBehaviour:
