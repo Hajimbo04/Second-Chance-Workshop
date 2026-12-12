@@ -46,9 +46,11 @@ public class LevelSelectionController : MonoBehaviour
     [Tooltip("Drag and drop each level button here and specify the scene name to load.")]
     [SerializeField] private LevelButtonItem[] levelButtons;
 
-    [Header("Gating & High Score (V2-L13)")]
-    [Tooltip("Optional TMP_Text showing Best Day reached on the Level Selection panel.")]
+    [Header("Gating & High Score (V2-L13 / Module 1)")]
+    [Tooltip("Optional TMP_Text showing Best Day reached on the Level Selection panel (combined 'Best Day: Day X').")]
     [SerializeField] private TMP_Text bestDayText;
+    [Tooltip("Optional right-aligned value TMP_Text inside the Amber Best Day banner (e.g., 'Day 1').")]
+    [SerializeField] private TMP_Text bestDayValueText;
     [Tooltip("Debug toggle: unlock all levels regardless of Level 1 completion.")]
     [SerializeField] private bool unlockAllLevelsForTesting = false;
 
@@ -107,6 +109,8 @@ public class LevelSelectionController : MonoBehaviour
                 if (item == null || item.button == null) continue;
                 bool isLocked = item.requireLevel1Complete && !level1Done;
                 item.button.interactable = !isLocked;
+                CanvasGroup btnCg = item.button.GetComponent<CanvasGroup>();
+                if (btnCg != null) btnCg.alpha = isLocked ? 0.45f : 1f;
 
                 if (item.buttonLabel != null && !string.IsNullOrEmpty(item.levelTitle))
                 {
@@ -115,10 +119,15 @@ public class LevelSelectionController : MonoBehaviour
             }
         }
 
+        int bestDay = SaveManager.GetBestDayAcrossAllSlots();
         if (bestDayText != null)
         {
-            int bestDay = SaveManager.GetBestDayAcrossAllSlots();
             bestDayText.text = bestDay > 0 ? $"Best Day: Day {bestDay}" : "Best Day: --";
+        }
+
+        if (bestDayValueText != null)
+        {
+            bestDayValueText.text = bestDay > 0 ? $"Day {bestDay}" : "--";
         }
     }
 

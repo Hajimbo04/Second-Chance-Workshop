@@ -65,10 +65,31 @@ public class WorkbenchTutorialDevice : MonoBehaviour
     [Tooltip("Optional Image component for per-page screenshots/icons.")]
     public Image illustrationImage;
 
+    [Header("Structured Keycap Rows (Optional — Recommended for Tablet)")]
+    [Tooltip("VerticalLayoutGroup container inside ContentArea for 1-line [Keycap] Action rows.")]
+    public Transform rowsContainer;
+    [Tooltip("Row prefab containing a Keycap TMP_Text ('KeyText' or 1st TMP_Text) and Action TMP_Text ('ActionText' or 2nd TMP_Text).")]
+    public GameObject keycapRowPrefab;
+    [Tooltip("Optional ContentArea RectTransform rebuilt on page change.")]
+    public RectTransform contentAreaRect;
+    [Tooltip("Optional Footer RectTransform rebuilt when Next/Done text changes.")]
+    public RectTransform footerRect;
+
     [Header("Page Navigation Buttons (On World-Space Canvas)")]
     public Button prevButton;
+    [Tooltip("Optional label on Prev button.")]
+    public TMP_Text prevButtonLabel;
+    public string prevLabel = "< Prev";
     public Button nextButton;
+    [Tooltip("Optional label on Next button (switches between nextLabel and finishLabel).")]
+    public TMP_Text nextButtonLabel;
+    public string nextLabel = "Next >";
+    public string finishLabel = "Done";
+    [Tooltip("When on the last page, clicking Next/Done closes and docks the tablet.")]
+    public bool closeOnNextAtLastPage = true;
     public Button closeButton;
+    [Range(0.1f, 1f)]
+    public float disabledButtonAlpha = 0.35f;
     [Tooltip("Optional direct page-jump buttons (Button 0 -> Page 1, Button 1 -> Page 2, etc.).")]
     public Button[] pageShortcutButtons;
 
@@ -79,6 +100,20 @@ public class WorkbenchTutorialDevice : MonoBehaviour
     public bool enableHoverScale = true;
     public float hoverScaleMultiplier = 1.05f;
     public float hoverScaleSpeed = 12f;
+
+    [Header("Docked Screen Label")]
+    [Tooltip("Show a label on the tablet screen while docked on the workbench, and hide it when picked up.")]
+    public bool showDockedLabel = false;
+    public string dockedLabelText = "TUTORIAL TABLET";
+    [Tooltip("Optional custom GameObject on the tablet screen to toggle while docked. Auto-created if left empty.")]
+    public GameObject dockedLabelObject;
+    [Tooltip("Optional TMP_Text inside dockedLabelObject. Auto-created if left empty.")]
+    public TMP_Text dockedLabelTMP;
+    [Tooltip("Optional font override for the auto-created docked label (defaults to titleText's font).")]
+    public TMP_FontAsset dockedLabelFont;
+    public float dockedLabelMaxFontSize = 48f;
+    public Color dockedLabelColor = new Color(0.85f, 0.95f, 1f, 0.95f);
+    public Vector2 dockedLabelPadding = new Vector2(24f, 16f);
 
     [Header("Dependencies (Auto-found if null)")]
     public WorkshopViewManager viewManager;
@@ -106,6 +141,8 @@ public class WorkbenchTutorialDevice : MonoBehaviour
     private bool wasInWorkshopMode = false;
     private bool isHoveredOnDesk = false;
     private Sequence flySequence;
+    private CanvasGroup prevButtonCanvasGroup;
+    private readonly List<GameObject> pooledRowObjects = new List<GameObject>();
 
     private void Reset()
     {
@@ -135,7 +172,11 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             screenCanvasGroup = screenUIRoot.GetComponent<CanvasGroup>();
         }
 
-        if (prevButton != null) prevButton.onClick.AddListener(PreviousPage);
+        if (prevButton != null)
+        {
+            prevButton.onClick.AddListener(PreviousPage);
+            prevButtonCanvasGroup = prevButton.GetComponent<CanvasGroup>();
+        }
         if (nextButton != null) nextButton.onClick.AddListener(NextPage);
         if (closeButton != null) closeButton.onClick.AddListener(() => Close());
 
@@ -170,6 +211,8 @@ public class WorkbenchTutorialDevice : MonoBehaviour
         AssignWorldCanvasCamera();
         RefreshPageUI();
         SetScreenInteractable(false, immediate: true);
+        EnsureDockedLabelUI();
+        SetDockedLabelVisible(true);
     }
 
     public void CaptureDockPose()
@@ -353,6 +396,7 @@ public class WorkbenchTutorialDevice : MonoBehaviour
 
         // Disable 3D colliders while flying/open so they never block World-Space Canvas button clicks
         SetDeviceCollidersEnabled(false);
+        SetDockedLabelVisible(false);
 
         CurrentPageIndex = Mathf.Clamp(pageIndex, 0, Mathf.Max(0, pages.Count - 1));
         RefreshPageUI();
@@ -409,6 +453,115 @@ public class WorkbenchTutorialDevice : MonoBehaviour
         transform.SetPositionAndRotation(dockWorldPos, dockWorldRot);
         transform.localScale = dockLocalScale;
         SetDeviceCollidersEnabled(true);
+        SetDockedLabelVisible(true);
+    }
+
+    private void EnsureDockedLabelUI()
+    {
+        if (!showDockedLabel) return;
+
+        if (dockedLabelObject != null)
+        {
+            if (dockedLabelTMP == null)
+            {
+                dockedLabelTMP = dockedLabelObject.GetComponentInChildren<TMP_Text>(true);
+            }
+            if (dockedLabelTMP != null && !string.IsNullOrEmpty(dockedLabelText))
+            {
+                dockedLabelTMP.text = dockedLabelText;
+            }
+            return;
+        }
+
+        if (dockedLabelTMP != null)
+        {
+            dockedLabelObject = dockedLabelTMP.gameObject;
+            if (!string.IsNullOrEmpty(dockedLabelText))
+            {
+                dockedLabelTMP.text = dockedLabelText;
+            }
+            return;
+        }
+
+        if (phoneWorldCanvas == null) return;
+
+        Transform labelParent;
+        RectTransform canvasRect = phoneWorldCanvas.GetComponent<RectTransform>();
+
+        // If screenUIRoot is the Canvas itself, turning off screenUIRoot disables phoneWorldCanvas,
+        // so create a lightweight sibling World-Space Canvas aligned to the exact same screen plane.
+        if (screenUIRoot == phoneWorldCanvas.gameObject)
+        {
+            GameObject siblingCanvasObj = new GameObject("DockedLabelCanvas");
+            siblingCanvasObj.transform.SetParent(phoneWorldCanvas.transform.parent, false);
+            siblingCanvasObj.transform.localPosition = phoneWorldCanvas.transform.localPosition;
+            siblingCanvasObj.transform.localRotation = phoneWorldCanvas.transform.localRotation;
+            siblingCanvasObj.transform.localScale = phoneWorldCanvas.transform.localScale;
+
+            Canvas siblingCanvas = siblingCanvasObj.AddComponent<Canvas>();
+            siblingCanvas.renderMode = RenderMode.WorldSpace;
+            siblingCanvas.sortingLayerID = phoneWorldCanvas.sortingLayerID;
+            siblingCanvas.sortingOrder = phoneWorldCanvas.sortingOrder + 1;
+            siblingCanvas.worldCamera = phoneWorldCanvas.worldCamera;
+
+            RectTransform siblingRect = siblingCanvasObj.GetComponent<RectTransform>();
+            if (canvasRect != null)
+            {
+                siblingRect.sizeDelta = canvasRect.sizeDelta;
+                siblingRect.pivot = canvasRect.pivot;
+            }
+
+            dockedLabelObject = siblingCanvasObj;
+            labelParent = siblingCanvasObj.transform;
+        }
+        else
+        {
+            GameObject containerObj = new GameObject("DockedScreenLabel");
+            containerObj.transform.SetParent(phoneWorldCanvas.transform, false);
+            RectTransform containerRect = containerObj.AddComponent<RectTransform>();
+            containerRect.anchorMin = Vector2.zero;
+            containerRect.anchorMax = Vector2.one;
+            containerRect.offsetMin = Vector2.zero;
+            containerRect.offsetMax = Vector2.zero;
+
+            dockedLabelObject = containerObj;
+            labelParent = containerObj.transform;
+        }
+
+        GameObject textObj = new GameObject("DockedLabelText");
+        textObj.transform.SetParent(labelParent, false);
+        RectTransform textRect = textObj.AddComponent<RectTransform>();
+        textRect.anchorMin = Vector2.zero;
+        textRect.anchorMax = Vector2.one;
+        textRect.offsetMin = new Vector2(dockedLabelPadding.x, dockedLabelPadding.y);
+        textRect.offsetMax = new Vector2(-dockedLabelPadding.x, -dockedLabelPadding.y);
+
+        TextMeshProUGUI tmp = textObj.AddComponent<TextMeshProUGUI>();
+        tmp.text = dockedLabelText;
+        tmp.alignment = TextAlignmentOptions.Center;
+        tmp.fontStyle = FontStyles.Bold;
+        tmp.color = dockedLabelColor;
+        tmp.enableAutoSizing = true;
+        tmp.fontSizeMin = 6f;
+        tmp.fontSizeMax = Mathf.Max(8f, dockedLabelMaxFontSize);
+        tmp.raycastTarget = false;
+
+        if (dockedLabelFont != null)
+        {
+            tmp.font = dockedLabelFont;
+        }
+        else if (titleText != null && titleText.font != null)
+        {
+            tmp.font = titleText.font;
+        }
+
+        dockedLabelTMP = tmp;
+    }
+
+    private void SetDockedLabelVisible(bool visible)
+    {
+        if (dockedLabelObject == null) return;
+        dockedLabelObject.SetActive(showDockedLabel && visible);
     }
 
     private void ComputeTargetViewPose(out Vector3 targetPos, out Quaternion targetRot, out Vector3 targetScale)
@@ -522,6 +675,10 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             RefreshPageUI();
             onPageChanged?.Invoke();
         }
+        else if (closeOnNextAtLastPage)
+        {
+            Close();
+        }
     }
 
     public void PreviousPage()
@@ -551,13 +708,25 @@ public class WorkbenchTutorialDevice : MonoBehaviour
         if (pages == null || pages.Count == 0) return;
 
         TutorialPageEntry page = pages[CurrentPageIndex];
-        if (titleText != null) titleText.text = page.pageTitle;
-        if (bodyText != null) bodyText.text = page.pageBody;
+
+        if (titleText != null)
+        {
+            titleText.text = $"{CurrentPageIndex + 1}. {page.pageTitle}";
+        }
+
+        bool usedStructuredRows = TryRenderKeycapRows(page);
+        if (bodyText != null)
+        {
+            bodyText.gameObject.SetActive(!usedStructuredRows);
+            if (!usedStructuredRows)
+            {
+                bodyText.text = page.pageBody;
+            }
+        }
 
         if (pageIndicatorText != null)
         {
-            string suffix = !string.IsNullOrEmpty(page.tabLabel) ? $" — {page.tabLabel}" : "";
-            pageIndicatorText.text = $"{CurrentPageIndex + 1} / {pages.Count}{suffix}";
+            pageIndicatorText.text = $"{CurrentPageIndex + 1} / {pages.Count}";
         }
 
         if (illustrationImage != null)
@@ -567,8 +736,130 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             if (hasSprite) illustrationImage.sprite = page.pageImage;
         }
 
-        if (prevButton != null) prevButton.interactable = CurrentPageIndex > 0;
-        if (nextButton != null) nextButton.interactable = CurrentPageIndex < pages.Count - 1;
+        bool isFirst = CurrentPageIndex <= 0;
+        bool isLast = CurrentPageIndex >= pages.Count - 1;
+
+        if (prevButton != null)
+        {
+            prevButton.interactable = !isFirst;
+            if (prevButtonCanvasGroup != null)
+            {
+                prevButtonCanvasGroup.alpha = isFirst ? disabledButtonAlpha : 1f;
+            }
+        }
+
+        if (prevButtonLabel != null)
+        {
+            prevButtonLabel.text = prevLabel;
+        }
+
+        if (nextButton != null)
+        {
+            nextButton.interactable = !isLast || closeOnNextAtLastPage;
+        }
+
+        if (nextButtonLabel != null)
+        {
+            nextButtonLabel.text = (isLast && closeOnNextAtLastPage) ? finishLabel : nextLabel;
+        }
+
+        RebuildTabletLayouts();
+    }
+
+    private bool TryRenderKeycapRows(TutorialPageEntry page)
+    {
+        bool canRenderRows = rowsContainer != null
+            && keycapRowPrefab != null
+            && page.keycapRows != null
+            && page.keycapRows.Count > 0;
+
+        if (rowsContainer != null)
+        {
+            rowsContainer.gameObject.SetActive(canRenderRows);
+        }
+
+        if (!canRenderRows)
+        {
+            for (int i = 0; i < pooledRowObjects.Count; i++)
+            {
+                if (pooledRowObjects[i] != null) pooledRowObjects[i].SetActive(false);
+            }
+            return false;
+        }
+
+        int needed = page.keycapRows.Count;
+        while (pooledRowObjects.Count < needed)
+        {
+            GameObject rowObj = Instantiate(keycapRowPrefab, rowsContainer);
+            pooledRowObjects.Add(rowObj);
+        }
+
+        for (int i = 0; i < pooledRowObjects.Count; i++)
+        {
+            GameObject rowObj = pooledRowObjects[i];
+            if (rowObj == null) continue;
+
+            bool active = i < needed;
+            rowObj.SetActive(active);
+            if (!active) continue;
+
+            TutorialRowEntry rowData = page.keycapRows[i];
+            AssignRowTexts(rowObj, rowData.keyLabel, rowData.actionText);
+        }
+
+        return true;
+    }
+
+    private static void AssignRowTexts(GameObject rowObj, string keyLabel, string actionText)
+    {
+        TMP_Text keyTmp = null;
+        TMP_Text actionTmp = null;
+        TMP_Text[] texts = rowObj.GetComponentsInChildren<TMP_Text>(true);
+
+        for (int i = 0; i < texts.Length; i++)
+        {
+            string lowerName = texts[i].gameObject.name.ToLowerInvariant();
+            if (keyTmp == null && (lowerName.Contains("key") || lowerName.Contains("badge")))
+            {
+                keyTmp = texts[i];
+            }
+            else if (actionTmp == null && (lowerName.Contains("action") || lowerName.Contains("desc") || lowerName.Contains("body")))
+            {
+                actionTmp = texts[i];
+            }
+        }
+
+        // Positional fallback if child names were customized
+        if (keyTmp == null && texts.Length >= 1) keyTmp = texts[0];
+        if (actionTmp == null && texts.Length >= 2) actionTmp = texts[1];
+
+        if (keyTmp != null) keyTmp.text = keyLabel;
+        if (actionTmp != null) actionTmp.text = actionText;
+    }
+
+    private void RebuildTabletLayouts()
+    {
+        if (contentAreaRect != null && contentAreaRect.gameObject.activeInHierarchy)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(contentAreaRect);
+        }
+
+        if (prevButton != null && prevButton.gameObject.activeInHierarchy)
+        {
+            RectTransform prevRect = prevButton.GetComponent<RectTransform>();
+            if (prevRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(prevRect);
+        }
+
+        if (nextButton != null && nextButton.gameObject.activeInHierarchy)
+        {
+            RectTransform nextRect = nextButton.GetComponent<RectTransform>();
+            if (nextRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(nextRect);
+        }
+
+        if (footerRect != null && footerRect.gameObject.activeInHierarchy)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(footerRect);
+        }
     }
 
     [ContextMenu("Load Workbench Phone Default Pages")]

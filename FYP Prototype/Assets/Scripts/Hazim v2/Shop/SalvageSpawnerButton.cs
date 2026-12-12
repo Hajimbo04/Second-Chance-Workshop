@@ -1,7 +1,9 @@
 using UnityEngine;
 using UnityEngine.Events;
+using UnityEngine.UI;
 using TMPro;
 using System.Collections;
+using System.Collections.Generic;
 
 public class SalvageSpawnerButton : MonoBehaviour
 {
@@ -61,6 +63,22 @@ public class SalvageSpawnerButton : MonoBehaviour
     public GameObject buttonPromptUI;
     [Tooltip("Optional TMP_Text to display Li Xuan's GetLiveRarityPreview() drop rates when looking at the button.")]
     public TMP_Text rarityPreviewText;
+
+    [Header("World-Space Salvage Locker Terminal Card (Module 2)")]
+    [Tooltip("Optional root Image on the framed World-Space terminal card above the physical button.")]
+    public Image terminalFrameImage;
+    [Tooltip("9-slice sprite used when powered (ui_holo_glass).")]
+    public Sprite poweredFrameSprite;
+    [Tooltip("9-slice sprite used when unpowered / locked (ui_frame_red).")]
+    public Sprite noPowerFrameSprite;
+    public GameObject noPowerStateRoot;
+    public TMP_Text noPowerTitleText;
+    public TMP_Text noPowerBodyText;
+    public GameObject poweredStateRoot;
+    public TMP_Text[] rarityNameTexts = new TMP_Text[5];
+    public TMP_Text[] rarityPercentTexts = new TMP_Text[5];
+    public Image[] rarityDotImages = new Image[5];
+    public TMP_Text terminalPromptText;
 
     private Renderer buttonRenderer;
     private Vector3 initialLocalPos;
@@ -188,6 +206,78 @@ public class SalvageSpawnerButton : MonoBehaviour
                 string rarityBreakdown = targetLocker.GetLiveRarityPreview();
                 rarityPreviewText.text = $"Press [{interactKey}] or Left-Click to Roll Salvage Locker\n{rarityBreakdown}";
             }
+        }
+
+        RefreshWorldSpaceTerminalCard();
+    }
+
+    private void RefreshWorldSpaceTerminalCard()
+    {
+        if (terminalFrameImage == null && noPowerStateRoot == null && poweredStateRoot == null) return;
+        if (targetLocker == null) return;
+
+        bool canUse = IsPowered && IsLevelUnlocked;
+
+        if (terminalFrameImage != null)
+        {
+            Sprite targetSprite = canUse ? poweredFrameSprite : noPowerFrameSprite;
+            if (targetSprite != null) terminalFrameImage.sprite = targetSprite;
+        }
+
+        if (noPowerStateRoot != null) noPowerStateRoot.SetActive(!canUse);
+        if (poweredStateRoot != null) poweredStateRoot.SetActive(canUse);
+
+        if (!canUse)
+        {
+            if (noPowerTitleText != null)
+            {
+                noPowerTitleText.text = !IsPowered ? "NO POWER" : $"LOCKED (LVL {Mathf.Max(1, requiredWorkshopLevel)})";
+            }
+            if (noPowerBodyText != null)
+            {
+                noPowerBodyText.text = !IsPowered
+                    ? "Repair the Electric Box on the left wall to unlock the Salvage Locker."
+                    : $"Reach Workshop Level {Mathf.Max(1, requiredWorkshopLevel)} to unlock the Salvage Locker.";
+            }
+            return;
+        }
+
+        List<StorageLocker.RarityDisplayEntry> entries = targetLocker.GetLiveRarityEntries();
+        int rowCount = Mathf.Max(
+            rarityNameTexts != null ? rarityNameTexts.Length : 0,
+            rarityPercentTexts != null ? rarityPercentTexts.Length : 0);
+
+        for (int i = 0; i < rowCount; i++)
+        {
+            bool hasEntry = i < entries.Count;
+            if (rarityNameTexts != null && i < rarityNameTexts.Length && rarityNameTexts[i] != null)
+            {
+                rarityNameTexts[i].text = hasEntry ? entries[i].displayName : "";
+            }
+            if (rarityPercentTexts != null && i < rarityPercentTexts.Length && rarityPercentTexts[i] != null)
+            {
+                if (hasEntry)
+                {
+                    rarityPercentTexts[i].text = $"{entries[i].percentage:F1}%";
+                    rarityPercentTexts[i].color = entries[i].percentage > 0.05f
+                        ? new Color(0.9098f, 1f, 0.9412f, 1f) // #E8FFF0
+                        : new Color(0.4039f, 0.5686f, 0.4588f, 1f); // #679175
+                }
+                else
+                {
+                    rarityPercentTexts[i].text = "";
+                }
+            }
+            if (rarityDotImages != null && i < rarityDotImages.Length && rarityDotImages[i] != null)
+            {
+                rarityDotImages[i].gameObject.SetActive(hasEntry);
+                if (hasEntry) rarityDotImages[i].color = entries[i].dotColor;
+            }
+        }
+
+        if (terminalPromptText != null)
+        {
+            terminalPromptText.text = $"<color=#5CFF8A><b>[{interactKey}]</b></color> or <color=#5CFF8A><b>[LMB]</b></color> Roll Salvage";
         }
     }
 

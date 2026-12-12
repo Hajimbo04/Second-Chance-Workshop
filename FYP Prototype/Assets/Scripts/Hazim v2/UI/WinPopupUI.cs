@@ -19,7 +19,21 @@ public class WinPopupUI : MonoBehaviour
     public TMP_Text titleText;
     public TMP_Text subtitleText;
 
-    [Header("Financial Summary UI")]
+    [Header("Structured Financial Ledger Values (Module 7)")]
+    [Tooltip("Right-aligned value TMP_Text for Cash Earned (e.g., '$30').")]
+    public TMP_Text cashEarnedValueText;
+    [Tooltip("Right-aligned value TMP_Text for Landlord Rent (e.g., '-$50').")]
+    public TMP_Text landlordRentValueText;
+    [Tooltip("Right-aligned value TMP_Text for Net Savings Carried Forward (e.g., '$0').")]
+    public TMP_Text netSavingsValueText;
+
+    [Header("Structured Progression Row (Module 7)")]
+    [Tooltip("Left-aligned XP readout (e.g., 'XP Earned: +25 XP').")]
+    public TMP_Text xpEarnedText;
+    [Tooltip("Right-aligned Level/Tier readout (e.g., 'Lvl 1 (Apprentice)').")]
+    public TMP_Text levelTierText;
+
+    [Header("Legacy Financial Summary UI (Optional Fallback)")]
     public TMP_Text grossCashText;
     public TMP_Text rentDeductedText;
     public TMP_Text netSavingsText;
@@ -114,6 +128,23 @@ public class WinPopupUI : MonoBehaviour
             }
         }
 
+        // Structured Ledger value-only bindings (Module 7)
+        if (cashEarnedValueText != null)
+        {
+            cashEarnedValueText.text = $"${totalCash}";
+        }
+
+        if (landlordRentValueText != null)
+        {
+            landlordRentValueText.text = $"<color=#FF4D5A>-${rentPaid}</color>";
+        }
+
+        if (netSavingsValueText != null)
+        {
+            netSavingsValueText.text = $"<color=#5CFF8A>${remainingSavings}</color>";
+        }
+
+        // Legacy combined financial fields (kept for backwards compatibility)
         if (grossCashText != null)
         {
             grossCashText.text = $"Cash Earned: ${totalCash}";
@@ -121,23 +152,23 @@ public class WinPopupUI : MonoBehaviour
 
         if (rentDeductedText != null)
         {
-            rentDeductedText.text = $"Landlord Rent: -${rentPaid}";
+            rentDeductedText.text = $"Landlord Rent: <color=#FF4D5A>-${rentPaid}</color>";
         }
 
         if (netSavingsText != null)
         {
-            netSavingsText.text = $"Net Savings Carried Forward: <color=#66FF66>${remainingSavings}</color>";
+            netSavingsText.text = $"Net Savings Carried Forward: <color=#5CFF8A>${remainingSavings}</color>";
         }
 
         // Eco-Ledger statistics for the day
         if (eWasteSummaryText != null)
         {
-            eWasteSummaryText.text = $"E-Waste Diverted: <color=#66FF66>+{eWasteKg:F2} kg</color>";
+            eWasteSummaryText.text = $"E-Waste Diverted: <color=#5CFF8A>+{eWasteKg:F2} kg</color>";
         }
 
         if (carbonSummaryText != null)
         {
-            carbonSummaryText.text = $"Carbon Saved: <color=#66FF66>+{carbonKg:F2} kg CO2</color>";
+            carbonSummaryText.text = $"Carbon Saved: <color=#5CFF8A>+{carbonKg:F2} kg CO2</color>";
         }
 
         if (partsRatioSummaryText != null)
@@ -147,31 +178,53 @@ public class WinPopupUI : MonoBehaviour
 
         if (lifespanSummaryText != null)
         {
-            lifespanSummaryText.text = $"Lifespan Added: <color=#66FF66>+{lifespanYears:F1} yrs</color>";
+            lifespanSummaryText.text = $"Lifespan Added: <color=#5CFF8A>+{lifespanYears:F1} yrs</color>";
+        }
+
+        // Structured XP & Level row (Module 7)
+        if (xpEarnedText != null)
+        {
+            xpEarnedText.text = $"XP Earned: <color=#FFB84D><b>+{xpEarnedToday} XP</b></color>";
+        }
+
+        if (levelTierText != null)
+        {
+            levelTierText.text = $"Lvl {currentLevel} ({tierName})";
         }
 
         if (xpSummaryText != null)
         {
-            xpSummaryText.text = $"XP Earned: <color=#FFD700>+{xpEarnedToday} XP</color> | Lvl {currentLevel} ({tierName})";
+            xpSummaryText.text = $"XP Earned: <color=#FFB84D>+{xpEarnedToday} XP</color> | Lvl {currentLevel} ({tierName})";
         }
 
         if (nextDayPreviewText != null)
         {
             if (isTutorialWin)
             {
-                nextDayPreviewText.text = "Next: Level 2 — Endless Workshop Mode (Day 2)";
+                nextDayPreviewText.text = "Next: <color=#E8FFF0><b>Day 2 — Endless Workshop</b></color>";
             }
             else if (nextDayPreview != null)
             {
                 int mins = Mathf.FloorToInt(nextDayPreview.shiftDurationSeconds / 60f);
                 int secs = Mathf.FloorToInt(nextDayPreview.shiftDurationSeconds % 60f);
-                nextDayPreviewText.text = $"Next: Day {nextDayPreview.dayNumber} | Shift: {mins:00}:{secs:00} | Rent: ${nextDayPreview.dailyRentTarget}";
+                nextDayPreviewText.text = $"Next: <color=#E8FFF0><b>Day {nextDayPreview.dayNumber}</b></color> · Shift {mins:00}:{secs:00} · Rent ${nextDayPreview.dailyRentTarget}";
             }
         }
 
         if (nextDayButtonLabel != null)
         {
-            nextDayButtonLabel.text = isTutorialWin ? "Continue to Day 2" : "Start Next Day";
+            if (isTutorialWin)
+            {
+                nextDayButtonLabel.text = "Continue to Day 2";
+            }
+            else if (nextDayPreview != null)
+            {
+                nextDayButtonLabel.text = $"Continue to Day {nextDayPreview.dayNumber}";
+            }
+            else
+            {
+                nextDayButtonLabel.text = "Start Next Day";
+            }
         }
 
         WireNextDayButton();

@@ -43,16 +43,41 @@ public class ShopDeliveryChute : MonoBehaviour
         return !isBayOccupied && currentSpawnedItem == null;
     }
 
-        public void SpawnPurchasedItem(GameObject itemPrefab, string partID, int quantity = 1)
+    public bool SpawnPurchasedItem(GameObject itemPrefab, string partID, int quantity = 1)
     {
-        if (!CanReceiveItem() || itemPrefab == null) return;
+        if (!CanReceiveItem())
+        {
+            Debug.LogWarning("[Shop Delivery] Cannot spawn item: delivery bay is already occupied.");
+            return false;
+        }
+        if (itemPrefab == null)
+        {
+            Debug.LogError($"[Shop Delivery] Cannot spawn '{partID}': physicalPrefab is NOT assigned on this ShopItemEntry in ShopUIController!");
+            return false;
+        }
+
+        if (deliverySpawnPoint == null)
+        {
+            deliverySpawnPoint = this.transform;
+        }
 
         Vector3 spawnPos = deliverySpawnPoint.position;
         Quaternion spawnRot = deliverySpawnPoint.rotation;
 
         currentSpawnedItem = Instantiate(itemPrefab, spawnPos, spawnRot);
-        currentSpawnedItem.transform.SetParent(deliverySpawnPoint);
+        currentSpawnedItem.SetActive(true);
+        currentSpawnedItem.transform.SetParent(deliverySpawnPoint, true);
         isBayOccupied = true;
+
+        // Keep spawned replacement parts resting cleanly on the tray (prevent falling through colliders)
+        foreach (Rigidbody rb in currentSpawnedItem.GetComponentsInChildren<Rigidbody>(true))
+        {
+            if (rb != null)
+            {
+                rb.isKinematic = true;
+                rb.useGravity = false;
+            }
+        }
 
         ItemPickupController pickupCtrl = currentSpawnedItem.GetComponent<ItemPickupController>();
         if (pickupCtrl == null)
@@ -71,13 +96,14 @@ public class ShopDeliveryChute : MonoBehaviour
         pickupCtrl.isCustomerItem = false;
         pickupCtrl.UpdateBaseTablePosition(spawnPos, spawnRot);
 
-        Collider[] colliders = currentSpawnedItem.GetComponentsInChildren<Collider>();
+        Collider[] colliders = currentSpawnedItem.GetComponentsInChildren<Collider>(true);
         foreach (Collider col in colliders)
         {
             if (col != null) col.enabled = true;
         }
 
-        Debug.Log($"[Shop Delivery] Item spawned on tray: {currentSpawnedItem.name} (x{quantity}). Clear the bay before buying more!");
+        Debug.Log($"[Shop Delivery] Spawned '{currentSpawnedItem.name}' (x{quantity}) at {spawnPos} (spawnPoint='{deliverySpawnPoint.name}'). Clear the bay before buying more!");
+        return true;
     }
 
     public void ClearBay()

@@ -2,6 +2,24 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
+public class TutorialRowEntry
+{
+    [Tooltip("Keycap or short badge label (e.g., LMB, SPACE, Hold LMB).")]
+    public string keyLabel = "";
+
+    [Tooltip("Concise single-line action description.")]
+    public string actionText = "";
+
+    public TutorialRowEntry() { }
+
+    public TutorialRowEntry(string keyLabel, string actionText)
+    {
+        this.keyLabel = keyLabel;
+        this.actionText = actionText;
+    }
+}
+
+[System.Serializable]
 public class TutorialPageEntry
 {
     public string pageTitle = "Tutorial";
@@ -14,11 +32,17 @@ public class TutorialPageEntry
 
     [Tooltip("Optional short label for page tabs or indicators.")]
     public string tabLabel = "";
+
+    [Tooltip("Optional structured [Keycap] Action rows (used by WorkbenchTutorialDevice when rowsContainer is wired).")]
+    public List<TutorialRowEntry> keycapRows = new List<TutorialRowEntry>();
+
+    [Tooltip("Optional short footer hint displayed on the left side of the footer (e.g., 'Press [H] to reopen anytime').")]
+    public string footerHint = "";
 }
 
 /// <summary>
 /// Provides ready-to-use default tutorial page presets for Proto_v4, Level 2 Intro,
-/// and the Workbench 3D Phone guide so designers can populate and customize in the Inspector.
+/// and the Workbench 3D Phone/Tablet guide so designers can populate and customize in the Inspector.
 /// </summary>
 public static class TutorialPresetFactory
 {
@@ -28,47 +52,40 @@ public static class TutorialPresetFactory
         {
             new TutorialPageEntry
             {
-                tabLabel = "Goal",
-                pageTitle = "Welcome to Second Chance Workshop",
+                tabLabel = "Checklist",
+                pageTitle = "Day 1 Checklist",
                 pageBody =
-                    "Complete your Day 1 checklist before the shift timer reaches 00:00:\n\n" +
-                    "1. Sort all screwdrivers onto their matching pegboards.\n" +
-                    "2. Repair the Electric Box to restore power.\n" +
-                    "3. Use the Locker Spawner and assemble the Workshop PC.\n" +
-                    "4. Walk out the workshop exit door to finish Day 1!\n\n" +
-                    "Press [Start Day] when you are ready to begin."
+                    "<color=#5CFF8A><b>[1]</b></color> Sort all screwdrivers onto matching pegboards\n" +
+                    "<color=#5CFF8A><b>[2]</b></color> Repair the Electric Box to restore power\n" +
+                    "<color=#5CFF8A><b>[3]</b></color> Spawn parts from Locker & assemble Workshop PC\n" +
+                    "<color=#5CFF8A><b>[4]</b></color> Walk out the exit door to finish Day 1"
             },
             new TutorialPageEntry
             {
                 tabLabel = "Controls",
-                pageTitle = "Controls & Wrist Watch",
+                pageTitle = "Controls",
                 pageBody =
-                    "• WASD — Move around the workshop\n" +
-                    "• E — Interact / Pick up items & parts\n" +
-                    "• Q — Drop held item\n" +
-                    "• TAB — Open Wrist Watch (Shift Timer, Tasks, Cash, XP & Eco Metrics)\n" +
-                    "• H — Reopen or close this Tutorial anytime\n" +
-                    "• ESC — Pause Menu"
+                    "<color=#5CFF8A><b>[WASD]</b></color> Move    <color=#5CFF8A><b>[E]</b></color> Pick up / Interact\n" +
+                    "<color=#5CFF8A><b>[Q]</b></color> Drop held item    <color=#5CFF8A><b>[TAB]</b></color> Wrist Watch (Tasks & Time)\n" +
+                    "<color=#5CFF8A><b>[H]</b></color> Toggle this guide    <color=#5CFF8A><b>[ESC]</b></color> Pause Menu"
             },
             new TutorialPageEntry
             {
                 tabLabel = "Sorting",
-                pageTitle = "Step 1: Sort the Screwdrivers",
+                pageTitle = "Step 1 — Sort Screwdrivers",
                 pageBody =
-                    "The workshop is a mess! There are 4 screwdriver types (Type 1–4) and 4 pegboards.\n\n" +
-                    "• Look at a loose screwdriver and press [E] to pick it up.\n" +
-                    "• Hold [E] on a pile to bulk-scoop multiple tools at once.\n" +
-                    "• Aim at the matching pegboard and press [Left-Click] or [E] to place.\n" +
-                    "• Each pegboard only accepts its matching screwdriver type."
+                    "<color=#5CFF8A><b>1. Pick Up</b></color> — Look at a loose screwdriver and press <color=#5CFF8A><b>[E]</b></color>\n" +
+                    "<color=#5CFF8A><b>2. Match Color</b></color> — Find the matching colored pegboard\n" +
+                    "<color=#5CFF8A><b>3. Place</b></color> — Aim at pegboard and press <color=#5CFF8A><b>[E]</b></color>"
             },
             new TutorialPageEntry
             {
                 tabLabel = "Repair",
-                pageTitle = "Steps 2–4: Electric Box, PC & Exit",
+                pageTitle = "Steps 2–4 — Power, PC & Exit",
                 pageBody =
-                    "• Electric Box: Collect scattered electrical parts with [E]. Look at the Electric Box and press [E] to enter close-up view, then [Left-Click] to install parts ([E] to exit).\n\n" +
-                    "• Workshop PC: Once power is restored, press the Locker Spawner button to spawn PC parts. Install all parts into the PC and close the case.\n\n" +
-                    "• Finish Day 1: Once everything is done, the exit door unlocks—walk outside to win!"
+                    "<color=#5CFF8A><b>[2]</b></color> Pick up electrical parts <color=#5CFF8A><b>[E]</b></color> → Enter Electric Box <color=#5CFF8A><b>[E]</b></color> → <color=#5CFF8A><b>[LMB]</b></color> install\n" +
+                    "<color=#5CFF8A><b>[3]</b></color> Press Salvage Locker button to spawn PC parts → Install all & close case\n" +
+                    "<color=#5CFF8A><b>[4]</b></color> Exit door unlocks automatically — walk outside to finish Day 1"
             }
         };
     }
@@ -80,13 +97,13 @@ public static class TutorialPresetFactory
             new TutorialPageEntry
             {
                 tabLabel = "Daily Loop",
-                pageTitle = "Level 2: Endless Workshop Shift",
+                pageTitle = "Day 2 — Workshop Shift",
                 pageBody =
-                    "Your workshop is open for business! Survive as many days as you can by meeting the daily rent quota before the shift timer hits 00:00.\n\n" +
-                    "1. Visit the PC [E] to accept a Repair Job, buy parts, or unlock Upgrades.\n" +
-                    "2. Carry the customer's item [E] to the Workbench and press [E] to repair it.\n" +
-                    "3. Carry the repaired item outside and deliver it to the matching color-coded shop (check your Wrist Watch [TAB]).\n\n" +
-                    "TIP: Click the Phone on the Workbench anytime for a full repair guide! Press [H] to reopen this notice."
+                    "<color=#5CFF8A><b>1. Use PC [E]</b></color> — Accept a job, buy parts, or unlock upgrades\n" +
+                    "<color=#5CFF8A><b>2. Workbench [E]</b></color> — Carry item to bench & repair it\n" +
+                    "<color=#5CFF8A><b>3. Deliver</b></color> — Carry outside to matching colored shop\n\n" +
+                    "<color=#A8D4B5>Meet daily rent before time hits 00:00. Click the Workbench Phone anytime for repair controls.</color>",
+                footerHint = "Press <color=#5CFF8A><b>[H]</b></color> to reopen anytime"
             }
         };
     }
@@ -95,63 +112,66 @@ public static class TutorialPresetFactory
     {
         return new List<TutorialPageEntry>
         {
-            new TutorialPageEntry
+            CreateTabletPage("Controls", "Basics", new List<TutorialRowEntry>
             {
-                tabLabel = "Basics",
-                pageTitle = "1. Workbench Controls",
-                pageBody =
-                    "• Left-Click Appliance — Pick up to inspect\n" +
-                    "• Left-Click Drag — Move appliance on the table\n" +
-                    "• Right-Click Drag — Rotate inspected appliance\n" +
-                    "• Mouse Scroll — Zoom in / out\n" +
-                    "• SPACE — Put down held tool first, then put down appliance\n" +
-                    "• E — Exit Workbench View"
-            },
-            new TutorialPageEntry
+                new TutorialRowEntry("LMB", "Pick up / Drag item on desk"),
+                new TutorialRowEntry("RMB Drag", "Rotate inspected item"),
+                new TutorialRowEntry("Scroll", "Zoom in / out"),
+                new TutorialRowEntry("SPACE", "Put down tool, then item"),
+                new TutorialRowEntry("E", "Exit Workbench")
+            }),
+            CreateTabletPage("Screwdrivers", "Unscrew", new List<TutorialRowEntry>
             {
-                tabLabel = "Unscrew",
-                pageTitle = "2. Screwdrivers & Speed Bonus",
-                pageBody =
-                    "• Click one of the 4 physical Screwdrivers on the desk to pick it up.\n" +
-                    "• Match the correct screwdriver type to each bolt and HOLD [Left-Click] to unscrew.\n" +
-                    "• Unscrewing starts a Speed Bonus timer—finish removing all bolts and the back cover quickly for bonus Cash & Eco points!\n" +
-                    "• Press [SPACE] to return your screwdriver to its dock."
-            },
-            new TutorialPageEntry
+                new TutorialRowEntry("LMB", "Click matching screwdriver on desk"),
+                new TutorialRowEntry("Hold LMB", "Unscrew bolt (starts Speed Bonus)"),
+                new TutorialRowEntry("Bonus", "Remove all bolts fast for extra Cash & EP"),
+                new TutorialRowEntry("SPACE", "Return screwdriver to dock")
+            }),
+            CreateTabletPage("Salvage Parts", "Extract", new List<TutorialRowEntry>
             {
-                tabLabel = "Extract",
-                pageTitle = "3. Extract & Salvage Parts",
-                pageBody =
-                    "• With the cover off, click Broken Parts inside the appliance to remove them (damaged parts go to the trash).\n" +
-                    "• Need replacement parts? Either buy them on the PC Parts Store, OR spawn Donor Husks from the Locker and extract their working parts.\n" +
-                    "• Salvaged parts are stored in the Parts Drawer—press [TAB] while in Workbench View to toggle the drawer."
-            },
-            new TutorialPageEntry
+                new TutorialRowEntry("LMB", "Click broken part to trash it"),
+                new TutorialRowEntry("PC Shop", "Buy new parts on Computer"),
+                new TutorialRowEntry("Locker", "Spawn donor husks for free working parts"),
+                new TutorialRowEntry("TAB", "Open / close Parts Drawer")
+            }),
+            CreateTabletPage("Reassemble", "Reassemble", new List<TutorialRowEntry>
             {
-                tabLabel = "Reassemble",
-                pageTitle = "4. Install & Reassemble",
-                pageBody =
-                    "• Pick up a matching replacement part and move it near the green Ghost Socket to magnetically snap it in.\n" +
-                    "• Reattach the back cover onto its ghost outline.\n" +
-                    "• Snap all bolts back into place, then equip the matching screwdriver and HOLD [Left-Click] to tighten every bolt."
-            },
-            new TutorialPageEntry
+                new TutorialRowEntry("Snap", "Move part near green Ghost Socket"),
+                new TutorialRowEntry("Cover", "Snap back cover onto outline"),
+                new TutorialRowEntry("Bolts", "Snap bolts in, then Hold LMB to tighten")
+            }),
+            CreateTabletPage("Clean & Paint", "Finish", new List<TutorialRowEntry>
             {
-                tabLabel = "Finish",
-                pageTitle = "5. Cleaning & Spray Paint",
-                pageBody =
-                    "• Cleaning Cloth: Click the cloth on the desk, then scrub across dirty surfaces [Left-Click Drag] until clean.\n\n" +
-                    "• Spray Paint Can: Unlocks at Workshop Level 2 (earn XP from deliveries). Click the can and hold [Left-Click] to repaint worn shells."
-            },
-            new TutorialPageEntry
+                new TutorialRowEntry("Cloth", "Grab cloth & LMB Drag to scrub dirt"),
+                new TutorialRowEntry("Spray Can", "Unlocks at Level 2 (Hold LMB to repaint)")
+            }),
+            CreateTabletPage("Deliver", "Delivery", new List<TutorialRowEntry>
             {
-                tabLabel = "Delivery",
-                pageTitle = "6. Upgrades & Street Delivery",
-                pageBody =
-                    "• Once repaired, press [SPACE] to put the item down and [E] to exit the Workbench.\n" +
-                    "• Pick up the repaired item [E] and walk outside to the matching color-coded shop to get paid Cash + XP.\n" +
-                    "• Check your active destination and rent quota anytime with [TAB], and spend Cash on PC Upgrades!"
-            }
+                new TutorialRowEntry("SPACE", "Put repaired item down on bench"),
+                new TutorialRowEntry("E", "Exit Workbench & pick up item"),
+                new TutorialRowEntry("TAB", "Check colored destination shop outside")
+            })
+        };
+    }
+
+    private static TutorialPageEntry CreateTabletPage(string title, string tabLabel, List<TutorialRowEntry> rows)
+    {
+        System.Text.StringBuilder sb = new System.Text.StringBuilder();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            if (i > 0) sb.Append('\n');
+            sb.Append("<color=#5CFF8A><b>[");
+            sb.Append(rows[i].keyLabel);
+            sb.Append("]</b></color> ");
+            sb.Append(rows[i].actionText);
+        }
+
+        return new TutorialPageEntry
+        {
+            tabLabel = tabLabel,
+            pageTitle = title,
+            pageBody = sb.ToString(),
+            keycapRows = rows
         };
     }
 }

@@ -39,6 +39,12 @@ public class ShopDeliveryPoint : MonoBehaviour
     public KeyCode deliverKey = KeyCode.E;
     public float feedbackDuration = 3.0f;
 
+    [Header("Optional Custom Paint Bonus")]
+    [Tooltip("Extra cash awarded when the player spray-paints an item (coverage >= 85%) on a non-CustomPaintColor job.")]
+    [Min(0)] public int optionalPaintBonusCash = 20;
+    [Tooltip("Extra Eco-Points awarded for optional custom spray-painting.")]
+    [Min(0)] public int optionalPaintBonusEcoPoints = 10;
+
     [Header("Events (Audio / UI Hooks)")]
     public UnityEvent onDeliveredSuccess;
     public UnityEvent onWrongShopError;
@@ -224,26 +230,18 @@ public class ShopDeliveryPoint : MonoBehaviour
             return false;
         }
 
-        // Release from player's hands without destroying yet so RepairSummaryUIController can inspect state
+        // Release from player's hands without destroying yet so evaluation can inspect state
         GameObject itemObj = held.gameObject;
         carryController.ForceClearHeldItem(destroyItem: false);
 
-        RepairSummaryUIController summary = FindFirstObjectByType<RepairSummaryUIController>();
         int cashEarned = 0;
         int xpEarned = 0;
         float qualityPercent = 100f;
         string grade = "A";
         bool leveledUp = false;
 
-        if (summary != null)
-        {
-            summary.EvaluateExteriorDelivery(itemObj, data, out cashEarned, out xpEarned, out qualityPercent, out grade, out leveledUp);
-        }
-        else
-        {
-            // Self-contained evaluation when RepairSummaryUIController is not in the scene
-            EvaluateStandaloneDelivery(itemObj, data, out cashEarned, out xpEarned, out qualityPercent, out grade, out leveledUp);
-        }
+        // Always use ShopDeliveryPoint's self-contained delivery evaluation
+        EvaluateStandaloneDelivery(itemObj, data, out cashEarned, out xpEarned, out qualityPercent, out grade, out leveledUp);
 
         OnJobDelivered?.Invoke(this, data, cashEarned, xpEarned, qualityPercent);
         onDeliveredSuccess?.Invoke();
@@ -293,13 +291,10 @@ public class ShopDeliveryPoint : MonoBehaviour
         bool coverAttached = state == null || state.IsCoverAttached();
         bool boltsSecured = state == null || state.AreAllBoltsSecured();
         float cleanScore = cleaning != null ? Mathf.Clamp01(cleaning.cleanProgress) : 1f;
-        bool isSprayUnlocked = save != null && save.IsToolUnlocked(2);
-        float paintScore = painting != null ? Mathf.Clamp01(painting.paintProgress) : 1f;
 
+        // Repair + Cleaning = 100% quality at all Workshop Levels; Spray Paint is an optional bonus / Upcycle Challenge
         float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
-        float surfaceScore = isSprayUnlocked
-            ? (cleanScore * 0.15f + paintScore * 0.10f)
-            : (cleanScore * 0.25f);
+        float surfaceScore = cleanScore * 0.25f;
 
         qualityPercent = Mathf.Clamp((assemblyScore + surfaceScore) * 100f, 0f, 100f);
         float qualityMultiplier = qualityPercent / 100f;
@@ -321,9 +316,14 @@ public class ShopDeliveryPoint : MonoBehaviour
         int earnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
 
         bool upcycleCompleted = EvaluateUpcycleChallenge(itemData, state, painting, partsInstalled, isPartial, qualityPercent);
+        bool hasCustomPaint = painting != null && (painting.isPainted || painting.paintProgress >= 0.85f);
+        bool wonCustomPaintUpcycle = upcycleCompleted && itemData != null && itemData.upcycleChallenge == UpcycleChallengeType.CustomPaintColor;
+
         if (itemData != null)
         {
             itemData.lastUpcycleCompleted = upcycleCompleted;
+            itemData.lastCustomPaintBonusApplied = false;
+            itemData.lastCustomPaintBonusCash = 0;
         }
         if (upcycleCompleted && itemData != null)
         {
@@ -332,6 +332,19 @@ public class ShopDeliveryPoint : MonoBehaviour
             xpEarned = Mathf.RoundToInt(xpEarned * mult);
             earnedEcoPoints += Mathf.Max(0, itemData.upcycleBonusEcoPoints);
             Debug.Log($"[Upcycle Challenge] COMPLETED ({itemData.upcycleChallenge})! Applied {mult:F1}x Cash & XP and +{itemData.upcycleBonusEcoPoints} EP.");
+        }
+
+        // Optional Custom Paint Bonus: extra cash & EP if painted on a standard or non-paint-upcycle job
+        if (hasCustomPaint && !wonCustomPaintUpcycle && optionalPaintBonusCash > 0)
+        {
+            cashEarned += optionalPaintBonusCash;
+            earnedEcoPoints += Mathf.Max(0, optionalPaintBonusEcoPoints);
+            if (itemData != null)
+            {
+                itemData.lastCustomPaintBonusApplied = true;
+                itemData.lastCustomPaintBonusCash = optionalPaintBonusCash;
+            }
+            Debug.Log($"[Custom Paint Bonus] Applied +${optionalPaintBonusCash} Cash and +{optionalPaintBonusEcoPoints} EP for optional custom paint finish.");
         }
 
         leveledUp = false;

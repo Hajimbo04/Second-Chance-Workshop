@@ -6,9 +6,11 @@ using UnityEngine.UI;
 public class ComputerUIConfigurator : MonoBehaviour
 {
     public WorkshopViewManager viewManager;
+    public ComputerOSController computerOS;
     
     private Canvas targetCanvas;
     private GraphicRaycaster[] raycasters;
+    private bool wasInComputerMode = false;
 
     void Start()
     {
@@ -18,6 +20,11 @@ public class ComputerUIConfigurator : MonoBehaviour
         if (viewManager == null)
         {
             viewManager = FindFirstObjectByType<WorkshopViewManager>();
+        }
+        if (computerOS == null)
+        {
+            computerOS = GetComponentInChildren<ComputerOSController>(true);
+            if (computerOS == null) computerOS = FindFirstObjectByType<ComputerOSController>();
         }
 
         if (targetCanvas.renderMode == RenderMode.WorldSpace)
@@ -48,6 +55,12 @@ public class ComputerUIConfigurator : MonoBehaviour
         // Unity's GraphicRaycaster still raycasts through an inactive World-Space Canvas worldCamera!
         // Only allow clicks on the Computer OS canvas while actively in Computer Mode.
         bool allowClicks = viewManager.IsInComputerMode && !viewManager.IsTransitioning;
+        if (allowClicks && !wasInComputerMode && computerOS != null)
+        {
+            computerOS.OnEnteredComputerMode();
+        }
+        wasInComputerMode = allowClicks;
+
         for (int i = 0; i < raycasters.Length; i++)
         {
             if (raycasters[i] != null && raycasters[i].enabled != allowClicks)

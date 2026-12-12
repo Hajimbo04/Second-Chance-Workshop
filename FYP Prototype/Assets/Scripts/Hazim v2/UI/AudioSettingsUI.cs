@@ -47,8 +47,19 @@ public class AudioSettingsUI : MonoBehaviour
     [Tooltip("Optional toggle for FMOD audio engine (Checked = FMOD, Unchecked = Unity Native).")]
     [SerializeField] private Toggle fmodToggle;
 
-    [Tooltip("Optional button that toggles between FMOD and Unity Native.")]
+    [Tooltip("Optional button that toggles between FMOD and Unity Native (styled as ON/OFF switch in Module 1).")]
     [SerializeField] private Button backendToggleButton;
+
+    [Tooltip("Optional 'ON'/'OFF' label inside backendToggleButton.")]
+    [SerializeField] private TMP_Text backendSwitchLabel;
+
+    [Tooltip("Optional background Image on backendToggleButton for ON/OFF color styling.")]
+    [SerializeField] private Image backendSwitchBackground;
+
+    [SerializeField] private Color switchOnBgColor = new Color(0.3608f, 1f, 0.5412f, 1f);       // #5CFF8A
+    [SerializeField] private Color switchOffBgColor = new Color(0.0627f, 0.1725f, 0.102f, 1f);  // #102C1A
+    [SerializeField] private Color switchOnTextColor = new Color(0.0235f, 0.0706f, 0.0392f, 1f); // #06120A
+    [SerializeField] private Color switchOffTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
 
     [Tooltip("Optional text element to display current audio engine name.")]
     [SerializeField] private TMP_Text backendStatusText;
@@ -164,10 +175,25 @@ public class AudioSettingsUI : MonoBehaviour
 
     private void UpdateBackendLabel(AudioBackend backend)
     {
-        if (backendStatusText == null) return;
-        backendStatusText.text = (backend == AudioBackend.FMOD)
-            ? "Audio Engine: FMOD HD Procedural"
-            : "Audio Engine: Unity Native Audio";
+        bool isFmod = backend == AudioBackend.FMOD;
+
+        if (backendStatusText != null)
+        {
+            backendStatusText.text = isFmod
+                ? "Audio Engine: FMOD HD Procedural"
+                : "Audio Engine: Unity Native Audio";
+        }
+
+        if (backendSwitchLabel != null)
+        {
+            backendSwitchLabel.text = isFmod ? "ON" : "OFF";
+            backendSwitchLabel.color = isFmod ? switchOnTextColor : switchOffTextColor;
+        }
+
+        if (backendSwitchBackground != null)
+        {
+            backendSwitchBackground.color = isFmod ? switchOnBgColor : switchOffBgColor;
+        }
     }
 
     private void OnAudioBackendDropdownChanged(int index)

@@ -21,6 +21,8 @@ public class ToolSortingManager : MonoBehaviour
     }
 
     [Header("Day Sorting Quotas")]
+    [Tooltip("When enabled, automatically syncs the required quota to the actual number of SortableTools present in the scene.")]
+    public bool syncQuotaToSceneTools = true;
     public List<DaySortingQuota> dayQuotas = new List<DaySortingQuota>()
     {
         new DaySortingQuota { dayNumber = 1, requiredToolsToOrganize = 15, organizationBonusCash = 30, organizationBonusEcoPoints = 50 },
@@ -32,6 +34,7 @@ public class ToolSortingManager : MonoBehaviour
     [SerializeField] private int toolsSortedCount = 0;
     [SerializeField] private int currentRequiredQuota = 15;
     [SerializeField] private bool hasAwardedBonusToday = false;
+    private bool hasExplicitDailyQuota = false;
 
     [Header("Dependencies")]
     public ShiftTimerManager timerManager;
@@ -65,7 +68,7 @@ public class ToolSortingManager : MonoBehaviour
         if (ecoLedger == null) ecoLedger = FindFirstObjectByType<EcoLedgerManager>();
 
         InitializeDayQuota();
-        RecalculateGlobalSortedCount();
+        SyncQuotaToSceneTools();
     }
 
     private void OnEnable()
@@ -84,9 +87,27 @@ public class ToolSortingManager : MonoBehaviour
 
     private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
     {
-        InitializeDayQuota();
         hasAwardedBonusToday = false;
         debugSortingCompleted = false;
+        if (!hasExplicitDailyQuota)
+        {
+            InitializeDayQuota();
+            SyncQuotaToSceneTools();
+        }
+        else
+        {
+            RecalculateGlobalSortedCount();
+        }
+    }
+
+    /// <summary>
+    /// Called by ToolSpawnManager when a daily batch of tools (e.g. 4-10) is rolled/spawned,
+    /// locking the day's sorting quota to the exact spawned count without flashing hardcoded dayQuotas.
+    /// </summary>
+    public void SetExpectedDailyToolCount(int count)
+    {
+        hasExplicitDailyQuota = count > 0;
+        currentRequiredQuota = Mathf.Max(0, count);
         RecalculateGlobalSortedCount();
     }
 
@@ -119,6 +140,23 @@ public class ToolSortingManager : MonoBehaviour
         RecalculateGlobalSortedCount();
     }
 
+    private static bool IsValidSceneTool(SortableTool tool)
+    {
+        return tool != null && !tool.gameObject.name.Contains("Ghost");
+    }
+
+    private int CountLiveSceneTools()
+    {
+        SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
+        int count = 0;
+        for (int i = 0; i < tools.Length; i++)
+        {
+            if (IsValidSceneTool(tools[i])) count++;
+        }
+        int storedCount = PlayerToolInventory.Instance != null ? PlayerToolInventory.Instance.StoredCount : 0;
+        return count + storedCount;
+    }
+
     /// <summary>
     /// Checks whether all SortableTools in the scene have been neatly placed into placement zones.
     /// Returns true if every tool is in a zone, or false if any tool remains loose on the ground or carried.
@@ -127,18 +165,43 @@ public class ToolSortingManager : MonoBehaviour
     {
         SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
         int storedCount = PlayerToolInventory.Instance != null ? PlayerToolInventory.Instance.StoredCount : 0;
-        totalCount = tools.Length + storedCount;
+        int validSceneCount = 0;
         unsortedCount = 0;
 
         foreach (SortableTool tool in tools)
         {
-            if (tool != null && !tool.IsPlacedInZone)
+            if (!IsValidSceneTool(tool)) continue;
+            validSceneCount++;
+            if (!tool.IsPlacedInZone)
             {
                 unsortedCount++;
             }
         }
 
+        totalCount = validSceneCount + storedCount;
         return totalCount > 0 && unsortedCount == 0;
+    }
+
+    /// <summary>
+    /// Updates currentRequiredQuota to match the actual number of SortableTools currently available in the level.
+    /// </summary>
+    public void SyncQuotaToSceneTools()
+    {
+        if (syncQuotaToSceneTools && !hasExplicitDailyQuota)
+        {
+            int liveTotal = CountLiveSceneTools();
+            if (liveTotal > 0)
+            {
+                currentRequiredQuota = liveTotal;
+            }
+            else if (FindFirstObjectByType<ToolSpawnManager>() != null)
+            {
+                // Waiting for ToolSpawnManager to spawn this shift's batch; avoid showing stale 15/30 quotas
+                currentRequiredQuota = 0;
+            }
+        }
+
+        RecalculateGlobalSortedCount();
     }
 
     /// <summary>
@@ -146,6 +209,15 @@ public class ToolSortingManager : MonoBehaviour
     /// </summary>
     public void RecalculateGlobalSortedCount()
     {
+        if (syncQuotaToSceneTools && !hasExplicitDailyQuota)
+        {
+            int liveTotal = CountLiveSceneTools();
+            if (liveTotal > 0)
+            {
+                currentRequiredQuota = liveTotal;
+            }
+        }
+
         ToolPlacementZone[] zones = FindObjectsByType<ToolPlacementZone>(FindObjectsSortMode.None);
         int total = PlayerToolInventory.Instance != null ? PlayerToolInventory.Instance.StoredCount : 0;
         foreach (ToolPlacementZone z in zones)
@@ -158,7 +230,7 @@ public class ToolSortingManager : MonoBehaviour
 
         OnSortingProgressChanged?.Invoke(debugSortingCompleted ? Mathf.Max(toolsSortedCount, currentRequiredQuota) : toolsSortedCount, currentRequiredQuota, progress);
 
-        if (IsQuotaMet && !hasAwardedBonusToday)
+        if (currentRequiredQuota > 0 && toolsSortedCount > 0 && IsQuotaMet && !hasAwardedBonusToday)
         {
             AwardSortingBonus();
         }

@@ -295,6 +295,45 @@ public class StorageLocker : MonoBehaviour
         }
     }
 
+    public struct RarityDisplayEntry
+    {
+        public string displayName;
+        public float percentage;
+        public Color dotColor;
+    }
+
+    public List<RarityDisplayEntry> GetLiveRarityEntries()
+    {
+        var results = new List<RarityDisplayEntry>();
+        if (lockerConfiguration == null || lockerConfiguration.weightPool == null || lockerConfiguration.weightPool.Count == 0)
+            return results;
+
+        float activeLuck = (useMockPlayerStats && UpgradeManager.Instance == null) ? mockLuckMultiplier : FetchCurrentPlayerLuck();
+        int activeDebuff = useMockPlayerStats ? mockActiveDebuffModifier : FetchCurrentPlayerDebuffs();
+        double totalWeight = 0;
+        foreach (RarityWeight tier in lockerConfiguration.weightPool)
+            if (tier != null) totalWeight += tier.GetEffectiveWeight(activeLuck, activeDebuff);
+        if (totalWeight <= 0) return results;
+
+        foreach (RarityWeight tier in lockerConfiguration.weightPool)
+        {
+            if (tier == null) continue;
+            float pct = (float)(tier.GetEffectiveWeight(activeLuck, activeDebuff) / totalWeight * 100.0);
+            string rawName = tier.rarityGroup.ToString();
+            string titleCase = rawName.Length > 1
+                ? char.ToUpperInvariant(rawName[0]) + rawName.Substring(1).ToLowerInvariant()
+                : rawName.ToUpperInvariant();
+
+            results.Add(new RarityDisplayEntry
+            {
+                displayName = titleCase,
+                percentage = pct,
+                dotColor = tier.previewColor
+            });
+        }
+        return results;
+    }
+
     public string GetLiveRarityPreview()
     {
         if (lockerConfiguration == null || lockerConfiguration.weightPool == null || lockerConfiguration.weightPool.Count == 0)

@@ -26,6 +26,8 @@ public class WorkbenchToolController : MonoBehaviour
     [Header("Optional Feedback UI")]
     [Tooltip("Optional TMP_Text to briefly display held tool name or 'Spray Paint locked (Level 2)' messages.")]
     public TMP_Text feedbackText;
+    [Tooltip("If false, hides routine 'Equipped: ...' messages (redundant with Module 2 Dynamic Control Strip) while keeping lock warnings.")]
+    public bool showEquipFeedback = false;
     public float feedbackDisplaySeconds = 2.5f;
 
     public WorkbenchPhysicalTool HeldTool => heldTool;
@@ -275,7 +277,10 @@ public class WorkbenchToolController : MonoBehaviour
             if (toolManager != null) toolManager.EquipPhysicalTool(2);
         }
 
-        ShowFeedback($"Equipped: {tool.GetDisplayName()} (Press [{putDownToolKey}] to put down)");
+        if (showEquipFeedback)
+        {
+            ShowFeedback($"Equipped: {tool.GetDisplayName()} (Press [{putDownToolKey}] to put down)");
+        }
         Debug.Log($"[Workbench Tools] Picked up 3D tool: {tool.GetDisplayName()}");
         OnToolPickedUp?.Invoke(tool);
         return true;

@@ -71,7 +71,7 @@ public class JobManager : MonoBehaviour
         UpdateActiveJobIndicator();
     }
 
-    private ItemData CreateJobEntry(ItemData template)
+    public ItemData CreateJobEntry(ItemData template)
     {
         if (template == null) return null;
         ItemData instance = Instantiate(template);

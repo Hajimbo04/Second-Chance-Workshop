@@ -54,12 +54,31 @@ public class TutorialPopupUI : MonoBehaviour
 
     [Header("Navigation Buttons")]
     public Button prevButton;
+    [Tooltip("Optional label on Prev button.")]
+    public TMP_Text prevButtonLabel;
+    public string prevLabel = "< Prev";
     public Button nextButton;
     [Tooltip("Optional label on Next button (switches between nextLabel and finishLabel).")]
     public TMP_Text nextButtonLabel;
-    public string nextLabel = "Next";
+    public string nextLabel = "Next >";
     public string finishLabel = "Got It!";
     public Button closeButton;
+
+    [Header("Step Indicator Dots & Footer")]
+    [Tooltip("Optional horizontal container for step indicator dots (auto-hidden on 1-page tutorials).")]
+    public Transform stepDotsContainer;
+    [Tooltip("Optional dot prefab (Image) instantiated to match pages.Count if assigned.")]
+    public GameObject stepDotPrefab;
+    [Tooltip("Optional pre-placed step dot Images (used if stepDotPrefab is unassigned).")]
+    public List<Image> stepDots = new List<Image>();
+    public Color activeDotColor = new Color(0.3608f, 1f, 0.5412f, 1f);      // #5CFF8A
+    public Color inactiveDotColor = new Color(0.0627f, 0.1725f, 0.102f, 1f); // #102C1A
+    [Tooltip("Optional left-footer hint text (e.g. 'Press [H] to reopen anytime' on Level 2).")]
+    public TMP_Text footerHintText;
+    [Tooltip("Optional Footer RectTransform rebuilt when Next/Got It! text changes so ContentSizeFitter never crops.")]
+    public RectTransform footerRect;
+    [Range(0.1f, 1f)]
+    public float disabledButtonAlpha = 0.35f;
 
     [Header("Animation (DOTween)")]
     public bool animateOpenClose = true;
@@ -81,6 +100,8 @@ public class TutorialPopupUI : MonoBehaviour
 
     private Vector3 panelOriginalScale = Vector3.one;
     private bool canMoveBeforeOpen = true;
+    private CanvasGroup prevButtonCanvasGroup;
+    private readonly List<Image> runtimeStepDots = new List<Image>();
 
     private void Awake()
     {
@@ -93,7 +114,11 @@ public class TutorialPopupUI : MonoBehaviour
             if (panelCanvasGroup == null) panelCanvasGroup = panelRoot.GetComponent<CanvasGroup>();
         }
 
-        if (prevButton != null) prevButton.onClick.AddListener(PreviousPage);
+        if (prevButton != null)
+        {
+            prevButton.onClick.AddListener(PreviousPage);
+            prevButtonCanvasGroup = prevButton.GetComponent<CanvasGroup>();
+        }
         if (nextButton != null) nextButton.onClick.AddListener(NextPage);
         if (closeButton != null) closeButton.onClick.AddListener(() => Close());
     }
@@ -298,13 +323,25 @@ public class TutorialPopupUI : MonoBehaviour
         if (pages == null || pages.Count == 0) return;
 
         TutorialPageEntry page = pages[CurrentPageIndex];
-        if (titleText != null) titleText.text = page.pageTitle;
+        bool isMultiPage = pages.Count > 1;
+
+        if (titleText != null)
+        {
+            titleText.text = isMultiPage
+                ? $"{CurrentPageIndex + 1} / {pages.Count} — {page.pageTitle}"
+                : page.pageTitle;
+        }
+
         if (bodyText != null) bodyText.text = page.pageBody;
 
         if (pageIndicatorText != null)
         {
-            string suffix = !string.IsNullOrEmpty(page.tabLabel) ? $" — {page.tabLabel}" : "";
-            pageIndicatorText.text = $"{CurrentPageIndex + 1} / {pages.Count}{suffix}";
+            pageIndicatorText.gameObject.SetActive(isMultiPage);
+            if (isMultiPage)
+            {
+                string suffix = !string.IsNullOrEmpty(page.tabLabel) ? $" — {page.tabLabel}" : "";
+                pageIndicatorText.text = $"{CurrentPageIndex + 1} / {pages.Count}{suffix}";
+            }
         }
 
         if (illustrationImage != null)
@@ -314,14 +351,31 @@ public class TutorialPopupUI : MonoBehaviour
             if (hasSprite) illustrationImage.sprite = page.pageImage;
         }
 
+        RefreshStepDots(isMultiPage);
+
+        if (footerHintText != null)
+        {
+            bool hasHint = !string.IsNullOrEmpty(page.footerHint);
+            footerHintText.gameObject.SetActive(hasHint);
+            if (hasHint) footerHintText.text = page.footerHint;
+        }
+
         bool isFirst = CurrentPageIndex <= 0;
         bool isLast = CurrentPageIndex >= pages.Count - 1;
 
         if (prevButton != null)
         {
+            prevButton.gameObject.SetActive(isMultiPage);
             prevButton.interactable = !isFirst;
-            if (pages.Count <= 1) prevButton.gameObject.SetActive(false);
-            else prevButton.gameObject.SetActive(true);
+            if (prevButtonCanvasGroup != null)
+            {
+                prevButtonCanvasGroup.alpha = isFirst ? disabledButtonAlpha : 1f;
+            }
+        }
+
+        if (prevButtonLabel != null)
+        {
+            prevButtonLabel.text = prevLabel;
         }
 
         if (nextButton != null)
@@ -332,6 +386,84 @@ public class TutorialPopupUI : MonoBehaviour
         if (nextButtonLabel != null)
         {
             nextButtonLabel.text = (isLast && closeOnNextAtLastPage) ? finishLabel : nextLabel;
+        }
+
+        RebuildPaginationLayouts();
+    }
+
+    private void RefreshStepDots(bool isMultiPage)
+    {
+        if (stepDotsContainer != null)
+        {
+            stepDotsContainer.gameObject.SetActive(isMultiPage);
+        }
+
+        if (!isMultiPage) return;
+
+        List<Image> activeList = stepDots;
+
+        if (stepDotPrefab != null && stepDotsContainer != null)
+        {
+            while (runtimeStepDots.Count < pages.Count)
+            {
+                GameObject dotObj = Instantiate(stepDotPrefab, stepDotsContainer);
+                Image dotImg = dotObj.GetComponent<Image>();
+                if (dotImg == null) dotImg = dotObj.GetComponentInChildren<Image>(true);
+                if (dotImg != null)
+                {
+                    runtimeStepDots.Add(dotImg);
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            for (int i = 0; i < runtimeStepDots.Count; i++)
+            {
+                if (runtimeStepDots[i] != null)
+                {
+                    runtimeStepDots[i].gameObject.SetActive(i < pages.Count);
+                }
+            }
+
+            activeList = runtimeStepDots;
+        }
+
+        if (activeList == null) return;
+
+        for (int i = 0; i < activeList.Count; i++)
+        {
+            Image dot = activeList[i];
+            if (dot == null) continue;
+
+            bool show = i < pages.Count;
+            dot.gameObject.SetActive(show);
+            if (!show) continue;
+
+            bool isCurrent = i == CurrentPageIndex;
+            dot.color = isCurrent ? activeDotColor : inactiveDotColor;
+            dot.transform.localScale = isCurrent ? Vector3.one * 1.15f : Vector3.one;
+        }
+    }
+
+    private void RebuildPaginationLayouts()
+    {
+        if (prevButton != null && prevButton.gameObject.activeInHierarchy)
+        {
+            RectTransform prevRect = prevButton.GetComponent<RectTransform>();
+            if (prevRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(prevRect);
+        }
+
+        if (nextButton != null && nextButton.gameObject.activeInHierarchy)
+        {
+            RectTransform nextRect = nextButton.GetComponent<RectTransform>();
+            if (nextRect != null) LayoutRebuilder.ForceRebuildLayoutImmediate(nextRect);
+        }
+
+        if (footerRect != null && footerRect.gameObject.activeInHierarchy)
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(footerRect);
         }
     }
 

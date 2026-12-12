@@ -30,7 +30,7 @@ public class DisassemblyController : MonoBehaviour
 
     [Header("Screw Hold & Rotation Settings (Feature 20)")]
     [Tooltip("How long (in seconds) the player must hold Left-Click to screw or unscrew a bolt.")]
-    public float screwHoldDuration = 2f;
+    public float screwHoldDuration = 1.25f;
     [Tooltip("Axis in the bolt's local space to rotate around while holding Left-Click (e.g. 0,1,0 = local Y; 0,0,1 = local Z).")]
     public Vector3 screwRotationAxis = Vector3.up;
     [Tooltip("Rotation speed (degrees per second) while holding Left-Click on a bolt.")]
@@ -275,7 +275,10 @@ public class DisassemblyController : MonoBehaviour
         }
 
         // 3. Third priority: removable cover / back panel on THIS item
-        if (accessCoverMesh != null && isBackPanelReadyToRemove && accessCoverMesh.transform.IsChildOf(this.transform))
+        ReassemblyController reassembly = GetComponent<ReassemblyController>();
+        bool tweezerBusy = reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount);
+        bool coverCanBeDetached = isBackPanelReadyToRemove || remainingParts <= 0;
+        if (accessCoverMesh != null && !isPanelFlying && !tweezerBusy && coverCanBeDetached && accessCoverMesh.transform.IsChildOf(this.transform))
         {
             foreach (RaycastHit hit in hits)
             {
@@ -804,6 +807,11 @@ public class DisassemblyController : MonoBehaviour
         }
 
         Debug.Log($"[Disassembly] {bolt.name} loosely placed! Hold Left-Click for {screwHoldDuration:F1}s to tighten it down.");
+    }
+
+    public void MarkBackPanelReattached()
+    {
+        isBackPanelReadyToRemove = remainingParts <= 0;
     }
 
     public void BeginBoltReassembly() { }

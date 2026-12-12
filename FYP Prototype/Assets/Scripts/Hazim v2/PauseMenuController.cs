@@ -327,6 +327,10 @@ public class PauseMenuController : MonoBehaviour
 
         if (paused)
         {
+            if (hologramTransform != null && hologramTransform != transform && !hologramTransform.gameObject.activeSelf)
+            {
+                hologramTransform.gameObject.SetActive(true);
+            }
             HideConfirmation();
             ShowPanel(pauseMenuPanel);
             PlayOpenAnimations();
@@ -409,26 +413,40 @@ public class PauseMenuController : MonoBehaviour
 
                 if (hasSave)
                 {
+                    WorkshopSaveData data = SaveManager.GetSlotData(slot);
+                    int day = data != null ? Mathf.Max(1, data.currentDay) : 1;
+                    int cash = data != null ? data.playerCash : 0;
+
+                    if (slotItem.slotTitleText != null) slotItem.slotTitleText.text = $"Slot {slot} — Day {day}";
+                    if (slotItem.slotDayText != null) slotItem.slotDayText.text = $"Cash: ${cash}";
+                    if (slotItem.slotCashText != null) slotItem.slotCashText.text = "SAVE";
                     if (slotItem.infoText != null)
                     {
-                        slotItem.infoText.text = $"Save Slot {slot}";
+                        slotItem.infoText.text = $"Slot {slot} — Day {day} · ${cash}";
                     }
 
                     if (slotItem.deleteButton != null)
                     {
                         slotItem.deleteButton.interactable = true;
+                        CanvasGroup delCg = slotItem.deleteButton.GetComponent<CanvasGroup>();
+                        if (delCg != null) delCg.alpha = 1f;
                     }
                 }
                 else
                 {
+                    if (slotItem.slotTitleText != null) slotItem.slotTitleText.text = $"Slot {slot} — Empty";
+                    if (slotItem.slotDayText != null) slotItem.slotDayText.text = "Click to save here";
+                    if (slotItem.slotCashText != null) slotItem.slotCashText.text = "";
                     if (slotItem.infoText != null)
                     {
-                        slotItem.infoText.text = "<Empty Slot>";
+                        slotItem.infoText.text = $"Slot {slot} — Empty";
                     }
 
                     if (slotItem.deleteButton != null)
                     {
                         slotItem.deleteButton.interactable = false;
+                        CanvasGroup delCg = slotItem.deleteButton.GetComponent<CanvasGroup>();
+                        if (delCg != null) delCg.alpha = 0.35f;
                     }
                 }
             }
@@ -782,6 +800,16 @@ public class PauseMenuController : MonoBehaviour
         if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
         if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
         if (settingsPanel != null) settingsPanel.SetActive(false);
+        if (hologramCanvasGroup != null)
+        {
+            hologramCanvasGroup.DOKill();
+            hologramCanvasGroup.alpha = 0f;
+        }
+        if (hologramTransform != null && hologramTransform != transform)
+        {
+            hologramTransform.DOKill();
+            hologramTransform.gameObject.SetActive(false);
+        }
     }
 
     private void ShowPanel(GameObject target)

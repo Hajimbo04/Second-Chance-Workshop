@@ -30,6 +30,8 @@ public class WorkshopCustomizationUIController : MonoBehaviour
 
     [Header("Decor Cards")]
     public DecorUIEntry[] decorEntries = new DecorUIEntry[6];
+    [Range(0.2f, 1f)]
+    public float unaffordableButtonAlpha = 0.45f;
 
     private bool isPanelOpen = false;
 
@@ -98,7 +100,7 @@ public class WorkshopCustomizationUIController : MonoBehaviour
         int ecoPoints = customizationManager.GetAvailableEcoPoints();
         if (ecoPointsBalanceText != null)
         {
-            ecoPointsBalanceText.text = $"Available Eco-Points: {ecoPoints} EP";
+            ecoPointsBalanceText.text = $"Available: <color=#4DF0FF><b>{ecoPoints} EP</b></color>";
         }
 
         List<WorkshopCustomizationManager.WorkshopDecorItem> catalog = customizationManager.decorCatalog;
@@ -122,30 +124,37 @@ public class WorkshopCustomizationUIController : MonoBehaviour
                     if (item.previewIcon != null)
                     {
                         entry.previewImage.sprite = item.previewIcon;
+                        entry.previewImage.preserveAspect = true;
                         entry.previewImage.enabled = true;
                     }
-                    entry.previewImage.color = unlocked ? Color.white : new Color(0.5f, 0.5f, 0.5f, 0.7f);
+                    entry.previewImage.color = unlocked ? Color.white : new Color(0.65f, 0.72f, 0.68f, 0.85f);
                 }
 
                 if (entry.statusOrCostText != null)
                 {
                     if (!unlocked)
                     {
-                        string colorHex = canAfford ? "66FF66" : "FF6666";
+                        string colorHex = canAfford ? "5CFF8A" : "FF4D5A";
                         entry.statusOrCostText.text = $"Cost: <color=#{colorHex}>{item.ecoPointCost} EP</color>";
                     }
                     else
                     {
                         entry.statusOrCostText.text = enabled
-                            ? "<color=#66FF66>Displayed in Workshop</color>"
-                            : "<color=#AAAAAA>Hidden</color>";
+                            ? "<color=#5CFF8A>Displayed in Workshop</color>"
+                            : "<color=#A8D4B5>Hidden</color>";
                     }
                 }
 
                 if (entry.actionButton != null)
                 {
                     entry.actionButton.gameObject.SetActive(true);
-                    entry.actionButton.interactable = unlocked || canAfford;
+                    bool interactable = unlocked || canAfford;
+                    entry.actionButton.interactable = interactable;
+                    CanvasGroup cg = entry.actionButton.GetComponent<CanvasGroup>();
+                    if (cg != null)
+                    {
+                        cg.alpha = interactable ? 1f : unaffordableButtonAlpha;
+                    }
                 }
 
                 if (entry.actionButtonLabel != null)

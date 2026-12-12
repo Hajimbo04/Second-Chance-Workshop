@@ -17,6 +17,10 @@ public class ShiftTimerHUD : MonoBehaviour
 
     [Tooltip("Optional TextMeshPro component displaying player cash vs. daily rent target.")]
     public TMP_Text rentProgressText;
+    [Tooltip("Optional Filled/Horizontal Image for the Top-Right Shift Strip mini rent bar (Module 2).")]
+    public Image rentProgressFillImage;
+    [Tooltip("If true, uses compact Shift Strip format ('Day 1' and '$30 / $50') for Module 2 HUD.")]
+    public bool compactShiftStripFormat = false;
 
     [Header("Tool Sorting Quota UI (Optional)")]
     [Tooltip("Optional TextMeshPro displaying tools organized vs required quota.")]
@@ -172,24 +176,40 @@ public class ShiftTimerHUD : MonoBehaviour
     {
         if (dayTitleText != null && timerManager != null && timerManager.CurrentConfig != null)
         {
-            dayTitleText.text = $"Day {timerManager.CurrentConfig.dayNumber}: {timerManager.CurrentConfig.dayTitle}";
+            dayTitleText.text = compactShiftStripFormat
+                ? $"Day {timerManager.CurrentConfig.dayNumber}"
+                : $"Day {timerManager.CurrentConfig.dayNumber}: {timerManager.CurrentConfig.dayTitle}";
         }
     }
 
     private void UpdateRentProgress()
     {
-        if (rentProgressText == null || timerManager == null || timerManager.CurrentConfig == null) return;
+        if ((rentProgressText == null && rentProgressFillImage == null) || timerManager == null || timerManager.CurrentConfig == null) return;
 
         int currentCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
         int targetRent = timerManager.CurrentConfig.dailyRentTarget;
 
-        if (currentCash >= targetRent)
+        if (rentProgressFillImage != null)
         {
-            rentProgressText.text = $"Rent Met: <color=#66FF66>${currentCash}</color> / ${targetRent}";
+            rentProgressFillImage.fillAmount = targetRent > 0 ? Mathf.Clamp01((float)currentCash / targetRent) : 1f;
         }
-        else
+
+        if (rentProgressText != null)
         {
-            rentProgressText.text = $"Rent Quota: ${currentCash} / ${targetRent}";
+            if (compactShiftStripFormat)
+            {
+                rentProgressText.text = currentCash >= targetRent
+                    ? $"<color=#5CFF8A>${currentCash}</color> / ${targetRent}"
+                    : $"${currentCash} / ${targetRent}";
+            }
+            else if (currentCash >= targetRent)
+            {
+                rentProgressText.text = $"Rent Met: <color=#5CFF8A>${currentCash}</color> / ${targetRent}";
+            }
+            else
+            {
+                rentProgressText.text = $"Rent Quota: ${currentCash} / ${targetRent}";
+            }
         }
     }
 

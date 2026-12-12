@@ -71,6 +71,12 @@ public class ItemData : ScriptableObject
     [HideInInspector]
     public bool lastUpcycleCompleted = false;
 
+    [HideInInspector]
+    public bool lastCustomPaintBonusApplied = false;
+
+    [HideInInspector]
+    public int lastCustomPaintBonusCash = 0;
+
     public bool IsUpcycleChallenge => upcycleChallenge != UpcycleChallengeType.None;
 
     [Header("Restoration Settings")]

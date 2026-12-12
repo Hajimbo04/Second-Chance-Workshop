@@ -13,6 +13,12 @@ public class FPCRaycaster : MonoBehaviour
     [Header("Interaction Settings")]
     public KeyCode interactKey = KeyCode.E;
 
+    [Header("Dev Shortcuts")]
+    public KeyCode devAddCashKey = KeyCode.Equals;
+    public int devAddCashAmount = 100;
+    public KeyCode devAddEcoPointsKey = KeyCode.Minus;
+    public int devAddEcoPointsAmount = 100;
+
     [Header("References")]
     public WorkshopViewManager viewManager;
     public PlayerCarryController carryController;
@@ -50,6 +56,26 @@ public class FPCRaycaster : MonoBehaviour
 
     void Update()
     {
+        if (Input.GetKeyDown(devAddCashKey))
+        {
+            SaveManager saveManager = FindFirstObjectByType<SaveManager>();
+            if (saveManager != null)
+            {
+                saveManager.AddCash(devAddCashAmount);
+                Debug.Log($"[Dev Shortcut] Added ${devAddCashAmount} cash.");
+            }
+        }
+
+        if (Input.GetKeyDown(devAddEcoPointsKey))
+        {
+            SaveManager saveManager = FindFirstObjectByType<SaveManager>();
+            if (saveManager != null)
+            {
+                saveManager.AddEcoPoints(devAddEcoPointsAmount);
+                Debug.Log($"[Dev Shortcut] Added {devAddEcoPointsAmount} Eco-Points.");
+            }
+        }
+
         if (timedPromptRemaining > 0f)
         {
             timedPromptRemaining -= Time.deltaTime;

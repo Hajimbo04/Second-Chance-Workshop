@@ -25,10 +25,15 @@ public class SceneLoadingUI : MonoBehaviour
     [Tooltip("Optional Filled Image for the progress bar (Image Type = Filled).")]
     public Image progressFillImage;
 
+    [Tooltip("Optional status label placed above the progress bar (e.g., 'Loading...' -> 'Ready').")]
+    public TMP_Text loadingStatusText;
+
     [Tooltip("TMP_Text displaying the loading percentage (e.g. '75%').")]
     public TMP_Text percentageText;
 
     [Header("Display Settings")]
+    public string loadingStatusLabel = "Loading...";
+    public string readyStatusLabel = "Ready";
     [Tooltip("Format string for percentageText. {0} is replaced with 0-100.")]
     public string percentageFormat = "{0}%";
 
@@ -104,6 +109,11 @@ public class SceneLoadingUI : MonoBehaviour
             loadingPanel.SetActive(true);
         }
 
+        if (loadingStatusText != null)
+        {
+            loadingStatusText.text = loadingStatusLabel;
+        }
+
         UpdateVisuals(0f);
         StartCoroutine(LoadSceneRoutine(sceneName));
     }
@@ -138,6 +148,7 @@ public class SceneLoadingUI : MonoBehaviour
             if (op.progress >= 0.9f && displayedProgress >= 0.999f)
             {
                 UpdateVisuals(1f);
+                if (loadingStatusText != null) loadingStatusText.text = readyStatusLabel;
                 if (finishHoldSeconds > 0f)
                 {
                     yield return new WaitForSecondsRealtime(finishHoldSeconds);

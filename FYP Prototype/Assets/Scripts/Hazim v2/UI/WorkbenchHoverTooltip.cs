@@ -51,6 +51,7 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     public string donorItemRoleLabel = "Donor Item";
     public string brokenComponentHint = "Broken";
     public string workingComponentHint = "Working";
+    public string ghostSocketHint = "Empty Slot";
     public string sprayPaintLockedHint = "Locked - Lv. 2";
 
     [Header("Optional Custom UI Override (Auto-built if left empty)")]
@@ -326,9 +327,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             if (hit.collider == null) continue;
             Transform hitTransform = hit.collider.transform;
 
-            // Skip GhostSockets (non-item placement guides)
-            if (hitTransform.CompareTag("GhostSocket")) continue;
-
             // 1. Loose PhysicalReplacementPart already has its own world-space UI — stop here without tooltip
             if (hitTransform.GetComponentInParent<PhysicalReplacementPart>() != null)
                 return null;
@@ -430,19 +428,28 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             }
         }
 
-        // Priority B: Internal replaceable component (only when back panel is off and open side faces camera)
+        // Priority B: Internal replaceable component or empty Ghost Socket (only when back panel is off and open side faces camera)
         if (!coverAttached && IsOpenCavityFacingCamera(item, reassembly, itemCenter, toCamera))
         {
+            PartInstallationController[] installers = item.GetComponentsInChildren<PartInstallationController>(true);
+
             foreach (RaycastHit hit in sortedHits)
             {
                 if (hit.collider == null || !hit.collider.transform.IsChildOf(item.transform)) continue;
                 Transform t = hit.collider.transform;
-                if (t.CompareTag("GhostSocket")) continue;
 
                 bool isClosestHit = hit.distance <= firstItemHitDist + directHitTolerance;
                 bool occludedByBodyMesh = hit.distance > firstChildBodyHitDist + directHitTolerance;
                 if (!isClosestHit && occludedByBodyMesh)
                     continue;
+
+                // Check internal replacement part Ghost Socket first
+                if (TryResolveInternalGhostSocketLabel(t, installers, out string ghostLabel))
+                {
+                    return ghostLabel;
+                }
+
+                if (t.CompareTag("GhostSocket")) continue;
 
                 ReplaceableComponent repComp = t.GetComponentInParent<ReplaceableComponent>();
                 if (repComp != null && repComp.transform.IsChildOf(item.transform))
@@ -484,6 +491,54 @@ public class WorkbenchHoverTooltip : MonoBehaviour
 
         // Priority D: Item body itself (Job Item / Donor Item)
         return FormatItemBodyLabel(item);
+    }
+
+    private bool TryResolveInternalGhostSocketLabel(Transform hitTransform, PartInstallationController[] installers, out string label)
+    {
+        label = null;
+        if (hitTransform == null || installers == null) return false;
+
+        foreach (var installer in installers)
+        {
+            if (installer == null) continue;
+
+            if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy &&
+                (hitTransform.gameObject == installer.ghostSocketRef || hitTransform.IsChildOf(installer.ghostSocketRef.transform)))
+            {
+                label = FormatGhostSocketLabel(installer.requiredPartID, installer.ghostSocketRef.name);
+                return true;
+            }
+
+            if (installer.extraParts != null)
+            {
+                foreach (var extra in installer.extraParts)
+                {
+                    if (extra != null && extra.ghostSocketRef != null && extra.ghostSocketRef.activeInHierarchy &&
+                        (hitTransform.gameObject == extra.ghostSocketRef || hitTransform.IsChildOf(extra.ghostSocketRef.transform)))
+                    {
+                        label = FormatGhostSocketLabel(extra.requiredPartID, extra.ghostSocketRef.name);
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private string FormatGhostSocketLabel(string requiredPartID, string fallbackObjName)
+    {
+        string partName = !string.IsNullOrWhiteSpace(requiredPartID)
+            ? ShopUIController.GetDisplayPartName(requiredPartID)
+            : CleanObjectName(fallbackObjName.Replace("Ghost_Socket", "").Replace("GhostSocket", ""));
+
+        if (string.IsNullOrWhiteSpace(partName))
+            partName = "Part";
+
+        if (!showStatusHints || string.IsNullOrWhiteSpace(ghostSocketHint))
+            return partName;
+
+        return $"{partName} ({ghostSocketHint})";
     }
 
     private bool IsSubTargetCollider(Transform t, Transform itemRoot, DisassemblyController dis, string boltTag, string brokenTag)

@@ -8,7 +8,13 @@ public class SaveSlotUIItem
 {
     [Tooltip("Primary button to load or save this slot.")]
     public Button mainButton;
-    [Tooltip("Text to display slot details like Cash and Carbon Saved.")]
+    [Tooltip("Optional slot title text (e.g., 'Load Slot 1').")]
+    public TMP_Text slotTitleText;
+    [Tooltip("Optional slot day/empty subtitle text (e.g., 'Day 2' or 'Empty').")]
+    public TMP_Text slotDayText;
+    [Tooltip("Optional right-aligned cash text (e.g., '$30').")]
+    public TMP_Text slotCashText;
+    [Tooltip("Legacy combined text to display slot details.")]
     public TMP_Text infoText;
     [Tooltip("Optional button to delete this save slot.")]
     public Button deleteButton;
@@ -41,15 +47,23 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button exitButton;
 
-    [Header("High Score Display (V2-L13)")]
+    [Header("High Score & Last Save Summary (Module 1)")]
     [Tooltip("Optional TMP_Text on Main Menu displaying the player's best day reached.")]
     [SerializeField] private TMP_Text bestDayText;
+    [Tooltip("Optional TMP_Text displaying Last Save slot & day (e.g., 'Slot 1 · Day 2').")]
+    [SerializeField] private TMP_Text lastSaveMetaText;
+    [Tooltip("Optional TMP_Text displaying Last Save cash (e.g., '$30').")]
+    [SerializeField] private TMP_Text lastSaveCashText;
+    [Tooltip("Allow pressing Escape on sub-panels (Day Select, Load Save, Settings) to return to Main Screen.")]
+    [SerializeField] private bool allowEscapeToReturn = true;
 
     [Header("Level Selection Panel")]
     [SerializeField] private LevelSelectionController levelSelectionController;
     [SerializeField] private Button levelSelectionReturnButton;
 
     [Header("Load Save Panel - Enhanced Slots")]
+    [Tooltip("Optional pill text showing occupied slot count (e.g., '1 / 3').")]
+    [SerializeField] private TMP_Text slotCountText;
     [Tooltip("Configure save slots with buttons, info texts, and delete buttons.")]
     [SerializeField] private SaveSlotUIItem[] saveSlots;
 
@@ -148,17 +162,62 @@ public class MainMenuController : MonoBehaviour
         ShowPanel(mainPanel);
     }
 
+    private void Update()
+    {
+        if (!allowEscapeToReturn || !Input.GetKeyDown(KeyCode.Escape)) return;
+
+        if (confirmationPanel != null && confirmationPanel.activeSelf)
+        {
+            HideConfirmation();
+            pendingConfirmationAction = null;
+            return;
+        }
+
+        if ((loadSavePanel != null && loadSavePanel.activeSelf) ||
+            (settingsPanel != null && settingsPanel.activeSelf) ||
+            (levelSelectionPanel != null && levelSelectionPanel.activeSelf))
+        {
+            OnReturnClicked();
+        }
+    }
+
     public void RefreshMainMenuStatus()
     {
         int bestDay = SaveManager.GetBestDayAcrossAllSlots();
         if (bestDayText != null)
         {
-            bestDayText.text = bestDay > 0 ? $"Best Day Reached: Day {bestDay}" : "Best Day Reached: --";
+            bestDayText.text = bestDay > 0
+                ? $"Best Day: <color=#FFB84D>Day {bestDay}</color>"
+                : "Best Day: <color=#FFB84D>--</color>";
         }
+
+        int recentSlot = FindMostRecentSaveSlot();
+        bool hasRecentSave = recentSlot >= 0;
 
         if (continueButton != null)
         {
-            continueButton.interactable = FindMostRecentSaveSlot() >= 0;
+            continueButton.interactable = hasRecentSave;
+            CanvasGroup cg = continueButton.GetComponent<CanvasGroup>();
+            if (cg != null) cg.alpha = hasRecentSave ? 1f : 0.45f;
+        }
+
+        if (lastSaveMetaText != null || lastSaveCashText != null)
+        {
+            if (hasRecentSave)
+            {
+                WorkshopSaveData data = SaveManager.GetSlotData(recentSlot);
+                string slotLabel = recentSlot == 0 ? "Auto-Save" : $"Slot {recentSlot}";
+                int day = data != null ? Mathf.Max(1, data.currentDay) : 1;
+                int cash = data != null ? data.playerCash : 0;
+
+                if (lastSaveMetaText != null) lastSaveMetaText.text = $"{slotLabel} · Day {day}";
+                if (lastSaveCashText != null) lastSaveCashText.text = $"${cash}";
+            }
+            else
+            {
+                if (lastSaveMetaText != null) lastSaveMetaText.text = "No Save Found";
+                if (lastSaveCashText != null) lastSaveCashText.text = "--";
+            }
         }
     }
 
@@ -272,6 +331,8 @@ public class MainMenuController : MonoBehaviour
     {
         if (saveSlots != null && saveSlots.Length > 0)
         {
+            int occupiedCount = 0;
+
             for (int i = 0; i < saveSlots.Length; i++)
             {
                 var slotItem = saveSlots[i];
@@ -279,39 +340,61 @@ public class MainMenuController : MonoBehaviour
 
                 int slot = i + 1;
                 bool hasSave = SaveManager.HasSaveFile(slot);
+                if (hasSave) occupiedCount++;
+
+                if (slotItem.slotTitleText != null)
+                {
+                    slotItem.slotTitleText.text = $"Load Slot {slot}";
+                }
 
                 if (hasSave)
                 {
                     WorkshopSaveData data = SaveManager.GetSlotData(slot);
                     if (data != null)
                     {
+                        int day = Mathf.Max(1, data.currentDay);
+                        if (slotItem.slotDayText != null) slotItem.slotDayText.text = $"Day {day}";
+                        if (slotItem.slotCashText != null) slotItem.slotCashText.text = $"${data.playerCash}";
                         if (slotItem.infoText != null)
                         {
-                            slotItem.infoText.text = $"Cash: ${data.playerCash}  |  Carbon Saved: {data.savedCarbonKg:F1} kg";
+                            slotItem.infoText.text = $"Day {day}  ·  ${data.playerCash}";
                         }
                     }
-                    else if (slotItem.infoText != null)
+                    else
                     {
-                        slotItem.infoText.text = "Saved Data Available";
+                        if (slotItem.slotDayText != null) slotItem.slotDayText.text = "Saved";
+                        if (slotItem.slotCashText != null) slotItem.slotCashText.text = "";
+                        if (slotItem.infoText != null) slotItem.infoText.text = "Saved Data Available";
                     }
 
                     if (slotItem.deleteButton != null)
                     {
                         slotItem.deleteButton.interactable = true;
+                        CanvasGroup delCg = slotItem.deleteButton.GetComponent<CanvasGroup>();
+                        if (delCg != null) delCg.alpha = 1f;
                     }
                 }
                 else
                 {
+                    if (slotItem.slotDayText != null) slotItem.slotDayText.text = "Empty";
+                    if (slotItem.slotCashText != null) slotItem.slotCashText.text = "";
                     if (slotItem.infoText != null)
                     {
-                        slotItem.infoText.text = "<Empty Slot>";
+                        slotItem.infoText.text = "Empty";
                     }
 
                     if (slotItem.deleteButton != null)
                     {
                         slotItem.deleteButton.interactable = false;
+                        CanvasGroup delCg = slotItem.deleteButton.GetComponent<CanvasGroup>();
+                        if (delCg != null) delCg.alpha = 0.35f;
                     }
                 }
+            }
+
+            if (slotCountText != null)
+            {
+                slotCountText.text = $"{occupiedCount} / {saveSlots.Length}";
             }
         }
     }

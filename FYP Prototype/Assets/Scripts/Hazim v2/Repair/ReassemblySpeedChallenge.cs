@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.UI;
 using TMPro;
 #if FMOD_UNITY
 using FMODUnity;
@@ -25,15 +26,26 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     public int bonusCashReward = 30;
     public int bonusEcoReward = 35;
     [Tooltip("Seconds deducted from the shift timer if the player fails this speed challenge.")]
-    public float timePenaltySeconds = 5f;
+    public float timePenaltySeconds = 0f;
 
-    [Header("UI Feedback (Screen Space / Floating Badge)")]
+    [Header("UI Feedback (Workbench CRT Style)")]
     [Tooltip("Optional container GameObject for the speed challenge badge.")]
     public GameObject badgeRoot;
-    [Tooltip("Text component displaying 'REASSEMBLY SPEED: 00:15'.")]
+    [Tooltip("Optional header label (e.g. '▸ REASSEMBLY SPEED BONUS').")]
+    public TMP_Text titleLabelText;
+    [Tooltip("Text component displaying the countdown timer.")]
     public TMP_Text speedTimerText;
-    [Tooltip("Text component flashing '+30 REASSEMBLY BONUS!' upon success.")]
+    [Tooltip("Optional horizontal filled Image acting as the draining phosphor progress bar.")]
+    public Image timerFillBar;
+    [Tooltip("Optional border/outline Image tinted green -> amber -> red based on urgency.")]
+    public Image badgeBorderImage;
+    [Tooltip("Text component flashing '+$30 | +35 EP' upon success.")]
     public TMP_Text successNoticeText;
+
+    private static readonly Color ColPhosphor = new Color(0.3608f, 1f, 0.5412f, 1f);   // #5CFF8A
+    private static readonly Color ColAmber    = new Color(1f, 0.7216f, 0.302f, 1f);    // #FFB84D
+    private static readonly Color ColCrimson  = new Color(1f, 0.302f, 0.3529f, 1f);    // #FF4D5A
+    private static readonly Color ColText     = new Color(0.9098f, 1f, 0.9412f, 1f);   // #E8FFF0
 
     [Header("Audio SFX")]
     public AudioSource audioSource;
@@ -109,20 +121,21 @@ public class ReassemblySpeedChallenge : MonoBehaviour
             return;
         }
 
-        if (activeReassembly == null || activeDisassembly == null)
+        JobManager jm = FindFirstObjectByType<JobManager>();
+        GameObject currentItem = jm != null ? jm.currentActiveItem : null;
+        if (currentItem != null)
         {
-            JobManager jm = FindFirstObjectByType<JobManager>();
-            GameObject currentItem = jm != null ? jm.currentActiveItem : null;
-            if (currentItem != null)
-            {
-                ReassemblyController reasm = currentItem.GetComponent<ReassemblyController>();
-                DisassemblyController disasm = currentItem.GetComponent<DisassemblyController>();
+            ReassemblyController reasm = currentItem.GetComponent<ReassemblyController>();
+            DisassemblyController disasm = currentItem.GetComponent<DisassemblyController>();
 
-                if (reasm != null && disasm != null && (reasm != activeReassembly || disasm != activeDisassembly))
-                {
-                    BindControllers(reasm, disasm);
-                }
+            if (reasm != null && disasm != null && (reasm != activeReassembly || disasm != activeDisassembly))
+            {
+                BindControllers(reasm, disasm);
             }
+        }
+        else if (activeReassembly != null || activeDisassembly != null)
+        {
+            UnbindCurrent();
         }
     }
 
@@ -135,13 +148,9 @@ public class ReassemblySpeedChallenge : MonoBehaviour
         isChallengeCompleted = false;
         isChallengeActive = false;
 
-        if (activeReassembly != null)
-        {
-            activeReassembly.OnBackPanelInstalled += HandleBackPanelInstalled;
-        }
-
         if (activeDisassembly != null)
         {
+            activeDisassembly.OnBoltTurned += HandleBoltTurned;
             activeDisassembly.OnBoltTightened += HandleBoltTightened;
             activeDisassembly.OnAllBoltsTightened += HandleAllBoltsTightened;
         }
@@ -149,29 +158,29 @@ public class ReassemblySpeedChallenge : MonoBehaviour
 
     private void UnbindCurrent()
     {
-        if (activeReassembly != null)
-        {
-            activeReassembly.OnBackPanelInstalled -= HandleBackPanelInstalled;
-            activeReassembly = null;
-        }
+        activeReassembly = null;
 
         if (activeDisassembly != null)
         {
+            activeDisassembly.OnBoltTurned -= HandleBoltTurned;
             activeDisassembly.OnBoltTightened -= HandleBoltTightened;
             activeDisassembly.OnAllBoltsTightened -= HandleAllBoltsTightened;
             activeDisassembly = null;
         }
     }
 
-    private void HandleBackPanelInstalled()
+    private void HandleBoltTurned()
     {
-        // Start challenge when the back panel is put back on
-        TryStartChallenge();
+        // Only start the reassembly speed challenge once the player actually starts screwing bolts back in
+        if (activeDisassembly != null && activeDisassembly.isReassemblingBolts)
+        {
+            TryStartChallenge();
+        }
     }
 
     private void HandleBoltTightened()
     {
-        // Fallback: If player began tightening without back panel event triggering first
+        // Fallback: if a bolt finishes tightening before OnBoltTurned triggered
         TryStartChallenge();
     }
 
@@ -185,7 +194,13 @@ public class ReassemblySpeedChallenge : MonoBehaviour
             isChallengeActive = true;
 
             if (badgeRoot != null) badgeRoot.SetActive(true);
+            if (titleLabelText != null)
+            {
+                titleLabelText.text = "▸ REASSEMBLY SPEED BONUS";
+                titleLabelText.color = ColPhosphor;
+            }
             if (successNoticeText != null) successNoticeText.gameObject.SetActive(false);
+            UpdateBadgeUI();
 
             Debug.Log($"[Reassembly Challenge] Reassembly speed challenge started! Target: {totalTargetDuration:F1}s.");
             OnReassemblySpeedStarted?.Invoke(totalTargetDuration);
@@ -252,25 +267,52 @@ public class ReassemblySpeedChallenge : MonoBehaviour
 
     private void UpdateBadgeUI()
     {
+        float clamped = Mathf.Max(0f, timeRemaining);
+        float norm = totalTargetDuration > 0.01f ? Mathf.Clamp01(clamped / totalTargetDuration) : 0f;
+        Color accent = clamped <= 5f ? ColCrimson : (clamped <= 8f ? ColAmber : ColPhosphor);
+
         if (speedTimerText != null)
         {
-            speedTimerText.text = $"REASSEMBLY BONUS: {timeRemaining:F1}s";
-            speedTimerText.color = timeRemaining <= 5f ? Color.red : Color.cyan;
+            speedTimerText.text = titleLabelText != null
+                ? $"{clamped:F1}s"
+                : $"<color=#5CFF8A><b>▸ REASSEMBLY</b></color>   {clamped:F1}s";
+            speedTimerText.color = clamped <= 5f ? ColCrimson : (clamped <= 8f ? ColAmber : ColText);
+        }
+
+        if (titleLabelText != null) titleLabelText.color = accent;
+        if (badgeBorderImage != null) badgeBorderImage.color = accent;
+        if (timerFillBar != null)
+        {
+            timerFillBar.fillAmount = norm;
+            timerFillBar.color = accent;
         }
     }
 
     private void ShowSuccessFeedback()
     {
         if (badgeRoot != null) badgeRoot.SetActive(true);
+        if (titleLabelText != null)
+        {
+            titleLabelText.text = "✓ REASSEMBLY BONUS";
+            titleLabelText.color = ColPhosphor;
+        }
+        if (badgeBorderImage != null) badgeBorderImage.color = ColPhosphor;
+        if (timerFillBar != null)
+        {
+            timerFillBar.fillAmount = 1f;
+            timerFillBar.color = ColPhosphor;
+        }
         if (speedTimerText != null)
         {
-            speedTimerText.text = $"<color=#66FF66>REASSEMBLED IN TIME! +${bonusCashReward}</color>";
+            speedTimerText.text = $"<color=#5CFF8A><b>+${bonusCashReward}  ·  +{bonusEcoReward} EP</b></color>";
+            speedTimerText.color = ColPhosphor;
         }
 
         if (successNoticeText != null)
         {
             successNoticeText.gameObject.SetActive(true);
-            successNoticeText.text = $"REASSEMBLY BONUS!\n+${bonusCashReward} | +{bonusEcoReward} EP";
+            successNoticeText.text = $"REASSEMBLY BONUS! +${bonusCashReward} · +{bonusEcoReward} EP";
+            successNoticeText.color = ColPhosphor;
         }
 
         // Fade after 3 seconds
@@ -281,15 +323,27 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     private void ShowPenaltyFeedback()
     {
         if (badgeRoot != null) badgeRoot.SetActive(true);
+        if (titleLabelText != null)
+        {
+            titleLabelText.text = "✕ TIME EXPIRED";
+            titleLabelText.color = ColCrimson;
+        }
+        if (badgeBorderImage != null) badgeBorderImage.color = ColCrimson;
+        if (timerFillBar != null)
+        {
+            timerFillBar.fillAmount = 0f;
+            timerFillBar.color = ColCrimson;
+        }
         if (speedTimerText != null)
         {
-            speedTimerText.text = $"<color=#FF4444>TIME EXPIRED! -{timePenaltySeconds:F0}s</color>";
+            speedTimerText.text = $"<color=#FF4D5A><b>-{timePenaltySeconds:F0}s SHIFT TIME</b></color>";
+            speedTimerText.color = ColCrimson;
         }
 
         if (successNoticeText != null)
         {
             successNoticeText.gameObject.SetActive(true);
-            successNoticeText.text = $"<color=#FF4444>PENALTY INFLICTED!\n-{timePenaltySeconds:F0}s SHIFT TIME</color>";
+            successNoticeText.text = $"<color=#FF4D5A>-{timePenaltySeconds:F0}s SHIFT PENALTY</color>";
         }
 
         // Fade after 3 seconds

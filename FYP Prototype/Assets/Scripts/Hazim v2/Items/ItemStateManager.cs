@@ -66,12 +66,8 @@ public class ItemStateManager : MonoBehaviour
 
     public bool IsSurfacePainted()
     {
-        SaveManager saveMgr = FindFirstObjectByType<SaveManager>();
-        bool isSprayUnlocked = saveMgr != null && saveMgr.IsToolUnlocked(2);
-        if (!isSprayUnlocked) return true;
-
         SurfacePainting paint = GetComponent<SurfacePainting>();
-        return paint == null || paint.isPainted;
+        return paint != null && paint.isPainted;
     }
 
     /// <summary>
@@ -105,15 +101,16 @@ public class ItemStateManager : MonoBehaviour
 
         if (partsDone && coverOn && boltsSecured)
         {
-            // Fully assembled! If surface work was done, it's 100% complete; otherwise deliverable as-is (with grade penalties in F34)
+            // Fully assembled! Cleaning completes 100% quality; painting is an optional custom finish bonus
             ChangeState(ItemState.Completed);
-            if (cleaned && painted)
+            if (cleaned)
             {
-                Debug.Log("[State Manager] All repair, surface, and reassembly tasks complete! Item is 100% Completed!");
+                string finishNote = painted ? " (with Custom Paint Bonus!)" : "";
+                Debug.Log($"[State Manager] All repair, cleaning, and reassembly tasks complete! Item is 100% Completed!{finishNote}");
             }
             else
             {
-                Debug.Log("[State Manager] Item is physically assembled and ready for delivery! (Surface cleaning/painting incomplete).");
+                Debug.Log("[State Manager] Item is physically assembled and ready for delivery! (Surface cleaning incomplete).");
             }
             return;
         }

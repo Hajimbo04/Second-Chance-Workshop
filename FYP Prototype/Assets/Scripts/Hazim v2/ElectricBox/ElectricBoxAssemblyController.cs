@@ -18,6 +18,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
     }
     public List<RequiredPart> requiredParts = new List<RequiredPart>();
     public UnityEvent onPowerRestored = new UnityEvent();
+    public event Action<ElectricBoxAssemblyController> OnAssemblyChanged;
     public string assemblyLabel = "Electric Box";
     public string completionMessage = "All parts installed. Power restored!";
     public bool IsRepaired { get; private set; }
@@ -56,6 +57,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
         InstalledCount = 0;
         IsRepaired = false;
         IsReady = true;
+        OnAssemblyChanged?.Invoke(this);
     }
     public bool CanInstall(ElectricBoxSocket socket, string id)
     {
@@ -83,6 +85,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
                 Debug.Log($"[{assemblyLabel}] {completionMessage}", this);
                 onPowerRestored?.Invoke();
             }
+            OnAssemblyChanged?.Invoke(this);
             return true;
         }
         return false;
@@ -123,6 +126,7 @@ public class ElectricBoxAssemblyController : MonoBehaviour
             IsRepaired = false;
             socket.Bind(this, part.partId);
             OnPartRemoved();
+            OnAssemblyChanged?.Invoke(this);
             Debug.Log($"[{assemblyLabel}] Removed {part.partId}; slot reopened ({InstalledCount}/{requiredParts.Count}).", this);
             return true;
         }

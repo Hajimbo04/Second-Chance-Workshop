@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -16,37 +17,73 @@ public class ShopDeliveryPopupUI : MonoBehaviour
     public static event Action<ItemData> OnEcoDetailsOpened;
 
     [Header("Panel & Animation")]
+    [Tooltip("Optional full-screen dark translucent dimmer kept active behind both Delivery and Eco modals.")]
+    [SerializeField] private GameObject backdropDimmer;
     [Tooltip("Root UI panel GameObject to show/hide on delivery.")]
     [SerializeField] private GameObject popupPanel;
     [Tooltip("Optional CanvasGroup on popupPanel for smooth fade-in/out.")]
     [SerializeField] private CanvasGroup canvasGroup;
     [SerializeField] private float animDuration = 0.25f;
 
-    [Header("Optional Text Fields (Null-Safe)")]
+    [Header("Header & Shop Pill (Module 6)")]
     [SerializeField] private TMP_Text titleText;
     [SerializeField] private TMP_Text shopNameText;
+    [Tooltip("If false, shows plain shop name inside the Shop Pill (e.g., 'Sunny Toy Corner').")]
+    [SerializeField] private bool showDeliveredToPrefix = false;
+    [Tooltip("Optional colored dot inside the Shop Pill, tinted with ShopDeliveryPoint.markerColor.")]
+    [SerializeField] private Image shopPillDot;
+    [Tooltip("Optional background Image on the Shop Pill, subtly tinted with ShopDeliveryPoint.markerColor.")]
+    [SerializeField] private Image shopPillBackground;
     [SerializeField] private TMP_Text itemNameText;
+
+    [Header("3-Column Stat Grid (CASH | XP | QUALITY)")]
     [SerializeField] private TMP_Text cashEarnedText;
     [SerializeField] private TMP_Text xpEarnedText;
+    [Tooltip("Value-only TMP_Text inside the QUALITY stat box (e.g., '42%').")]
+    [SerializeField] private TMP_Text qualityValueText;
+    [Tooltip("Legacy combined Quality text (optional fallback if qualityValueText is unassigned).")]
     [SerializeField] private TMP_Text qualityText;
-    [Tooltip("Optional dedicated text for Upcycling Challenge bonus result. If empty, shown on titleText / qualityText.")]
-    [SerializeField] private TMP_Text upcycleStatusText;
 
-    [Header("Eco-Ledger Receipt (Optional / Null-Safe)")]
-    [Tooltip("Compact 1-line eco summary shown on the main delivery toast (e.g., E-Waste + CO2).")]
+    [Header("Dedicated Upcycle Status Row (Module 6)")]
+    [Tooltip("Separate VerticalLayoutGroup row toggled active only on Upcycle Challenge jobs.")]
+    [SerializeField] private GameObject upcycleStatusRow;
+    [Tooltip("Optional background Image on upcycleStatusRow (tinted amber on win, dark surface on miss).")]
+    [SerializeField] private Image upcycleStatusBackground;
+    [Tooltip("Dedicated text for Upcycling Challenge bonus result.")]
+    [SerializeField] private TMP_Text upcycleStatusText;
+    [SerializeField] private Color upcycleWonBgColor = new Color(1f, 0.7216f, 0.302f, 0.14f);    // #FFB84D @ 14%
+    [SerializeField] private Color upcycleMissedBgColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
+
+    [Header("Eco-Ledger Receipt Strip (Module 6)")]
+    [Tooltip("Left text inside the cyan EcoStrip (e.g., 'E-Waste Saved: 0.51 kg').")]
+    [SerializeField] private TMP_Text ecoStripEWasteText;
+    [Tooltip("Right text inside the cyan EcoStrip (e.g., 'CO2 Avoided: 2.12 kg').")]
+    [SerializeField] private TMP_Text ecoStripCarbonText;
+    [Tooltip("Legacy 1-line eco summary shown on the main delivery toast (optional fallback).")]
     [SerializeField] private TMP_Text ecoSummaryText;
     [Tooltip("Optional button on the main receipt to open the Eco Details panel.")]
     [SerializeField] private Button learnMoreButton;
     [Tooltip("Hotkey to open the Eco Details modal while the delivery toast is visible.")]
     [SerializeField] private KeyCode learnMoreKey = KeyCode.F;
 
-    [Header("Opt-In Eco Details Modal (Optional / Null-Safe)")]
+    [Header("Opt-In Eco Details Modal (Module 6)")]
     [Tooltip("Modal panel opened when the player chooses 'Learn More'.")]
     [SerializeField] private GameObject ecoDetailsPanel;
     [SerializeField] private TMP_Text ecoDetailsTitleText;
+    [Tooltip("Value-only TMP_Text inside E-WASTE metric box (e.g., '0.51 kg').")]
+    [SerializeField] private TMP_Text ecoEWasteValueText;
+    [Tooltip("Value-only TMP_Text inside CO2 AVOIDED metric box (e.g., '2.12 kg').")]
+    [SerializeField] private TMP_Text ecoCarbonValueText;
+    [Tooltip("Value-only TMP_Text inside LIFESPAN metric box (e.g., '+1.1 yrs').")]
+    [SerializeField] private TMP_Text ecoLifespanValueText;
+    [Tooltip("Legacy combined eco metrics text (optional fallback).")]
     [SerializeField] private TMP_Text ecoMetricsDetailText;
     [SerializeField] private TMP_Text ecoComparisonText;
+    [Tooltip("If true, omits the 'Real-World Equivalent:' header from ecoComparisonText (use when box has a static header label).")]
+    [SerializeField] private bool omitComparisonHeaderInText = true;
     [SerializeField] private TMP_Text ecoJustificationText;
+    [Tooltip("Optional '< Back' button to switch from Eco Impact modal back to the Job Delivered receipt.")]
+    [SerializeField] private Button backToReceiptButton;
     [SerializeField] private Button closeEcoDetailsButton;
     [Tooltip("Pauses the shift countdown timer while the player is reading the Eco Details modal.")]
     [SerializeField] private bool pauseTimerWhileReadingDetails = true;
@@ -89,6 +126,11 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         if (Instance == null) Instance = this;
         else if (Instance != this) Instance = this;
 
+        if (backdropDimmer != null)
+        {
+            backdropDimmer.SetActive(false);
+        }
+
         if (popupPanel != null)
         {
             originalScale = popupPanel.transform.localScale;
@@ -113,6 +155,11 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         if (learnMoreButton != null)
         {
             learnMoreButton.onClick.AddListener(OpenEcoDetails);
+        }
+
+        if (backToReceiptButton != null)
+        {
+            backToReceiptButton.onClick.AddListener(ReturnToDeliveryReceipt);
         }
 
         if (closeEcoDetailsButton != null)
@@ -175,10 +222,22 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         }
     }
 
+    private static readonly Regex InternalSuffixRegex = new Regex(
+        @"(\s*\(Clone\)|\s*[_-]?\bv\d+\b)+$",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+
+    public static string CleanDisplayName(string rawName)
+    {
+        if (string.IsNullOrWhiteSpace(rawName)) return "Customer Item";
+        string cleaned = InternalSuffixRegex.Replace(rawName.Trim(), "").Trim();
+        return string.IsNullOrEmpty(cleaned) ? rawName.Trim() : cleaned;
+    }
+
     private void HandleJobDelivered(ShopDeliveryPoint point, ItemData itemData, int cashEarned, int xpEarned, float qualityPercent)
     {
         string shopName = point != null ? point.GetDisplayName() : "Shop";
-        string itemName = itemData != null ? itemData.itemName : "Customer Item";
+        string rawItemName = itemData != null ? itemData.itemName : "Customer Item";
+        string itemName = CleanDisplayName(rawItemName);
 
         bool isUpcycle = itemData != null && itemData.IsUpcycleChallenge;
         bool upcycleWon = isUpcycle && itemData.lastUpcycleCompleted;
@@ -186,33 +245,84 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         if (titleText != null)
         {
             titleText.text = upcycleWon
-                ? "<color=#FFD166>Upcycle Challenge Complete!</color>"
-                : "Job Delivered!";
+                ? "<color=#FFB84D>UPCYCLE COMPLETE!</color>"
+                : "JOB DELIVERED";
         }
-        if (shopNameText != null) shopNameText.text = $"Delivered to: {shopName}";
+
+        if (shopNameText != null)
+        {
+            shopNameText.text = showDeliveredToPrefix ? $"Delivered to: {shopName}" : shopName;
+        }
+
+        if (point != null)
+        {
+            Color shopColor = point.markerColor;
+            if (shopPillDot != null)
+            {
+                shopPillDot.color = shopColor;
+            }
+            if (shopPillBackground != null)
+            {
+                shopPillBackground.color = new Color(shopColor.r * 0.22f, shopColor.g * 0.22f, shopColor.b * 0.22f, 0.92f);
+            }
+        }
+
         if (itemNameText != null) itemNameText.text = $"Item: {itemName}";
         if (cashEarnedText != null) cashEarnedText.text = $"+${cashEarned}";
         if (xpEarnedText != null) xpEarnedText.text = $"+{xpEarned} XP";
 
+        bool customPaintBonus = itemData != null && itemData.lastCustomPaintBonusApplied && itemData.lastCustomPaintBonusCash > 0;
+        bool showStatusRow = isUpcycle || customPaintBonus;
+
         string upcycleSummary = "";
         if (upcycleWon)
         {
-            upcycleSummary = $"<color=#66FF66>★ {itemData.upcycleRewardMultiplier:F1}x Bonus + {itemData.upcycleBonusEcoPoints} EP!</color>";
+            upcycleSummary = $"<color=#FFB84D>★ Upcycle Bonus: {itemData.upcycleRewardMultiplier:F1}x Cash + {itemData.upcycleBonusEcoPoints} EP</color>";
+            if (customPaintBonus)
+            {
+                upcycleSummary += $" <color=#66D9FF>+ ${itemData.lastCustomPaintBonusCash} Paint</color>";
+            }
+        }
+        else if (isUpcycle && customPaintBonus)
+        {
+            upcycleSummary = $"<color=#66D9FF>★ Custom Paint Bonus: +${itemData.lastCustomPaintBonusCash}</color> <color=#A8D4B5>(Upcycle Missed)</color>";
         }
         else if (isUpcycle)
         {
-            upcycleSummary = "<color=#AAAAAA>Upcycle Goal Missed (Standard Payout)</color>";
+            upcycleSummary = "<color=#A8D4B5>Upcycle Goal Missed — Standard Payout Applied</color>";
+        }
+        else if (customPaintBonus)
+        {
+            upcycleSummary = $"<color=#66D9FF>★ Custom Paint Bonus: +${itemData.lastCustomPaintBonusCash} Cash</color>";
+        }
+
+        if (upcycleStatusRow != null)
+        {
+            upcycleStatusRow.SetActive(showStatusRow);
+        }
+
+        if (upcycleStatusBackground != null && showStatusRow)
+        {
+            upcycleStatusBackground.color = (upcycleWon || customPaintBonus) ? upcycleWonBgColor : upcycleMissedBgColor;
         }
 
         if (upcycleStatusText != null)
         {
-            upcycleStatusText.gameObject.SetActive(isUpcycle);
+            if (upcycleStatusRow == null)
+            {
+                upcycleStatusText.gameObject.SetActive(showStatusRow);
+            }
             upcycleStatusText.text = upcycleSummary;
+        }
+
+        if (qualityValueText != null)
+        {
+            qualityValueText.text = $"{qualityPercent:F0}%";
         }
 
         if (qualityText != null)
         {
-            qualityText.text = (upcycleStatusText == null && isUpcycle)
+            qualityText.text = (upcycleStatusText == null && upcycleStatusRow == null && showStatusRow)
                 ? $"Quality: {qualityPercent:F0}%\n{upcycleSummary}"
                 : $"Quality: {qualityPercent:F0}%";
         }
@@ -229,6 +339,16 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         lastJustification = (itemData != null && !string.IsNullOrWhiteSpace(itemData.ecoJustification))
             ? itemData.ecoJustification
             : $"Repairing this {itemName} keeps usable electronics out of landfill and avoids manufacturing a brand-new replacement.";
+
+        if (ecoStripEWasteText != null)
+        {
+            ecoStripEWasteText.text = $"E-Waste Saved: <b>{lastEWasteKg:F2} kg</b>";
+        }
+
+        if (ecoStripCarbonText != null)
+        {
+            ecoStripCarbonText.text = $"CO2 Avoided: <b>{lastCarbonKg:F2} kg</b>";
+        }
 
         if (ecoSummaryText != null)
         {
@@ -257,10 +377,37 @@ public class ShopDeliveryPopupUI : MonoBehaviour
 
         isEcoDetailsOpen = true;
 
+        if (backdropDimmer != null)
+        {
+            backdropDimmer.SetActive(true);
+        }
+
+        // Hide the delivery receipt card while Eco Impact modal is focused (Back button restores it)
+        if (popupPanel != null && popupPanel != ecoDetailsPanel)
+        {
+            popupPanel.transform.DOKill();
+            popupPanel.SetActive(false);
+        }
+
         // Populate details text
         if (ecoDetailsTitleText != null)
         {
-            ecoDetailsTitleText.text = $"Eco Impact: {lastItemName}";
+            ecoDetailsTitleText.text = $"ECO IMPACT — {lastItemName.ToUpperInvariant()}";
+        }
+
+        if (ecoEWasteValueText != null)
+        {
+            ecoEWasteValueText.text = $"{lastEWasteKg:F2} kg";
+        }
+
+        if (ecoCarbonValueText != null)
+        {
+            ecoCarbonValueText.text = $"{lastCarbonKg:F2} kg";
+        }
+
+        if (ecoLifespanValueText != null)
+        {
+            ecoLifespanValueText.text = $"+{lastLifespanYears:F1} yrs";
         }
 
         if (ecoMetricsDetailText != null)
@@ -273,10 +420,12 @@ public class ShopDeliveryPopupUI : MonoBehaviour
 
         if (ecoComparisonText != null)
         {
-            ecoComparisonText.text =
-                $"Real-World Equivalent:\n" +
+            string bullets =
                 $"• ~{lastPhoneCharges:N0} smartphone charges\n" +
                 $"• ~{lastKmNotDriven:F1} km of car driving avoided";
+            ecoComparisonText.text = omitComparisonHeaderInText
+                ? bullets
+                : $"Real-World Equivalent:\n{bullets}";
         }
 
         if (ecoJustificationText != null)
@@ -323,6 +472,53 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         OnEcoDetailsOpened?.Invoke(lastDeliveredItemData);
     }
 
+    /// <summary>
+    /// Switches from the Eco Impact modal back to the Job Delivered receipt without dismissing the backdrop.
+    /// </summary>
+    public void ReturnToDeliveryReceipt()
+    {
+        if (!isEcoDetailsOpen) return;
+
+        isEcoDetailsOpen = false;
+        LastEcoDetailsCloseFrame = Time.frameCount;
+
+        if (ecoDetailsPanel != null)
+        {
+            ecoDetailsPanel.transform.DOKill();
+            ecoDetailsPanel.SetActive(false);
+        }
+
+        if (pausedShiftForEcoDetails && ShiftTimerManager.Instance != null)
+        {
+            ShiftTimerManager.Instance.PauseShift(false);
+            pausedShiftForEcoDetails = false;
+        }
+
+        if (popupPanel != null)
+        {
+            isOpen = true;
+            if (backdropDimmer != null) backdropDimmer.SetActive(true);
+            popupPanel.SetActive(true);
+
+            Transform t = popupPanel.transform;
+            t.DOKill();
+            t.localScale = originalScale * 0.92f;
+            t.DOScale(originalScale, animDuration * 0.8f)
+                .SetEase(Ease.OutBack)
+                .SetUpdate(true);
+
+            if (canvasGroup != null)
+            {
+                canvasGroup.DOKill();
+                canvasGroup.alpha = 1f;
+            }
+        }
+        else
+        {
+            CloseEcoDetails();
+        }
+    }
+
     public void CloseEcoDetails()
     {
         if (!isEcoDetailsOpen) return;
@@ -353,8 +549,15 @@ public class ShopDeliveryPopupUI : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
         }
 
-        // Also dismiss the underlying delivery toast cleanly
-        Hide();
+        // Also dismiss the underlying delivery receipt & backdrop cleanly
+        if (isOpen)
+        {
+            Hide();
+        }
+        else if (backdropDimmer != null)
+        {
+            backdropDimmer.SetActive(false);
+        }
     }
 
     public void Show()
@@ -383,6 +586,7 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         }
 
         isOpen = true;
+        if (backdropDimmer != null) backdropDimmer.SetActive(true);
         popupPanel.SetActive(true);
 
         Transform t = popupPanel.transform;
@@ -432,6 +636,15 @@ public class ShopDeliveryPopupUI : MonoBehaviour
             }
         }
 
+        if (!popupPanel.activeSelf)
+        {
+            if (!isEcoDetailsOpen && backdropDimmer != null)
+            {
+                backdropDimmer.SetActive(false);
+            }
+            return;
+        }
+
         Transform t = popupPanel.transform;
         t.DOKill();
         t.DOScale(originalScale * 0.85f, animDuration * 0.7f)
@@ -442,6 +655,10 @@ public class ShopDeliveryPopupUI : MonoBehaviour
                 if (!isOpen && popupPanel != null)
                 {
                     popupPanel.SetActive(false);
+                }
+                if (!isOpen && !isEcoDetailsOpen && backdropDimmer != null)
+                {
+                    backdropDimmer.SetActive(false);
                 }
             });
 

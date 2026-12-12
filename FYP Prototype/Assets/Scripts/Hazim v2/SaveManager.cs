@@ -77,7 +77,7 @@ public class SaveManager : MonoBehaviour
 
     [Header("Progression Settings (Phase 9.2)")]
     [Tooltip("How much XP is required per level (e.g., 100 XP = Level up after 1st repair!).")]
-    public int xpPerLevel = 100;
+    public int xpPerLevel = 75;
 
     [Header("Current Loaded Save Data (Visible in Inspector)")]
     public WorkshopSaveData currentData = new WorkshopSaveData();
@@ -112,6 +112,19 @@ public class SaveManager : MonoBehaviour
         OnEcoPointsChanged?.Invoke(currentData.totalEcoPoints);
         SaveGame();
         return true;
+    }
+
+    public void AddEcoPoints(int amount)
+    {
+        if (currentData == null) currentData = new WorkshopSaveData();
+        currentData.totalEcoPoints = Mathf.Max(0, currentData.totalEcoPoints + amount);
+        if (summaryController != null)
+        {
+            summaryController.totalEcoPoints = currentData.totalEcoPoints;
+        }
+        UpdateAccreditationHUD();
+        OnEcoPointsChanged?.Invoke(currentData.totalEcoPoints);
+        SaveGame();
     }
 
     public static int GetBestDayAcrossAllSlots(int maxSlots = 3)
@@ -507,7 +520,7 @@ public class SaveManager : MonoBehaviour
                 foreach (string jobName in currentData.currentJobQueueNames)
                 {
                     ItemData matchedJob = jobManager.jobDatabase.Find(j => j != null && j.itemName == jobName);
-                    if (matchedJob != null) restoredJobs.Add(matchedJob);
+                    if (matchedJob != null) restoredJobs.Add(jobManager.CreateJobEntry(matchedJob));
                 }
                 if (restoredJobs.Count > 0)
                 {

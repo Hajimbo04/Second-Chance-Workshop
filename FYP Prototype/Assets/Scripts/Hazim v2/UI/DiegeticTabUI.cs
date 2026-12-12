@@ -18,6 +18,13 @@ public class DiegeticTabUI : MonoBehaviour
     [SerializeField] private Button tab2Button;
     [SerializeField] private Button tab3Button;
 
+    [Header("Tab Active Styling (Module 3)")]
+    [SerializeField] private bool applyActiveTabStyling = true;
+    [SerializeField] private Color activeTabBgColor = new Color(0.3608f, 1f, 0.5412f, 1f);        // #5CFF8A
+    [SerializeField] private Color inactiveTabBgColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
+    [SerializeField] private Color activeTabTextColor = new Color(0.3608f, 1f, 0.5412f, 1f);      // #5CFF8A (high contrast on dark ui_card_subtle)
+    [SerializeField] private Color inactiveTabTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
+
     [Header("Main Panel - Live Info")]
     [SerializeField] private ShiftTimerManager timerManager;
     [SerializeField] private JobManager jobManager;
@@ -30,8 +37,19 @@ public class DiegeticTabUI : MonoBehaviour
     [SerializeField] private float timerTickAnimDuration = 0.28f;
     [SerializeField] private TMP_Text currentDayText;
     [SerializeField] private TMP_Text rentProgressText;
+    [Tooltip("Optional Filled/Horizontal Image for Rent Quota progress bar (Module 3).")]
+    [SerializeField] private Image rentProgressBarFill;
     [SerializeField] private TMP_Text totalCashText;
-    [Tooltip("Optional text on Main Panel showing active job name, destination shop & marker color (L-25).")]
+    [Tooltip("Optional single-line Active Job item + payout text (e.g., 'Radio ($75)').")]
+    [SerializeField] private TMP_Text activeJobItemText;
+    [Tooltip("Optional '→' arrow separator shown only when a job is active.")]
+    [SerializeField] private GameObject activeJobArrowObj;
+    [Tooltip("Optional Shop Pill container shown only when a job is active.")]
+    [SerializeField] private GameObject activeJobShopPill;
+    [SerializeField] private Image activeJobShopPillBg;
+    [SerializeField] private Image activeJobShopPillDot;
+    [SerializeField] private TMP_Text activeJobShopPillText;
+    [Tooltip("Optional legacy single-line text on Main Panel showing active job & destination shop (L-25).")]
     [SerializeField] private TMP_Text activeJobDestinationText;
     [Tooltip("Optional compact Workshop Level & Tier readout on Main Panel (L-25).")]
     [SerializeField] private TMP_Text mainPanelLevelTierText;
@@ -45,6 +63,8 @@ public class DiegeticTabUI : MonoBehaviour
     [Header("Sub Panel 2 - Accreditation & Progression")]
     [SerializeField] private SaveManager saveManager;
     [SerializeField] private TMP_Text currentXpText;
+    [Tooltip("Optional Filled/Horizontal Image for XP progress bar (Module 3).")]
+    [SerializeField] private Image xpProgressBarFill;
     [SerializeField] private TMP_Text currentLevelText;
     [Tooltip("Optional dedicated TMP_Text for accreditation tier name. If empty, tier name is appended to currentLevelText.")]
     [SerializeField] private TMP_Text tierNameText;
@@ -52,6 +72,17 @@ public class DiegeticTabUI : MonoBehaviour
 
     [Header("Sub Panel 3 - Eco Metrics")]
     [SerializeField] private EcoLedgerManager ecoLedgerManager;
+    [Tooltip("Optional 2x2 KPI Grid value fields (Module 3).")]
+    [SerializeField] private TMP_Text metricEWasteText;
+    [SerializeField] private TMP_Text metricCarbonText;
+    [SerializeField] private TMP_Text metricLifespanText;
+    [SerializeField] private TMP_Text metricPartsRatioText;
+    [Tooltip("Optional Next Milestone title text (e.g., 'Next: First Landfill Save').")]
+    [SerializeField] private TMP_Text nextMilestoneTitleText;
+    [Tooltip("Optional Next Milestone progress value text (e.g., '0.5 / 3.0 kg').")]
+    [SerializeField] private TMP_Text nextMilestoneValueText;
+    [Tooltip("Optional Filled/Horizontal Image for Next Milestone progress bar (Module 3).")]
+    [SerializeField] private Image nextMilestoneProgressBarFill;
     [SerializeField] private TMP_Text metricsInfoText;
     [Tooltip("Optional dedicated text for the compact Next Milestone / Claim on PC readout. If empty, appended below metricsInfoText.")]
     [SerializeField] private TMP_Text nextMilestoneText;
@@ -79,6 +110,7 @@ public class DiegeticTabUI : MonoBehaviour
     [SerializeField] private float hologramAnimDuration = 0.25f;
 
     private bool isOpen;
+    public bool IsOpen => isOpen;
     private bool canMoveBeforeOpen = true;
     private int currentTabIndex = 0;
     private Vector3 hologramOriginalScale = Vector3.one;
@@ -317,6 +349,27 @@ public class DiegeticTabUI : MonoBehaviour
                 subPanels[i].transform.localScale = subPanelOriginalScales[i];
             }
         }
+
+        UpdateTabButtonVisuals(index);
+    }
+
+    private void UpdateTabButtonVisuals(int activeIndex)
+    {
+        if (!applyActiveTabStyling) return;
+        Button[] tabs = { tab1Button, tab2Button, tab3Button };
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            if (tabs[i] == null) continue;
+            bool isActive = (i == activeIndex);
+            Image bg = tabs[i].GetComponent<Image>();
+            if (bg != null) bg.color = isActive ? activeTabBgColor : inactiveTabBgColor;
+            TMP_Text lbl = tabs[i].GetComponentInChildren<TMP_Text>(true);
+            if (lbl != null)
+            {
+                lbl.color = isActive ? activeTabTextColor : inactiveTabTextColor;
+                lbl.fontStyle = isActive ? FontStyles.Bold : FontStyles.Normal;
+            }
+        }
     }
 
     private void RefreshAllData()
@@ -332,9 +385,55 @@ public class DiegeticTabUI : MonoBehaviour
 
     private void RefreshMetricsText()
     {
-        if (metricsInfoText == null && nextMilestoneText == null) return;
+        bool hasAnyMetricTarget = metricsInfoText != null || nextMilestoneText != null
+            || metricEWasteText != null || metricCarbonText != null
+            || metricLifespanText != null || metricPartsRatioText != null
+            || nextMilestoneProgressBarFill != null;
+        if (!hasAnyMetricTarget) return;
+
         if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
         if (ecoLedgerManager == null) return;
+
+        // Structured 2x2 KPI Grid (Module 3)
+        if (metricEWasteText != null) metricEWasteText.text = $"{ecoLedgerManager.totalEWastePreventedKg:F2} kg";
+        if (metricCarbonText != null) metricCarbonText.text = $"{ecoLedgerManager.totalCarbonSavedKg:F2} kg CO2";
+        if (metricLifespanText != null) metricLifespanText.text = $"+{ecoLedgerManager.totalLifespanAddedYears:F1} yrs";
+        if (metricPartsRatioText != null) metricPartsRatioText.text = $"{ecoLedgerManager.partsReusedCount} / {ecoLedgerManager.partsTrashedCount}";
+
+        // Next Milestone progress bar & labels
+        if (nextMilestoneTitleText != null || nextMilestoneValueText != null || nextMilestoneProgressBarFill != null)
+        {
+            ecoLedgerManager.EnsureDefaultMilestones();
+            bool hasNextM = false;
+            EcoMilestoneDefinition nextM = default;
+            if (ecoLedgerManager.milestones != null)
+            {
+                for (int i = 0; i < ecoLedgerManager.milestones.Count; i++)
+                {
+                    if (!ecoLedgerManager.IsMilestoneClaimed(ecoLedgerManager.milestones[i].id))
+                    {
+                        nextM = ecoLedgerManager.milestones[i];
+                        hasNextM = true;
+                        break;
+                    }
+                }
+            }
+
+            if (hasNextM)
+            {
+                float currentVal = ecoLedgerManager.GetMetricValue(nextM.metric);
+                float ratio = nextM.targetValue > 0f ? Mathf.Clamp01(currentVal / nextM.targetValue) : 1f;
+                if (nextMilestoneTitleText != null) nextMilestoneTitleText.text = $"Next: {nextM.title}";
+                if (nextMilestoneValueText != null) nextMilestoneValueText.text = EcoLedgerManager.FormatMetricProgress(nextM.metric, currentVal, nextM.targetValue);
+                if (nextMilestoneProgressBarFill != null) nextMilestoneProgressBarFill.fillAmount = ratio;
+            }
+            else
+            {
+                if (nextMilestoneTitleText != null) nextMilestoneTitleText.text = "All Eco Milestones Claimed!";
+                if (nextMilestoneValueText != null) nextMilestoneValueText.text = "100%";
+                if (nextMilestoneProgressBarFill != null) nextMilestoneProgressBarFill.fillAmount = 1f;
+            }
+        }
 
         string milestoneSummary = ecoLedgerManager.GetCompactWatchMilestoneSummary();
 
@@ -381,34 +480,71 @@ public class DiegeticTabUI : MonoBehaviour
 
         if (mainPanelLevelTierText != null && saveManager != null && saveManager.currentData != null)
         {
-            mainPanelLevelTierText.text = $"Lvl {saveManager.currentData.playerLevel} - {saveManager.CurrentTierName}";
+            mainPanelLevelTierText.text = saveManager.CurrentTierName;
+        }
+
+        bool hasActiveJob = jobManager != null && jobManager.HasActiveCustomerJob();
+        ItemData activeJob = hasActiveJob ? jobManager.CurrentActiveJobData : null;
+
+        // Structured single-line Active Job + Shop Pill (Module 3 — zero clipping into Tasks)
+        if (activeJobItemText != null || activeJobShopPill != null)
+        {
+            if (hasActiveJob && activeJob != null)
+            {
+                string cleanName = ShopDeliveryPopupUI.CleanDisplayName(activeJob.itemName);
+                string hex = activeJob.GetMarkerColorHex();
+                string shop = activeJob.GetDestinationShopDisplayName();
+
+                if (activeJobItemText != null) activeJobItemText.text = $"{cleanName} (${activeJob.basePayout})";
+                if (activeJobArrowObj != null) activeJobArrowObj.SetActive(true);
+                if (activeJobShopPill != null) activeJobShopPill.SetActive(true);
+                if (activeJobShopPillText != null) activeJobShopPillText.text = shop;
+
+                if (ColorUtility.TryParseHtmlString($"#{hex}", out Color shopColor))
+                {
+                    if (activeJobShopPillDot != null) activeJobShopPillDot.color = shopColor;
+                    if (activeJobShopPillBg != null)
+                    {
+                        activeJobShopPillBg.color = new Color(shopColor.r * 0.22f, shopColor.g * 0.22f, shopColor.b * 0.22f, 0.92f);
+                    }
+                }
+            }
+            else if (hasActiveJob)
+            {
+                string fallbackName = jobManager.currentActiveItem != null
+                    ? ShopDeliveryPopupUI.CleanDisplayName(jobManager.currentActiveItem.name)
+                    : "Customer Item";
+                if (activeJobItemText != null) activeJobItemText.text = fallbackName;
+                if (activeJobArrowObj != null) activeJobArrowObj.SetActive(false);
+                if (activeJobShopPill != null) activeJobShopPill.SetActive(false);
+            }
+            else
+            {
+                if (activeJobItemText != null) activeJobItemText.text = "None (Visit PC)";
+                if (activeJobArrowObj != null) activeJobArrowObj.SetActive(false);
+                if (activeJobShopPill != null) activeJobShopPill.SetActive(false);
+            }
         }
 
         if (activeJobDestinationText != null)
         {
-            if (jobManager != null && jobManager.HasActiveCustomerJob())
+            if (hasActiveJob && activeJob != null)
             {
-                ItemData job = jobManager.CurrentActiveJobData;
-                if (job != null)
-                {
-                    string hex = job.GetMarkerColorHex();
-                    string shop = job.GetDestinationShopDisplayName();
-                    string upcycleLine = job.IsUpcycleChallenge
-                        ? $"\n<color=#FFD166>★ Upcycle: {job.GetUpcycleChallengeSummary()}</color>"
-                        : "";
-                    activeJobDestinationText.text = $"Active Job: {job.itemName} (${job.basePayout})\nDeliver to: <color=#{hex}>{shop}</color>{upcycleLine}";
-                }
-                else
-                {
-                    string fallbackName = jobManager.currentActiveItem != null
-                        ? jobManager.currentActiveItem.name.Replace("(Clone)", "").Trim()
-                        : "Customer Item";
-                    activeJobDestinationText.text = $"Active Job: {fallbackName}";
-                }
+                string cleanName = ShopDeliveryPopupUI.CleanDisplayName(activeJob.itemName);
+                string hex = activeJob.GetMarkerColorHex();
+                string shop = activeJob.GetDestinationShopDisplayName();
+                activeJobDestinationText.text = $"Job: <b>{cleanName} (${activeJob.basePayout})</b> → <color=#{hex}>{shop}</color>";
+            }
+            else if (hasActiveJob)
+            {
+                string fallbackName = jobManager.currentActiveItem != null
+                    ? ShopDeliveryPopupUI.CleanDisplayName(jobManager.currentActiveItem.name)
+                    : "Customer Item";
+                activeJobDestinationText.text = $"Job: {fallbackName}";
             }
             else
             {
-                activeJobDestinationText.text = "Active Job: None (Visit PC)";
+                activeJobDestinationText.text = "Job: None (Visit PC)";
             }
         }
 
@@ -429,15 +565,20 @@ public class DiegeticTabUI : MonoBehaviour
             {
                 if (currentDayText != null)
                 {
-                    currentDayText.text = $"Day: {timerManager.CurrentConfig.dayNumber}";
+                    currentDayText.text = $"Day {timerManager.CurrentConfig.dayNumber}";
                 }
 
+                int targetRent = timerManager.CurrentConfig.dailyRentTarget;
                 if (rentProgressText != null)
                 {
-                    int targetRent = timerManager.CurrentConfig.dailyRentTarget;
                     rentProgressText.text = currentCash >= targetRent
-                        ? $"Rent Met: <color=#66FF66>${currentCash}</color> / ${targetRent}"
+                        ? $"Rent Met: <color=#5CFF8A>${currentCash}</color> / ${targetRent}"
                         : $"Rent Quota: ${currentCash} / ${targetRent}";
+                }
+
+                if (rentProgressBarFill != null)
+                {
+                    rentProgressBarFill.fillAmount = targetRent > 0 ? Mathf.Clamp01((float)currentCash / targetRent) : 1f;
                 }
             }
         }
@@ -450,22 +591,29 @@ public class DiegeticTabUI : MonoBehaviour
         if (saveManager == null || saveManager.currentData == null) return;
 
         string tierName = saveManager.CurrentTierName;
+        int curXp = saveManager.currentData.currentXP;
+        int reqXp = Mathf.Max(1, saveManager.GetRequiredXPForNextLevel());
 
         if (currentXpText != null)
         {
-            currentXpText.text = $"XP: {saveManager.currentData.currentXP} / {saveManager.GetRequiredXPForNextLevel()}";
+            currentXpText.text = $"{curXp} / {reqXp} XP";
+        }
+
+        if (xpProgressBarFill != null)
+        {
+            xpProgressBarFill.fillAmount = Mathf.Clamp01((float)curXp / reqXp);
         }
 
         if (currentLevelText != null)
         {
             currentLevelText.text = tierNameText != null
-                ? $"Level: {saveManager.currentData.playerLevel}"
+                ? $"Level {saveManager.currentData.playerLevel}"
                 : $"Level {saveManager.currentData.playerLevel} — {tierName}";
         }
 
         if (tierNameText != null)
         {
-            tierNameText.text = $"Tier: {tierName}";
+            tierNameText.text = tierName;
         }
 
         if (workshopAccreditationText != null)

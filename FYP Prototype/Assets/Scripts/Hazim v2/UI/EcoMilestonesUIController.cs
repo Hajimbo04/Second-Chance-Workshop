@@ -10,6 +10,12 @@ public class EcoMilestonesUIController : MonoBehaviour
     public WorkshopViewManager viewManager;
     public GameObject milestonesPanel;
 
+    [Header("Top 4-Stat KPI Bar (Module 5)")]
+    public TMP_Text kpiEWasteText;
+    public TMP_Text kpiCarbonText;
+    public TMP_Text kpiLifespanText;
+    public TMP_Text kpiBadgesText;
+
     [Header("Header & Eco-Badge Logo Shelf")]
     [Tooltip("Optional summary text at the top of the panel showing live Eco-Ledger totals.")]
     public TMP_Text summaryHeaderText;
@@ -27,6 +33,8 @@ public class EcoMilestonesUIController : MonoBehaviour
     {
         public TMP_Text titleText;
         public TMP_Text progressText;
+        [Tooltip("Optional Filled/Horizontal Image for visual milestone progress bar (Module 5).")]
+        public Image progressBarFill;
         public TMP_Text rewardText;
         [Tooltip("Optional small badge logo preview on this milestone row.")]
         public Image badgeLogoImage;
@@ -125,6 +133,12 @@ public class EcoMilestonesUIController : MonoBehaviour
             badgeCountText.text = $"Eco-Badges Unlocked: {claimedCount} / {milestones.Count}";
         }
 
+        // Top 4-Stat KPI Bar (Module 5)
+        if (kpiEWasteText != null) kpiEWasteText.text = $"{ecoLedgerManager.totalEWastePreventedKg:F1} kg";
+        if (kpiCarbonText != null) kpiCarbonText.text = $"{ecoLedgerManager.totalCarbonSavedKg:F1} kg";
+        if (kpiLifespanText != null) kpiLifespanText.text = $"+{ecoLedgerManager.totalLifespanAddedYears:F1} yrs";
+        if (kpiBadgesText != null) kpiBadgesText.text = $"{claimedCount} / {milestones.Count}";
+
         // Update the Eco-Badge logo shelf on the Computer UI
         if (badgeLogoSlots != null)
         {
@@ -174,9 +188,15 @@ public class EcoMilestonesUIController : MonoBehaviour
                     entry.progressText.text = EcoLedgerManager.FormatMetricProgress(m.metric, currentVal, m.targetValue);
                 }
 
+                if (entry.progressBarFill != null)
+                {
+                    float fill = m.targetValue > 0f ? Mathf.Clamp01(currentVal / m.targetValue) : (reached ? 1f : 0f);
+                    entry.progressBarFill.fillAmount = fill;
+                }
+
                 if (entry.rewardText != null)
                 {
-                    entry.rewardText.text = $"+${m.cashReward}  |  +{m.xpReward} XP";
+                    entry.rewardText.text = $"+${m.cashReward} · +{m.xpReward} XP";
                 }
 
                 if (entry.badgeLogoImage != null)
@@ -185,6 +205,7 @@ public class EcoMilestonesUIController : MonoBehaviour
                     if (spriteToUse != null)
                     {
                         entry.badgeLogoImage.sprite = spriteToUse;
+                        entry.badgeLogoImage.preserveAspect = true;
                     }
                     entry.badgeLogoImage.color = claimed ? unlockedBadgeColor : lockedBadgeColor;
                 }

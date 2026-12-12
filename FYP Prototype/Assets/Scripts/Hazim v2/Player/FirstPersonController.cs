@@ -83,7 +83,12 @@ public class FirstPersonController : MonoBehaviour
         }
 #endif
 
-        if (!canMove) { pushTimeRemaining = 0f; return; }
+        if (!canMove)
+        {
+            pushVelocity = Vector3.zero;
+            pushTimeRemaining = 0f;
+            return;
+        }
         HandleMovement();
         HandleMouseLook();
     }
@@ -96,8 +101,14 @@ public class FirstPersonController : MonoBehaviour
 
     private void HandleMovement()
     {
-        float moveX = Input.GetAxis("Horizontal");
-        float moveZ = Input.GetAxis("Vertical");
+        // Read keyboard directly to prevent stuck smoothed Input.GetAxis values after closing UI modals or joystick drift
+        float moveX = 0f;
+        if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveX += 1f;
+        if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveX -= 1f;
+
+        float moveZ = 0f;
+        if (Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow)) moveZ += 1f;
+        if (Input.GetKey(KeyCode.S) || Input.GetKey(KeyCode.DownArrow)) moveZ -= 1f;
         Vector3 move = transform.right * moveX + transform.forward * moveZ;
         if (move.sqrMagnitude > 1f) move.Normalize();
         float pushFraction = pushTimeRemaining > 0f ? pushTimeRemaining / pushTotalDuration : 0f;

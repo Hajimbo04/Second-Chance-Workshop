@@ -15,10 +15,15 @@ public class UpgradesUIController : MonoBehaviour
     {
         public UpgradeType upgradeType = UpgradeType.FastScrewdriver1;
         public TMP_Text titleText;
+        [Tooltip("Optional single 'Lvl X' tag badge in the card header (Module 5).")]
+        public TMP_Text levelTagText;
+        public GameObject levelTagObject;
         public TMP_Text descriptionText;
+        [Tooltip("Legacy right-hand status/cost text (automatically hidden when levelTagText is wired).")]
         public TMP_Text statusOrCostText;
         public Button buyButton;
         public TMP_Text buyButtonLabel;
+        [HideInInspector] public CanvasGroup buyButtonCanvasGroup;
     }
 
     [Header("Panel & Header References")]
@@ -29,11 +34,15 @@ public class UpgradesUIController : MonoBehaviour
     [Header("Manual Rows (Optional — leave empty to auto-generate inside List Container)")]
     public List<UpgradeRowUI> manualRows = new List<UpgradeRowUI>();
 
-    [Header("Auto-Generated List (Used when Manual Rows is empty)")]
-    [Tooltip("VerticalLayoutGroup container where upgrade rows are spawned automatically.")]
+    [Header("Auto-Generated Grid (Used when Manual Rows is empty)")]
+    [Tooltip("2-column GridLayoutGroup (or VerticalLayoutGroup) where upgrade cards are spawned automatically.")]
     public Transform listContainer;
-    [Tooltip("Optional reference Button to clone styling from when auto-generating rows.")]
+    [Tooltip("Optional UpgradeCard prefab with children named Title, LevelTag, Desc, BuyButton (Module 5).")]
+    public GameObject upgradeCardPrefab;
+    [Tooltip("Optional reference Button to clone styling from when auto-generating rows without a card prefab.")]
     public Button styleTemplateButton;
+    [Range(0.2f, 1f)]
+    public float lockedButtonAlpha = 0.55f;
 
     [Header("System References (Auto-found if null)")]
     public UpgradeManager upgradeManager;
@@ -109,6 +118,7 @@ public class UpgradesUIController : MonoBehaviour
             foreach (UpgradeRowUI row in manualRows)
             {
                 if (row == null || row.buyButton == null) continue;
+                row.buyButtonCanvasGroup = row.buyButton.GetComponent<CanvasGroup>();
                 UpgradeType capturedType = row.upgradeType;
                 row.buyButton.onClick.RemoveAllListeners();
                 row.buyButton.onClick.AddListener(() => OnBuyClicked(capturedType));
@@ -121,9 +131,54 @@ public class UpgradesUIController : MonoBehaviour
         foreach (UpgradeData data in upgradeManager.Catalog)
         {
             if (data == null) continue;
-            UpgradeRowUI row = CreateRuntimeRow(data);
+            UpgradeRowUI row = upgradeCardPrefab != null
+                ? CreateCardFromPrefab(data)
+                : CreateRuntimeRow(data);
             runtimeRows.Add(row);
         }
+    }
+
+    private UpgradeRowUI CreateCardFromPrefab(UpgradeData data)
+    {
+        GameObject cardObj = Instantiate(upgradeCardPrefab, listContainer);
+        cardObj.name = $"UpgradeCard_{data.upgradeType}";
+        cardObj.SetActive(true);
+
+        TMP_Text title = null;
+        TMP_Text levelTag = null;
+        TMP_Text desc = null;
+        Button buyBtn = cardObj.GetComponentInChildren<Button>(true);
+        TMP_Text btnLabel = buyBtn != null ? buyBtn.GetComponentInChildren<TMP_Text>(true) : null;
+
+        TMP_Text[] texts = cardObj.GetComponentsInChildren<TMP_Text>(true);
+        for (int i = 0; i < texts.Length; i++)
+        {
+            if (texts[i] == btnLabel) continue;
+            string n = texts[i].gameObject.name.ToLowerInvariant();
+            if (title == null && (n.Contains("title") || n.Contains("name"))) title = texts[i];
+            else if (levelTag == null && (n.Contains("level") || n.Contains("lvl") || n.Contains("tag"))) levelTag = texts[i];
+            else if (desc == null && n.Contains("desc")) desc = texts[i];
+        }
+
+        if (buyBtn != null)
+        {
+            UpgradeType capturedType = data.upgradeType;
+            buyBtn.onClick.RemoveAllListeners();
+            buyBtn.onClick.AddListener(() => OnBuyClicked(capturedType));
+        }
+
+        return new UpgradeRowUI
+        {
+            upgradeType = data.upgradeType,
+            titleText = title,
+            levelTagText = levelTag,
+            levelTagObject = levelTag != null && levelTag.transform.parent != cardObj.transform ? levelTag.transform.parent.gameObject : (levelTag != null ? levelTag.gameObject : null),
+            descriptionText = desc,
+            statusOrCostText = null,
+            buyButton = buyBtn,
+            buyButtonLabel = btnLabel,
+            buyButtonCanvasGroup = buyBtn != null ? buyBtn.GetComponent<CanvasGroup>() : null
+        };
     }
 
     private UpgradeRowUI CreateRuntimeRow(UpgradeData data)
@@ -248,9 +303,18 @@ public class UpgradesUIController : MonoBehaviour
             bool canBuy = !owned && upgradeManager.CanPurchase(data, out blockReason);
             if (owned) blockReason = "OWNED";
 
+            bool hasLevelTag = row.levelTagText != null;
+
             if (row.titleText != null)
             {
-                row.titleText.text = $"{data.displayName} (Lvl {data.requiredLevel})";
+                row.titleText.text = hasLevelTag
+                    ? data.displayName
+                    : $"{data.displayName} (Lvl {data.requiredLevel})";
+            }
+
+            if (row.levelTagText != null)
+            {
+                row.levelTagText.text = $"Lvl {data.requiredLevel}";
             }
 
             if (row.descriptionText != null)
@@ -260,20 +324,32 @@ public class UpgradesUIController : MonoBehaviour
 
             if (row.statusOrCostText != null)
             {
-                row.statusOrCostText.text = owned
-                    ? "<color=#66FF66>OWNED</color>"
-                    : (canBuy ? $"${data.cashCost}" : $"<color=#FF7777>{blockReason}</color>");
+                if (hasLevelTag)
+                {
+                    row.statusOrCostText.gameObject.SetActive(false);
+                }
+                else
+                {
+                    row.statusOrCostText.gameObject.SetActive(true);
+                    row.statusOrCostText.text = owned
+                        ? "<color=#5CFF8A>OWNED</color>"
+                        : (canBuy ? $"${data.cashCost}" : $"<color=#FF4D5A>{blockReason}</color>");
+                }
             }
 
             if (row.buyButton != null)
             {
                 row.buyButton.interactable = canBuy;
+                if (row.buyButtonCanvasGroup != null)
+                {
+                    row.buyButtonCanvasGroup.alpha = (canBuy || owned) ? 1f : lockedButtonAlpha;
+                }
             }
 
             if (row.buyButtonLabel != null)
             {
-                if (owned) row.buyButtonLabel.text = "OWNED";
-                else if (canBuy) row.buyButtonLabel.text = $"BUY (${data.cashCost})";
+                if (owned) row.buyButtonLabel.text = "Owned";
+                else if (canBuy) row.buyButtonLabel.text = $"Buy (${data.cashCost})";
                 else row.buyButtonLabel.text = blockReason;
             }
         }

@@ -19,6 +19,18 @@ public class LosePopupUI : MonoBehaviour
     public TMP_Text titleText;
     public TMP_Text noticeBodyText;
     public TMP_Text timeExpiredNoticeText;
+
+    [Header("Structured Deficit Grid (Module 7)")]
+    [Tooltip("3-column Deficit Grid container (Rent Target | Total Cash | Deficit).")]
+    public GameObject deficitGridRoot;
+    [Tooltip("Value TMP_Text inside Rent Target box (e.g., '$90').")]
+    public TMP_Text rentTargetValueText;
+    [Tooltip("Value TMP_Text inside Total Cash box (e.g., '$30').")]
+    public TMP_Text totalCashValueText;
+    [Tooltip("Value TMP_Text inside Deficit box (e.g., '-$60').")]
+    public TMP_Text deficitValueText;
+
+    [Header("Legacy Shortfall Text (Optional Fallback)")]
     public TMP_Text shortfallText;
 
     [Header("Action Buttons")]
@@ -73,35 +85,54 @@ public class LosePopupUI : MonoBehaviour
 
         if (titleText != null)
         {
-            titleText.text = hasCustomReason ? "SHIFT FAILED" : "EVICTION NOTICE: WORKSHOP FORECLOSED";
+            titleText.text = hasCustomReason ? "SHIFT FAILED" : "EVICTION NOTICE";
         }
 
         if (timeExpiredNoticeText != null)
         {
-            timeExpiredNoticeText.text = $"Shift Time Expired: Day {config.dayNumber} | Best Day: {bestDay}";
+            timeExpiredNoticeText.text = $"Shift Expired: Day {config.dayNumber} · Best Day: {bestDay}";
         }
 
         if (noticeBodyText != null)
         {
-            if (hasCustomReason)
-            {
-                noticeBodyText.text = customReason;
-            }
-            else
-            {
-                noticeBodyText.text = "Your daily lease payment has defaulted. Without meeting your rent obligation, the workshop cannot remain open.";
-            }
+            noticeBodyText.text = hasCustomReason
+                ? customReason
+                : "Workshop foreclosed — daily rent was not met before time expired.";
+        }
+
+        int safeDeficit = Mathf.Max(0, deficit);
+        bool showDeficitGrid = !hasCustomReason || rentTarget > 0;
+
+        if (deficitGridRoot != null)
+        {
+            deficitGridRoot.SetActive(showDeficitGrid);
+        }
+
+        if (rentTargetValueText != null)
+        {
+            rentTargetValueText.text = $"${rentTarget}";
+        }
+
+        if (totalCashValueText != null)
+        {
+            totalCashValueText.text = $"${totalCash}";
+        }
+
+        if (deficitValueText != null)
+        {
+            deficitValueText.text = $"<color=#FF4D5A>-${safeDeficit}</color>";
         }
 
         if (shortfallText != null)
         {
-            if (hasCustomReason)
+            bool usingGrid = deficitGridRoot != null && showDeficitGrid;
+            shortfallText.gameObject.SetActive(!usingGrid);
+
+            if (!usingGrid)
             {
-                shortfallText.text = $"<color=#FF4444>{customReason}</color>";
-            }
-            else
-            {
-                shortfallText.text = $"Rent Target: ${rentTarget} | Total Cash: ${totalCash}\n<color=#FF4444>Deficit: -${deficit} Needed</color>";
+                shortfallText.text = hasCustomReason
+                    ? $"<color=#FF4D5A>{customReason}</color>"
+                    : $"Rent Target: ${rentTarget} | Total Cash: ${totalCash}\n<color=#FF4D5A>Deficit: -${safeDeficit} Needed</color>";
             }
         }
 

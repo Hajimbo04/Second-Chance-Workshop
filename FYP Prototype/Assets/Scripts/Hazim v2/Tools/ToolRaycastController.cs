@@ -391,9 +391,9 @@ public class ToolRaycastController : MonoBehaviour
             currentGhostInstance.transform.localScale = sourceOriginalLossy;
         }
 
-        foreach (Collider c in currentGhostInstance.GetComponentsInChildren<Collider>(true)) Destroy(c);
-        foreach (Rigidbody r in currentGhostInstance.GetComponentsInChildren<Rigidbody>(true)) Destroy(r);
-        foreach (MonoBehaviour m in currentGhostInstance.GetComponentsInChildren<MonoBehaviour>(true)) Destroy(m);
+        foreach (Collider c in currentGhostInstance.GetComponentsInChildren<Collider>(true)) DestroyImmediate(c);
+        foreach (Rigidbody r in currentGhostInstance.GetComponentsInChildren<Rigidbody>(true)) DestroyImmediate(r);
+        foreach (MonoBehaviour m in currentGhostInstance.GetComponentsInChildren<MonoBehaviour>(true)) DestroyImmediate(m);
 
         ghostRenderers = currentGhostInstance.GetComponentsInChildren<Renderer>(true);
     }

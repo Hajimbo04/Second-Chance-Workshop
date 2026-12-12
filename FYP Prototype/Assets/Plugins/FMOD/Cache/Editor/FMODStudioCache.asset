@@ -106,6 +106,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &-9038051149735846155
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Tool_Scrubbing/Material_ID
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Material_ID
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 3136968939
+    data2: 846471673
+  Type: 2
+  IsGlobal: 0
+  Labels:
+  - Metal
+  - Wood
+  - Glass
+  Exists: 1
 --- !u!114 &-9037765881644199830
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -619,6 +646,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 1500
+--- !u!114 &-6077519947492625648
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/WorldSoundscape/Workshop_State
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Workshop_State
+  StudioPath: 
+  Min: 0
+  Max: 2
+  Default: 0
+  ID:
+    data1: 1210023964
+    data2: 1877325905
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-6058553675999212243
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -967,6 +1018,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-3846473926273264674
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Tool_Scrubbing/Tool_Velocity
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Tool_Velocity
+  StudioPath: 
+  Min: 0
+  Max: 10
+  Default: 0
+  ID:
+    data1: 1012807385
+    data2: 1609748079
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-3784745162540716194
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1721,6 +1796,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &-322897918787816965
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/WorldSoundscape/Is_Outdoors
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Is_Outdoors
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 1709750127
+    data2: 65493744
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &-268436806390633311
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1837,6 +1936,7 @@ MonoBehaviour:
   - {fileID: -894383559072021784}
   - {fileID: 6726957234199331594}
   - {fileID: -1275455980286661752}
+  - {fileID: 1140969946176247861}
   - {fileID: 4357749708791378710}
   - {fileID: -6058553675999212243}
   - {fileID: 6201844759943057499}
@@ -1931,14 +2031,14 @@ MonoBehaviour:
   - {fileID: 4383135570768198154}
   - {fileID: 1097448890740967179}
   - {fileID: 3553185969272426545}
-  - {fileID: 7229236267643175256}
+  - {fileID: 6387338792067085329}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639323630261981744
+  cacheTime: 639324447260171455
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -1978,196 +2078,198 @@ MonoBehaviour:
     index: 17
   - key: event:/ToolsNScrews/SFX_ScrewNotFit
     index: 18
-  - key: event:/PartsNComponents/SFX_PartReplace
-    index: 19
-  - key: event:/ItemSpawnerShutter/SFX_ItemSpawn
-    index: 20
-  - key: event:/ItemSpawnerShutter/SFX_ShutterOpen
-    index: 21
-  - key: event:/ToolsNScrews/SFX_BoltOut
-    index: 22
-  - key: event:/ToolsNScrews/SFX_Unscrew
-    index: 23
-  - key: event:/PartsNComponents/SFX_PartExtract
-    index: 24
-  - key: event:/Player/PauseMenu/SFX_PlayerHandDown
-    index: 25
-  - key: event:/Player/PauseMenu/SFX_HologramConfirm
-    index: 26
-  - key: event:/Player/PauseMenu/SFX_HologramHover
-    index: 27
-  - key: event:/Player/PauseMenu/SFX_HologramClick
-    index: 28
-  - key: event:/Player/PauseMenu/SFX_HologramActive
-    index: 29
-  - key: event:/Player/PauseMenu/SFX_PlayerHandUp
-    index: 30
-  - key: event:/Player/PauseMenu/SFX_HologramCancel
-    index: 31
-  - key: event:/PartsNComponents/SFX_PartReplaceFail
-    index: 32
-  - key: event:/MainMenu/SFX_MenuClick
-    index: 33
-  - key: event:/MainMenu/SFX_MenuConfirm
-    index: 34
-  - key: event:/MainMenu/SFX_MenuCancel
-    index: 35
-  - key: event:/MainMenu/SFX_MenuHover
-    index: 36
-  - key: event:/MainMenu/SFX_MenuVolumeSlider
-    index: 37
-  - key: event:/DroneNBoom/SFX_DroneMissile
-    index: 38
-  - key: event:/DroneNBoom/SFX_DroneScan
-    index: 39
-  - key: event:/DroneNBoom/SFX_DronePropeller
-    index: 40
-  - key: event:/DroneNBoom/SFX_WorkshopExplosion
-    index: 41
-  - key: event:/Timers/SFX_TimerRED
-    index: 42
-  - key: event:/Timers/SFX_TimerEND
-    index: 43
-  - key: event:/Timers/SFX_Timer
-    index: 44
-  - key: event:/UniversalPickup
-    index: 45
-  - key: event:/Electric Box/SFX_Switch
-    index: 46
-  - key: event:/Electric Box/SFX_FuseBlock
-    index: 47
-  - key: event:/Electric Box/SFX_ElectricMeter
-    index: 48
-  - key: event:/Electric Box/SFX_CircuitBreaker
-    index: 49
-  - key: event:/Electric Box/SFX_DistributionBox
-    index: 50
-  - key: event:/Electric Box/SFX_Transformer
-    index: 51
-  - key: event:/PC Components/SFX_CPUPickUp
-    index: 52
-  - key: event:/PC Components/SFX_CPUPutDown
-    index: 53
-  - key: event:/PC Components/SFX_PowerSupplyPickUp
-    index: 54
-  - key: event:/PC Components/SFX_HDDPutDown
-    index: 55
-  - key: event:/PC Components/SFX_CoolingFanPutDown
-    index: 56
-  - key: event:/PC Components/SFX_CPUCoolerPickUp
-    index: 57
-  - key: event:/PC Components/SFX_GPUInsert
-    index: 58
-  - key: event:/PC Components/SFX_RAMPickUp
-    index: 59
-  - key: event:/PC Components/SFX_PowerSupplyPutDown
-    index: 60
-  - key: event:/PC Components/SFX_CPUCoolerPutDown
-    index: 61
-  - key: event:/PC Components/SFX_GPUPutDown
-    index: 62
-  - key: event:/PC Components/SFX_HDDPickUp
-    index: 63
-  - key: event:/PC Components/SFX_RAMInsert
-    index: 64
-  - key: event:/PC Components/SFX_CoolingFanPickUp
-    index: 65
-  - key: event:/PC Components/SFX_CPUInsert
-    index: 66
-  - key: event:/PC Components/SFX_GPUPickUp
-    index: 67
-  - key: event:/PC Components/SFX_CoolingFanPutDown 2
-    index: 68
-  - key: event:/PC Components/SFX_MotherboardInstall
-    index: 69
-  - key: event:/PC Components/SFX_RAMDrop
-    index: 70
-  - key: event:/PC Components/SFX_MotherboardDrop
-    index: 71
-  - key: event:/PC Components/SFX_PowerSupplyInstall
-    index: 72
-  - key: event:/PC Components/SFX_MotherboardPickup
-    index: 73
-  - key: event:/PC Components/SFX_CPUCoolerInstall
-    index: 74
-  - key: event:/PC Components/SFX_HDDInsert
-    index: 75
-  - key: event:/Music
-    index: 76
-  - key: event:/Electric Box/SFX_CircuitBreakerDrop
-    index: 77
-  - key: event:/Electric Box/SFX_ElectricMeterDrop
-    index: 78
-  - key: event:/Electric Box/SFX_DistributionBoxDrop
-    index: 79
-  - key: event:/Electric Box/SFX_SwitchDrop
-    index: 80
-  - key: event:/Electric Box/SFX_FuseBlockDrop
-    index: 81
-  - key: event:/Electric Box/SFX_TransformerDrop
-    index: 82
-  - key: event:/Cannot Install PAat
-    index: 83
-  - key: event:/Player/SFX_Equip
-    index: 84
-  - key: event:/Player/SFX_Unequip
-    index: 85
-  - key: event:/Player/SFX_StoreItem
-    index: 86
-  - key: event:/UniversalViewWoosh
-    index: 87
-  - key: event:/Electric Box/SFX_PanelPowerUp
-    index: 88
-  - key: event:/SFX_LockerSmoke
-    index: 89
-  - key: event:/SFX_IndustrialDoor
-    index: 90
-  - key: event:/SFX_IndustrialDoorClose
-    index: 91
-  - key: event:/UI_prompt
-    index: 92
-  - key: event:/Environment/Car_Hit_Player
-    index: 93
-  - key: event:/Environment/Car_Engine
-    index: 94
-  - key: event:/Environment/Car_Engine 3
-    index: 95
-  - key: event:/Environment/Car_Engine 2
-    index: 96
-  - key: event:/ScrewdriverDrop
-    index: 97
-  - key: event:/Environment/NPC_Walk
-    index: 98
-  - key: event:/PegboardCorrect
-    index: 99
-  - key: event:/Environment/NPC_Shove
-    index: 100
-  - key: event:/PegboardAssembled
-    index: 101
-  - key: event:/Outcomes/Win
-    index: 102
-  - key: event:/Outcomes/Lose
-    index: 103
-  - key: event:/AcceptJob
-    index: 104
-  - key: event:/DiscardItem
-    index: 105
-  - key: event:/MouseClick
-    index: 106
-  - key: event:/PurchaseComponent
-    index: 107
-  - key: event:/AbortJob
-    index: 108
-  - key: event:/DrawerOpen
-    index: 109
-  - key: event:/DrawerClose
-    index: 110
-  - key: event:/JobDeliver
-    index: 111
-  - key: event:/WorkshopEntryExit
-    index: 112
   - key: event:/ToolsNScrews/Tool_Scrubbing
+    index: 19
+  - key: event:/PartsNComponents/SFX_PartReplace
+    index: 20
+  - key: event:/ItemSpawnerShutter/SFX_ItemSpawn
+    index: 21
+  - key: event:/ItemSpawnerShutter/SFX_ShutterOpen
+    index: 22
+  - key: event:/ToolsNScrews/SFX_BoltOut
+    index: 23
+  - key: event:/ToolsNScrews/SFX_Unscrew
+    index: 24
+  - key: event:/PartsNComponents/SFX_PartExtract
+    index: 25
+  - key: event:/Player/PauseMenu/SFX_PlayerHandDown
+    index: 26
+  - key: event:/Player/PauseMenu/SFX_HologramConfirm
+    index: 27
+  - key: event:/Player/PauseMenu/SFX_HologramHover
+    index: 28
+  - key: event:/Player/PauseMenu/SFX_HologramClick
+    index: 29
+  - key: event:/Player/PauseMenu/SFX_HologramActive
+    index: 30
+  - key: event:/Player/PauseMenu/SFX_PlayerHandUp
+    index: 31
+  - key: event:/Player/PauseMenu/SFX_HologramCancel
+    index: 32
+  - key: event:/PartsNComponents/SFX_PartReplaceFail
+    index: 33
+  - key: event:/MainMenu/SFX_MenuClick
+    index: 34
+  - key: event:/MainMenu/SFX_MenuConfirm
+    index: 35
+  - key: event:/MainMenu/SFX_MenuCancel
+    index: 36
+  - key: event:/MainMenu/SFX_MenuHover
+    index: 37
+  - key: event:/MainMenu/SFX_MenuVolumeSlider
+    index: 38
+  - key: event:/DroneNBoom/SFX_DroneMissile
+    index: 39
+  - key: event:/DroneNBoom/SFX_DroneScan
+    index: 40
+  - key: event:/DroneNBoom/SFX_DronePropeller
+    index: 41
+  - key: event:/DroneNBoom/SFX_WorkshopExplosion
+    index: 42
+  - key: event:/Timers/SFX_TimerRED
+    index: 43
+  - key: event:/Timers/SFX_TimerEND
+    index: 44
+  - key: event:/Timers/SFX_Timer
+    index: 45
+  - key: event:/UniversalPickup
+    index: 46
+  - key: event:/Electric Box/SFX_Switch
+    index: 47
+  - key: event:/Electric Box/SFX_FuseBlock
+    index: 48
+  - key: event:/Electric Box/SFX_ElectricMeter
+    index: 49
+  - key: event:/Electric Box/SFX_CircuitBreaker
+    index: 50
+  - key: event:/Electric Box/SFX_DistributionBox
+    index: 51
+  - key: event:/Electric Box/SFX_Transformer
+    index: 52
+  - key: event:/PC Components/SFX_CPUPickUp
+    index: 53
+  - key: event:/PC Components/SFX_CPUPutDown
+    index: 54
+  - key: event:/PC Components/SFX_PowerSupplyPickUp
+    index: 55
+  - key: event:/PC Components/SFX_HDDPutDown
+    index: 56
+  - key: event:/PC Components/SFX_CoolingFanPutDown
+    index: 57
+  - key: event:/PC Components/SFX_CPUCoolerPickUp
+    index: 58
+  - key: event:/PC Components/SFX_GPUInsert
+    index: 59
+  - key: event:/PC Components/SFX_RAMPickUp
+    index: 60
+  - key: event:/PC Components/SFX_PowerSupplyPutDown
+    index: 61
+  - key: event:/PC Components/SFX_CPUCoolerPutDown
+    index: 62
+  - key: event:/PC Components/SFX_GPUPutDown
+    index: 63
+  - key: event:/PC Components/SFX_HDDPickUp
+    index: 64
+  - key: event:/PC Components/SFX_RAMInsert
+    index: 65
+  - key: event:/PC Components/SFX_CoolingFanPickUp
+    index: 66
+  - key: event:/PC Components/SFX_CPUInsert
+    index: 67
+  - key: event:/PC Components/SFX_GPUPickUp
+    index: 68
+  - key: event:/PC Components/SFX_CoolingFanPutDown 2
+    index: 69
+  - key: event:/PC Components/SFX_MotherboardInstall
+    index: 70
+  - key: event:/PC Components/SFX_RAMDrop
+    index: 71
+  - key: event:/PC Components/SFX_MotherboardDrop
+    index: 72
+  - key: event:/PC Components/SFX_PowerSupplyInstall
+    index: 73
+  - key: event:/PC Components/SFX_MotherboardPickup
+    index: 74
+  - key: event:/PC Components/SFX_CPUCoolerInstall
+    index: 75
+  - key: event:/PC Components/SFX_HDDInsert
+    index: 76
+  - key: event:/Music
+    index: 77
+  - key: event:/Electric Box/SFX_CircuitBreakerDrop
+    index: 78
+  - key: event:/Electric Box/SFX_ElectricMeterDrop
+    index: 79
+  - key: event:/Electric Box/SFX_DistributionBoxDrop
+    index: 80
+  - key: event:/Electric Box/SFX_SwitchDrop
+    index: 81
+  - key: event:/Electric Box/SFX_FuseBlockDrop
+    index: 82
+  - key: event:/Electric Box/SFX_TransformerDrop
+    index: 83
+  - key: event:/Cannot Install PAat
+    index: 84
+  - key: event:/Player/SFX_Equip
+    index: 85
+  - key: event:/Player/SFX_Unequip
+    index: 86
+  - key: event:/Player/SFX_StoreItem
+    index: 87
+  - key: event:/UniversalViewWoosh
+    index: 88
+  - key: event:/Electric Box/SFX_PanelPowerUp
+    index: 89
+  - key: event:/SFX_LockerSmoke
+    index: 90
+  - key: event:/SFX_IndustrialDoor
+    index: 91
+  - key: event:/SFX_IndustrialDoorClose
+    index: 92
+  - key: event:/UI_prompt
+    index: 93
+  - key: event:/Environment/Car_Hit_Player
+    index: 94
+  - key: event:/Environment/Car_Engine
+    index: 95
+  - key: event:/Environment/Car_Engine 3
+    index: 96
+  - key: event:/Environment/Car_Engine 2
+    index: 97
+  - key: event:/ScrewdriverDrop
+    index: 98
+  - key: event:/Environment/NPC_Walk
+    index: 99
+  - key: event:/PegboardCorrect
+    index: 100
+  - key: event:/Environment/NPC_Shove
+    index: 101
+  - key: event:/PegboardAssembled
+    index: 102
+  - key: event:/Outcomes/Win
+    index: 103
+  - key: event:/Outcomes/Lose
+    index: 104
+  - key: event:/AcceptJob
+    index: 105
+  - key: event:/DiscardItem
+    index: 106
+  - key: event:/MouseClick
+    index: 107
+  - key: event:/PurchaseComponent
+    index: 108
+  - key: event:/AbortJob
+    index: 109
+  - key: event:/DrawerOpen
+    index: 110
+  - key: event:/DrawerClose
+    index: 111
+  - key: event:/JobDeliver
+    index: 112
+  - key: event:/WorkshopEntryExit
     index: 113
+  - key: event:/AdaptiveAmbience/WorldSoundscape
+    index: 114
 --- !u!114 &35081490998228603
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2303,6 +2405,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &810588835426702384
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/Tool_Scrubbing/Rust_Level
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Rust_Level
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 1
+  ID:
+    data1: 372436541
+    data2: 278326056
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &907780008177969860
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2411,6 +2537,36 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &1140969946176247861
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/Tool_Scrubbing
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/Tool_Scrubbing
+  Guid:
+    Data1: 730043034
+    Data2: 1099309665
+    Data3: 1764873088
+    Data4: 667605790
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters:
+  - {fileID: 810588835426702384}
+  - {fileID: -3846473926273264674}
+  - {fileID: -9038051149735846155}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 5100
 --- !u!114 &1236768470693579726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3018,10 +3174,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639323630261891789
+  lastModified: 639324447259523729
   FileSizes:
   - Name: Desktop
-    Value: 3340160
+    Value: 3882496
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -3224,10 +3380,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639323630261981744
+  lastModified: 639324447260171455
   FileSizes:
   - Name: Desktop
-    Value: 6566
+    Value: 6768
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -3337,6 +3493,36 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 3875
+--- !u!114 &6387338792067085329
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/AdaptiveAmbience/WorldSoundscape
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/AdaptiveAmbience/WorldSoundscape
+  Guid:
+    Data1: -102314594
+    Data2: 1098685499
+    Data3: 1463619977
+    Data4: 683382524
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters:
+  - {fileID: -6077519947492625648}
+  - {fileID: -322897918787816965}
+  - {fileID: 7116487272657934988}
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 19283
 --- !u!114 &6530041033492682289
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3445,6 +3631,30 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &7116487272657934988
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fecb8ef7f94ca804a8ab72049b86782e, type: 3}
+  m_Name: parameter:/WorldSoundscape/Time_Of_Day
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorParamRef
+  Name: Time_Of_Day
+  StudioPath: 
+  Min: 0
+  Max: 1
+  Default: 0
+  ID:
+    data1: 1401777894
+    data2: 3986525590
+  Type: 0
+  IsGlobal: 0
+  Labels: []
+  Exists: 1
 --- !u!114 &7134438258612514920
 MonoBehaviour:
   m_ObjectHideFlags: 0

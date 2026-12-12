@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /// <summary>Weighted prefab spawning on demand. No per-frame polling when idle.</summary>
 public class ToolSpawnManager : MonoBehaviour
@@ -52,6 +53,18 @@ public class ToolSpawnManager : MonoBehaviour
     [Min(1)] public int minSpawnCount = 1;
     [Min(1)] public int maxSpawnCount = 3;
 
+    [Header("Daily Auto-Spawn (Level 2+)")]
+    [Tooltip("Automatically spawn a random batch of tools at the start of each shift.")]
+    public bool autoSpawnOnShiftStart = true;
+    [Tooltip("Skip daily auto-spawning in Level 1 (scenes containing ElectricBoxAssemblyController or PCAssemblyController).")]
+    public bool skipOnLevel1 = true;
+    [Min(1)] public int dailyMinSpawnCount = 4;
+    [Min(1)] public int dailyMaxSpawnCount = 10;
+    [Tooltip("Destroy leftover tools spawned on the previous shift before spawning the new day's batch.")]
+    public bool clearPreviousDaySpawns = true;
+    [Tooltip("Also destroy any pre-placed loose SortableTools in the scene on shift start (Level 2+ only) so the day strictly starts with 4-10 tools.")]
+    public bool clearAllLooseSceneToolsOnShiftStart = true;
+
     [Header("Performance Limits")]
     [Tooltip("Maximum existing objects created by this manager, including ones moved away. Destroyed objects free capacity.")]
     [Min(1)] public int maxActiveObjects = 50;
@@ -76,6 +89,7 @@ public class ToolSpawnManager : MonoBehaviour
     private readonly List<GameObject> spawnedObjects = new List<GameObject>();
     private readonly List<WeightedPrefab> catalogue = new List<WeightedPrefab>();
     private Coroutine spawnRoutine;
+    private int lastBatchStartFrame = -1;
     public bool IsSpawning { get; private set; }
     public int ActiveObjectCount
     {
@@ -86,6 +100,17 @@ public class ToolSpawnManager : MonoBehaviour
     public void SpawnTools() { TrySpawnTools(); }
 
     public bool TrySpawnTools()
+    {
+        // In Level 2+, use the daily random 4-10 range even when triggered via the Start Shift SalvageSpawnerButton
+        if (autoSpawnOnShiftStart && !(skipOnLevel1 && IsLevel1Scene()))
+        {
+            if (lastBatchStartFrame == Time.frameCount || IsSpawning) return false;
+            return TriggerDailyBatch();
+        }
+        return TrySpawnToolsWithRange(minSpawnCount, maxSpawnCount);
+    }
+
+    public bool TrySpawnToolsWithRange(int rangeMin, int rangeMax)
     {
         if (!isActiveAndEnabled || IsSpawning) return false;
         PruneDestroyedObjects();
@@ -120,8 +145,8 @@ public class ToolSpawnManager : MonoBehaviour
             Report("Assign a Spawn Area BoxCollider with enough size/scale for Edge Padding.");
             return false;
         }
-        int lower = Mathf.Clamp(minSpawnCount, 1, capacity);
-        int upper = Mathf.Clamp(maxSpawnCount, lower, capacity);
+        int lower = Mathf.Clamp(rangeMin, 1, capacity);
+        int upper = Mathf.Clamp(rangeMax, lower, capacity);
         // Float avoids integer overflow when an Inspector count is set to int.MaxValue.
         int requested = (int)System.Math.Min(upper, System.Math.Floor(lower + (double)Random.value * ((double)upper - lower + 1)));
         scatterClusters.Clear();
@@ -133,6 +158,11 @@ public class ToolSpawnManager : MonoBehaviour
                     Random.Range(-1f + spread, 1f - spread)));
         }
         IsSpawning = true;
+        lastBatchStartFrame = Time.frameCount;
+        if (ToolSortingManager.Instance != null && autoSpawnOnShiftStart && !(skipOnLevel1 && IsLevel1Scene()))
+        {
+            ToolSortingManager.Instance.SetExpectedDailyToolCount(requested);
+        }
         spawnRoutine = StartCoroutine(SpawnBatch(requested, totalWeight));
         return true;
     }
@@ -197,6 +227,17 @@ public class ToolSpawnManager : MonoBehaviour
         {
             IsSpawning = false;
             spawnRoutine = null;
+            if (ToolSortingManager.Instance != null)
+            {
+                if (autoSpawnOnShiftStart && !(skipOnLevel1 && IsLevel1Scene()) && created > 0)
+                {
+                    ToolSortingManager.Instance.SetExpectedDailyToolCount(created);
+                }
+                else
+                {
+                    ToolSortingManager.Instance.SyncQuotaToSceneTools();
+                }
+            }
         }
     }
 
@@ -262,7 +303,81 @@ public class ToolSpawnManager : MonoBehaviour
         if (logSpawnSummary) Debug.Log($"[ToolSpawnManager] {message}", this);
     }
 
-    private void OnDisable() { CancelPendingSpawns(); }
+    private void OnEnable()
+    {
+        ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
+    }
+
+    private void OnDisable()
+    {
+        ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
+        CancelPendingSpawns();
+    }
+
+    private void HandleShiftStarted(ShiftTimerManager.DayConfig config)
+    {
+        if (!autoSpawnOnShiftStart) return;
+        if (skipOnLevel1 && IsLevel1Scene()) return;
+        if (lastBatchStartFrame == Time.frameCount || IsSpawning) return;
+
+        TriggerDailyBatch();
+    }
+
+    private bool TriggerDailyBatch()
+    {
+        if (clearPreviousDaySpawns)
+        {
+            ClearSpawnedObjects();
+        }
+        if (clearAllLooseSceneToolsOnShiftStart)
+        {
+            ClearLooseSceneSortableTools();
+        }
+
+        int minCount = Mathf.Max(1, dailyMinSpawnCount);
+        int maxCount = Mathf.Max(minCount, dailyMaxSpawnCount);
+        return TrySpawnToolsWithRange(minCount, maxCount);
+    }
+
+    private bool IsLevel1Scene()
+    {
+        string sceneName = SceneManager.GetActiveScene().name;
+        if (sceneName.Equals("Proto_v4", System.StringComparison.OrdinalIgnoreCase))
+            return true;
+        if (sceneName.Equals("Proto_v4 1", System.StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (FindFirstObjectByType<JobManager>() != null)
+            return false;
+
+        return FindFirstObjectByType<ElectricBoxAssemblyController>() != null ||
+               FindFirstObjectByType<PCAssemblyController>() != null;
+    }
+
+    public void ClearSpawnedObjects()
+    {
+        CancelPendingSpawns();
+        for (int i = spawnedObjects.Count - 1; i >= 0; i--)
+        {
+            if (spawnedObjects[i] != null)
+            {
+                Destroy(spawnedObjects[i]);
+            }
+        }
+        spawnedObjects.Clear();
+    }
+
+    private void ClearLooseSceneSortableTools()
+    {
+        SortableTool[] sceneTools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
+        for (int i = 0; i < sceneTools.Length; i++)
+        {
+            SortableTool tool = sceneTools[i];
+            if (tool == null) continue;
+            if (tool.IsPlacedInZone) continue;
+            Destroy(tool.gameObject);
+        }
+    }
 
     public void CancelPendingSpawns()
     {

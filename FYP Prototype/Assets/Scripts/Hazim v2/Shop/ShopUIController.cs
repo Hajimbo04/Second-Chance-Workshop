@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -6,8 +8,19 @@ using TMPro;
 public class ShopItemEntry 
 { 
     public string partID; 
+    [Tooltip("Optional human-readable display name (auto-mapped from partID if empty, e.g., 'NewCircuitBoard' -> 'Circuit Board').")]
+    public string displayNameOverride;
     public int price; 
+    [Tooltip("Optional pre-sliced part icon sprite from icons-sliced/parts/.")]
+    public Sprite partIcon;
+    public Image iconImage;
+    public TMP_Text nameText;
+    [Tooltip("Optional unit price text (e.g., '$25 each').")]
+    public TMP_Text unitPriceText;
     public Button buyButton; 
+    [Tooltip("Optional label inside Buy button showing live total (e.g., '$25', '$75').")]
+    public TMP_Text buyButtonLabel;
+    [Tooltip("Legacy combined price text (optional fallback).")]
     public TMP_Text priceText; 
     [Tooltip("The physical 3D prefab spawned in the world when purchased.")]
     public GameObject physicalPrefab;
@@ -17,7 +30,7 @@ public class ShopItemEntry
     public Button minusButton;
     [Tooltip("Optional plus (+) button for increasing quantity. Auto-generated beside Buy button if unassigned.")]
     public Button plusButton;
-    [Tooltip("Optional quantity display text (e.g. 'x1', 'x3'). Auto-generated beside Buy button if unassigned.")]
+    [Tooltip("Optional quantity display text (e.g. '1', '3'). Auto-generated beside Buy button if unassigned.")]
     public TMP_Text quantityText;
 
     [HideInInspector] public int currentQuantity = 1;
@@ -35,6 +48,46 @@ public class ShopUIController : MonoBehaviour
     public GameObject shopPanel;
     public TMP_Text currentCashText;
     public Button closeShopButton;
+    [Tooltip("If false, quantity stepper displays plain numbers ('1', '2') instead of 'x1', 'x2'.")]
+    public bool showQuantityXPrefix = false;
+
+    private static readonly Dictionary<string, string> PartDisplayNames = new Dictionary<string, string>(System.StringComparer.OrdinalIgnoreCase)
+    {
+        { "NewCircuitBoard", "Circuit Board" },
+        { "CircuitBoard", "Circuit Board" },
+        { "Circuit_Board", "Circuit Board" },
+        { "Battery9V", "9V Battery" },
+        { "9VBattery", "9V Battery" },
+        { "Battery", "9V Battery" },
+        { "TunerPCB", "Tuner PCB" },
+        { "Tuner_PCB", "Tuner PCB" },
+        { "SpeakerDriver", "Speaker Driver" },
+        { "Speaker_Driver", "Speaker Driver" },
+        { "AudioJack", "Audio Jack" },
+        { "Audio_Jack", "Audio Jack" },
+        { "Tape_DriveMotor", "Tape Drive Motor" },
+        { "TapeDriveMotor", "Tape Drive Motor" },
+        { "TapeMotor", "Tape Drive Motor" },
+        { "HeatingCoil", "Heating Coil" },
+        { "Heating_Coil", "Heating Coil" },
+        { "SpringLatch", "Spring Latch" },
+        { "Spring_Latch", "Spring Latch" }
+    };
+
+    public static string GetDisplayPartName(string partID, string overrideName = "")
+    {
+        if (!string.IsNullOrWhiteSpace(overrideName)) return overrideName.Trim();
+        if (string.IsNullOrWhiteSpace(partID)) return "Part";
+
+        string trimmed = partID.Trim();
+        if (PartDisplayNames.TryGetValue(trimmed, out string mapped)) return mapped;
+
+        // Strip leading "New" prefix and split underscores / PascalCase
+        string cleaned = Regex.Replace(trimmed, @"^New(?=[A-Z_])", "");
+        cleaned = cleaned.Replace('_', ' ');
+        cleaned = Regex.Replace(cleaned, @"(?<=[a-z0-9])(?=[A-Z])", " ");
+        return Regex.Replace(cleaned, @"\s+", " ").Trim();
+    }
 
     [Header("Shop Inventory")]
     public ShopItemEntry[] shopItems;
@@ -229,11 +282,14 @@ public class ShopUIController : MonoBehaviour
         int totalCost = unitPrice * item.currentQuantity;
         if (saveManager.currentData.playerCash >= totalCost)
         {
+            if (!deliveryChute.SpawnPurchasedItem(item.physicalPrefab, item.partID, item.currentQuantity))
+            {
+                return;
+            }
+
             saveManager.AddCash(-totalCost);
             saveManager.SaveGame();
-            
-            deliveryChute.SpawnPurchasedItem(item.physicalPrefab, item.partID, item.currentQuantity);
-            
+
             Debug.Log($"[Shop] Successfully purchased {item.partID} (x{item.currentQuantity}) for ${totalCost}. Item delivered to the tray!");
             RefreshUI();
         }
@@ -260,10 +316,31 @@ public class ShopUIController : MonoBehaviour
 
             int unitPrice = GetDiscountedUnitPrice(item.price);
             int totalCost = unitPrice * item.currentQuantity;
+            string discountTag = hasHaggler ? " <color=#5CFF8A>(-10%)</color>" : "";
+
+            if (item.nameText != null)
+            {
+                item.nameText.text = GetDisplayPartName(item.partID, item.displayNameOverride);
+            }
+
+            if (item.iconImage != null && item.partIcon != null)
+            {
+                item.iconImage.sprite = item.partIcon;
+                item.iconImage.preserveAspect = true;
+            }
+
+            if (item.unitPriceText != null)
+            {
+                item.unitPriceText.text = $"${unitPrice} each{discountTag}";
+            }
+
+            if (item.buyButtonLabel != null)
+            {
+                item.buyButtonLabel.text = $"${totalCost}";
+            }
 
             if (item.priceText != null)
             {
-                string discountTag = hasHaggler ? " <color=#66FF66>(-10%)</color>" : "";
                 item.priceText.text = item.currentQuantity > 1 
                     ? $"${totalCost} (${unitPrice} x{item.currentQuantity}){discountTag}" 
                     : $"${unitPrice}{discountTag}";
@@ -271,7 +348,7 @@ public class ShopUIController : MonoBehaviour
 
             if (item.quantityText != null)
             {
-                item.quantityText.text = $"x{item.currentQuantity}";
+                item.quantityText.text = showQuantityXPrefix ? $"x{item.currentQuantity}" : item.currentQuantity.ToString();
             }
 
             if (item.minusButton != null)

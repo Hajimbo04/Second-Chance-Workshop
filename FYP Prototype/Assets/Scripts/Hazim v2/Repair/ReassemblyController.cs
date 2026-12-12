@@ -78,6 +78,54 @@ public class ReassemblyController : MonoBehaviour
             }
         }
         Debug.Log($"[Reassembly] Auto-generated 1 Back Panel Ghost and {boltGhosts.Count} Bolt Ghosts.");
+        ApplyGhostMaterialToInternalSockets();
+    }
+
+    private void ApplyGhostMaterialToInternalSockets()
+    {
+        PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
+        foreach (var installer in installers)
+        {
+            if (installer == null) continue;
+            PrepareInternalGhostSocket(installer.ghostSocketRef);
+            if (installer.extraParts != null)
+            {
+                foreach (var extra in installer.extraParts)
+                {
+                    if (extra != null) PrepareInternalGhostSocket(extra.ghostSocketRef);
+                }
+            }
+        }
+    }
+
+    private void PrepareInternalGhostSocket(GameObject socket)
+    {
+        if (socket == null) return;
+
+        // Ensure ghost socket has a trigger collider so hover tooltips can detect it without pushing held parts away
+        Collider[] cols = socket.GetComponentsInChildren<Collider>(true);
+        if (cols == null || cols.Length == 0)
+        {
+            BoxCollider bc = socket.AddComponent<BoxCollider>();
+            bc.isTrigger = true;
+        }
+        else
+        {
+            foreach (Collider col in cols)
+            {
+                if (col != null) col.isTrigger = true;
+            }
+        }
+
+        if (ghostMaterial == null) return;
+
+        foreach (Renderer r in socket.GetComponentsInChildren<Renderer>(true))
+        {
+            if (r == null) continue;
+            Material[] newMats = new Material[r.sharedMaterials.Length];
+            for (int i = 0; i < newMats.Length; i++) newMats[i] = ghostMaterial;
+            r.materials = newMats;
+        }
     }
 
     private GameObject CreateGhost(GameObject original, string ghostName)
@@ -225,12 +273,13 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // 3. Internal Replacement Part Ghosts (Bug a42): Only visible when cover is off AND holding a matching replacement part
+        // 3. Internal Replacement Part Ghosts: Visible on Job Items whenever cover is off and broken part is removed (hidden on Donor Items)
         UpdateInternalReplacementGhosts(!coverAttached, heldRepPart);
     }
 
     private void UpdateInternalReplacementGhosts(bool coverOff, PhysicalReplacementPart heldRepPart)
     {
+        bool isCustomer = pickupController == null || pickupController.isCustomerItem;
         PartExtractionController extractor = GetComponent<PartExtractionController>();
         PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
 
@@ -243,11 +292,8 @@ public class ReassemblyController : MonoBehaviour
             {
                 bool isAlreadyInstalled = installer.cleanPartObject != null && installer.cleanPartObject.activeSelf;
                 bool isBrokenStillPresent = IsBrokenPartStillPresent(extractor, installer.ghostSocketRef);
-                bool matchesHeldPart = heldRepPart != null &&
-                                       !string.IsNullOrEmpty(installer.requiredPartID) &&
-                                       string.Equals(installer.requiredPartID.Trim(), heldRepPart.partID.Trim(), StringComparison.OrdinalIgnoreCase);
 
-                bool shouldShow = coverOff && !isAlreadyInstalled && !isBrokenStillPresent && matchesHeldPart;
+                bool shouldShow = isCustomer && coverOff && !isAlreadyInstalled && !isBrokenStillPresent;
                 if (installer.ghostSocketRef.activeSelf != shouldShow)
                 {
                     installer.ghostSocketRef.SetActive(shouldShow);
@@ -262,11 +308,8 @@ public class ReassemblyController : MonoBehaviour
                     if (extra == null || extra.ghostSocketRef == null) continue;
                     bool isAlreadyInstalled = extra.cleanPartObject != null && extra.cleanPartObject.activeSelf;
                     bool isBrokenStillPresent = IsBrokenPartStillPresent(extractor, extra.ghostSocketRef);
-                    bool matchesHeldPart = heldRepPart != null &&
-                                           !string.IsNullOrEmpty(extra.requiredPartID) &&
-                                           string.Equals(extra.requiredPartID.Trim(), heldRepPart.partID.Trim(), StringComparison.OrdinalIgnoreCase);
 
-                    bool shouldShow = coverOff && !isAlreadyInstalled && !isBrokenStillPresent && matchesHeldPart;
+                    bool shouldShow = isCustomer && coverOff && !isAlreadyInstalled && !isBrokenStillPresent;
                     if (extra.ghostSocketRef.activeSelf != shouldShow)
                     {
                         extra.ghostSocketRef.SetActive(shouldShow);
@@ -295,10 +338,23 @@ public class ReassemblyController : MonoBehaviour
         {
             foreach (Transform child in GetComponentsInChildren<Transform>(true))
             {
-                if (child != null && child.CompareTag(extractor.brokenPartTag) && child.gameObject.activeInHierarchy)
+                if (child == null || !child.CompareTag(extractor.brokenPartTag) || !child.gameObject.activeInHierarchy)
+                    continue;
+
+                // Ignore broken parts explicitly owned by extraParts entries so extracting the primary part shows its ghost immediately
+                bool ownedByExtra = false;
+                if (extractor.extraParts != null)
                 {
-                    return true;
+                    foreach (var extra in extractor.extraParts)
+                    {
+                        if (extra != null && extra.brokenPartObject == child.gameObject)
+                        {
+                            ownedByExtra = true;
+                            break;
+                        }
+                    }
                 }
+                if (!ownedByExtra) return true;
             }
         }
 
@@ -544,38 +600,77 @@ public class ReassemblyController : MonoBehaviour
             PartInstallationController targetInstaller = null;
             string targetPartID = repPart.partID;
             float closestDist = float.MaxValue;
-            
-            foreach (var installer in installers)
+
+            // 1. Direct cursor raycast onto a matching active GhostSocket (handles hollow items like Toaster where the table is behind the slot)
+            if (Camera.main != null)
             {
-                // Check primary part
-                if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
+                Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+                RaycastHit[] rayHits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+                Array.Sort(rayHits, (a, b) => a.distance.CompareTo(b.distance));
+                foreach (RaycastHit rh in rayHits)
                 {
-                    if (string.Equals(installer.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
+                    if (rh.collider == null) continue;
+                    Transform ht = rh.collider.transform;
+                    foreach (var installer in installers)
                     {
-                        float dist = Vector3.Distance(heldPart.transform.position, installer.ghostSocketRef.transform.position);
-                        if (dist <= magneticSnapRadius && dist < closestDist)
+                        if (installer == null) continue;
+                        if (IsMatchingActiveGhostSocket(installer.ghostSocketRef, installer.requiredPartID, repPart.partID, ht))
                         {
-                            closestDist = dist;
                             targetInstaller = installer;
+                            break;
+                        }
+                        if (installer.extraParts != null)
+                        {
+                            foreach (var extra in installer.extraParts)
+                            {
+                                if (extra != null && IsMatchingActiveGhostSocket(extra.ghostSocketRef, extra.requiredPartID, repPart.partID, ht))
+                                {
+                                    targetInstaller = installer;
+                                    break;
+                                }
+                            }
+                        }
+                        if (targetInstaller != null) break;
+                    }
+                    if (targetInstaller != null) break;
+                }
+            }
+
+            // 2. Proximity magnetic snap fallback
+            if (targetInstaller == null)
+            {
+                foreach (var installer in installers)
+                {
+                    // Check primary part
+                    if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
+                    {
+                        if (string.Equals(installer.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
+                        {
+                            float dist = GetSnapDistance(heldPart, installer.ghostSocketRef);
+                            if (dist <= magneticSnapRadius && dist < closestDist)
+                            {
+                                closestDist = dist;
+                                targetInstaller = installer;
+                            }
                         }
                     }
-                }
 
-                // Check extraParts
-                if (installer.extraParts != null)
-                {
-                    foreach (var extra in installer.extraParts)
+                    // Check extraParts
+                    if (installer.extraParts != null)
                     {
-                        if (extra != null && extra.ghostSocketRef != null && extra.ghostSocketRef.activeInHierarchy)
+                        foreach (var extra in installer.extraParts)
                         {
-                            if (!string.IsNullOrEmpty(extra.requiredPartID) &&
-                                string.Equals(extra.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
+                            if (extra != null && extra.ghostSocketRef != null && extra.ghostSocketRef.activeInHierarchy)
                             {
-                                float dist = Vector3.Distance(heldPart.transform.position, extra.ghostSocketRef.transform.position);
-                                if (dist <= magneticSnapRadius && dist < closestDist)
+                                if (!string.IsNullOrEmpty(extra.requiredPartID) &&
+                                    string.Equals(extra.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
                                 {
-                                    closestDist = dist;
-                                    targetInstaller = installer;
+                                    float dist = GetSnapDistance(heldPart, extra.ghostSocketRef);
+                                    if (dist <= magneticSnapRadius && dist < closestDist)
+                                    {
+                                        closestDist = dist;
+                                        targetInstaller = installer;
+                                    }
                                 }
                             }
                         }
@@ -732,6 +827,7 @@ public class ReassemblyController : MonoBehaviour
                 disassemblyController.accessCoverMesh = heldPart;
             }
             isBackPanelInstalled = true;
+            disassemblyController.MarkBackPanelReattached();
             OnBackPanelInstalled?.Invoke();
             OnPartSnapped?.Invoke(heldPart);
             Debug.Log("[Reassembly] Back Panel secured! Pick up a screw to see the bolt sockets.");
@@ -780,7 +876,25 @@ public class ReassemblyController : MonoBehaviour
 
     private void UpdateHeldPartTransform()
     {
+        if (Camera.main == null) return;
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
+
+        // If holding a replacement part and hovering directly over its matching active GhostSocket,
+        // magnet-hover onto the socket itself (prevents rays passing through hollow items like Toaster onto the table behind)
+        PhysicalReplacementPart rp = heldPart.GetComponent<PhysicalReplacementPart>();
+        if (rp != null)
+        {
+            GameObject hoveredSocket = FindHoveredMatchingGhostSocket(ray, rp.partID);
+            if (hoveredSocket != null)
+            {
+                Vector3 socketCenter = GetVisualCenter(hoveredSocket);
+                heldPart.transform.position = Vector3.Lerp(heldPart.transform.position, socketCenter, Time.deltaTime * followSpeed);
+                Quaternion socketRot = hoveredSocket.transform.rotation * Quaternion.Euler(rp.heldRotationOffset);
+                heldPart.transform.rotation = Quaternion.Slerp(heldPart.transform.rotation, socketRot, Time.deltaTime * rotationSpeed);
+                return;
+            }
+        }
+
         if (Physics.Raycast(ray, out RaycastHit hit, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             Vector3 targetPosition = hit.point + (hit.normal * hoverHeight);
@@ -791,11 +905,78 @@ public class ReassemblyController : MonoBehaviour
                 if (heldPart.CompareTag(disassemblyController.boltTag)) offset = disassemblyController.boltRotationOffset;
                 else if (heldPart == disassemblyController.accessCoverMesh) offset = disassemblyController.coverRotationOffset;
             }
-            PhysicalReplacementPart rp = heldPart.GetComponent<PhysicalReplacementPart>();
             if (rp != null) offset = rp.heldRotationOffset;
             Quaternion targetRotation = Quaternion.FromToRotation(Vector3.up, hit.normal) * Quaternion.Euler(offset);
             heldPart.transform.rotation = Quaternion.Slerp(heldPart.transform.rotation, targetRotation, Time.deltaTime * rotationSpeed);
         }
+    }
+
+    private bool IsMatchingActiveGhostSocket(GameObject socket, string requiredPartID, string heldPartID, Transform hitTransform)
+    {
+        if (socket == null || !socket.activeInHierarchy || hitTransform == null) return false;
+        if (string.IsNullOrEmpty(requiredPartID) || string.IsNullOrEmpty(heldPartID)) return false;
+        if (!string.Equals(requiredPartID.Trim(), heldPartID.Trim(), StringComparison.OrdinalIgnoreCase)) return false;
+        return hitTransform.gameObject == socket || hitTransform.IsChildOf(socket.transform);
+    }
+
+    private GameObject FindHoveredMatchingGhostSocket(Ray ray, string heldPartID)
+    {
+        if (string.IsNullOrEmpty(heldPartID)) return null;
+        RaycastHit[] rayHits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        if (rayHits == null || rayHits.Length == 0) return null;
+        Array.Sort(rayHits, (a, b) => a.distance.CompareTo(b.distance));
+
+        PartInstallationController[] installers = GetComponentsInChildren<PartInstallationController>(true);
+        foreach (RaycastHit rh in rayHits)
+        {
+            if (rh.collider == null) continue;
+            Transform ht = rh.collider.transform;
+            foreach (var installer in installers)
+            {
+                if (installer == null) continue;
+                if (IsMatchingActiveGhostSocket(installer.ghostSocketRef, installer.requiredPartID, heldPartID, ht))
+                    return installer.ghostSocketRef;
+
+                if (installer.extraParts != null)
+                {
+                    foreach (var extra in installer.extraParts)
+                    {
+                        if (extra != null && IsMatchingActiveGhostSocket(extra.ghostSocketRef, extra.requiredPartID, heldPartID, ht))
+                            return extra.ghostSocketRef;
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private float GetSnapDistance(GameObject heldObj, GameObject socketObj)
+    {
+        float pivotDist = Vector3.Distance(heldObj.transform.position, socketObj.transform.position);
+        float visualDist = Vector3.Distance(GetVisualCenter(heldObj), GetVisualCenter(socketObj));
+        return Mathf.Min(pivotDist, visualDist);
+    }
+
+    private Vector3 GetVisualCenter(GameObject obj)
+    {
+        if (obj == null) return Vector3.zero;
+        Renderer[] renderers = obj.GetComponentsInChildren<Renderer>(false);
+        bool hasBounds = false;
+        Bounds combined = default;
+        for (int i = 0; i < renderers.Length; i++)
+        {
+            if (renderers[i] == null || !renderers[i].enabled) continue;
+            if (!hasBounds)
+            {
+                combined = renderers[i].bounds;
+                hasBounds = true;
+            }
+            else
+            {
+                combined.Encapsulate(renderers[i].bounds);
+            }
+        }
+        return hasBounds ? combined.center : obj.transform.position;
     }
 
     private void OnDrawGizmos()

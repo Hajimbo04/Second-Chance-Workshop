@@ -70,28 +70,28 @@ public class UpgradeManager : MonoBehaviour
         {
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.FastScrewdriver1, "Fast Screwdriver I",
-                "Unscrewing & tightening speed x1.25.", 2, 60, 1.25f),
+                "Unscrewing & tightening speed x1.25.", 2, 45, 1.25f),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.FastCleaning, "Fast Cleaning",
-                "Cleaning cloth scrub speed & brush size +35%.", 3, 80, 1.35f),
+                "Cleaning cloth scrub speed & brush size +35%.", 3, 55, 1.35f),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.BiggerHands, "Bigger Hands",
-                "Carry +1 extra tool in your hand stack.", 3, 90, 1f, flatBonus: 1f),
+                "Carry +1 extra tool in your hand stack.", 3, 60, 1f, flatBonus: 1f),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.WalkSpeed, "Walk Speed",
-                "Player walking speed +10% for faster deliveries.", 4, 100, 1.10f),
+                "Player walking speed +10% for faster deliveries.", 4, 75, 1.10f),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.FastScrewdriver2, "Fast Screwdriver II",
-                "Unscrewing & tightening speed x1.50.", 5, 140, 1.50f, prereq: UpgradeType.FastScrewdriver1),
+                "Unscrewing & tightening speed x1.50.", 5, 100, 1.50f, prereq: UpgradeType.FastScrewdriver1),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.BetterLuck, "Better Luck",
-                "Locker rarity weights shift toward better donors (+50% luck).", 5, 130, 1.50f),
+                "Locker rarity weights shift toward better donors (+50% luck).", 5, 90, 1.50f),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.DeadlineExtender, "Deadline Extender",
-                "Adds +15 seconds to every future shift timer.", 6, 160, 1f, flatBonus: 15f),
+                "Adds +15 seconds to every future shift timer.", 6, 110, 1f, flatBonus: 15f),
             UpgradeData.CreateRuntimeDefault(
                 UpgradeType.Haggler, "Haggler",
-                "Reduces PC parts shop prices by 10%.", 6, 150, 0.90f)
+                "Reduces PC parts shop prices by 10%.", 6, 105, 0.90f)
         };
     }
 

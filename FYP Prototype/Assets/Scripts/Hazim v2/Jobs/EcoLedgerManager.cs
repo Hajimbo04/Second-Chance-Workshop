@@ -295,7 +295,7 @@ public class EcoLedgerManager : MonoBehaviour
                 id = "eco_ewaste_15",
                 title = "Circular Champion",
                 metric = EcoMilestoneMetric.EWastePreventedKg,
-                targetValue = 15.0f,
+                targetValue = 14.0f,
                 cashReward = 120,
                 xpReward = 150
             },
@@ -304,7 +304,7 @@ public class EcoLedgerManager : MonoBehaviour
                 id = "eco_carbon_75",
                 title = "Sustainability Master",
                 metric = EcoMilestoneMetric.CarbonSavedKg,
-                targetValue = 75.0f,
+                targetValue = 60.0f,
                 cashReward = 200,
                 xpReward = 250
             }
