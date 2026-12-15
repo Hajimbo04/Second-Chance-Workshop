@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>One sun/moon cycle driven by elapsed shift time, not a second clock.</summary>
 [DisallowMultipleComponent]
 public class ShiftDayNightController : MonoBehaviour
 {
@@ -35,7 +34,7 @@ public class ShiftDayNightController : MonoBehaviour
     [Tooltip("Fraction of each daylight/night phase used to blend around sunrise/sunset.")]
     [Range(0.01f, 0.45f)] public float twilightFraction = 0.15f;
 
-    [Header("Optional Sky And Fog")]
+    [Header("Sky And Fog")]
     [Tooltip("Animates _Exposure on a private copy of the skybox. Requires a skybox shader with that property.")]
     public bool controlSkyboxExposure = true;
     [Min(0f)] public float daySkyExposure = 1.3f;
@@ -45,7 +44,7 @@ public class ShiftDayNightController : MonoBehaviour
     public Color dayFogColor = new Color(0.65f, 0.72f, 0.8f);
     public Color nightFogColor = new Color(0.015f, 0.025f, 0.05f);
 
-    [Header("Optional Visible Sun / Moon Objects")]
+    [Header("Visible Sun / Moon Objects")]
     [Tooltip("Optional decorative objects. Directional lights alone do not render visible discs.")]
     public Transform sunVisual;
     public Transform moonVisual;
@@ -118,7 +117,6 @@ public class ShiftDayNightController : MonoBehaviour
         IsDaytime = day > 0f && (progress < day || day >= 1f);
         float phase = IsDaytime ? Mathf.Clamp01(progress / Mathf.Max(0.0001f, day)) :
             Mathf.Clamp01((progress - day) / Mathf.Max(0.0001f, 1f - day));
-        // Day: sun travels above the horizon (0..180). Night: below (180..360).
         float angle = IsDaytime ? Mathf.Lerp(0f, 180f, phase) : Mathf.Lerp(180f, 360f, phase);
         Quaternion sunRotation = Quaternion.Euler(angle, orbitYaw, 0f);
         Quaternion moonRotation = Quaternion.Euler(angle + 180f, orbitYaw, 0f);
@@ -127,7 +125,6 @@ public class ShiftDayNightController : MonoBehaviour
         SetLight(sunLight, sunRotation, sunIntensity * sunStrength,
             Color.Lerp(sunHorizonColor, sunDayColor, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sunStrength / 0.5f))));
         if (moonLight != sunLight) SetLight(moonLight, moonRotation, moonIntensity * moonStrength, moonColor);
-        // Half brightness at the horizon; blend smoothly into full day/night.
         float edge = Mathf.Min(phase, 1f - phase);
         float transition = Mathf.SmoothStep(0f, 1f, edge / Mathf.Max(0.01f, twilightFraction));
         float daylight = IsDaytime ? Mathf.Lerp(0.5f, 1f, transition) : Mathf.Lerp(0.5f, 0f, transition);

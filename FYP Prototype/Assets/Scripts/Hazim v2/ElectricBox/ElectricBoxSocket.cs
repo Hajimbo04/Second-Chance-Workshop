@@ -1,11 +1,9 @@
 using UnityEngine;
 
-/// <summary>Keep this object active and separate from the hidden installed model.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Collider))]
 public class ElectricBoxSocket : MonoBehaviour
 {
-    [Tooltip("Optional duplicate mesh with a translucent material. No pickup scripts on it.")]
     public GameObject ghostVisual;
     [Tooltip("Hide the ghost until this socket is highlighted. Collider objects stay active for raycasts.")]
     public bool showGhostOnlyWhenHighlighted = true;

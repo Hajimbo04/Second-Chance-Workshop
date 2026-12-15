@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Dedicated look target for electric-box and PC repair views.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(BoxCollider))]
 public class RepairViewEntryCollider : MonoBehaviour
@@ -17,7 +16,6 @@ public class RepairViewEntryCollider : MonoBehaviour
     private void Awake()
     {
         if (targetView == null) targetView = GetComponentInParent<ElectricBoxCloseupView>();
-        // Interaction only: must not push loose parts or block the player's body.
         GetComponent<BoxCollider>().isTrigger = true;
     }
 

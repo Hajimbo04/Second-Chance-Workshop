@@ -43,7 +43,6 @@ public class ElectricBoxAssemblyController : MonoBehaviour
                 part.installedModel.transform.IsChildOf(part.socket.transform))
             { Error($"{part.partId}: installed models and sockets must be separate siblings, not ancestors of each other or the controller."); return; }
         }
-        // Validate everything before hiding any of the real parts.
         foreach (RequiredPart part in requiredParts)
         {
             InstalledAssemblyPart link = part.installedModel.GetComponent<InstalledAssemblyPart>();
@@ -116,7 +115,6 @@ public class ElectricBoxAssemblyController : MonoBehaviour
                 Debug.LogWarning($"[{assemblyLabel}] Cannot remove {part.partId}: assign its Pickup Prefab in Required Parts first.", this);
                 return false;
             }
-            // Create a separate collectible; never move or detach the installed model.
             pickup = Instantiate(part.pickupPrefab, part.installedModel.transform.position, part.installedModel.transform.rotation);
             pickup.partId = part.partId;
             pickup.gameObject.SetActive(true);

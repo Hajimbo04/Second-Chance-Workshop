@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Temporary electric-box completion shortcut. Remove for release builds.</summary>
 [DisallowMultipleComponent]
 public class ElectricBoxDebugComplete : MonoBehaviour
 {
@@ -36,7 +35,6 @@ public class ElectricBoxDebugComplete : MonoBehaviour
         finally { completing = false; }
     }
 
-    // Shared by the legacy component and the combined tutorial debug controls.
     public static void CompleteAssembly(ElectricBoxAssemblyController assembly, bool removeLooseParts, Object context)
     {
         if (!Application.isPlaying || assembly == null || assembly is PCAssemblyController) return;
@@ -45,7 +43,6 @@ public class ElectricBoxDebugComplete : MonoBehaviour
             foreach (var spawner in FindObjectsByType<ElectricBoxPartSpawner>(FindObjectsInactive.Include, FindObjectsSortMode.None))
                 if (spawner.assembly == assembly) spawner.StopSpawningForDebugCompletion();
 
-            // Use the real install path so sockets, counters, power and locker events agree.
             foreach (var slot in assembly.requiredParts)
                 if (!slot.installed && !assembly.TryInstall(slot.socket, slot.partId)) return;
 
@@ -59,7 +56,6 @@ public class ElectricBoxDebugComplete : MonoBehaviour
                     if (pickup is PCComponentPickup || !ids.Contains(pickup.partId)) continue;
                     if (pickup.GetComponentInParent<InstalledAssemblyPart>(true) != null ||
                         pickup.GetComponentInParent<ElectricBoxSocket>(true) != null) continue;
-                    // Also removes collected copies, which are detached from the spawner.
                     pickup.gameObject.SetActive(false);
                     Object.Destroy(pickup.gameObject);
                     removed++;

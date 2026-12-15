@@ -38,7 +38,6 @@ public class ItemHoverHandler : MonoBehaviour
             return;
         }
 
-        // F26: Don't highlight table items while another item is currently being inspected
         if (pickupController != null && !pickupController.isPickedUp && ItemPickupController.IsAnyOtherItemInspected(pickupController))
         {
             if (IsHovered)
@@ -54,7 +53,6 @@ public class ItemHoverHandler : MonoBehaviour
         {
             if (hit.collider == null) continue;
 
-            // Ignore invisible drop-point marker cubes (e.g. 'Drop Point workbench') that have a disabled MeshRenderer
             MeshRenderer mr = hit.collider.GetComponent<MeshRenderer>();
             if (mr != null && !mr.enabled && hit.collider.GetComponentInParent<ItemHoverHandler>() == null)
                 continue;
@@ -92,8 +90,6 @@ public class ItemHoverHandler : MonoBehaviour
             dirtyObject.SetOutline(state);
             return;
         }
-        // Preserve the old tint for items without the procedural shader.
-        // Example: GetComponent<Outline>().enabled = state;
         if (itemRenderer != null)
         {
             if (state)

@@ -20,7 +20,7 @@ public class ItemPickupController : MonoBehaviour
     public float rotationSpeed = 5f;
     public float rotationDamping = 10f;
 
-    [Header("Zoom Settings (F30)")]
+    [Header("Zoom Settings")]
     [Tooltip("Sensitivity of the mouse scroll wheel when zooming the inspected item.")]
     public float zoomSensitivity = 1.2f;
     [Tooltip("Maximum distance the item can be pulled closer to the camera.")]
@@ -63,7 +63,6 @@ public class ItemPickupController : MonoBehaviour
     private Vector3 currentAngularVelocity = Vector3.zero;
     private Vector3 targetAngularVelocity = Vector3.zero;
 
-    // F30: Zoom state
     private float targetZoomOffset = 0f;
     private float currentZoomOffset = 0f;
 
@@ -140,7 +139,6 @@ public class ItemPickupController : MonoBehaviour
             return;
         }
 
-        // F26: If another item on the workbench is already picked up for inspection, ignore table hover/drag/pickup on this item
         if (!isPickedUp && IsAnyOtherItemInspected(this))
         {
             isDraggingOnTable = false;
@@ -203,7 +201,6 @@ public class ItemPickupController : MonoBehaviour
             HandleRotationInput();
         }
 
-        // F30: Mouse scroll wheel zoom during inspection
         if (isPickedUp && !isTransitioning)
         {
             HandleZoomInput(isPointerOverUI);
@@ -255,7 +252,6 @@ public class ItemPickupController : MonoBehaviour
             Transform camTransform = Camera.main != null ? Camera.main.transform : (viewManager != null && viewManager.workbenchCamera != null ? viewManager.workbenchCamera.transform : null);
             if (camTransform != null)
             {
-                // Positive zoom brings the object closer to the camera (-camTransform.forward)
                 Vector3 zoomDirection = -camTransform.forward;
                 transform.position += zoomDirection * deltaOffset;
             }
@@ -397,7 +393,6 @@ public class ItemPickupController : MonoBehaviour
             hoverHandler.enabled = false;
         }
 
-        // F26: Bind ToolManager and PartsBinUIController to the currently inspected item
         ItemStateManager stateMgr = GetComponent<ItemStateManager>();
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null)
