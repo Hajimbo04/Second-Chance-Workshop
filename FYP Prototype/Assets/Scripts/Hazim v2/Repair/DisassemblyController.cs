@@ -118,7 +118,6 @@ public class DisassemblyController : MonoBehaviour
     private Quaternion originalPanelLocalRot;
     private bool isBackPanelReadyToRemove = false;
 
-    // Hold state & runtime UI progress bar
     private GameObject activeHoldBolt = null;
     private int lastTurnStep = -1;
     private int boltPlacedFrame = -1;
@@ -225,7 +224,6 @@ public class DisassemblyController : MonoBehaviour
     {
         if (!suppressDestroyCleanup)
         {
-            // Sweep only this item's own detached bolts and access cover (safe even when another job is active)
             SweepDetachedParts();
         }
         if (progressCanvas != null)
@@ -256,7 +254,6 @@ public class DisassemblyController : MonoBehaviour
         RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-        // 1. First priority: any attached bolt on THIS item (even if child collider is Untagged or behind root collider)
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
@@ -270,7 +267,6 @@ public class DisassemblyController : MonoBehaviour
             }
         }
 
-        // 2. Second priority: if the ray hits a loose bolt on the tray, do NOT detach the back panel!
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
@@ -281,8 +277,6 @@ public class DisassemblyController : MonoBehaviour
             }
         }
 
-        // 3. Third priority: removable cover / back panel on THIS item
-        // Never allow accidental cover detachment while holding a screwdriver, tightening/reassembling bolts, or while any bolt is attached
         ReassemblyController reassembly = GetComponent<ReassemblyController>();
         bool tweezerBusy = reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount);
         bool screwingOrReassembling = isReassemblingBolts || activeHoldBolt != null || IsHoldingAnyScrewdriver() || HasAnyAttachedBolt();
@@ -345,13 +339,11 @@ public class DisassemblyController : MonoBehaviour
         ScrewTypeRequirement requirement = bolt != null ? bolt.GetComponent<ScrewTypeRequirement>() : null;
         ScrewdriverType required = requirement != null ? requirement.requiredType : defaultScrewType;
 
-        // 1. Check physical 3D workbench screwdriver first (bypasses PlayerToolInventory / [I] storage)
         if (WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.HasPhysicalScrewdriver(required))
         {
             return true;
         }
 
-        // 2. Fallback to legacy PlayerToolInventory hotkeys (3/4/5/6) if no physical workbench screwdriver is held
         PlayerToolInventory inventory = PlayerToolInventory.Instance;
         bool matches = inventory != null && inventory.CanUseOn(itemController, required);
         if (!matches && logFailure)
@@ -389,7 +381,6 @@ public class DisassemblyController : MonoBehaviour
 
         if (!isReassemblingBolts)
         {
-            // F36: Allow unscrewing bolts anytime while attached to the item
             if (boltProgress[bolt] >= 1f)
                 return;
         }

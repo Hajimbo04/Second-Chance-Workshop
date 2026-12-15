@@ -9,13 +9,13 @@ public class WorkbenchPartHolders : MonoBehaviour
     [Tooltip("The center point of the tray/bowl where screws will randomly scatter.")]
     public Transform screwHolderPos;
 
-    [Header("Donor Part Offset (F26)")]
+    [Header("Donor Part Offset")]
     [Tooltip("Optional separate transform for Donor Back Panel. If unassigned, uses donorBackPanelOffset from backPanelHolderPos.")]
     public Transform donorBackPanelHolderPos;
     [Tooltip("World offset applied to Donor Back Panels so they don't clip into Customer Back Panels.")]
     public Vector3 donorBackPanelOffset = new Vector3(0.28f, 0f, 0f);
 
-    [Header("Trash Bin Target (F29)")]
+    [Header("Trash Bin Target")]
     [Tooltip("Transform spot in the scene (e.g. small trash/e-waste bin) where bad parts will fly to.")]
     public Transform trashBinSpot;
     [Tooltip("How far parts can scatter around the center of the trash bin.")]

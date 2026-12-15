@@ -7,7 +7,7 @@ public class RarityWeight
     public string rarityGroup;
     [Min(0)] public int baseWeight;
     public List<GameObject> itemPrefabs;
-    [Header("Computer Components (Optional)")]
+    [Header("Computer Components")]
     [Tooltip("PC pickup prefabs for this rarity. Combined with Item Prefabs; every valid prefab in this tier has equal selection chance. No automatic level filtering.")]
     public List<GameObject> computerComponentPrefabs = new List<GameObject>();
 

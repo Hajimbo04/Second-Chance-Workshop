@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Door movement and legacy visibility swapping, independent of buttons and objectives.</summary>
 [DisallowMultipleComponent]
 public class DoorToggleController : MonoBehaviour
 {
@@ -120,7 +119,6 @@ public class DoorToggleController : MonoBehaviour
 
     private void OnDisable()
     {
-        // Leave a deterministic pose if the controller is disabled mid-animation.
         if (!IsMoving) return;
         progress = IsOpen ? 1f : 0f;
         IsMoving = false;

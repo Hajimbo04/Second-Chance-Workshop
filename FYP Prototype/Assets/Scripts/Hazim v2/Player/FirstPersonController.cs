@@ -101,7 +101,6 @@ public class FirstPersonController : MonoBehaviour
 
     private void HandleMovement()
     {
-        // Read keyboard directly to prevent stuck smoothed Input.GetAxis values after closing UI modals or joystick drift
         float moveX = 0f;
         if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) moveX += 1f;
         if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) moveX -= 1f;
@@ -158,8 +157,6 @@ public class FirstPersonController : MonoBehaviour
             }
         }
 
-        // Move player colliders to Ignore Raycast (layer 2) while hidden in Workbench/Computer view
-        // so the invisible player capsule standing beside the table never blocks mouse raycasts
         int ignoreRaycastLayer = LayerMask.NameToLayer("Ignore Raycast");
         if (ignoreRaycastLayer >= 0)
         {

@@ -6,12 +6,6 @@ using UnityEngine;
 using UnityEngine.Networking;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Lightweight gameplay analytics logger for FYP Phase 2 evaluation (Research Objective 3).
-/// 1. Writes detailed per-event rows to a local CSV in Application.persistentDataPath/Analytics/.
-/// 2. Optionally posts a shift/session summary to a Google Form (formResponse URL) via UnityWebRequest
-///    so remote .exe playtesters automatically populate a central Google Sheet.
-/// </summary>
 public class AnalyticsLogger : MonoBehaviour
 {
     public static AnalyticsLogger Instance { get; private set; }
@@ -46,7 +40,6 @@ public class AnalyticsLogger : MonoBehaviour
     private float currentJobStartRealtime = -1f;
     private string csvFilePath;
 
-    // Per-shift summary counters for Google Form upload
     private int shiftJobsDelivered;
     private float shiftQualitySum;
     private int shiftWrongShopCount;
@@ -81,9 +74,6 @@ public class AnalyticsLogger : MonoBehaviour
         }
         else if (isSharedGameObject)
         {
-            // Never call DontDestroyOnLoad on a shared scene manager GameObject —
-            // that moves scene-bound managers (like ShiftTimerManager) into the
-            // DontDestroyOnLoad scene and breaks scene reload / retry checks.
             pendingConfigSource = this;
             GameObject host = new GameObject("AnalyticsLogger");
             host.AddComponent<AnalyticsLogger>();
@@ -162,10 +152,6 @@ public class AnalyticsLogger : MonoBehaviour
             SendGoogleFormSummary("Quit", null);
         }
     }
-
-    // -------------------------------------------------------------------------
-    // Event Handlers
-    // -------------------------------------------------------------------------
 
     private void HandleJobAccepted(ItemData itemData)
     {
@@ -255,10 +241,6 @@ public class AnalyticsLogger : MonoBehaviour
         hasUnsentEvents = false;
     }
 
-    // -------------------------------------------------------------------------
-    // Local CSV Writing
-    // -------------------------------------------------------------------------
-
     private void InitializeLocalCsv()
     {
         if (!enableLocalCsv) return;
@@ -339,10 +321,6 @@ public class AnalyticsLogger : MonoBehaviour
         }
         return value;
     }
-
-    // -------------------------------------------------------------------------
-    // Remote Google Form Auto-POST
-    // -------------------------------------------------------------------------
 
     private void SendGoogleFormSummary(string shiftResult, ShiftTimerManager.DayConfig config)
     {

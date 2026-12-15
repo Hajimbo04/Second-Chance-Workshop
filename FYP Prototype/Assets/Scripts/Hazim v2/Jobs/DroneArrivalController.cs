@@ -61,7 +61,6 @@ public class DroneArrivalController : MonoBehaviour
 
     private void Start()
     {
-        // Synchronise if this component becomes active after the timer starts.
         var timer = ShiftTimerManager.Instance;
 
         if (timer != null &&
@@ -96,14 +95,12 @@ public class DroneArrivalController : MonoBehaviour
 
     private void HandleShiftWon(ShiftTimerManager.DayConfig config)
     {
-        // Player met rent quota / won the shift — abort any drone attack and reset cleanly
         CancelPendingExplosion();
         ResetPosition();
     }
 
     private void HandleShiftLost(ShiftTimerManager.DayConfig config)
     {
-        // Guarantee drone attack triggers on confirmed eviction/timeout loss
         TriggerAttackSequence();
     }
 
@@ -122,7 +119,6 @@ public class DroneArrivalController : MonoBehaviour
             return;
 
         float approach = Mathf.Min(Mathf.Max(0.1f, approachDuration), total);
-        // Reserve some travel time even when the shift is shorter than the turn setting.
         float minimumTravel = Mathf.Min(0.1f, approach);
         float turn = Mathf.Clamp(turnDuration, 0f, approach - minimumTravel);
         float travel = approach - turn;
@@ -132,7 +128,6 @@ public class DroneArrivalController : MonoBehaviour
             ? Mathf.Clamp01((turn - remaining) / turn)
             : moveProgress;
 
-        // Re-arm triggers when a new attempt begins (e.g. Retry) so SFX/VFX fire every fail
         bool atApproachStart = remaining >= (approach - 0.05f);
         if (atApproachStart && attemptArmed && (hasTriggeredScan || hasTriggeredMissile || hasTriggeredExplosion))
         {
@@ -147,7 +142,6 @@ public class DroneArrivalController : MonoBehaviour
 
         bool suppressAttack = ShouldSuppressAttack();
 
-        // 1. Trigger Scan when the drone has finished turning at the window (only if player is in danger of losing)
         if (!suppressAttack && turnProgress >= 1f && !hasTriggeredScan)
         {
             hasTriggeredScan = true;
@@ -157,7 +151,6 @@ public class DroneArrivalController : MonoBehaviour
             }
         }
 
-        // 2. Trigger Missile & Explosion only if time is up AND the player has NOT met the shift win condition
         if (!suppressAttack && remaining <= 0.01f && turnProgress >= 1f && moveProgress >= 0.99f && !hasTriggeredMissile)
         {
             TriggerAttackSequence();
@@ -219,7 +212,6 @@ public class DroneArrivalController : MonoBehaviour
                 * Mathf.Max(0f, sidewaysSway);
             offset = Vector3.up * vertical + (routeRotation * Vector3.right) * sideways;
         }
-        // Offset the timer-driven pose, never last frame's position, to prevent drift.
         Transform target = droneTarget != null ? droneTarget : transform;
         target.SetPositionAndRotation(routePosition + offset, routeRotation);
     }
@@ -264,18 +256,11 @@ public class DroneArrivalController : MonoBehaviour
     private void TriggerExplosion()
     {
         if (explosionPoint == null || explosionVfxPrefab == null) return;
-
-        // Instantiate VFX at explosion point
         GameObject vfxInstance = Instantiate(explosionVfxPrefab, explosionPoint.position, explosionPoint.rotation);
-
-        // Play explosion sound via audio bridge (at workshop position, not drone position)
         if (audioBridge != null)
         {
             audioBridge.PlayExplosionSound(explosionPoint.position);
         }
-
-        // Optional: auto-destroy VFX after some time (safety cleanup)
-        // Most VFX prefabs handle their own lifetime, but we can add a fallback
         var ps = vfxInstance.GetComponent<ParticleSystem>();
         if (ps != null)
         {

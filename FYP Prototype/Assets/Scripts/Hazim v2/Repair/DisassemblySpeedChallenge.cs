@@ -6,11 +6,6 @@ using TMPro;
 using FMODUnity;
 #endif
 
-/// <summary>
-/// Triggers a speed bonus countdown during the unscrewing and panel stripping sequence.
-/// Starts when the first bolt is unscrewed; completes when the back panel is stripped.
-/// Awards bonus cash and Eco-Points if beaten before time runs out.
-/// </summary>
 public class DisassemblySpeedChallenge : MonoBehaviour
 {
     public static DisassemblySpeedChallenge Instance { get; private set; }
@@ -59,7 +54,6 @@ public class DisassemblySpeedChallenge : MonoBehaviour
     public EcoLedgerManager ecoLedger;
     public WorkshopViewManager viewManager;
 
-    // Runtime state
     private DisassemblyController activeDisassembly;
     private bool isChallengeActive = false;
     private bool isChallengeCompleted = false;
@@ -69,8 +63,8 @@ public class DisassemblySpeedChallenge : MonoBehaviour
     public bool IsActive => isChallengeActive;
     public float TimeRemaining => Mathf.Max(0f, timeRemaining);
 
-    public static event Action<float> OnSpeedChallengeStarted; // targetDuration
-    public static event Action<int, int> OnSpeedChallengeWon;   // (cash, eco)
+    public static event Action<float> OnSpeedChallengeStarted;
+    public static event Action<int, int> OnSpeedChallengeWon;
     public static event Action OnSpeedChallengeExpired;
 
     private void Awake()
@@ -97,7 +91,6 @@ public class DisassemblySpeedChallenge : MonoBehaviour
 
     private void Update()
     {
-        // Track the current item on workbench
         FindActiveDisassembly();
 
         if (isChallengeActive)
@@ -163,7 +156,6 @@ public class DisassemblySpeedChallenge : MonoBehaviour
 
     private void HandleBoltRemoved()
     {
-        // If not started yet, start the speed countdown on the very first bolt unbolted!
         if (!isChallengeActive && !isChallengeCompleted && activeDisassembly != null)
         {
             int bolts = Mathf.Max(3, activeDisassembly.totalBolts);
@@ -221,7 +213,6 @@ public class DisassemblySpeedChallenge : MonoBehaviour
         isChallengeActive = false;
         isChallengeCompleted = true;
 
-        // Apply shift timer penalty
         if (timerManager == null) timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
         if (timerManager != null && timePenaltySeconds > 0f)
         {
@@ -292,7 +283,6 @@ public class DisassemblySpeedChallenge : MonoBehaviour
             successNoticeText.color = ColPhosphor;
         }
 
-        // Fade after 3 seconds
         CancelInvoke(nameof(HideFeedback));
         Invoke(nameof(HideFeedback), 3f);
     }
@@ -323,7 +313,6 @@ public class DisassemblySpeedChallenge : MonoBehaviour
             successNoticeText.text = $"<color=#FF4D5A>-{timePenaltySeconds:F0}s SHIFT PENALTY</color>";
         }
 
-        // Fade after 3 seconds
         CancelInvoke(nameof(HideFeedback));
         Invoke(nameof(HideFeedback), 3f);
     }

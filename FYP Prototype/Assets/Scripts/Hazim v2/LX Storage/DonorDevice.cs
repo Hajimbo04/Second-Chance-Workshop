@@ -1,11 +1,6 @@
 using UnityEngine;
 using System.Collections.Generic;
 
-/// <summary>
-/// REFACTORED FOR HAZIM'S SYSTEM:
-/// Removed legacy ScrewComponent dependencies. Hazim's DisassemblyController handles screws now.
-/// Acts purely as a data structure allowing StorageGenerator to track internal components.
-/// </summary>
 public class DonorDevice : MonoBehaviour
 {
     [Header("Device Configuration")]
@@ -18,7 +13,6 @@ public class DonorDevice : MonoBehaviour
     [HideInInspector] public string prefabKey = "";
 
     [Header("Internal Inventory")]
-    [Tooltip("Populate this list with the ReplaceableComponents inside this specific prefab.")]
     public List<ReplaceableComponent> internalComponents = new List<ReplaceableComponent>();
 
     private void Awake()

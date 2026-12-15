@@ -32,8 +32,7 @@ public class PartExtractionController : MonoBehaviour
     [Tooltip("The transparent 'Ghost' placeholder to show after extraction.")]
     public GameObject ghostSocket;
 
-    [Header("Trash Animation Settings (F29)")]
-    [Tooltip("Optional override transform for trash spot. If null, automatically looks for WorkbenchPartHolders.trashBinSpot.")]
+    [Header("Trash Animation Settings")]
     public Transform trashBinSpot;
     [Tooltip("Duration in seconds for bad parts to fly into the trash bin.")]
     public float trashFlyDuration = 0.5f;
@@ -41,7 +40,6 @@ public class PartExtractionController : MonoBehaviour
     public float trashArcHeight = 0.35f;
 
     [Header("Extra Parts Configuration")]
-    [Tooltip("Drag and drop extra extractable parts and their corresponding ghost sockets here.")]
     public List<ExtractablePartEntry> extraParts = new List<ExtractablePartEntry>();
 
     public event Action<string, float, string> OnBrokenPartExtracted;
@@ -67,7 +65,6 @@ public class PartExtractionController : MonoBehaviour
             partsDrawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
         }
 
-        // Ensure ghost sockets start hidden
         if (ghostSocket != null) ghostSocket.SetActive(false);
         if (extraParts != null)
         {
@@ -84,17 +81,14 @@ public class PartExtractionController : MonoBehaviour
     void Update()
     {
         if (pickupController == null || !pickupController.isPickedUp) return;
-        // F36: Allow part extraction whenever the access cover is off (or if the item has no cover)
         if (stateManager != null && stateManager.IsCoverAttached()) return;
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && tm.isToolModeActive) return;
 
-        // Prevent click bleed-through from back-panel removal (same frame and while panel is flying to the table)
         DisassemblyController dis = GetComponent<DisassemblyController>();
         if (dis != null && (dis.isPanelFlying || dis.lastPanelExtractFrame == Time.frameCount))
             return;
 
-        // Bug a44: Do not extract internal parts if tweezers are currently holding a part or just placed/dropped one this frame
         ReassemblyController reassembly = GetComponent<ReassemblyController>();
         if (reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount))
             return;
@@ -117,7 +111,6 @@ public class PartExtractionController : MonoBehaviour
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (RaycastHit hit in hits)
         {
-            // Bug a44: If the player clicked on a loose part on the workbench (cover, screw, or replacement part), do not extract internal parts behind it
             if (hit.collider.GetComponent<PhysicalReplacementPart>() != null)
                 return;
             DisassemblyController dis = GetComponent<DisassemblyController>();
@@ -162,7 +155,6 @@ public class PartExtractionController : MonoBehaviour
         string pMat = data != null ? data.materialType : "Circuitry";
         Vector3 extractPos = part.transform.position;
 
-        // Fire audio and waste telemetry for both customer items and scavenged donor items
         OnBrokenPartExtracted?.Invoke(pName, pWeight, pMat);
         OnPartExtractedAtPosition?.Invoke(pName, pWeight, pMat, extractPos);
 
@@ -184,7 +176,6 @@ public class PartExtractionController : MonoBehaviour
         Debug.Log($"Extracted: {pName}. Sent {pWeight}kg of {pMat} to Waste Tracker.");
         StartCoroutine(AnimatePartToTrash(part));
 
-        // Find matching ghost socket for this extracted part
         GameObject socketToActivate = FindGhostSocketForPart(part, pcgComponent);
         if (socketToActivate != null)
         {
@@ -202,7 +193,6 @@ public class PartExtractionController : MonoBehaviour
     {
         if (extraParts != null && extraParts.Count > 0)
         {
-            // 1. Direct GameObject reference match
             foreach (var entry in extraParts)
             {
                 if (entry != null && entry.brokenPartObject == part && entry.ghostSocket != null)
@@ -211,7 +201,6 @@ public class PartExtractionController : MonoBehaviour
                 }
             }
 
-            // 2. Component Name match
             if (pcgComponent != null && !string.IsNullOrEmpty(pcgComponent.componentName))
             {
                 foreach (var entry in extraParts)
@@ -225,7 +214,6 @@ public class PartExtractionController : MonoBehaviour
                 }
             }
 
-            // 3. Name substring match
             foreach (var entry in extraParts)
             {
                 if (entry != null && !string.IsNullOrEmpty(entry.partID) &&
@@ -236,8 +224,6 @@ public class PartExtractionController : MonoBehaviour
                 }
             }
         }
-
-        // Fall back to the default single ghostSocket
         return ghostSocket;
     }
 
@@ -267,7 +253,6 @@ public class PartExtractionController : MonoBehaviour
     {
         Vector3 targetPos = ResolveTrashBinTarget();
 
-        // If no trash bin position exists anywhere in the scene, simply deactivate immediately
         if (targetPos == Vector3.zero && trashBinSpot == null)
         {
             part.SetActive(false);

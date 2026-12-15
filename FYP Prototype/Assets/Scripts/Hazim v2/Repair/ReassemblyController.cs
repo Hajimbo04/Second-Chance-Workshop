@@ -102,7 +102,6 @@ public class ReassemblyController : MonoBehaviour
     {
         if (socket == null) return;
 
-        // Ensure ghost socket has a trigger collider so hover tooltips can detect it without pushing held parts away
         Collider[] cols = socket.GetComponentsInChildren<Collider>(true);
         if (cols == null || cols.Length == 0)
         {
@@ -167,7 +166,6 @@ public class ReassemblyController : MonoBehaviour
     {
         if (stateManager == null) return;
 
-        // F26: Only the item currently picked up for inspection should handle tweezer inputs
         if (pickupController != null && !pickupController.isPickedUp)
         {
             if (heldPart != null) ReturnPartToTray();
@@ -182,7 +180,6 @@ public class ReassemblyController : MonoBehaviour
             return;
         }
 
-        // F36: Allow tweezer interactions (picking up replacement parts, cover, or loose screws) at any time
         HandleTweezerInput();
         UpdateActiveGhosts();
     }
@@ -243,8 +240,6 @@ public class ReassemblyController : MonoBehaviour
         bool holdingBolt = heldPart != null && heldPart.CompareTag(disassemblyController.boltTag);
         PhysicalReplacementPart heldRepPart = heldPart != null ? heldPart.GetComponent<PhysicalReplacementPart>() : null;
 
-        // 1. Back Panel Ghost (Bug a42): Only visible when the player is holding the back panel with tweezers!
-        // This keeps the view of the interior completely unobstructed while inspecting or replacing internal parts.
         if (backPanelGhost != null)
         {
             bool shouldShowBackGhost = !coverAttached && holdingCover;
@@ -262,7 +257,6 @@ public class ReassemblyController : MonoBehaviour
             isBackPanelInstalled = true;
         }
 
-        // 2. Bolt Ghosts (Bug a42 & a45): Only visible when holding a bolt, and only for unoccupied bolt sockets!
         foreach (GameObject boltGhost in boltGhosts)
         {
             if (boltGhost == null) continue;
@@ -273,7 +267,6 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // 3. Internal Replacement Part Ghosts: Visible on Job Items whenever cover is off and broken part is removed (hidden on Donor Items)
         UpdateInternalReplacementGhosts(!coverAttached, heldRepPart);
     }
 
@@ -287,7 +280,6 @@ public class ReassemblyController : MonoBehaviour
         {
             if (installer == null) continue;
 
-            // Primary part socket
             if (installer.ghostSocketRef != null)
             {
                 bool isAlreadyInstalled = installer.cleanPartObject != null && installer.cleanPartObject.activeSelf;
@@ -300,7 +292,6 @@ public class ReassemblyController : MonoBehaviour
                 }
             }
 
-            // Extra parts sockets
             if (installer.extraParts != null)
             {
                 foreach (var extra in installer.extraParts)
@@ -341,7 +332,6 @@ public class ReassemblyController : MonoBehaviour
                 if (child == null || !child.CompareTag(extractor.brokenPartTag) || !child.gameObject.activeInHierarchy)
                     continue;
 
-                // Ignore broken parts explicitly owned by extraParts entries so extracting the primary part shows its ghost immediately
                 bool ownedByExtra = false;
                 if (extractor.extraParts != null)
                 {
@@ -398,10 +388,8 @@ public class ReassemblyController : MonoBehaviour
         coverRoot = null;
         if (disassemblyController == null || clickedObj == null || disassemblyController.accessCoverMesh == null) return false;
 
-        // Never pick up something still attached to the item currently being inspected
         if (clickedObj.transform.IsChildOf(this.transform)) return false;
 
-        // Only allow this item's own original back panel (prevents donor panels installing onto job items and vice versa)
         if (clickedObj == disassemblyController.accessCoverMesh ||
             clickedObj.transform.IsChildOf(disassemblyController.accessCoverMesh.transform) ||
             disassemblyController.accessCoverMesh.transform.IsChildOf(clickedObj.transform))
@@ -419,7 +407,6 @@ public class ReassemblyController : MonoBehaviour
         boltRoot = null;
         if (disassemblyController == null || clickedObj == null) return false;
 
-        // Walk up hierarchy so child colliders (e.g. Radio_Body 1 screw 'Cylinder' mesh) match parent 'Bolt' tag
         Transform curr = clickedObj.transform;
         while (curr != null)
         {
@@ -441,11 +428,9 @@ public class ReassemblyController : MonoBehaviour
     {
         if (Camera.main == null) return;
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-        // Bug a58: Collide with triggers too (bolt colliders may be triggers); non-part triggers are skipped below
         RaycastHit[] hits = Physics.RaycastAll(ray, 100f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
         Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
 
-        // 1. Physical Replacement Part (e.g. from drawer miniature or shelf)
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
@@ -458,7 +443,6 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // 2. Bolt (own bolt or compatible donor bolt) - checked BEFORE cover so screws near/over cover take priority
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
@@ -472,7 +456,6 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // 3. Back Panel Cover (original customer cover or compatible donor cover)
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
@@ -486,12 +469,11 @@ public class ReassemblyController : MonoBehaviour
             }
         }
 
-        // Bug a58: Forgiving fallback - pick the nearest loose cover/bolt on screen near the cursor
         GameObject nearest = FindNearestLoosePartOnScreen(Input.mousePosition);
         if (nearest != null) PickUp(nearest);
     }
 
-    [Header("Click Forgiveness (Bug a58)")]
+    [Header("Click Forgiveness")]
     [Tooltip("Pixel radius around the cursor used to grab loose back panels/screws when the click misses the collider.")]
     public float screenPickRadius = 45f;
 
@@ -508,7 +490,6 @@ public class ReassemblyController : MonoBehaviour
         }
         catch (UnityException) { }
 
-        // Only consider THIS item's own detached back panel (never another item's/donor's cover)
         GameObject ownCover = disassemblyController.accessCoverMesh;
         if (ownCover != null &&
             ownCover.activeInHierarchy &&
@@ -555,7 +536,6 @@ public class ReassemblyController : MonoBehaviour
             string targetPartID = repPart.partID;
             float closestDist = float.MaxValue;
 
-            // 1. Direct cursor raycast onto a matching active GhostSocket (handles hollow items like Toaster where the table is behind the slot)
             if (Camera.main != null)
             {
                 Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
@@ -590,12 +570,10 @@ public class ReassemblyController : MonoBehaviour
                 }
             }
 
-            // 2. Proximity magnetic snap fallback
             if (targetInstaller == null)
             {
                 foreach (var installer in installers)
                 {
-                    // Check primary part
                     if (installer.ghostSocketRef != null && installer.ghostSocketRef.activeInHierarchy)
                     {
                         if (string.Equals(installer.requiredPartID.Trim(), repPart.partID.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -609,7 +587,6 @@ public class ReassemblyController : MonoBehaviour
                         }
                     }
 
-                    // Check extraParts
                     if (installer.extraParts != null)
                     {
                         foreach (var extra in installer.extraParts)
@@ -832,9 +809,6 @@ public class ReassemblyController : MonoBehaviour
     {
         if (Camera.main == null) return;
         Ray ray = Camera.main.ScreenPointToRay(Input.mousePosition);
-
-        // If holding a replacement part and hovering directly over its matching active GhostSocket,
-        // magnet-hover onto the socket itself (prevents rays passing through hollow items like Toaster onto the table behind)
         PhysicalReplacementPart rp = heldPart.GetComponent<PhysicalReplacementPart>();
         if (rp != null)
         {

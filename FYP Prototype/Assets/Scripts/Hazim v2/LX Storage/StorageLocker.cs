@@ -25,7 +25,6 @@ public class StorageLocker : MonoBehaviour
     [SerializeField] private LockerVisuals visualSettings;
 
     [Header("Door Animation")]
-    [Tooltip("Drag the LockerDoor 3D rectangle here.")]
     [SerializeField] private Transform lockerDoorTransform;
     [Tooltip("How far the door moves down to close/hide the spawn.")]
     [SerializeField] private float doorMoveDistance = 2.5f;
@@ -73,7 +72,6 @@ public class StorageLocker : MonoBehaviour
         ResetLockerState();
         OpenLocker();
 
-        // Play smoke VFX + Smoke SFX right before the door opens.
         Vector3 smokePos = smokeSpawnPoint != null
             ? smokeSpawnPoint.position
             : (lockerDoorTransform != null ? lockerDoorTransform.position : transform.position);
@@ -102,14 +100,8 @@ public class StorageLocker : MonoBehaviour
         isCycling = false;
     }
 
-    /// <summary>
-    /// Public getter check to let external systems verify if this locker has already dropped its items.
-    /// </summary>
     public bool IsOpened() => isOpened;
 
-    /// <summary>
-    /// Public entry point for your interactive player raycasting, tool-belt click, or container bidding system.
-    /// </summary>
     [ContextMenu("Open Locker (Simulate Player Interaction)")]
     public void OpenLocker()
     {
@@ -262,9 +254,6 @@ public class StorageLocker : MonoBehaviour
 #endif
     }
 
-    /// <summary>
-    /// A22: Looks up a donor prefab by name across every locker's loot pool (used by SaveManager to restore shelf donors).
-    /// </summary>
     public static GameObject FindDonorPrefab(string prefabKey)
     {
         if (string.IsNullOrEmpty(prefabKey)) return null;

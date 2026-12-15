@@ -3,18 +3,13 @@ using UnityEngine;
 using UnityEngine.Events;
 using TMPro;
 
-/// <summary>
-/// Exterior street delivery marker (V2-L09 / V2-H07 / V2-H08).
-/// Placed at generic drop-off points along the street. DailyDeliveryManager randomly
-/// enables 4 markers per day and assigns each to one of the 4 job shops with its color.
-/// </summary>
 public class ShopDeliveryPoint : MonoBehaviour
 {
     private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
     private static readonly int ColorId = Shader.PropertyToID("_Color");
     private static readonly int EmissionColorId = Shader.PropertyToID("_EmissionColor");
 
-    [Header("Daily Assignment (Auto-set by DailyDeliveryManager)")]
+    [Header("Daily Assignment")]
     [Tooltip("If false, DailyDeliveryManager will leave this marker's assignedShop untouched.")]
     public bool allowRandomDailyAssignment = true;
     public DeliveryShopType assignedShop = DeliveryShopType.None;
@@ -49,9 +44,7 @@ public class ShopDeliveryPoint : MonoBehaviour
     public UnityEvent onDeliveredSuccess;
     public UnityEvent onWrongShopError;
 
-    /// <summary>Fired when a customer item is delivered: (point, itemData, cashEarned, xpEarned, qualityPercent)</summary>
     public static event Action<ShopDeliveryPoint, ItemData, int, int, float> OnJobDelivered;
-    /// <summary>Fired when the player tries to deliver an item to the wrong shop marker.</summary>
     public static event Action<ShopDeliveryPoint, ItemData> OnWrongShopAttempt;
 
     private bool playerInsideTrigger = false;
@@ -73,16 +66,12 @@ public class ShopDeliveryPoint : MonoBehaviour
 
     private void Start()
     {
-        // If no DailyDeliveryManager exists in the scene and a shop was manually assigned, apply visuals
         if (assignedShop != DeliveryShopType.None && isActiveToday)
         {
             ApplyVisuals();
         }
     }
 
-    /// <summary>
-    /// Configures this marker for the current day. Called by DailyDeliveryManager.
-    /// </summary>
     public void ConfigureForDay(bool active, DeliveryShopType shop, string displayName, string itemName, Color color)
     {
         isActiveToday = active;
@@ -202,10 +191,6 @@ public class ShopDeliveryPoint : MonoBehaviour
         return $"Press [{deliverKey}] to Deliver {itemName} to {shopLabel}";
     }
 
-    /// <summary>
-    /// Attempts to deliver the player's currently carried customer item at this marker.
-    /// Returns true if delivered, false if wrong shop or invalid item.
-    /// </summary>
     public bool TryDeliverHeldItem(PlayerCarryController carryController, FPCRaycaster raycaster = null)
     {
         if (!isActiveToday || assignedShop == DeliveryShopType.None) return false;
@@ -230,7 +215,6 @@ public class ShopDeliveryPoint : MonoBehaviour
             return false;
         }
 
-        // Release from player's hands without destroying yet so evaluation can inspect state
         GameObject itemObj = held.gameObject;
         carryController.ForceClearHeldItem(destroyItem: false);
 
@@ -240,7 +224,6 @@ public class ShopDeliveryPoint : MonoBehaviour
         string grade = "A";
         bool leveledUp = false;
 
-        // Always use ShopDeliveryPoint's self-contained delivery evaluation
         EvaluateStandaloneDelivery(itemObj, data, out cashEarned, out xpEarned, out qualityPercent, out grade, out leveledUp);
 
         OnJobDelivered?.Invoke(this, data, cashEarned, xpEarned, qualityPercent);
@@ -292,7 +275,6 @@ public class ShopDeliveryPoint : MonoBehaviour
         bool boltsSecured = state == null || state.AreAllBoltsSecured();
         float cleanScore = cleaning != null ? Mathf.Clamp01(cleaning.cleanProgress) : 1f;
 
-        // Repair + Cleaning = 100% quality at all Workshop Levels; Spray Paint is an optional bonus / Upcycle Challenge
         float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
         float surfaceScore = cleanScore * 0.25f;
 
@@ -334,7 +316,6 @@ public class ShopDeliveryPoint : MonoBehaviour
             Debug.Log($"[Upcycle Challenge] COMPLETED ({itemData.upcycleChallenge})! Applied {mult:F1}x Cash & XP and +{itemData.upcycleBonusEcoPoints} EP.");
         }
 
-        // Optional Custom Paint Bonus: extra cash & EP if painted on a standard or non-paint-upcycle job
         if (hasCustomPaint && !wonCustomPaintUpcycle && optionalPaintBonusCash > 0)
         {
             cashEarned += optionalPaintBonusCash;

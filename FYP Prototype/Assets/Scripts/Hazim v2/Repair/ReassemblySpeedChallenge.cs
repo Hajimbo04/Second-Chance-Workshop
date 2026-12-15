@@ -6,12 +6,6 @@ using TMPro;
 using FMODUnity;
 #endif
 
-/// <summary>
-/// Triggers a speed bonus countdown during the reassembly sequence.
-/// Starts when the back panel is snapped into place or when the first bolt begins reassembly.
-/// Completes when all bolts are fully tightened and secured back onto the appliance.
-/// Awards bonus cash and Eco-Points if beaten before time runs out.
-/// </summary>
 public class ReassemblySpeedChallenge : MonoBehaviour
 {
     public static ReassemblySpeedChallenge Instance { get; private set; }
@@ -60,7 +54,6 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     public EcoLedgerManager ecoLedger;
     public WorkshopViewManager viewManager;
 
-    // Runtime state
     private ReassemblyController activeReassembly;
     private DisassemblyController activeDisassembly;
     private bool isChallengeActive = false;
@@ -71,8 +64,8 @@ public class ReassemblySpeedChallenge : MonoBehaviour
     public bool IsActive => isChallengeActive;
     public float TimeRemaining => Mathf.Max(0f, timeRemaining);
 
-    public static event Action<float> OnReassemblySpeedStarted; // targetDuration
-    public static event Action<int, int> OnReassemblySpeedWon;   // (cash, eco)
+    public static event Action<float> OnReassemblySpeedStarted;
+    public static event Action<int, int> OnReassemblySpeedWon;
     public static event Action OnReassemblySpeedExpired;
 
     private void Awake()
@@ -171,7 +164,6 @@ public class ReassemblySpeedChallenge : MonoBehaviour
 
     private void HandleBoltTurned()
     {
-        // Only start the reassembly speed challenge once the player actually starts screwing bolts back in
         if (activeDisassembly != null && activeDisassembly.isReassemblingBolts)
         {
             TryStartChallenge();
@@ -180,7 +172,6 @@ public class ReassemblySpeedChallenge : MonoBehaviour
 
     private void HandleBoltTightened()
     {
-        // Fallback: if a bolt finishes tightening before OnBoltTurned triggered
         TryStartChallenge();
     }
 
@@ -314,7 +305,6 @@ public class ReassemblySpeedChallenge : MonoBehaviour
             successNoticeText.color = ColPhosphor;
         }
 
-        // Fade after 3 seconds
         CancelInvoke(nameof(HideFeedback));
         Invoke(nameof(HideFeedback), 3f);
     }

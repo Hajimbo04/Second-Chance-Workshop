@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Look-at silhouette with a subtle per-object pulse. Supports the 3D outline graph
-/// and legacy outline materials. The new graph keeps the item's current mesh intact.
-/// </summary>
 [DisallowMultipleComponent]
 public class InteractableOutline : MonoBehaviour
 {
@@ -49,8 +45,8 @@ public class InteractableOutline : MonoBehaviour
     }
 
     private readonly List<RendererCache> cachedRenderers = new List<RendererCache>();
-    private Material runtimeMaterial;      // the material actually applied
-    private Material instancedMaterial;    // only set if we created an instance (override mode / shader fallback)
+    private Material runtimeMaterial;
+    private Material instancedMaterial;
     private bool isOutlined = false;
     private bool isInitialized = false;
 
@@ -87,7 +83,6 @@ public class InteractableOutline : MonoBehaviour
         {
             if (r is ParticleSystemRenderer || r is TrailRenderer || r is LineRenderer) continue;
 
-            // Smoothed normals live in mesh tangents, so only static mesh renderers are supported.
             MeshFilter mf = r.GetComponent<MeshFilter>();
             if (mf == null || mf.sharedMesh == null) continue;
 
@@ -98,7 +93,6 @@ public class InteractableOutline : MonoBehaviour
             cache.originalMesh = mf.sharedMesh;
             cache.smoothedMesh = runtimeMaterial.HasProperty("_Outline_Size") ? null : MeshNormalSmoother.GetSmoothedMesh(mf.sharedMesh);
 
-            // Append outline hull material as an extra pass
             Material[] withOutline = new Material[cache.originalMaterials.Length + 1];
             for (int i = 0; i < cache.originalMaterials.Length; i++)
             {
@@ -117,7 +111,6 @@ public class InteractableOutline : MonoBehaviour
     {
         Material source = outlineMaterial;
 #if UNITY_EDITOR
-        // Also resolves the default for components added during Play Mode.
         if (source == null)
             source = UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(DefaultMaterialPath);
 #endif
@@ -144,7 +137,7 @@ public class InteractableOutline : MonoBehaviour
         }
         else
         {
-            runtimeMaterial = source; // shared, no per-object allocation
+            runtimeMaterial = source;
         }
         return true;
     }
@@ -158,7 +151,6 @@ public class InteractableOutline : MonoBehaviour
                 ? Mathf.Sin((Time.unscaledTime - pulseStartedAt) * pulseSpeed * Mathf.PI * 2f) : 0f;
             instancedMaterial.SetFloat("_Outline_Size", 1f + outlineExpansion * (1f + wave * pulseAmount));
             Color color = overrideMaterialProperties ? outlineColor : instancedMaterial.GetColor("_Outline_Color");
-            // The supplied material starts black; give it a visible highlight by default.
             if (color.maxColorComponent < 0.01f) color = outlineColor;
             instancedMaterial.SetColor("_Outline_Color", color);
             return;
@@ -203,7 +195,6 @@ public class InteractableOutline : MonoBehaviour
             RendererCache c = cachedRenderers[i];
             if (c.renderer != null)
             {
-                // Swap to smoothed normal mesh to fill all edge cracks/gaps
                 if (c.meshFilter != null && c.smoothedMesh != null)
                 {
                     c.meshFilter.sharedMesh = c.smoothedMesh;
@@ -224,7 +215,6 @@ public class InteractableOutline : MonoBehaviour
             RendererCache c = cachedRenderers[i];
             if (c.renderer != null)
             {
-                // Restore original mesh
                 if (c.smoothedMesh != null && c.meshFilter != null && c.originalMesh != null)
                 {
                     c.meshFilter.sharedMesh = c.originalMesh;

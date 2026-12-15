@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Place fully INSIDE the workshop, clear of the closing door.</summary>
 [RequireComponent(typeof(BoxCollider))]
 [DisallowMultipleComponent]
 public class TutorialWorkshopEntry : MonoBehaviour

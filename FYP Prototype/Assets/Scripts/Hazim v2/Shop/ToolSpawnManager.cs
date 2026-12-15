@@ -96,12 +96,10 @@ public class ToolSpawnManager : MonoBehaviour
         get { PruneDestroyedObjects(); return spawnedObjects.Count; }
     }
 
-    /// <summary>Connect a UI Button OnClick here, or use SalvageSpawnerButton.</summary>
     public void SpawnTools() { TrySpawnTools(); }
 
     public bool TrySpawnTools()
     {
-        // In Level 2+, use the daily random 4-10 range even when triggered via the Start Shift SalvageSpawnerButton
         if (autoSpawnOnShiftStart && !(skipOnLevel1 && IsLevel1Scene()))
         {
             if (lastBatchStartFrame == Time.frameCount || IsSpawning) return false;
@@ -121,7 +119,6 @@ public class ToolSpawnManager : MonoBehaviour
             return false;
         }
 
-        // Snapshot the catalogue once per request, not once per frame or per tool.
         catalogue.Clear();
         double totalWeight = 0;
         if (tools != null)
@@ -147,7 +144,6 @@ public class ToolSpawnManager : MonoBehaviour
         }
         int lower = Mathf.Clamp(rangeMin, 1, capacity);
         int upper = Mathf.Clamp(rangeMax, lower, capacity);
-        // Float avoids integer overflow when an Inspector count is set to int.MaxValue.
         int requested = (int)System.Math.Min(upper, System.Math.Floor(lower + (double)Random.value * ((double)upper - lower + 1)));
         scatterClusters.Clear();
         if (messyScatter)
@@ -172,7 +168,6 @@ public class ToolSpawnManager : MonoBehaviour
         int created = 0;
         try
         {
-            // Yield before work so repeated button presses see the busy flag immediately.
             yield return null;
             int frameCount = 0;
             for (int i = 0; i < requested; i++)
