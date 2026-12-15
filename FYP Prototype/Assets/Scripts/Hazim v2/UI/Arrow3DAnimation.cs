@@ -2,9 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using DG.Tweening;
 
-/// <summary>
-/// Animates a 3D arrow (or any GameObject) by bobbing up/down and spinning on a single axis using DOTween.
-/// </summary>
+
 public class Arrow3DAnimation : MonoBehaviour
 {
     public enum SpinAxis

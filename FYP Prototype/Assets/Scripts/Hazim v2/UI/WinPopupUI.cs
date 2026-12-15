@@ -3,10 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 
-/// <summary>
-/// Modal dialog displayed at shift conclusion when the player successfully earns enough
-/// to pay the landlord's daily rent. Summarizes financial and Eco-Ledger metrics.
-/// </summary>
+
 public class WinPopupUI : MonoBehaviour
 {
     [Header("Panel References")]
@@ -88,9 +85,7 @@ public class WinPopupUI : MonoBehaviour
         HideImmediate();
     }
 
-    /// <summary>
-    /// Displays the Win popup populated with the completed shift's financial and environmental data.
-    /// </summary>
+
     public void ShowWinPopup(
         ShiftTimerManager.DayConfig config,
         int totalCash,
@@ -128,7 +123,6 @@ public class WinPopupUI : MonoBehaviour
             }
         }
 
-        // Structured Ledger value-only bindings (Module 7)
         if (cashEarnedValueText != null)
         {
             cashEarnedValueText.text = $"${totalCash}";
@@ -144,7 +138,6 @@ public class WinPopupUI : MonoBehaviour
             netSavingsValueText.text = $"<color=#5CFF8A>${remainingSavings}</color>";
         }
 
-        // Legacy combined financial fields (kept for backwards compatibility)
         if (grossCashText != null)
         {
             grossCashText.text = $"Cash Earned: ${totalCash}";
@@ -160,7 +153,6 @@ public class WinPopupUI : MonoBehaviour
             netSavingsText.text = $"Net Savings Carried Forward: <color=#5CFF8A>${remainingSavings}</color>";
         }
 
-        // Eco-Ledger statistics for the day
         if (eWasteSummaryText != null)
         {
             eWasteSummaryText.text = $"E-Waste Diverted: <color=#5CFF8A>+{eWasteKg:F2} kg</color>";
@@ -181,7 +173,6 @@ public class WinPopupUI : MonoBehaviour
             lifespanSummaryText.text = $"Lifespan Added: <color=#5CFF8A>+{lifespanYears:F1} yrs</color>";
         }
 
-        // Structured XP & Level row (Module 7)
         if (xpEarnedText != null)
         {
             xpEarnedText.text = $"XP Earned: <color=#FFB84D><b>+{xpEarnedToday} XP</b></color>";

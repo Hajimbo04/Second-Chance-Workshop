@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Simple standalone script: place any 3D TextMeshPro or label object directly in the scene
-/// over the Tutorial Tablet. Automatically hides when the tablet is picked up and shows again
-/// when the tablet is put back down.
-/// </summary>
 public class TutorialTabletDockedText : MonoBehaviour
 {
     [Tooltip("Auto-found via WorkbenchTutorialDevice.Instance if left empty.")]

@@ -101,7 +101,6 @@ public class PauseMenuController : MonoBehaviour
         if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
 
-        // Enhanced slots setup
         if (saveSlots != null && saveSlots.Length > 0)
         {
             for (int i = 0; i < saveSlots.Length; i++)
@@ -135,7 +134,6 @@ public class PauseMenuController : MonoBehaviour
         if (audioSettingsUI == null && settingsPanel != null) audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
         if (useFmodAudioToggle != null) useFmodAudioToggle.onValueChanged.AddListener(OnFmodAudioToggleChanged);
 
-        // Setup confirmation buttons
         if (confirmYesButton != null)
         {
             confirmYesButton.onClick.AddListener(() =>
@@ -273,7 +271,6 @@ public class PauseMenuController : MonoBehaviour
         }
         else if (confirmationPanel != null && confirmationPanel.activeSelf)
         {
-            // Close confirmation prompt first if open
             HideConfirmation();
         }
         else if (pauseMenuPanel != null && pauseMenuPanel.activeSelf)
@@ -282,12 +279,10 @@ public class PauseMenuController : MonoBehaviour
         }
         else
         {
-            // Escape from a sub-panel goes back to the main pause panel.
             ShowPanel(pauseMenuPanel);
         }
     }
 
-    // ---- Pause / Resume ----
     public void Pause()
     {
         SetPausedState(true);
@@ -355,12 +350,10 @@ public class PauseMenuController : MonoBehaviour
         ShowPanel(saveSlotPanel);
     }
 
-    // ---- Save Slot Click & Overwrite Confirmation ----
     private void OnSaveSlotClicked(int slot)
     {
         if (SaveManager.HasSaveFile(slot))
         {
-            // Slot already contains data -> ask for overwrite confirmation
             ShowConfirmation(
                 $"Save Slot {slot} already contains saved data.\nDo you want to overwrite it?",
                 () => SaveToSlot(slot)
@@ -368,12 +361,10 @@ public class PauseMenuController : MonoBehaviour
         }
         else
         {
-            // Empty slot -> save directly
             SaveToSlot(slot);
         }
     }
 
-    // ---- Delete Slot Confirmation ----
     private void PromptDeleteSlot(int slot)
     {
         ShowConfirmation(
@@ -469,7 +460,6 @@ public class PauseMenuController : MonoBehaviour
         }
         else
         {
-            // If confirmation panel is not hooked up, execute immediately
             onConfirm?.Invoke();
         }
     }
@@ -483,17 +473,16 @@ public class PauseMenuController : MonoBehaviour
         }
     }
 
-    // ---- Main Menu / Exit ----
     private void OnMainMenuClicked()
     {
         if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
         
         if (saveManager != null)
         {
-            saveManager.SaveGame();   // auto-save to active slot before leaving
+            saveManager.SaveGame();  
         }
         
-        Time.timeScale = 1f;        // always restore time before changing scenes
+        Time.timeScale = 1f;        
         SceneManager.LoadScene(mainMenuSceneName);
     }
 
@@ -548,7 +537,6 @@ public class PauseMenuController : MonoBehaviour
         KillHandTweens();
     }
 
-    // ---- Helpers ----
     private void KillHandTweens()
     {
         if (handSequence != null && handSequence.IsActive())

@@ -20,10 +20,10 @@ public class DiegeticTabUI : MonoBehaviour
 
     [Header("Tab Active Styling (Module 3)")]
     [SerializeField] private bool applyActiveTabStyling = true;
-    [SerializeField] private Color activeTabBgColor = new Color(0.3608f, 1f, 0.5412f, 1f);        // #5CFF8A
-    [SerializeField] private Color inactiveTabBgColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
-    [SerializeField] private Color activeTabTextColor = new Color(0.3608f, 1f, 0.5412f, 1f);      // #5CFF8A (high contrast on dark ui_card_subtle)
-    [SerializeField] private Color inactiveTabTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
+    [SerializeField] private Color activeTabBgColor = new Color(0.3608f, 1f, 0.5412f, 1f);        
+    [SerializeField] private Color inactiveTabBgColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); 
+    [SerializeField] private Color activeTabTextColor = new Color(0.3608f, 1f, 0.5412f, 1f);      
+    [SerializeField] private Color inactiveTabTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); 
 
     [Header("Main Panel - Live Info")]
     [SerializeField] private ShiftTimerManager timerManager;
@@ -394,13 +394,11 @@ public class DiegeticTabUI : MonoBehaviour
         if (ecoLedgerManager == null) ecoLedgerManager = FindFirstObjectByType<EcoLedgerManager>();
         if (ecoLedgerManager == null) return;
 
-        // Structured 2x2 KPI Grid (Module 3)
         if (metricEWasteText != null) metricEWasteText.text = $"{ecoLedgerManager.totalEWastePreventedKg:F2} kg";
         if (metricCarbonText != null) metricCarbonText.text = $"{ecoLedgerManager.totalCarbonSavedKg:F2} kg CO2";
         if (metricLifespanText != null) metricLifespanText.text = $"+{ecoLedgerManager.totalLifespanAddedYears:F1} yrs";
         if (metricPartsRatioText != null) metricPartsRatioText.text = $"{ecoLedgerManager.partsReusedCount} / {ecoLedgerManager.partsTrashedCount}";
 
-        // Next Milestone progress bar & labels
         if (nextMilestoneTitleText != null || nextMilestoneValueText != null || nextMilestoneProgressBarFill != null)
         {
             ecoLedgerManager.EnsureDefaultMilestones();
@@ -486,7 +484,6 @@ public class DiegeticTabUI : MonoBehaviour
         bool hasActiveJob = jobManager != null && jobManager.HasActiveCustomerJob();
         ItemData activeJob = hasActiveJob ? jobManager.CurrentActiveJobData : null;
 
-        // Structured single-line Active Job + Shop Pill (Module 3 — zero clipping into Tasks)
         if (activeJobItemText != null || activeJobShopPill != null)
         {
             if (hasActiveJob && activeJob != null)

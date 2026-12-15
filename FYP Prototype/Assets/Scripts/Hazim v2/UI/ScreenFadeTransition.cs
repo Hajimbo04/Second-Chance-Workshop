@@ -4,11 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 
-/// <summary>
-/// Reusable black-screen fade transition panel.
-/// Attach to a full-screen black UI Image (or Panel with a CanvasGroup).
-/// Fades in from black automatically when the scene starts, and can be reused for fade-outs later.
-/// </summary>
+
 public class ScreenFadeTransition : MonoBehaviour
 {
     public static ScreenFadeTransition Instance { get; private set; }
@@ -84,9 +80,6 @@ public class ScreenFadeTransition : MonoBehaviour
         });
     }
 
-    /// <summary>
-    /// Ensures a UI panel renders in front of this fade overlay (handles both shared and separate Canvases).
-    /// </summary>
     public void EnsureBehind(Transform uiRoot)
     {
         if (uiRoot == null) return;
@@ -127,7 +120,6 @@ public class ScreenFadeTransition : MonoBehaviour
     {
         SetAlpha(from);
 
-        // Wait 1 frame so Unity renders the initial black frame before counting down
         yield return null;
 
         if (delay > 0f)

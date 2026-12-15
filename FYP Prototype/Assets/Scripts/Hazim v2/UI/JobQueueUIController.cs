@@ -105,8 +105,8 @@ public class JobQueueUIController : MonoBehaviour
 
     void Update()
     {
-        // Removed the [Tab] hotkey. 
-        // The Job Board is now exclusively opened via the ComputerOSController on the 3D Monitor.
+        // Removed the Tab hotkey. 
+        // Job Board is now exclusively opened via the ComputerOSController on the 3D Monitor.
     }
 
     public void OpenPanel()
@@ -310,7 +310,6 @@ public class JobQueueUIController : MonoBehaviour
                     }
                 }
 
-                // Populate detailsText: show randomized customer dialogue when structured fields are wired (fallback to itemDescription if empty)
                 if (entry.detailsText != null)
                 {
                     bool hasStructuredBody = entry.shopPillText != null && entry.dirtText != null;

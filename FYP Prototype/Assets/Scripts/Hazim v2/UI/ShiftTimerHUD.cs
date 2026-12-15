@@ -2,10 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Heads-Up Display (HUD) controller for the Shift Countdown Timer,
-/// Day Information, and Daily Rent Progress.
-/// </summary>
+
 public class ShiftTimerHUD : MonoBehaviour
 {
     [Header("Timer Text References")]
@@ -35,7 +32,7 @@ public class ShiftTimerHUD : MonoBehaviour
 
     [Header("Low-Time Warning Effects (Final 30s)")]
     public Color normalColor = Color.white;
-    public Color warningColor = new Color(1f, 0.25f, 0.25f, 1f); // Vibrant Red
+    public Color warningColor = new Color(1f, 0.25f, 0.25f, 1f); 
     public float pulseSpeed = 4f;
     public float pulseScaleAmount = 1.12f;
 
@@ -110,7 +107,7 @@ public class ShiftTimerHUD : MonoBehaviour
 
     private void Update()
     {
-        // Polling fallback if event missed or direct inspection
+
         if (timerManager == null)
         {
             timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
@@ -142,7 +139,6 @@ public class ShiftTimerHUD : MonoBehaviour
 
             timerCountdownText.text = string.Format("{0:00}:{1:00}", minutes, seconds);
 
-            // Penalty flash overrides or urgency pulse
             if (penaltyFlashTimer > 0f)
             {
                 penaltyFlashTimer -= Time.deltaTime;
@@ -151,7 +147,6 @@ public class ShiftTimerHUD : MonoBehaviour
             }
             else
             {
-                // Low-time visual urgency pulse
                 bool isLowTime = timerManager != null && timerManager.IsLowTime;
                 if (isLowTime && remaining > 0f)
                 {

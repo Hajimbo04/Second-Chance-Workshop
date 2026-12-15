@@ -3,15 +3,7 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 
-/// <summary>
-/// 7-color Rainbow Row picker for the 3D Spray Paint Can in Workbench View.
-/// Flow:
-/// 1. Pick up Spray Paint Can -> WorkbenchHoverTooltip shows "Press [C] to choose color".
-/// 2. Press [C] -> Rainbow row appears at the current mouse position; spray can freezes in place.
-/// 3. Move mouse & left-click any of the 7 rainbow squares -> applies color, hides row,
-///    updates tooltip to "Picked Color", and spray can resumes following the cursor.
-/// Auto-builds a clean Screen-Space Overlay UI if no custom panel/buttons are assigned.
-/// </summary>
+
 public class PaintColorWheelUI : MonoBehaviour
 {
     public static PaintColorWheelUI Instance { get; private set; }
@@ -231,10 +223,8 @@ public class PaintColorWheelUI : MonoBehaviour
         PushColorToPainters(selectedColor);
         UpdateSelectionHighlights();
 
-        // Hide the color row so the spray paint can resumes following the cursor
         Close(instant: false);
 
-        // Update tooltip to say "Picked Color" briefly
         if (WorkbenchHoverTooltip.Instance != null)
         {
             WorkbenchHoverTooltip.Instance.ShowTemporaryStatus(pickedColorTooltip, pickedTooltipDuration);
@@ -277,7 +267,6 @@ public class PaintColorWheelUI : MonoBehaviour
         float halfW = scaledSize.x * 0.5f;
         float halfH = scaledSize.y * 0.5f;
 
-        // Center horizontally on mousePos, sit slightly above the cursor so it's immediately clickable
         float x = Mathf.Clamp(screenPos.x, halfW + screenEdgePadding, Mathf.Max(halfW + screenEdgePadding, Screen.width - halfW - screenEdgePadding));
         float y = Mathf.Clamp(screenPos.y + halfH + 14f, halfH + screenEdgePadding, Mathf.Max(halfH + screenEdgePadding, Screen.height - halfH - screenEdgePadding));
 
@@ -311,7 +300,6 @@ public class PaintColorWheelUI : MonoBehaviour
             return;
         }
 
-        // Auto-build clean Screen-Space Overlay row of 7 rainbow color squares
         GameObject canvasObj = new GameObject("PaintColorRowCanvas");
         runtimeCanvas = canvasObj.AddComponent<Canvas>();
         runtimeCanvas.renderMode = RenderMode.ScreenSpaceOverlay;

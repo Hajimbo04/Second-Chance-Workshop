@@ -2,10 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Modular single-channel volume slider component.
-/// Attach directly to any Slider GameObject to control Master, Music, or SFX volume independently.
-/// </summary>
+
 [RequireComponent(typeof(Slider))]
 public class VolumeSliderUI : MonoBehaviour
 {

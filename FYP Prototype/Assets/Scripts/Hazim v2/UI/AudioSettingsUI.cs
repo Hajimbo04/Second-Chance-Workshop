@@ -2,11 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Reusable and modular audio settings controller.
-/// Place this on any Settings Panel (Main Menu, Pause Menu, Options Popup).
-/// Handles slider synchronization, text feedback (e.g., 0-100%), and PlayerPrefs persistence through AudioManager.
-/// </summary>
+
 public class AudioSettingsUI : MonoBehaviour
 {
     [Header("Volume Sliders")]
@@ -56,10 +52,10 @@ public class AudioSettingsUI : MonoBehaviour
     [Tooltip("Optional background Image on backendToggleButton for ON/OFF color styling.")]
     [SerializeField] private Image backendSwitchBackground;
 
-    [SerializeField] private Color switchOnBgColor = new Color(0.3608f, 1f, 0.5412f, 1f);       // #5CFF8A
-    [SerializeField] private Color switchOffBgColor = new Color(0.0627f, 0.1725f, 0.102f, 1f);  // #102C1A
-    [SerializeField] private Color switchOnTextColor = new Color(0.0235f, 0.0706f, 0.0392f, 1f); // #06120A
-    [SerializeField] private Color switchOffTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
+    [SerializeField] private Color switchOnBgColor = new Color(0.3608f, 1f, 0.5412f, 1f);    
+    [SerializeField] private Color switchOffBgColor = new Color(0.0627f, 0.1725f, 0.102f, 1f);  
+    [SerializeField] private Color switchOnTextColor = new Color(0.0235f, 0.0706f, 0.0392f, 1f); 
+    [SerializeField] private Color switchOffTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); 
 
     [Tooltip("Optional text element to display current audio engine name.")]
     [SerializeField] private TMP_Text backendStatusText;
@@ -77,7 +73,6 @@ public class AudioSettingsUI : MonoBehaviour
 
     private void OnEnable()
     {
-        // Bind slider change listeners
         if (masterSlider != null)
         {
             masterSlider.onValueChanged.RemoveListener(OnMasterSliderChanged);
@@ -123,7 +118,6 @@ public class AudioSettingsUI : MonoBehaviour
         AudioManager.OnVolumeChanged += HandleExternalVolumeChanged;
         AudioManager.OnAudioBackendChanged += HandleExternalBackendChanged;
 
-        // Synchronize UI values with current AudioManager state
         RefreshUI();
     }
 
@@ -143,9 +137,7 @@ public class AudioSettingsUI : MonoBehaviour
         AudioManager.OnAudioBackendChanged -= HandleExternalBackendChanged;
     }
 
-    /// <summary>
-    /// Synchronizes all sliders, text labels, and engine controls with current AudioManager levels.
-    /// </summary>
+
     public void RefreshUI()
     {
         if (AudioManager.Instance == null) return;
@@ -165,7 +157,6 @@ public class AudioSettingsUI : MonoBehaviour
         UpdateLabel(musicValueText, music);
         UpdateLabel(sfxValueText, sfx);
 
-        // Update Backend UI
         if (audioBackendDropdown != null) audioBackendDropdown.value = (int)backend;
         if (fmodToggle != null) fmodToggle.isOn = (backend == AudioBackend.FMOD);
         UpdateBackendLabel(backend);
@@ -228,9 +219,7 @@ public class AudioSettingsUI : MonoBehaviour
         isUpdatingUI = false;
     }
 
-    /// <summary>
-    /// Resets all audio levels to defaults and updates the UI sliders.
-    /// </summary>
+
     public void ResetToDefaults()
     {
         if (AudioManager.Instance != null)
@@ -312,7 +301,6 @@ public class AudioSettingsUI : MonoBehaviour
 
     private void AutoDetectMissingReferences()
     {
-        // Convenient auto-detection by child name if fields were not manually wired in inspector
         if (masterSlider == null || musicSlider == null || sfxSlider == null)
         {
             Slider[] allSliders = GetComponentsInChildren<Slider>(true);

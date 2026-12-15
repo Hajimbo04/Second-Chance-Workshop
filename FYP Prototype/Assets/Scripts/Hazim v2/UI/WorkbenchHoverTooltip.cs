@@ -4,12 +4,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Cursor-following hover tooltip for Workbench View.
-/// Displays the name (and optional customizable status hint) of hovered workbench tools,
-/// tutorial tablet, job/donor items, screws, back panels, and internal replaceable components.
-/// Auto-generates a clean Screen-Space Overlay UI if no custom UI references are assigned.
-/// </summary>
+
 public class WorkbenchHoverTooltip : MonoBehaviour
 {
     public static WorkbenchHoverTooltip Instance { get; private set; }
@@ -154,7 +149,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             }
         }
 
-        // Special case: Spray Paint Can tooltip ("Press [C] to choose color" / "Picked Color")
         if (TryUpdateSprayPaintTooltip())
         {
             UpdateFadeAndPosition();
@@ -293,11 +287,9 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 return false;
         }
 
-        // Hide while right-click rotating an item
         if (Input.GetMouseButton(1))
             return false;
 
-        // Check active workbench items for dragging, holding bolt, or holding tweezer part
         ItemPickupController[] items = FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None);
         foreach (ItemPickupController item in items)
         {
@@ -353,16 +345,12 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         DisassemblyController[] allDisassemblers = FindObjectsByType<DisassemblyController>(FindObjectsSortMode.None);
         bool holdingScrewdriver = IsHoldingScrewdriver();
 
-        // Walk hits from nearest to farthest and resolve the nearest interactive workbench target.
-        // When an ItemPickupController is the nearest interactive target, resolve its internal
-        // priority (Screw > Internal Component > Back Panel > Item Body) so the root collider
-        // never blocks screws/cover/components inside it, while still preventing X-raying to tools behind it.
+
         foreach (RaycastHit hit in hits)
         {
             if (hit.collider == null) continue;
             Transform hitTransform = hit.collider.transform;
 
-            // 1. Loose PhysicalReplacementPart already has its own world-space UI — if holding a screwdriver, hint to put it down
             if (hitTransform.GetComponentInParent<PhysicalReplacementPart>() != null)
             {
                 return holdingScrewdriver && showScrewdriverHintOnNonScrewParts
@@ -370,21 +358,18 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                     : null;
             }
 
-            // 2. Tutorial Tablet
             WorkbenchTutorialDevice tutorialDevice = hitTransform.GetComponentInParent<WorkbenchTutorialDevice>();
             if (tutorialDevice != null)
             {
                 return holdingScrewdriver ? null : tutorialTabletLabel;
             }
 
-            // 3. Workbench Physical Tool (4 screwdrivers, spray paint can, cleaning cloth)
             WorkbenchPhysicalTool physTool = hitTransform.GetComponentInParent<WorkbenchPhysicalTool>();
             if (physTool != null && !physTool.IsHeld)
             {
                 return holdingScrewdriver ? null : FormatPhysicalToolLabel(physTool);
             }
 
-            // 4. Loose Bolt on the tray (not parented under an ItemPickupController)
             ItemPickupController parentItem = hitTransform.GetComponentInParent<ItemPickupController>();
             if (parentItem == null)
             {
@@ -400,7 +385,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                     return FormatScrewLabel(looseBolt, FindOwnerDisassemblyForBolt(looseBolt, allDisassemblers));
                 }
 
-                // 5. Loose Back Panel on the tray (unparented from its DisassemblyController)
                 DisassemblyController looseCoverOwner = FindOwnerDisassemblyForCover(hitTransform, allDisassemblers);
                 if (looseCoverOwner != null)
                 {
@@ -416,7 +400,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 continue;
             }
 
-            // 6. Hit belongs to an ItemPickupController (only show if it is picked up or placed on the workbench)
             if (!IsItemOnWorkbenchOrInspected(parentItem))
                 continue;
 
@@ -440,7 +423,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         Vector3 itemCenter = GetItemBoundsCenter(item);
         Vector3 toCamera = (camPos - itemCenter).normalized;
 
-        // Find the nearest hit distance on this item and the nearest non-root solid body mesh hit (if any).
         float firstItemHitDist = float.MaxValue;
         float firstChildBodyHitDist = float.MaxValue;
 
@@ -463,7 +445,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
 
         const float directHitTolerance = 0.006f;
 
-        // Priority A: Attached screw on this item (must be directly hit or on the camera-facing side, not occluded by front body)
         foreach (RaycastHit hit in sortedHits)
         {
             if (hit.collider == null || !hit.collider.transform.IsChildOf(item.transform)) continue;
@@ -482,7 +463,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             }
         }
 
-        // Priority B: Internal replaceable component or empty Ghost Socket (only when back panel is off and open side faces camera)
         if (!coverAttached && IsOpenCavityFacingCamera(item, reassembly, itemCenter, toCamera))
         {
             PartInstallationController[] installers = item.GetComponentsInChildren<PartInstallationController>(true);
@@ -497,7 +477,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
                 if (!isClosestHit && occludedByBodyMesh)
                     continue;
 
-                // Check internal replacement part Ghost Socket first
                 if (TryResolveInternalGhostSocketLabel(t, installers, out string ghostLabel))
                 {
                     return holdingScrewdriver ? FormatPutDownScrewdriverTooltip(ghostLabel) : ghostLabel;
@@ -527,7 +506,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             }
         }
 
-        // Priority C: Attached back panel / access cover on this item (must be directly hit or on camera-facing side)
         if (dis != null && dis.accessCoverMesh != null && dis.accessCoverMesh.transform.IsChildOf(item.transform))
         {
             foreach (RaycastHit hit in sortedHits)
@@ -551,7 +529,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             }
         }
 
-        // Priority D: Item body itself (Job Item / Donor Item)
         if (holdingScrewdriver)
             return null;
 
@@ -697,7 +674,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             return false;
         }
 
-        // Fallback if scene has no WorkshopDropZone marked isWorkbenchZone
         return true;
     }
 
@@ -917,7 +893,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         Vector2 scaledSize = size * scaleFactor;
         Vector2 desiredPos = mousePos + cursorOffset;
 
-        // Pivot is top-left (0, 1): x extends right, y extends downward.
         if (desiredPos.x + scaledSize.x > Screen.width - screenEdgePadding)
         {
             desiredPos.x = mousePos.x - Mathf.Abs(cursorOffset.x) - scaledSize.x;
@@ -949,7 +924,6 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             return;
         }
 
-        // Build clean runtime Screen-Space Overlay Canvas
         GameObject canvasObj = new GameObject("WorkbenchHoverTooltipCanvas");
         runtimeCanvas = canvasObj.AddComponent<Canvas>();
         runtimeCanvas.renderMode = RenderMode.ScreenSpaceOverlay;

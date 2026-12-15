@@ -2,11 +2,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Module 2: Level 2 Workbench View HUD.
-/// Displays a Top-Left live 5-step appliance repair checklist, Top-Right Delivery Shop pill,
-/// and Bottom-Center Dynamic Control Strip that adapts to the currently held workbench tool.
-/// </summary>
+
 public class WorkbenchGuidanceHUD : MonoBehaviour
 {
     [Header("Root & Dependencies")]
@@ -58,12 +54,12 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
     public TMP_Text controlStripText;
 
     [Header("Colors")]
-    public Color completeColor = new Color(0.3608f, 1f, 0.5412f, 1f);     // #5CFF8A
-    public Color inProgressColor = new Color(1f, 0.7216f, 0.302f, 1f);    // #FFB84D
-    public Color activeTextColor = new Color(0.9098f, 1f, 0.9412f, 1f);   // #E8FFF0
-    public Color doneTextColor = new Color(0.4039f, 0.5686f, 0.4588f, 1f); // #679175
-    public Color emptyBoxColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
-    public Color lowTimeWarningColor = new Color(1f, 0.25f, 0.25f, 1f);    // #FF4040
+    public Color completeColor = new Color(0.3608f, 1f, 0.5412f, 1f);     
+    public Color inProgressColor = new Color(1f, 0.7216f, 0.302f, 1f);    
+    public Color activeTextColor = new Color(0.9098f, 1f, 0.9412f, 1f);   
+    public Color doneTextColor = new Color(0.4039f, 0.5686f, 0.4588f, 1f); 
+    public Color emptyBoxColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); 
+    public Color lowTimeWarningColor = new Color(1f, 0.25f, 0.25f, 1f);    
 
     private bool hasOpenedCoverOnce = false;
     private GameObject lastTrackedItem = null;
@@ -185,7 +181,6 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
             }
         }
 
-        // Offset standalone DeliverToCard below the runtime timer card so they never overlap
         if (runtimeTimerCardCreated && deliverToCardRoot != null && cachedDeliverCardPos)
         {
             RectTransform drt = deliverToCardRoot.GetComponent<RectTransform>();
@@ -239,7 +234,6 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
 
         TMP_FontAsset sharedFont = checklistTitleText != null ? checklistTitleText.font : (shopPillText != null ? shopPillText.font : null);
 
-        // Day column
         GameObject dayCol = new GameObject("DayCol", typeof(RectTransform));
         dayCol.transform.SetParent(card.transform, false);
         VerticalLayoutGroup dayVlg = dayCol.AddComponent<VerticalLayoutGroup>();
@@ -252,7 +246,6 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
         TextMeshProUGUI dayV = CreateRuntimeTimerTMP(dayCol.transform, "V", "DAY 1", 15f, FontStyles.Bold, activeTextColor, sharedFont);
         dayV.textWrappingMode = TextWrappingModes.NoWrap;
 
-        // Vertical divider
         GameObject div = new GameObject("Divider", typeof(RectTransform));
         div.transform.SetParent(card.transform, false);
         Image divImg = div.AddComponent<Image>();
@@ -264,7 +257,6 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
         divLe.minHeight = 28f;
         divLe.preferredHeight = 28f;
 
-        // Time column
         GameObject timeCol = new GameObject("TimeCol", typeof(RectTransform));
         timeCol.transform.SetParent(card.transform, false);
         VerticalLayoutGroup timeVlg = timeCol.AddComponent<VerticalLayoutGroup>();
@@ -323,7 +315,6 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
         ItemData job = jobManager.CurrentActiveJobData;
         string cleanName = job != null ? ShopDeliveryPopupUI.CleanDisplayName(job.itemName) : "APPLIANCE";
 
-        // Update Top-Right Delivery Shop Pill
         if (job != null)
         {
             if (shopPillText != null) shopPillText.text = job.GetDestinationShopDisplayName();
@@ -338,7 +329,6 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
             }
         }
 
-        // Inspect live repair state
         ItemStateManager state = itemObj.GetComponent<ItemStateManager>();
         DisassemblyController disasm = itemObj.GetComponent<DisassemblyController>();
         SurfaceCleaning cleaning = itemObj.GetComponent<SurfaceCleaning>();
@@ -426,10 +416,7 @@ public class WorkbenchGuidanceHUD : MonoBehaviour
         if (partSourceHintBodyText != null) partSourceHintBodyText.text = partSourceHintBody;
     }
 
-    /// <summary>
-    /// Fallback if WorkbenchHUD_Canvas has not been rebuilt with Module2HUDBuilder yet:
-    /// creates a CRT-styled hint card directly below checklistCardRoot at runtime.
-    /// </summary>
+
     private void EnsureRuntimePartSourceHintCard()
     {
         if (partSourceHintCardRoot != null || workbenchHudRoot == null) return;

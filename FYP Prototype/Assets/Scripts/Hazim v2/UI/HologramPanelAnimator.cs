@@ -2,10 +2,7 @@ using System;
 using DG.Tweening;
 using UnityEngine;
 
-/// <summary>
-/// Plays a hologram-style vertical scale + fade popup animation on a UI panel.
-/// Attach to any panel GameObject; plays automatically on OnEnable.
-/// </summary>
+
 public class HologramPanelAnimator : MonoBehaviour
 {
     [Header("Hologram Animation")]
@@ -49,9 +46,6 @@ public class HologramPanelAnimator : MonoBehaviour
         initialized = true;
     }
 
-    /// <summary>
-    /// Plays the hologram open animation (vertical expand + fade in).
-    /// </summary>
     public void PlayOpen()
     {
         CacheDefaults();
@@ -75,10 +69,7 @@ public class HologramPanelAnimator : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Plays the hologram close animation (vertical collapse + fade out), then deactivates the panel
-    /// or invokes <paramref name="onComplete"/> if provided.
-    /// </summary>
+
     public void PlayClose(Action onComplete = null)
     {
         CacheDefaults();

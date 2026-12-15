@@ -5,11 +5,6 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 
-/// <summary>
-/// Screen-space multi-page Tutorial Pop-up UI for Proto_v4 (Level 1) and Level 2 intro.
-/// Supports H hotkey toggle, Prev/Next/Close navigation, optional illustrations,
-/// and never pauses the shift timer.
-/// </summary>
 public class TutorialPopupUI : MonoBehaviour
 {
     public static TutorialPopupUI Instance { get; private set; }

@@ -3,10 +3,7 @@ using UnityEngine.UI;
 using UnityEngine.SceneManagement;
 using TMPro;
 
-/// <summary>
-/// Modal dialog displayed when shift time expires without sufficient cash to pay the landlord's rent.
-/// Displays an official Eviction Notice with financial shortfall and day-retry options.
-/// </summary>
+
 public class LosePopupUI : MonoBehaviour
 {
     [Header("Panel References")]
@@ -74,9 +71,7 @@ public class LosePopupUI : MonoBehaviour
         HideImmediate();
     }
 
-    /// <summary>
-    /// Displays the Eviction Notice modal with financial shortfall, tool status, or custom reason.
-    /// </summary>
+
     public void ShowLosePopup(ShiftTimerManager.DayConfig config, int totalCash, int rentTarget, int deficit, string customReason = "")
     {
         bool hasCustomReason = !string.IsNullOrEmpty(customReason);
@@ -184,7 +179,6 @@ public class LosePopupUI : MonoBehaviour
 
     private void OnRetryDayClicked()
     {
-        // Reload immediately; do not wait on a tween that may be paused or disabled.
         ExecuteRetryDay();
     }
     private void ExecuteRetryDay()
@@ -193,7 +187,6 @@ public class LosePopupUI : MonoBehaviour
             timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
         if (timerManager != null) timerManager.RetryCurrentDay();
         else Debug.LogError("[LosePopupUI] Cannot retry: ShiftTimerManager is missing.", this);
-        // The old UI and view are destroyed by the reload; do not restore their cursor state.
     }
     private void OnMainMenuClicked()
     {

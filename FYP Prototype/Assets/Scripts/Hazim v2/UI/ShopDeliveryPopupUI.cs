@@ -5,12 +5,6 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 
-/// <summary>
-/// Displays a UI popup panel whenever the player delivers a customer job item
-/// to any ShopDeliveryPoint. Subscribes automatically to ShopDeliveryPoint.OnJobDelivered.
-/// Includes compact Eco-Ledger metrics on the main receipt and an opt-in "Learn More"
-/// modal panel with real-world comparisons and item-specific eco justification.
-/// </summary>
 public class ShopDeliveryPopupUI : MonoBehaviour
 {
     public static ShopDeliveryPopupUI Instance { get; private set; }
@@ -51,8 +45,8 @@ public class ShopDeliveryPopupUI : MonoBehaviour
     [SerializeField] private Image upcycleStatusBackground;
     [Tooltip("Dedicated text for Upcycling Challenge bonus result.")]
     [SerializeField] private TMP_Text upcycleStatusText;
-    [SerializeField] private Color upcycleWonBgColor = new Color(1f, 0.7216f, 0.302f, 0.14f);    // #FFB84D @ 14%
-    [SerializeField] private Color upcycleMissedBgColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
+    [SerializeField] private Color upcycleWonBgColor = new Color(1f, 0.7216f, 0.302f, 0.14f);    
+    [SerializeField] private Color upcycleMissedBgColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); 
 
     [Header("Eco-Ledger Receipt Strip (Module 6)")]
     [Tooltip("Left text inside the cyan EcoStrip (e.g., 'E-Waste Saved: 0.51 kg').")]
@@ -111,7 +105,6 @@ public class ShopDeliveryPopupUI : MonoBehaviour
     private bool canMoveBeforeEcoDetails = true;
     private bool pausedShiftForEcoDetails;
 
-    // Cached values from most recent delivery for the opt-in Eco Details modal
     private ItemData lastDeliveredItemData;
     private string lastItemName = "Customer Item";
     private float lastEWasteKg;
@@ -327,7 +320,6 @@ public class ShopDeliveryPopupUI : MonoBehaviour
                 : $"Quality: {qualityPercent:F0}%";
         }
 
-        // Compute scaled Eco-Ledger metrics matching EcoLedgerManager.TriggerFinalApplianceSave
         float qualityMult = Mathf.Clamp(qualityPercent / 100f, 0.25f, 1f);
         lastDeliveredItemData = itemData;
         lastItemName = itemName;
@@ -368,7 +360,6 @@ public class ShopDeliveryPopupUI : MonoBehaviour
     {
         if (ecoDetailsPanel == null || isEcoDetailsOpen) return;
 
-        // Cancel toast auto-close so it won't vanish while reading
         if (autoCloseCoroutine != null)
         {
             StopCoroutine(autoCloseCoroutine);
@@ -382,14 +373,12 @@ public class ShopDeliveryPopupUI : MonoBehaviour
             backdropDimmer.SetActive(true);
         }
 
-        // Hide the delivery receipt card while Eco Impact modal is focused (Back button restores it)
         if (popupPanel != null && popupPanel != ecoDetailsPanel)
         {
             popupPanel.transform.DOKill();
             popupPanel.SetActive(false);
         }
 
-        // Populate details text
         if (ecoDetailsTitleText != null)
         {
             ecoDetailsTitleText.text = $"ECO IMPACT — {lastItemName.ToUpperInvariant()}";
@@ -433,7 +422,6 @@ public class ShopDeliveryPopupUI : MonoBehaviour
             ecoJustificationText.text = lastJustification;
         }
 
-        // Unlock cursor & freeze player movement while reading
         if (playerController == null)
         {
             playerController = FindFirstObjectByType<FirstPersonController>();
@@ -451,7 +439,6 @@ public class ShopDeliveryPopupUI : MonoBehaviour
             Cursor.lockState = CursorLockMode.None;
         }
 
-        // Pause shift timer so curious players aren't penalized
         pausedShiftForEcoDetails = false;
         if (pauseTimerWhileReadingDetails &&
             ShiftTimerManager.Instance != null &&
@@ -472,9 +459,7 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         OnEcoDetailsOpened?.Invoke(lastDeliveredItemData);
     }
 
-    /// <summary>
-    /// Switches from the Eco Impact modal back to the Job Delivered receipt without dismissing the backdrop.
-    /// </summary>
+
     public void ReturnToDeliveryReceipt()
     {
         if (!isEcoDetailsOpen) return;
@@ -549,7 +534,6 @@ public class ShopDeliveryPopupUI : MonoBehaviour
             Cursor.lockState = CursorLockMode.Locked;
         }
 
-        // Also dismiss the underlying delivery receipt & backdrop cleanly
         if (isOpen)
         {
             Hide();

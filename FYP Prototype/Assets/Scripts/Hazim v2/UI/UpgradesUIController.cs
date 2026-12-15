@@ -3,11 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// PC Upgrades tab UI controller (L-26 / V2-L17 / V2-H09).
-/// Supports either manually wired UpgradeRowUI entries OR automatic runtime row generation
-/// inside listContainer so it can be set up in Unity in under 2 minutes.
-/// </summary>
+
 public class UpgradesUIController : MonoBehaviour
 {
     [System.Serializable]

@@ -133,13 +133,11 @@ public class EcoMilestonesUIController : MonoBehaviour
             badgeCountText.text = $"Eco-Badges Unlocked: {claimedCount} / {milestones.Count}";
         }
 
-        // Top 4-Stat KPI Bar (Module 5)
         if (kpiEWasteText != null) kpiEWasteText.text = $"{ecoLedgerManager.totalEWastePreventedKg:F1} kg";
         if (kpiCarbonText != null) kpiCarbonText.text = $"{ecoLedgerManager.totalCarbonSavedKg:F1} kg";
         if (kpiLifespanText != null) kpiLifespanText.text = $"+{ecoLedgerManager.totalLifespanAddedYears:F1} yrs";
         if (kpiBadgesText != null) kpiBadgesText.text = $"{claimedCount} / {milestones.Count}";
 
-        // Update the Eco-Badge logo shelf on the Computer UI
         if (badgeLogoSlots != null)
         {
             for (int i = 0; i < badgeLogoSlots.Length; i++)
@@ -166,7 +164,6 @@ public class EcoMilestonesUIController : MonoBehaviour
             }
         }
 
-        // Update each milestone row
         for (int i = 0; i < milestoneEntries.Length; i++)
         {
             MilestoneUIEntry entry = milestoneEntries[i];

@@ -40,10 +40,7 @@ public class TutorialPageEntry
     public string footerHint = "";
 }
 
-/// <summary>
-/// Provides ready-to-use default tutorial page presets for Proto_v4, Level 2 Intro,
-/// and the Workbench 3D Phone/Tablet guide so designers can populate and customize in the Inspector.
-/// </summary>
+
 public static class TutorialPresetFactory
 {
     public static List<TutorialPageEntry> CreateProtoV4Pages()

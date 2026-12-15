@@ -6,11 +6,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Module 2: Dynamic live repair checklist for Electric Box and PC Assembly close-up views.
-/// Works with any ElectricBoxAssemblyController (including PCAssemblyController), dynamically grouping
-/// duplicate partId slots (e.g., multiple PC_RAM slots -> "RAM (1/2)") inside a scrollable container.
-/// </summary>
+
 public class AssemblyChecklistHUD : MonoBehaviour
 {
     private struct GroupedPartEntry
@@ -44,11 +40,11 @@ public class AssemblyChecklistHUD : MonoBehaviour
     public TMP_Text bottomControlStripText;
 
     [Header("Colors")]
-    public Color completeColor = new Color(0.3608f, 1f, 0.5412f, 1f);     // #5CFF8A
-    public Color inProgressColor = new Color(1f, 0.7216f, 0.302f, 1f);    // #FFB84D
-    public Color rowActiveTextColor = new Color(0.9098f, 1f, 0.9412f, 1f); // #E8FFF0
-    public Color rowDoneTextColor = new Color(0.4039f, 0.5686f, 0.4588f, 1f); // #679175
-    public Color checkBoxEmptyColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); // #0B1F12
+    public Color completeColor = new Color(0.3608f, 1f, 0.5412f, 1f);     
+    public Color inProgressColor = new Color(1f, 0.7216f, 0.302f, 1f);    
+    public Color rowActiveTextColor = new Color(0.9098f, 1f, 0.9412f, 1f);
+    public Color rowDoneTextColor = new Color(0.4039f, 0.5686f, 0.4588f, 1f); 
+    public Color checkBoxEmptyColor = new Color(0.0431f, 0.1216f, 0.0706f, 1f); 
 
     private ElectricBoxCloseupView[] closeupViews;
     private ElectricBoxCloseupView activeView;
@@ -251,7 +247,6 @@ public class AssemblyChecklistHUD : MonoBehaviour
             {
                 LayoutRebuilder.ForceRebuildLayoutImmediate(contentRect);
 
-                // Auto-expand the ScrollRect viewport so all rows (e.g. 9 Electric Box parts including Transformer) are visible without clipping
                 ScrollRect scrollRect = contentRect.GetComponentInParent<ScrollRect>();
                 if (scrollRect != null)
                 {
@@ -318,7 +313,6 @@ public class AssemblyChecklistHUD : MonoBehaviour
             labelTmp.fontStyle = entry.IsComplete ? FontStyles.Strikethrough : FontStyles.Normal;
         }
 
-        // Tint checkbox Image if found
         Image[] images = rowObj.GetComponentsInChildren<Image>(true);
         for (int i = 0; i < images.Length; i++)
         {

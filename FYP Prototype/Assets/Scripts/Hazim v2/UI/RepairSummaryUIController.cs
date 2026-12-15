@@ -41,7 +41,6 @@ public class RepairSummaryUIController : MonoBehaviour
     [Tooltip("If true, the summary screen is delayed until the shift countdown timer reaches 0.")]
     public bool showSummaryOnlyOnShiftEnd = true;
 
-    // Delivery & Grading state tracked for ShiftTimerManager
     public bool HasDeliveredJobOnTray { get; private set; } = false;
     public bool IsGradeF { get; private set; } = false;
     public string RecordedGrade { get; private set; } = "";
@@ -170,10 +169,7 @@ public class RepairSummaryUIController : MonoBehaviour
         ShowSummaryScreen(isSprayPaintUnlocked);
     }
 
-    /// <summary>
-    /// Evaluates and completes an exterior delivery at a ShopDeliveryPoint (Level 2).
-    /// Allows delivering partially repaired items with proportionally reduced cash, XP, and eco rewards.
-    /// </summary>
+
     public bool EvaluateExteriorDelivery(
         GameObject deliveredItem,
         ItemData itemData,
@@ -207,7 +203,6 @@ public class RepairSummaryUIController : MonoBehaviour
         bool isSprayUnlocked = saveManager != null && saveManager.IsToolUnlocked(2);
         float paintScore = painting != null ? Mathf.Clamp01(painting.paintProgress) : 1f;
 
-        // Weighted quality score so partial repairs scale smoothly rather than hard-failing
         float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
         float surfaceScore = isSprayUnlocked
             ? (cleanScore * 0.15f + paintScore * 0.10f)
@@ -230,14 +225,12 @@ public class RepairSummaryUIController : MonoBehaviour
         int basePay = itemData != null ? Mathf.Max(10, itemData.basePayout) : 65;
         int baseXP = itemData != null ? Mathf.Max(10, itemData.baseXPReward) : xpRewardPerRepair;
 
-        // Deduct cash & XP proportionally when partially repaired
         float partialPenaltyFactor = isPartial ? 0.6f : 1f;
         cashEarned = Mathf.Max(5, Mathf.RoundToInt(basePay * qualityMultiplier * partialPenaltyFactor));
         xpEarned = qualityPercent > 5f ? Mathf.Max(10, Mathf.RoundToInt(baseXP * qualityMultiplier * partialPenaltyFactor)) : 0;
 
         lastEarnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
 
-        // Evaluate Upcycling Challenge Quest bonus (1.5x Cash, 1.5x XP, +Bonus Eco-Points)
         bool upcycleCompleted = EvaluateUpcycleChallenge(itemData, state, painting, partsInstalled, isPartial, qualityPercent);
         if (itemData != null)
         {
@@ -274,7 +267,6 @@ public class RepairSummaryUIController : MonoBehaviour
         RecordedQualityPercent = qualityPercent;
         IsGradeF = false;
 
-        // Cleanup delivered item, detached parts, and active job state
         DisassemblyController disasm = deliveredItem.GetComponent<DisassemblyController>();
         if (disasm != null) disasm.SweepDetachedParts();
 
@@ -358,11 +350,7 @@ public class RepairSummaryUIController : MonoBehaviour
         int minutes = Mathf.FloorToInt(duration / 60f);
         int seconds = Mathf.FloorToInt(duration % 60f);
 
-        // F37: Detect truly unfinished jobs
-        // An item is incomplete if:
-        // 1) Internal parts were not all installed/replaced
-        // 2) Back cover/panel is missing or not attached
-        // 3) Bolts/screws are missing or not fully secured
+
         bool arePartsInstalled = (trackedState != null) ? trackedState.AreAllInternalPartsInstalled() : true;
         bool isCoverAttached = (trackedState != null) ? trackedState.IsCoverAttached() : true;
         bool areBoltsSecured = (trackedState != null) ? trackedState.AreAllBoltsSecured() : true;
@@ -385,7 +373,6 @@ public class RepairSummaryUIController : MonoBehaviour
 
         if (isIncompleteJob)
         {
-            // F37: F (Failed / Incomplete Job)
             qualityPercent = 0f;
             grade = "F (Failed / Incomplete Job)";
 
@@ -399,7 +386,6 @@ public class RepairSummaryUIController : MonoBehaviour
                 grade += $" [{string.Join(", ", failureReasons)}]";
             }
 
-            // Deduct financial and eco penalties, 0 XP
             lastEarnedEcoPoints = -incompleteJobEcoPenalty;
             totalEcoPoints = Mathf.Max(0, totalEcoPoints - incompleteJobEcoPenalty);
             cashEarned = -incompleteJobCashPenalty;
@@ -414,7 +400,6 @@ public class RepairSummaryUIController : MonoBehaviour
 
             if (itemNameText != null) itemNameText.text = "Job Incomplete / Aborted!";
             if (repairQualityText != null) repairQualityText.text = $"Repair Quality: 0%\n{grade}";
-            // Bug a50: Time taken removed from repair summary UI panel
             if (cashEarnedText != null) cashEarnedText.text = $"Penalty Fee: -${incompleteJobCashPenalty}";
 
             if (ecoPointsText != null)
@@ -426,22 +411,18 @@ public class RepairSummaryUIController : MonoBehaviour
         }
         else
         {
-            // Standard completed job evaluation (F34)
             float internalScore = 1f;
 
             if (isSprayUnlocked)
             {
-                // 50% internal, 25% cleaning, 25% painting
                 qualityPercent = (internalScore * 0.50f + cleanScore * 0.25f + paintScore * 0.25f) * 100f;
             }
             else
             {
-                // Spray paint locked: 50% internal, 50% cleaning
                 qualityPercent = (internalScore * 0.50f + cleanScore * 0.50f) * 100f;
             }
             qualityPercent = Mathf.Clamp(qualityPercent, 0f, 100f);
 
-            // Track skipped aspects for feedback notes
             System.Collections.Generic.List<string> penalties = new System.Collections.Generic.List<string>();
             if (cleanScore < 0.85f) penalties.Add(cleanScore < 0.15f ? "Uncleaned" : "Partially Cleaned");
             if (isSprayUnlocked && paintScore < 0.85f) penalties.Add(paintScore < 0.15f ? "Unpainted" : "Partially Painted");
@@ -457,7 +438,6 @@ public class RepairSummaryUIController : MonoBehaviour
                 grade += $" [{string.Join(", ", penalties)}]";
             }
 
-            // Base reward scaling with quality
             float qualityMultiplier = qualityPercent / 100f;
             int basePoints = Mathf.RoundToInt(100 * qualityMultiplier);
             int speedBonus = Mathf.Clamp(60 - Mathf.FloorToInt(duration / 2f), 5, 50);
@@ -488,7 +468,6 @@ public class RepairSummaryUIController : MonoBehaviour
             
             if (itemNameText != null) itemNameText.text = leveledUp ? $"LEVEL UP! Workshop Level {currentLevel}!" : "Restoration Complete!";
             if (repairQualityText != null) repairQualityText.text = $"Repair Quality: {qualityPercent:F0}%\n{grade}";
-            // Bug a50: Time taken removed from repair summary UI panel
             if (cashEarnedText != null) cashEarnedText.text = $"Cash Earned: ${cashEarned}";
             
             if (ecoPointsText != null)
@@ -501,13 +480,11 @@ public class RepairSummaryUIController : MonoBehaviour
             Debug.Log($"[Repair Summary] Job Delivered! Quality: {qualityPercent:F0}% ({grade}). Earned ${cashEarned}, +{lastEarnedEcoPoints} EP.");
         }
         
-        // Record final status for ShiftTimerManager
         HasDeliveredJobOnTray = true;
         IsGradeF = isIncompleteJob;
         RecordedGrade = grade;
         RecordedQualityPercent = qualityPercent;
 
-        // If configured to show only when shift ends, delay opening the panel until timer reaches 0
         if (!showSummaryOnlyOnShiftEnd)
         {
             OpenSummaryPanel();
@@ -518,9 +495,7 @@ public class RepairSummaryUIController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Displays the Summary panel visually. Can be called when shift ends.
-    /// </summary>
+
     public void OpenSummaryPanel()
     {
         if (summaryPanel != null) summaryPanel.SetActive(true);
@@ -551,7 +526,6 @@ public class RepairSummaryUIController : MonoBehaviour
         else if (summaryPanel != null) summaryPanel.SetActive(false);
         if (timeTakenText != null) timeTakenText.gameObject.SetActive(false);
         
-        // F37: Clean up detached parts (loose bolts, removed covers on tables/trays)
         GameObject itemToClean = pendingDeliveryItem != null ? pendingDeliveryItem : (jobManager != null ? jobManager.currentActiveItem : null);
         if (itemToClean != null)
         {
@@ -579,7 +553,6 @@ public class RepairSummaryUIController : MonoBehaviour
             jobManager.currentActiveItem = null;
         }
 
-        // F37: Ensure all workshop drop zones are cleanly dereferenced of active customer item
         foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
         {
             if (zone.currentItem != null && (zone.currentItem == null || zone.currentItem.gameObject == null || zone.currentItem.isCustomerItem))
@@ -595,7 +568,6 @@ public class RepairSummaryUIController : MonoBehaviour
             }
         }
 
-        // F37: Ensure ToolManager references are safely reset
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && (tm.itemController == null || tm.itemController.gameObject == itemToClean))
         {

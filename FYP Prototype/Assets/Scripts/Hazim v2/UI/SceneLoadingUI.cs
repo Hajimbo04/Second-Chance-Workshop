@@ -4,10 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Reusable World-Space (or Screen-Space) async scene loading bar with percentage text.
-/// Call SceneLoadingUI.LoadScene(sceneName) from any menu or trigger.
-/// </summary>
+
 public class SceneLoadingUI : MonoBehaviour
 {
     public static SceneLoadingUI Instance { get; private set; }
@@ -62,10 +59,7 @@ public class SceneLoadingUI : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    /// <summary>
-    /// Loads the target scene asynchronously with the loading UI if present,
-    /// otherwise falls back to SceneManager.LoadScene.
-    /// </summary>
+
     public static void LoadScene(string sceneName)
     {
         if (string.IsNullOrEmpty(sceneName))

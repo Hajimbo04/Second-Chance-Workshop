@@ -3,10 +3,7 @@ using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Computer OS application panel for unlocking (with Eco-Points) and toggling
-/// low-poly workshop decor props managed by WorkshopCustomizationManager.
-/// </summary>
+
 public class WorkshopCustomizationUIController : MonoBehaviour
 {
     [Header("References")]

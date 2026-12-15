@@ -20,18 +20,14 @@ public class SaveSlotUIItem
     public Button deleteButton;
 }
 
-/// <summary>
-/// Handles Main Menu navigation: panel switching, scene loading, and exit.
-/// Attach to the Main Canvas (or an empty GameObject) and drag the panels and buttons in the Inspector.
-/// Buttons are wired automatically in code, no OnClick setup needed.
-/// </summary>
+
 public class MainMenuController : MonoBehaviour
 {
     [Header("Panels")]
-    [SerializeField] private GameObject mainPanel;           // "UI Panel"
-    [SerializeField] private GameObject loadSavePanel;       // "Load Save Panel"
-    [SerializeField] private GameObject settingsPanel;       // "Settings UI Panel"
-    [SerializeField] private GameObject levelSelectionPanel; // "Level Selection Panel"
+    [SerializeField] private GameObject mainPanel;          
+    [SerializeField] private GameObject loadSavePanel;      
+    [SerializeField] private GameObject settingsPanel;       
+    [SerializeField] private GameObject levelSelectionPanel; 
 
     [Header("Confirmation Popup")]
     [SerializeField] private GameObject confirmationPanel;
@@ -68,7 +64,7 @@ public class MainMenuController : MonoBehaviour
     [SerializeField] private SaveSlotUIItem[] saveSlots;
 
     [Header("Load Save Panel Buttons (Legacy / Fallback)")]
-    [SerializeField] private Button[] loadSlotButtons;  // Load button 1, 2, 3 (in order)
+    [SerializeField] private Button[] loadSlotButtons; 
     [SerializeField] private Button loadReturnButton;
 
     [Header("Settings Panel Buttons")]
@@ -93,7 +89,6 @@ public class MainMenuController : MonoBehaviour
         if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
         if (exitButton != null) exitButton.onClick.AddListener(OnExitClicked);
 
-        // Bind enhanced slots if assigned
         if (saveSlots != null && saveSlots.Length > 0)
         {
             for (int i = 0; i < saveSlots.Length; i++)
@@ -114,7 +109,6 @@ public class MainMenuController : MonoBehaviour
         }
         else if (loadSlotButtons != null)
         {
-            // Fallback to legacy buttons if enhanced slots are not assigned
             for (int i = 0; i < loadSlotButtons.Length; i++)
             {
                 if (loadSlotButtons[i] == null) continue;
@@ -130,7 +124,6 @@ public class MainMenuController : MonoBehaviour
             levelSelectionController = levelSelectionPanel.GetComponentInChildren<LevelSelectionController>(true);
         if (audioSettingsUI == null && settingsPanel != null) audioSettingsUI = settingsPanel.GetComponentInChildren<AudioSettingsUI>(true);
 
-        // Setup confirmation buttons
         if (confirmYesButton != null)
         {
             confirmYesButton.onClick.AddListener(() =>
@@ -153,7 +146,6 @@ public class MainMenuController : MonoBehaviour
 
     private void Start()
     {
-        // Ensure time scale is normal when hitting the main menu
         Time.timeScale = 1f;
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
@@ -233,7 +225,6 @@ public class MainMenuController : MonoBehaviour
         return -1;
     }
 
-    // ---- Main panel buttons ----
     public void OnContinueClicked()
     {
         int slot = FindMostRecentSaveSlot();
@@ -297,7 +288,6 @@ public class MainMenuController : MonoBehaviour
 #endif
     }
 
-    // ---- Load Save panel buttons ----
     public void OnLoadSlotClicked(int slot)
     {
         if (!SaveManager.HasSaveFile(slot))
@@ -312,7 +302,6 @@ public class MainMenuController : MonoBehaviour
         ShowPanel(levelSelectionPanel);
     }
 
-    // ---- Delete Slot Confirmation ----
     public void PromptDeleteSlot(int slot)
     {
         ShowConfirmation(
@@ -416,7 +405,6 @@ public class MainMenuController : MonoBehaviour
         }
         else
         {
-            // If no confirmation panel is assigned in inspector, execute immediately as fallback
             onConfirm?.Invoke();
         }
     }
@@ -430,14 +418,12 @@ public class MainMenuController : MonoBehaviour
         }
     }
 
-    // ---- Shared Return button (Load Save + Settings + Level Selection) ----
     public void OnReturnClicked()
     {
         HideConfirmation();
         ShowPanel(mainPanel);
     }
 
-    // ---- Helpers ----
     private void HideAllPanelsBeforeLoad()
     {
         if (confirmationPanel != null) confirmationPanel.SetActive(false);

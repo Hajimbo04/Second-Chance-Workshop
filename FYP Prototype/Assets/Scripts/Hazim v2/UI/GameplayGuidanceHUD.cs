@@ -4,12 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using TMPro;
 
-/// <summary>
-/// Module 2: Always-on First-Person Gameplay Guidance HUD.
-/// Displays ONLY the 1 current active objective + live count (Top-Left) and a framed
-/// Contextual Aim Tooltip Pill (Bottom-Center) parsed from FPCRaycaster's prompt.
-/// Automatically hides during Workbench, Computer, Close-Up Repair, and Win/Lose views.
-/// </summary>
+
 public class GameplayGuidanceHUD : MonoBehaviour
 {
     public enum LevelMode
@@ -60,7 +55,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
     private ElectricBoxCloseupView[] closeupViews;
     private static readonly Regex KeyBracketRegex = new Regex(@"\[([A-Za-z0-9\s/+-]+)\]", RegexOptions.Compiled);
 
-    // Pickup-style notification pill for screwdriver sorting completion (+5 Eco Points)
     private GameObject sortingToastRoot;
     private CanvasGroup sortingToastCanvasGroup;
     private TMP_Text sortingToastTitleText;
@@ -118,10 +112,7 @@ public class GameplayGuidanceHUD : MonoBehaviour
         EnsureShiftStripLinked();
     }
 
-    /// <summary>
-    /// Ensures HUD_Canvas has its own active ShiftTimerHUD driving the Top-Right ShiftStrip,
-    /// fixing scenes where Module2HUDBuilder previously wired ShiftStrip to an inactive ShiftTimerHUD.
-    /// </summary>
+
     private void EnsureShiftStripLinked()
     {
         if (hudRoot == null) return;
@@ -148,7 +139,7 @@ public class GameplayGuidanceHUD : MonoBehaviour
         localShiftHud.rentProgressText = rentTxt;
         localShiftHud.rentProgressFillImage = rentFill;
         localShiftHud.compactShiftStripFormat = true;
-        localShiftHud.normalColor = new Color(0.3608f, 1f, 0.5412f, 1f); // #5CFF8A
+        localShiftHud.normalColor = new Color(0.3608f, 1f, 0.5412f, 1f); 
     }
 
     private void Update()
@@ -170,7 +161,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
 
         bool inCloseup = IsInAssemblyCloseupView();
 
-        // Keep Top-Right ShiftStrip visible in Electric Box View & PC Repair View, while hiding FPC pills/crosshair
         if (shiftStripRoot != null && !shiftStripRoot.activeSelf)
         {
             shiftStripRoot.SetActive(true);
@@ -302,11 +292,10 @@ public class GameplayGuidanceHUD : MonoBehaviour
         csf.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
 
         TMP_FontAsset sharedFont = aimNameText != null ? aimNameText.font : (objectiveTitleText != null ? objectiveTitleText.font : null);
-        Color colPrimary = new Color(0.9098f, 1f, 0.9412f, 1f);    // #E8FFF0
-        Color colSecondary = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
-        Color colPhosphor = new Color(0.3608f, 1f, 0.5412f, 1f);   // #5CFF8A
+        Color colPrimary = new Color(0.9098f, 1f, 0.9412f, 1f);    
+        Color colSecondary = new Color(0.6588f, 0.8314f, 0.7098f, 1f); 
+        Color colPhosphor = new Color(0.3608f, 1f, 0.5412f, 1f);   
 
-        // Left info column (mirrors AimInfoCol)
         GameObject infoCol = new GameObject("InfoCol", typeof(RectTransform));
         infoCol.transform.SetParent(toast.transform, false);
         VerticalLayoutGroup vlg = infoCol.AddComponent<VerticalLayoutGroup>();
@@ -317,7 +306,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
         sortingToastTitleText = CreateToastTMP(infoCol.transform, "TitleText", sortingToastTitle, 15f, FontStyles.Bold, colPrimary, sharedFont);
         sortingToastSubtitleText = CreateToastTMP(infoCol.transform, "SubtitleText", sortingToastSubtitle, 12f, FontStyles.Normal, colSecondary, sharedFont);
 
-        // Vertical divider (mirrors AimTooltipPill divider)
         GameObject div = new GameObject("Divider", typeof(RectTransform));
         div.transform.SetParent(toast.transform, false);
         Image divImg = div.AddComponent<Image>();
@@ -329,7 +317,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
         divLe.minHeight = 24f;
         divLe.preferredHeight = 24f;
 
-        // Right reward badge pair (mirrors ActionPair + KeycapBadge)
         GameObject rewardPair = new GameObject("RewardPair", typeof(RectTransform));
         rewardPair.transform.SetParent(toast.transform, false);
         HorizontalLayoutGroup pairHlg = rewardPair.AddComponent<HorizontalLayoutGroup>();
@@ -521,7 +508,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
 
         if (!hasPrompt) return;
 
-        // Strip TMP rich-text tags for clean parsing
         string plain = Regex.Replace(rawPrompt, "<.*?>", "").Trim();
         string key = "";
         Match keyMatch = KeyBracketRegex.Match(plain);
@@ -531,7 +517,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
             plain = plain.Remove(keyMatch.Index, keyMatch.Length).Trim();
         }
 
-        // Remove common leading "Press " / "Hold " verbs and split name vs role if separated by "—" or "-" or ":"
         string cleaned = Regex.Replace(plain, @"^(Press|Hold)\s+", "", RegexOptions.IgnoreCase).Trim();
         string[] lines = cleaned.Split(new[] { '\n' }, System.StringSplitOptions.RemoveEmptyEntries);
         string primary = lines.Length > 0 ? lines[0].Trim() : cleaned;

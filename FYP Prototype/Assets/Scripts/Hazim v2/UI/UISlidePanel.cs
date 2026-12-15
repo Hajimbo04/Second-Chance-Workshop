@@ -2,10 +2,7 @@
 using UnityEngine;
 using DG.Tweening;
 
-/// <summary>
-/// Reusable UI animation component that slides a RectTransform panel onto the screen from below.
-/// Can be attached to any UI panel (e.g., Repair Summary Panel, Popups, Menus).
-/// </summary>
+
 [RequireComponent(typeof(RectTransform))]
 public class UISlidePanel : MonoBehaviour
 {

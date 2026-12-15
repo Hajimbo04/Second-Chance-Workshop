@@ -7,12 +7,7 @@ using UnityEngine.UI;
 using TMPro;
 using DG.Tweening;
 
-/// <summary>
-/// Attach to the clickable 3D tutorial device (phone / handheld) sitting on the Workbench.
-/// When clicked in Workbench View, smoothly flies to the player's camera view via DOTween
-/// and displays a multi-page World-Space Canvas tutorial on the device screen.
-/// Runs at execution order -30 (before WorkbenchToolController -20 and ItemPickupController -10).
-/// </summary>
+
 [DefaultExecutionOrder(-30)]
 public class WorkbenchTutorialDevice : MonoBehaviour
 {
@@ -262,7 +257,6 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             return;
         }
 
-        // First frame entering Workbench View
         if (!wasInWorkshopMode)
         {
             wasInWorkshopMode = true;
@@ -297,7 +291,6 @@ public class WorkbenchTutorialDevice : MonoBehaviour
 
         if (IsTransitioning) return;
 
-        // Hover & click detection on the docked 3D phone
         UpdateHoverAndClick();
     }
 
@@ -342,7 +335,6 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             if (hit.collider == null) continue;
             if (hit.collider.transform == transform || hit.collider.transform.IsChildOf(transform))
                 return true;
-            // Stop at the first non-trigger solid collider in front of the phone
             if (!hit.collider.isTrigger)
                 return false;
         }
@@ -353,13 +345,11 @@ public class WorkbenchTutorialDevice : MonoBehaviour
     {
         if (IsOpenOrTransitioning) return;
 
-        // Put down any held 3D workbench tool cleanly so it doesn't float over the phone
         if (WorkbenchToolController.Instance != null && WorkbenchToolController.Instance.HasHeldTool)
         {
             WorkbenchToolController.Instance.PutDownCurrentTool(instant: false, suppressFrameStamp: true);
         }
 
-        // Put down any currently inspected job/donor item cleanly so it returns to the workbench
         ItemPickupController[] allItems = FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None);
         foreach (ItemPickupController item in allItems)
         {
@@ -394,7 +384,6 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             notificationIndicator.SetActive(false);
         }
 
-        // Disable 3D colliders while flying/open so they never block World-Space Canvas button clicks
         SetDeviceCollidersEnabled(false);
         SetDockedLabelVisible(false);
 
@@ -488,8 +477,7 @@ public class WorkbenchTutorialDevice : MonoBehaviour
         Transform labelParent;
         RectTransform canvasRect = phoneWorldCanvas.GetComponent<RectTransform>();
 
-        // If screenUIRoot is the Canvas itself, turning off screenUIRoot disables phoneWorldCanvas,
-        // so create a lightweight sibling World-Space Canvas aligned to the exact same screen plane.
+
         if (screenUIRoot == phoneWorldCanvas.gameObject)
         {
             GameObject siblingCanvasObj = new GameObject("DockedLabelCanvas");
@@ -829,7 +817,6 @@ public class WorkbenchTutorialDevice : MonoBehaviour
             }
         }
 
-        // Positional fallback if child names were customized
         if (keyTmp == null && texts.Length >= 1) keyTmp = texts[0];
         if (actionTmp == null && texts.Length >= 2) actionTmp = texts[1];
 
