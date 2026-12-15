@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Data-driven difficulty scaling for Level 1 and Level 2 endless shifts (V2-L14 / H-29).
-/// Difficulty scales exclusively via shorter shifts down to a floor, paired with daily rent targets.
-/// </summary>
 [CreateAssetMenu(fileName = "DifficultyConfig", menuName = "FYP/Difficulty Config")]
 public class DifficultyConfig : ScriptableObject
 {
@@ -38,7 +34,6 @@ public class DifficultyConfig : ScriptableObject
             int daysPastDay2 = Mathf.Max(0, dayNumber - 2);
             baseDuration = Mathf.Max(minShiftDurationSeconds, day2StartDurationSeconds - (daysPastDay2 * durationDecreasePerDay));
         }
-
         return Mathf.Max(15f, baseDuration + Mathf.Max(0f, bonusSeconds));
     }
 
@@ -54,7 +49,6 @@ public class DifficultyConfig : ScriptableObject
     {
         string title = dayNumber <= 1 ? tutorialDayTitle : $"Workshop Shift - Day {dayNumber}";
         string appliance = dayNumber <= 1 ? "Workshop Restoration Tutorial" : "Endless Repair Orders";
-
         return new ShiftTimerManager.DayConfig
         {
             dayNumber = Mathf.Max(1, dayNumber),

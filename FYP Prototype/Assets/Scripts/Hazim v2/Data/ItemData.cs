@@ -44,7 +44,6 @@ public class ItemData : ScriptableObject
     public string itemDescription = "An item in need of repair.";
 
     [Header("Customer Dialogue & Stories")]
-    [Tooltip("Optional custom dialogues for this item. If empty, uses the built-in 5-story pool for this item's shop type.")]
     public List<CustomerDialogueEntry> customerDialogues = new List<CustomerDialogueEntry>();
 
     [HideInInspector]
@@ -94,7 +93,7 @@ public class ItemData : ScriptableObject
     [Tooltip("Amount of Eco-Points rewarded for successfully replacing this part.")]
     public int ecoPointsReward = 50;
 
-    [Header("Delivery & Payout (V2-L15 / V2-L08)")]
+    [Header("Delivery & Payout")]
     [Tooltip("Which shop / daily delivery marker accepts this repaired item.")]
     public DeliveryShopType destinationShop = DeliveryShopType.CornerKitchen;
 
@@ -112,7 +111,7 @@ public class ItemData : ScriptableObject
     [Min(1)]
     public int baseXPReward = 100;
 
-    [Header("Eco-Ledger Metrics (H-26 / L-24)")]
+    [Header("Eco-Ledger Metrics")]
     [Tooltip("E-waste mass diverted from landfill (kg).")]
     [Min(0f)]
     public float eWasteSavedKg = 1.5f;
@@ -126,11 +125,9 @@ public class ItemData : ScriptableObject
     public float lifespanAddedYears = 3.0f;
 
     [TextArea(1, 3)]
-    [Tooltip("One-line justification for the FYP paper.")]
     public string ecoJustification = "";
 
     [Header("Spawning")]
-    [Tooltip("The PREFAB asset spawned for this item. If empty, JobManager's default itemPrefab is used.")]
     public GameObject itemPrefab;
 
     public string GetDestinationShopDisplayName()
@@ -174,7 +171,6 @@ public class ItemData : ScriptableObject
     {
         if (customerDialogues != null && customerDialogues.Count > 0)
             return customerDialogues;
-
         return GetDefaultDialoguesForShop(destinationShop);
     }
 

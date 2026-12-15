@@ -120,11 +120,8 @@ public class SceneLoadingUI : MonoBehaviour
 
     private IEnumerator LoadSceneRoutine(string sceneName)
     {
-        // Let Unity render at least 2 frames with the loading panel visible at 0%
-        // before LoadSceneAsync begins its heavy scene deserialization.
         yield return null;
         yield return null;
-
         AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
         if (op == null)
         {
@@ -138,13 +135,10 @@ public class SceneLoadingUI : MonoBehaviour
 
         while (!op.isDone)
         {
-            // Unity's AsyncOperation.progress goes from 0.0 to 0.9 while loading
             float targetProgress = Mathf.Clamp01(op.progress / 0.9f);
-            // Cap dt so a heavy load hitch doesn't jump the bar straight from 0% to 100% in a single frame
             float dt = Mathf.Min(Time.unscaledDeltaTime, 0.05f);
             displayedProgress = Mathf.MoveTowards(displayedProgress, targetProgress, barSmoothSpeed * dt);
             UpdateVisuals(displayedProgress);
-
             if (op.progress >= 0.9f && displayedProgress >= 0.999f)
             {
                 UpdateVisuals(1f);
@@ -155,17 +149,14 @@ public class SceneLoadingUI : MonoBehaviour
                 }
                 op.allowSceneActivation = true;
             }
-
             yield return null;
         }
-
         isLoading = false;
     }
 
     private void UpdateVisuals(float progress01)
     {
         float clamped = Mathf.Clamp01(progress01);
-
         if (progressSlider != null)
         {
             progressSlider.value = clamped;

@@ -3,7 +3,6 @@ using UnityEngine;
 using UnityEngine.Events;
 using UnityEngine.Playables;
 
-/// <summary>Runs a loss Timeline before showing the loss UI. Attach to an always-active manager.</summary>
 [DisallowMultipleComponent]
 public class LoseCutsceneController : MonoBehaviour
 {
@@ -86,7 +85,6 @@ public class LoseCutsceneController : MonoBehaviour
 
     private void Update()
     {
-        // Hold mode keeps the final exterior shot while the lose panel is visible.
         if (!IsPlaying || director == null) return;
         double duration = director.duration;
         if (double.IsNaN(duration) || double.IsInfinity(duration) || director.time < duration - 0.001) return;

@@ -41,11 +41,11 @@ public class ComputerOSController : MonoBehaviour
     public Button homeUpgradesTileButton;
     public Button homeEcoTileButton;
     public Button homeDecorTileButton;
-    [Tooltip("Optional live subtitle on the Job Board Home tile (e.g., '3 repair requests available').")]
+    [Tooltip("Live subtitle on the Job Board Home tile (e.g., '3 repair requests available').")]
     public TMP_Text homeJobsSubtitleText;
-    [Tooltip("Optional live subtitle on the Eco Milestones Home tile (e.g., '2 / 6 badges unlocked').")]
+    [Tooltip("Live subtitle on the Eco Milestones Home tile (e.g., '2 / 6 badges unlocked').")]
     public TMP_Text homeEcoSubtitleText;
-    [Tooltip("Optional live subtitle on the Workshop Decor Home tile (e.g., 'Spend Eco-Points (75 EP)').")]
+    [Tooltip("Live subtitle on the Workshop Decor Home tile (e.g., 'Spend Eco-Points (75 EP)').")]
     public TMP_Text homeDecorSubtitleText;
 
     [Header("OS Navigation Buttons (Persistent Left Sidebar)")]
@@ -54,16 +54,16 @@ public class ComputerOSController : MonoBehaviour
     public Button upgradesTabButton;
     public Button ecoMilestonesTabButton;
     public Button customizationTabButton;
-    [Tooltip("Optional notification dot/icon on the Eco Milestones tab button when a reward is ready to claim.")]
+    [Tooltip("Notification dot/icon on the Eco Milestones tab button when a reward is ready to claim.")]
     public GameObject ecoMilestonesReadyBadge;
     public Button closeAppsButton;
     public Button abortJobButton;
 
     [Header("Sidebar Active Highlight Styling")]
-    public Color activeTabBgColor = new Color(0.3608f, 1f, 0.5412f, 0.16f);     // #5CFF8A @ 16%
-    public Color inactiveTabBgColor = new Color(0f, 0f, 0f, 0f);                // Transparent
-    public Color activeTabTextColor = new Color(0.3608f, 1f, 0.5412f, 1f);      // #5CFF8A
-    public Color inactiveTabTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f); // #A8D4B5
+    public Color activeTabBgColor = new Color(0.3608f, 1f, 0.5412f, 0.16f);
+    public Color inactiveTabBgColor = new Color(0f, 0f, 0f, 0f);
+    public Color activeTabTextColor = new Color(0.3608f, 1f, 0.5412f, 1f);
+    public Color inactiveTabTextColor = new Color(0.6588f, 0.8314f, 0.7098f, 1f);
 
     public ComputerAppTab CurrentTab { get; private set; } = ComputerAppTab.None;
 
@@ -97,7 +97,6 @@ public class ComputerOSController : MonoBehaviour
         if (upgradesUI == null) upgradesUI = FindFirstObjectByType<UpgradesUIController>();
         if (ecoMilestonesUI == null) ecoMilestonesUI = FindFirstObjectByType<EcoMilestonesUIController>();
         if (customizationUI == null) customizationUI = FindFirstObjectByType<WorkshopCustomizationUIController>();
-
         if (homeTabButton != null) homeTabButton.onClick.AddListener(OpenHome);
         if (jobBoardTabButton != null) jobBoardTabButton.onClick.AddListener(OpenJobBoard);
         if (shopTabButton != null) shopTabButton.onClick.AddListener(OpenShop);
@@ -105,8 +104,6 @@ public class ComputerOSController : MonoBehaviour
         if (ecoMilestonesTabButton != null) ecoMilestonesTabButton.onClick.AddListener(OpenEcoMilestones);
         if (customizationTabButton != null) customizationTabButton.onClick.AddListener(OpenCustomization);
         if (closeAppsButton != null) closeAppsButton.onClick.AddListener(CloseAndExitComputer);
-
-        // Wire Home 3x2 app launch tiles
         if (homeJobTileButton != null) homeJobTileButton.onClick.AddListener(OpenJobBoard);
         if (homeShopTileButton != null) homeShopTileButton.onClick.AddListener(OpenShop);
         if (homeUpgradesTileButton != null) homeUpgradesTileButton.onClick.AddListener(OpenUpgrades);
@@ -123,7 +120,6 @@ public class ComputerOSController : MonoBehaviour
         RefreshEcoReadyBadge();
     }
 
-    /// <summary>Called by ComputerUIConfigurator when the player sits down at the Workshop PC.</summary>
     public void OnEnteredComputerMode()
     {
         RefreshTopBarAndHome();

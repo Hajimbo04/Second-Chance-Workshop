@@ -270,7 +270,6 @@ public class GameplayGuidanceHUD : MonoBehaviour
         rt.pivot = new Vector2(0.5f, 0f);
         rt.anchoredPosition = new Vector2(0f, 112f);
 
-        // Reuse the exact Item Pickup / AimTooltipPill visual style (holo-glass frame, font, keycap badge)
         Image bg = toast.AddComponent<Image>();
         Image aimBg = aimTooltipRoot != null ? aimTooltipRoot.GetComponent<Image>() : null;
         if (aimBg != null && aimBg.sprite != null)

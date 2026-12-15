@@ -2,7 +2,6 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Events;
 
-/// <summary>PC assembly with automatic case opening and closing.</summary>
 public class PCAssemblyController : ElectricBoxAssemblyController
 {
     [Header("Optional Repair Power Requirement")]
@@ -39,8 +38,6 @@ public class PCAssemblyController : ElectricBoxAssemblyController
     }
     protected override void PrepareInstalledModel(GameObject model)
     {
-        // Installed models stay in their authored socket poses. Loose pickup prefabs
-        // remain separate objects and retain their normal gravity settings.
         foreach (var body in model.GetComponentsInChildren<Rigidbody>(true))
         {
             if (!body.isKinematic)
@@ -111,7 +108,6 @@ public class PCAssemblyController : ElectricBoxAssemblyController
         if (closing == null) return;
         StopCoroutine(closing);
         closing = null;
-        // Do not leave a repaired machine with a half-open case if the component is disabled.
         FinishClosing();
     }
 }

@@ -4,7 +4,6 @@ using UnityEngine.SceneManagement;
 public class ComputerTriggerZone : MonoBehaviour
 {
     public WorkshopViewManager viewManager;
-    [Tooltip("Scene name where entering computer view is disabled (e.g. Proto_v4). Leave empty to allow in all scenes.")]
     public string disabledInScene = "Proto_v4";
 
     private bool IsDisabledInCurrentScene()

@@ -51,9 +51,6 @@ public class ComputerUIConfigurator : MonoBehaviour
     private void UpdateRaycasterState()
     {
         if (raycasters == null || raycasters.Length == 0 || viewManager == null) return;
-
-        // Unity's GraphicRaycaster still raycasts through an inactive World-Space Canvas worldCamera!
-        // Only allow clicks on the Computer OS canvas while actively in Computer Mode.
         bool allowClicks = viewManager.IsInComputerMode && !viewManager.IsTransitioning;
         if (allowClicks && !wasInComputerMode && computerOS != null)
         {

@@ -46,8 +46,6 @@ public class UISlidePanel : MonoBehaviour
     private float GetCalculatedOffset()
     {
         if (offscreenOffsetY > 0f) return offscreenOffsetY;
-
-        // Auto-calculate offset: panel height + extra margin (or screen height)
         Canvas canvas = GetComponentInParent<Canvas>();
         float canvasHeight = canvas != null ? canvas.GetComponent<RectTransform>().rect.height : Screen.height;
         float panelHeight = rectTransform.rect.height > 0 ? rectTransform.rect.height : 600f;
@@ -55,20 +53,13 @@ public class UISlidePanel : MonoBehaviour
         return canvasHeight * 0.5f + panelHeight + 100f;
     }
 
-    /// <summary>
-    /// Slides the panel into view from below.
-    /// </summary>
     public void Show(Action onComplete = null)
     {
         Initialize();
-
         if (activeTween != null && activeTween.IsActive()) activeTween.Kill();
-
         gameObject.SetActive(true);
-
         float offset = GetCalculatedOffset();
         rectTransform.anchoredPosition = new Vector2(originalPosition.x, originalPosition.y - offset);
-
         activeTween = rectTransform.DOAnchorPos(originalPosition, duration)
             .SetEase(showEase)
             .SetUpdate(ignoreTimeScale)
@@ -78,25 +69,19 @@ public class UISlidePanel : MonoBehaviour
             });
     }
 
-    /// <summary>
-    /// Slides the panel down off-screen and deactivates the GameObject when finished.
-    /// </summary>
     public void Hide(Action onComplete = null)
     {
         Initialize();
-
         if (activeTween != null && activeTween.IsActive()) activeTween.Kill();
-
         float offset = GetCalculatedOffset();
         Vector2 targetPos = new Vector2(originalPosition.x, originalPosition.y - offset);
-
         activeTween = rectTransform.DOAnchorPos(targetPos, duration)
             .SetEase(hideEase)
             .SetUpdate(ignoreTimeScale)
             .OnComplete(() =>
             {
                 gameObject.SetActive(false);
-                rectTransform.anchoredPosition = originalPosition; // reset position for safety
+                rectTransform.anchoredPosition = originalPosition;
                 onComplete?.Invoke();
             });
     }
