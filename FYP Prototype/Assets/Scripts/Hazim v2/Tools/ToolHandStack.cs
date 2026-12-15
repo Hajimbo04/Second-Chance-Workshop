@@ -199,7 +199,6 @@ public class ToolHandStack : MonoBehaviour
         return tool;
     }
 
->
     public void DropAllTools(Vector3 dropOrigin, Vector3 forwardDir)
     {
         if (carriedTools.Count == 0) return;

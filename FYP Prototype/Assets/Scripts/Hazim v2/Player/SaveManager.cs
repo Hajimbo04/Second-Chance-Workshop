@@ -497,6 +497,8 @@ public class SaveManager : MonoBehaviour
             currentData = new WorkshopSaveData();
             CheckToolUnlocks();
             if (ecoLedger != null) ecoLedger.UpdateCashUI();
+            WorkshopCustomizationManager freshDecorMgr = FindFirstObjectByType<WorkshopCustomizationManager>();
+            if (freshDecorMgr != null) freshDecorMgr.ApplySavedDecorStates();
             SaveGame();
             return;
         }
@@ -715,6 +717,8 @@ public class SaveManager : MonoBehaviour
             {
                 currentData.dayStartCash = currentData.playerCash;
             }
+            WorkshopCustomizationManager decorMgr = FindFirstObjectByType<WorkshopCustomizationManager>();
+            if (decorMgr != null) decorMgr.ApplySavedDecorStates();
             UpdateAccreditationHUD();
             Debug.Log($"[SaveManager] Save Loaded from Slot {activeSlot}! Level: {currentData.playerLevel} | Cash: ${currentData.playerCash} | Day: {CurrentDay}");
         }
@@ -751,6 +755,8 @@ public class SaveManager : MonoBehaviour
                 DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
                 if (drawer != null) drawer.SyncPhysicalInventory();
         }
+        WorkshopCustomizationManager resetDecorMgr = FindFirstObjectByType<WorkshopCustomizationManager>();
+        if (resetDecorMgr != null) resetDecorMgr.ApplySavedDecorStates();
         UpdateAccreditationHUD();
         Debug.Log($"[SaveManager] Save file deleted for Slot {activeSlot}! Reset to Level 1, $0 Cash, and Empty Inventory.");
     }

@@ -562,6 +562,43 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
+    private void ClearWorkbenchDonorItems()
+    {
+        if (jobManager == null) jobManager = FindFirstObjectByType<JobManager>();
+
+        PlayerCarryController carry = FindFirstObjectByType<PlayerCarryController>();
+        if (carry != null && carry.isCarrying && carry.HeldItem != null && !carry.HeldItem.isCustomerItem)
+        {
+            GameObject heldDonor = carry.HeldItem.gameObject;
+            DisassemblyController heldDisasm = heldDonor.GetComponent<DisassemblyController>();
+            if (heldDisasm != null) heldDisasm.SweepDetachedParts();
+            if (jobManager != null && jobManager.currentDonorItem == heldDonor)
+            {
+                jobManager.currentDonorItem = null;
+            }
+            carry.ForceClearHeldItem(destroyItem: true);
+        }
+
+        foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
+        {
+            if (zone == null || !zone.isWorkbenchZone || zone.donorItem == null) continue;
+
+            ItemPickupController donorPickup = zone.donorItem;
+            GameObject donorObj = donorPickup.gameObject;
+
+            DisassemblyController disasm = donorObj.GetComponent<DisassemblyController>();
+            if (disasm != null) disasm.SweepDetachedParts();
+
+            zone.ClearOccupancy(donorPickup);
+            if (jobManager != null && jobManager.currentDonorItem == donorObj)
+            {
+                jobManager.currentDonorItem = null;
+            }
+
+            Destroy(donorObj);
+        }
+    }
+
     public void RegisterTutorialWorkshopEntry()
     {
         if (currentDayConfig == null || tutorialPlayerEntered ||
@@ -700,6 +737,7 @@ public class ShiftTimerManager : MonoBehaviour
         if (retryInProgress) return;
 
         ClearUnfinishedCustomerJob();
+        ClearWorkbenchDonorItems();
 
         foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
         {

@@ -4,6 +4,7 @@ using UnityEngine;
 using DG.Tweening;
 
 
+[DefaultExecutionOrder(60)]
 public class WorkshopCustomizationManager : MonoBehaviour
 {
     [System.Serializable]
