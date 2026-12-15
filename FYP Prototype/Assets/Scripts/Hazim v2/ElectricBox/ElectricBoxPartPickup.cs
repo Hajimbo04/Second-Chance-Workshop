@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Identity for a loose electric-box part. Do not also add SortableTool or ItemPickupController.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(Collider))]
 public class ElectricBoxPartPickup : MonoBehaviour

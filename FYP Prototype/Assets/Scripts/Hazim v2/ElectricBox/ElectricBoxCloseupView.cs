@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Attach to the electric-box root. Borrows a camera for repair, then restores its state.</summary>
 [DisallowMultipleComponent]
 public class ElectricBoxCloseupView : MonoBehaviour
 {
@@ -12,12 +11,9 @@ public class ElectricBoxCloseupView : MonoBehaviour
     public KeyCode exitKey = KeyCode.E;
     [Range(15f, 90f)] public float closeupFieldOfView = 45f;
     [Min(0f)] public float zoomDuration = 0.35f;
-    [Tooltip("Optional additional gameplay scripts to suspend. Never add ElectricBoxInteractor or this component.")]
     public Behaviour[] additionalControls;
-    [Tooltip("Audio bridge for view transition woosh sound.")]
     public ViewTransitionAudioBridge transitionAudio;
     [Header("Player Visibility")]
-    [Tooltip("Player root containing the body meshes and colliders. Auto-found from FirstPersonController if empty.")]
     public Transform playerRoot;
     public bool hidePlayerMesh = true;
     private readonly Dictionary<Renderer, bool> playerRendererStates = new Dictionary<Renderer, bool>();

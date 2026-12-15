@@ -13,7 +13,7 @@ public class DrawerSlot
     public Transform slotTransform;
     [HideInInspector] public GameObject currentInstance;
 
-    [Header("Feature 27: In-World Item Count UI")]
+    [Header("In-World Item Count UI")]
     [Tooltip("Optional in-world TextMeshPro component for this slot (auto-created if left unassigned).")]
     public TMP_Text countLabelText;
     [Tooltip("Optional custom anchor or transform position for the count label.")]
@@ -33,7 +33,7 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     [Header("Physical Inventory (F13)")]
     public List<DrawerSlot> physicalSlots = new List<DrawerSlot>();
 
-    [Header("Feature 27: Real-world UI Settings")]
+    [Header("Real-world UI Settings")]
     [Tooltip("Whether to hide the count label when the slot stock is 0.")]
     public bool hideLabelWhenEmpty = true;
     [Tooltip("Offset relative to slotTransform or labelAnchor where the world-space UI spawns.")]
@@ -58,8 +58,6 @@ public class DiegeticInventoryDrawer : MonoBehaviour
     void Start()
     {
         if (viewManager == null) viewManager = FindFirstObjectByType<WorkshopViewManager>();
-
-        // Migrate legacy Alpha7 scene/prefab overrides to Tab
         if (toggleDrawerKey == KeyCode.Alpha7)
         {
             toggleDrawerKey = KeyCode.Tab;
@@ -69,12 +67,10 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         {
             drawerTransform.localPosition = closedLocalPosition;
         }
-
         InitializeSlotLabels();
         SyncPhysicalInventory();
     }
 
-    [Tooltip("Drawer shortcut while in Workbench View (outside Workbench View, TAB opens DiegeticTabUI).")]
     public KeyCode toggleDrawerKey = KeyCode.Tab;
 
     void Update()
@@ -138,10 +134,6 @@ public class DiegeticInventoryDrawer : MonoBehaviour
         activeCoroutine = StartCoroutine(AutoCatchSequence());
     }
 
-    /// <summary>
-    /// Runs the flying part deposit animation on the drawer itself (which stays active
-    /// across FPC <-> Workbench camera transitions, unlike PlayerCarryController on the player camera).
-    /// </summary>
     public void PlayRestockAnimation(GameObject item, string partID, int quantity, WorkshopDropZone dropZone)
     {
         StartCoroutine(AnimateRestockRoutine(item, partID, quantity, dropZone));
@@ -309,19 +301,16 @@ public class DiegeticInventoryDrawer : MonoBehaviour
             Transform anchor = slot.labelAnchor != null ? slot.labelAnchor : slot.slotTransform;
             if (anchor == null) continue;
 
-            // If not assigned in inspector, attempt to find an existing TMP_Text child
             if (slot.countLabelText == null)
             {
                 slot.countLabelText = anchor.GetComponentInChildren<TMP_Text>(true);
             }
 
-            // If still null, dynamically spawn a clean World-Space TMP_Text object attached to the drawer
             if (slot.countLabelText == null)
             {
                 GameObject labelObj = new GameObject($"WorldCount_{slot.partID}");
                 labelObj.transform.SetParent(anchor, false);
                 labelObj.transform.localPosition = labelLocalOffset;
-                // Face slightly tilted upwards so player standing or inspecting table sees it clearly
                 labelObj.transform.localRotation = Quaternion.Euler(45f, 0f, 0f);
 
                 TMP_Text tmp = labelObj.AddComponent<TextMeshPro>();
@@ -345,12 +334,8 @@ public class DiegeticInventoryDrawer : MonoBehaviour
             if (slot == null) continue;
 
             int count = 0;
-            if (partsBin != null && partsBin.inventoryCounts.TryGetValue(slot.partID, out count))
-            {
-                // count loaded
-            }
+            if (partsBin != null && partsBin.inventoryCounts.TryGetValue(slot.partID, out count)) {  }
 
-            // Feature 27: Update real-world UI label
             if (slot.countLabelText != null)
             {
                 if (count > 0)
@@ -374,7 +359,6 @@ public class DiegeticInventoryDrawer : MonoBehaviour
                 }
             }
 
-            // Sync miniature 3D model
             if (count > 0)
             {
                 if (slot.currentInstance == null && (slot.miniaturePrefab == null || slot.slotTransform == null))

@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Spawns exactly one of each required part across unique shuffled spawn points.</summary>
 public class ElectricBoxPartSpawner : MonoBehaviour
 {
     public ElectricBoxAssemblyController assembly;
@@ -65,7 +64,6 @@ public class ElectricBoxPartSpawner : MonoBehaviour
         }
         finally { spawning = false; }
     }
-    // Prevent remaining batches (or a later Start) from spawning after debug completion.
     public void StopSpawningForDebugCompletion()
     {
         StopAllCoroutines();

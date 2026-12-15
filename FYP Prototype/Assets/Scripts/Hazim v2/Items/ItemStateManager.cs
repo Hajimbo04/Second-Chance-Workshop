@@ -39,10 +39,6 @@ public class ItemStateManager : MonoBehaviour
         return dis.accessCoverMesh.activeInHierarchy && dis.accessCoverMesh.transform.IsChildOf(this.transform);
     }
 
-    /// <summary>
-    /// Returns true when the appliance is mid-repair (back cover detached, panel in flight,
-    /// or bolts unscrewed / not fully tightened back in).
-    /// </summary>
     public bool IsMidRepair()
     {
         DisassemblyController dis = GetComponent<DisassemblyController>();
@@ -85,27 +81,16 @@ public class ItemStateManager : MonoBehaviour
         return paint != null && paint.isPainted;
     }
 
-    /// <summary>
-    /// Checks if all physical assembly is completed (internal parts replaced, cover attached, and bolts secured).
-    /// </summary>
     public bool IsPhysicallyAssembled()
     {
         return AreAllInternalPartsInstalled() && IsCoverAttached() && AreAllBoltsSecured();
     }
 
-    /// <summary>
-    /// Determines whether the item is in a deliverable state to complete the job.
-    /// In F34/F36, physically assembled appliances can be delivered even if cleaning/painting was skipped.
-    /// </summary>
     public bool IsReadyForDelivery()
     {
         return IsPhysicallyAssembled() || currentState == ItemState.Completed;
     }
 
-    /// <summary>
-    /// Dynamically evaluates all repair aspects of the item (F36/F34) and updates currentState accordingly.
-    /// Allows the player to complete cleaning, painting, disassembly, internal replacement, and reassembly in any order.
-    /// </summary>
     public void EvaluateOverallItemState()
     {
         bool partsDone = AreAllInternalPartsInstalled();
@@ -116,7 +101,6 @@ public class ItemStateManager : MonoBehaviour
 
         if (partsDone && coverOn && boltsSecured)
         {
-            // Fully assembled! Cleaning completes 100% quality; painting is an optional custom finish bonus
             ChangeState(ItemState.Completed);
             if (cleaned)
             {
@@ -132,14 +116,12 @@ public class ItemStateManager : MonoBehaviour
 
         if (!coverOn)
         {
-            // Cover is off: either still replacing internal parts or ready to reattach cover
             ChangeState(partsDone ? ItemState.Reassembly : ItemState.InternalRepair);
             return;
         }
 
         if (!boltsSecured)
         {
-            // Cover is on, but bolts are loose or removed
             DisassemblyController dis = GetComponent<DisassemblyController>();
             if (dis != null && dis.isReassemblingBolts)
             {
@@ -152,7 +134,6 @@ public class ItemStateManager : MonoBehaviour
             return;
         }
 
-        // Cover is on and all bolts are tightened, but internal parts were not replaced
         ChangeState(ItemState.Disassembly);
     }
 }

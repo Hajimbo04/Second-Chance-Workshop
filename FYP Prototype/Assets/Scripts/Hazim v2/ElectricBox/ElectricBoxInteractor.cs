@@ -1,7 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>Configurable outside pickup, view entry/exit, part installation and drop. No inventory UI required.</summary>
 [DisallowMultipleComponent]
 public class ElectricBoxInteractor : MonoBehaviour
 {
@@ -76,13 +75,11 @@ public class ElectricBoxInteractor : MonoBehaviour
         { ClearHover(); ReportBlockedPickup($"Shift state is {timer.CurrentState}. Retry/start the shift before picking up parts."); return; }
         if (viewManager != null && (viewManager.IsInWorkshopMode || viewManager.IsInComputerMode || viewManager.IsTransitioning))
         { ClearHover(); ReportBlockedPickup("Exit the normal workbench/computer mode before collecting loose parts."); return; }
-        // Ignore the key that just changed view, regardless of component Update order.
         if (currentView != null && currentView.LastViewChangeFrame == Time.frameCount) { ClearHover(); return; }
         bool inCloseup = currentView != null && currentView.IsActive;
         if (inCloseup)
         {
             CurrentPrompt = $"Press [{currentView.exitKey}] to Exit View";
-            // The view component owns this key. It must never also install a part.
             if (Input.GetKeyDown(currentView.exitKey)) { ClearHover(); return; }
         }
         Camera activeCamera = inCloseup ? currentView.closeupCamera : interactionCamera;
@@ -142,7 +139,6 @@ public class ElectricBoxInteractor : MonoBehaviour
         if (!inCloseup && Input.GetKeyDown(dropKey) && HeldPart != null) { DropHeldPart(); return; }
         if (inCloseup && !CurrentPrompt.Contains("Exit View"))
             CurrentPrompt += $"\nPress [{currentView.exitKey}] to Exit View";
-        // In close-up only installation is available; E remains exclusively view exit.
         if (inCloseup && hoveredSocket == null) return;
         KeyCode actionKey = hoveredSocket != null ? installKey : interactKey;
         bool actionPressed = Input.GetKeyDown(actionKey);
@@ -177,7 +173,6 @@ public class ElectricBoxInteractor : MonoBehaviour
     private bool RaycastIgnoringPlayer(Ray ray, float distance, out RaycastHit nearest)
     {
         int count;
-        // Grow only when saturated so a player collider cannot hide a valid hit beyond a full buffer.
         while (true)
         {
             count = Physics.RaycastNonAlloc(ray, interactionHits, distance, interactionLayers, QueryTriggerInteraction.Collide);
@@ -195,7 +190,6 @@ public class ElectricBoxInteractor : MonoBehaviour
             var entry = candidate.collider.GetComponent<RepairViewEntryCollider>();
             if (entry != null)
             {
-                // The broad entry volume must never intercept installation rays.
                 if (!enterCloseupWhenLookingAtBox || (currentView != null && currentView.IsActive) ||
                     !entry.isActiveAndEnabled || entry.TargetView == null || !entry.TargetView.isActiveAndEnabled) continue;
             }
@@ -233,8 +227,6 @@ public class ElectricBoxInteractor : MonoBehaviour
                 foundSocket = true;
             }
             if (foundSocket) return true;
-            // Thin meshes can be difficult to hit exactly. Assist only around a matching
-            // socket in this PC, never across world geometry or into another assembly.
             float bestPixels = Mathf.Max(0f, pcSocketAssistPixels);
             foreach (var slot in pc.requiredParts)
             {
@@ -249,8 +241,6 @@ public class ElectricBoxInteractor : MonoBehaviour
                 float pixels = Vector2.Distance(new Vector2(screen.x, screen.y), Input.mousePosition);
                 if (pixels >= bestPixels) continue;
                 bestPixels = pixels;
-                // RaycastHit's collider cannot be assigned. Aim a second ray directly at
-                // the socket collider to obtain the real hit used by existing input code.
                 Ray assisted = new Ray(ray.origin, (point - ray.origin).normalized);
                 if (collider.Raycast(assisted, out RaycastHit socketHit, distance))
                 { nearest = socketHit; foundSocket = true; }
@@ -351,7 +341,6 @@ public class ElectricBoxInteractor : MonoBehaviour
         ClearHeldPartGuidance();
         guidanceId = id;
         if (string.IsNullOrEmpty(id)) return;
-        // Resolve targets only when the held identity changes, not every frame.
         foreach (ElectricBoxSocket socket in FindObjectsByType<ElectricBoxSocket>(FindObjectsSortMode.None))
         {
             if (socket.Assembly == null || !socket.Assembly.CanInstall(socket, id)) continue;
@@ -374,7 +363,6 @@ public class ElectricBoxInteractor : MonoBehaviour
     private void OnDisable() { ClearHeldPartGuidance(); ClearHover(); if (currentView != null) currentView.ExitView(); }
     private void OnDestroy()
     {
-        // Avoid leaving a permanently hidden collectible when this interactor is removed.
         if (HeldPart != null) { SetPartPhysicsAndColliders(HeldPart, true); HeldPart.gameObject.SetActive(true); }
         foreach (var part in additionalHeldParts)
             if (part != null) { SetPartPhysicsAndColliders(part, true); part.gameObject.SetActive(true); }

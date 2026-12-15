@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Runtime link between a real installed model and its assembly slot.</summary>
 [DisallowMultipleComponent]
 public class InstalledAssemblyPart : MonoBehaviour
 {
