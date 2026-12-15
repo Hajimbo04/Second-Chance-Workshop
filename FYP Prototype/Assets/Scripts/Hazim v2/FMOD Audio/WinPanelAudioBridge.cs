@@ -2,11 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native audio bridge for the Win Panel.
-/// Attach to the Win Panel GameObject. Call PlayWinAudio() when the panel shows.
-/// Does NOT require modifications to ShiftTimerManager.
-/// </summary>
+
 public class WinPanelAudioBridge : MonoBehaviour
 {
     [Header("FMOD Event References - Win")]
@@ -34,9 +30,6 @@ public class WinPanelAudioBridge : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Play the win fanfare. Call this when the Win Panel becomes visible.
-    /// </summary>
     public void PlayWinAudio()
     {
         if (IsFMODActive)

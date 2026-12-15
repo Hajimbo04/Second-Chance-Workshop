@@ -3,17 +3,7 @@ using FMODUnity;
 using FMOD.Studio;
 using System.Collections;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for loose PC components (cpu, gpu, ram, psu, etc.).
-/// Attaches to the same GameObject as PCComponentPickup (each PC-component prefab) and plays
-/// pickup / drop / install sounds by observing Unity lifecycle messages, since the shared
-/// ElectricBoxInteractor exposes no events and cannot be modified.
-///
-/// PC components reuse the ElectricBoxInteractor flow, so the lifecycle mapping is identical:
-///   Pickup  -> SetActive(false)  (PickUp)         -> OnDisable
-///   Drop    -> SetActive(true)   (DropHeldPart)   -> OnEnable
-///   Install -> Destroy(go)       (InstallHeldPart)-> OnDestroy (object already inactive)
-/// </summary>
+
 [DisallowMultipleComponent]
 [RequireComponent(typeof(PCComponentPickup))]
 public class PCComponentPickupAudioBridge : MonoBehaviour

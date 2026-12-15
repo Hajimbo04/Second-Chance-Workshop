@@ -2,21 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for the Shift Countdown Timer and Level Win/Lose outcomes.
-/// Attaches to ShiftTimerManager (or any listener object in the scene).
-/// Does NOT require modifications to ShiftTimerManager.
-/// 
-/// Handles:
-/// SEC A:
-/// - Timer ticking normal (e.g. TIMER NORMAL.ogg)
-/// - Timer ticking rushed (red) (e.g. TIMER RED.ogg)
-/// - Timer run out (when zero) (e.g. TIMER END WARNING.ogg)
-/// 
-/// SEC C:
-/// - Win level sfx (e.g. WIN SFX SAMPLE.ogg)
-/// - Lose level sfx (e.g. LOSE SFX SAMPLE.ogg)
-/// </summary>
+
 public class FMODShiftTimerAudioBridge : MonoBehaviour
 {
     [Header("FMOD Event References - SEC A (Timer)")]
@@ -79,7 +65,7 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
             {
                 unityAudioSource = gameObject.AddComponent<AudioSource>();
                 unityAudioSource.playOnAwake = false;
-                unityAudioSource.spatialBlend = 0f; // Global 2D UI / HUD audio
+                unityAudioSource.spatialBlend = 0f; 
             }
         }
         unityAudioSource.spatialBlend = 0f;
@@ -118,7 +104,7 @@ public class FMODShiftTimerAudioBridge : MonoBehaviour
 
     private void HandleTimeUpdated(float timeRemaining, float totalDuration)
     {
-        // Detect reaching zero from ShiftTimerManager.OnTimeUpdated without changing ShiftTimerManager
+
         if (timeRemaining <= 0.001f && !hasTriggeredZeroAlarm)
         {
             hasTriggeredZeroAlarm = true;

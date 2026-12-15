@@ -134,22 +134,18 @@ public class MainMenuAudioBridge : MonoBehaviour
         Debug.Log("[MainMenuAudioBridge] SubscribeToButtons called");
         var buttons = new System.Collections.Generic.List<Button>();
 
-        // Use reflection to access private fields
         var controllerType = menuController.GetType();
         var flags = BindingFlags.NonPublic | BindingFlags.Instance;
 
-        // Main Panel Buttons
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "playButton") as Button, "playButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "loadButton") as Button, "loadButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsButton") as Button, "settingsButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "exitButton") as Button, "exitButton");
 
-        // Return Buttons
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "loadReturnButton") as Button, "loadReturnButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsReturnButton") as Button, "settingsReturnButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "levelSelectionReturnButton") as Button, "levelSelectionReturnButton");
 
-        // Confirmation Buttons - unique click sounds, shared hover
         var confirmYes = GetPrivateField(controllerType, flags, "confirmYesButton") as Button;
         var confirmNo = GetPrivateField(controllerType, flags, "confirmNoButton") as Button;
         if (confirmYes != null)
@@ -171,12 +167,9 @@ public class MainMenuAudioBridge : MonoBehaviour
             Debug.Log("[MainMenuAudioBridge] confirmNoButton is null");
         }
 
-        // Save Slot Buttons (Enhanced)
-        // SaveSlotUIItem is a top-level class in the same file, not nested
         var saveSlotsType = System.Type.GetType("SaveSlotUIItem, Assembly-CSharp");
         if (saveSlotsType == null)
         {
-            // Try getting from the same assembly as MainMenuController
             var assembly = controllerType.Assembly;
             saveSlotsType = assembly.GetType("SaveSlotUIItem");
         }
@@ -199,7 +192,6 @@ public class MainMenuAudioBridge : MonoBehaviour
                 }
             }
         }
-        // Legacy Load Slot Buttons (Fallback)
         else
         {
             var loadSlotButtons = GetPrivateField(controllerType, flags, "loadSlotButtons") as Button[];
@@ -217,10 +209,8 @@ public class MainMenuAudioBridge : MonoBehaviour
         {
             if (btn == null) continue;
 
-            // Click sound
             btn.onClick.AddListener(() => PlayClickSound());
 
-            // Hover sound (PointerEnter)
             var trigger = btn.gameObject.GetComponent<EventTrigger>();
             if (trigger == null)
             {
@@ -313,7 +303,6 @@ public class MainMenuAudioBridge : MonoBehaviour
         var controllerType = menuController.GetType();
         var flags = BindingFlags.NonPublic | BindingFlags.Instance;
 
-        // Try to get AudioSettingsUI from MainMenuController field or settings panel
         AudioSettingsUI audioSettingsUI = GetPrivateField(controllerType, flags, "audioSettingsUI") as AudioSettingsUI;
         if (audioSettingsUI == null)
         {
@@ -444,7 +433,7 @@ public class MainMenuAudioBridge : MonoBehaviour
 
         var entry = new EventTrigger.Entry();
         entry.eventID = EventTriggerType.PointerEnter;
-        entry.callback.AddListener((data) => PlayHoverSound()); // Use generic hover
+        entry.callback.AddListener((data) => PlayHoverSound()); 
         trigger.triggers.Add(entry);
     }
 

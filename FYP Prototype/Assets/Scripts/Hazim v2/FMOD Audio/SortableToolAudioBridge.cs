@@ -2,11 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// Bridges SortableTool pickup/drop events to FMOD or Unity Native audio.
-/// Plays pickup (hand scoop) and drop (loose toss) sounds as 2D camera-space one-shots.
-/// Attach to the same GameObject as SortableTool.
-/// </summary>
+
 [RequireComponent(typeof(SortableTool))]
 public class SortableToolAudioBridge : MonoBehaviour
 {

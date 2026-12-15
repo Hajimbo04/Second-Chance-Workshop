@@ -1,10 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Comprehensive On-Screen Audio Debugger for diagnosing Unity Native Audio vs FMOD.
-/// Toggle visibility with F10, or leave visible in Play mode.
-/// </summary>
+
 public class UnityAudioDebugger : MonoBehaviour
 { 
     private static UnityAudioDebugger instance;

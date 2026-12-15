@@ -2,15 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for the Recycle Bin trash zone.
-/// Plays a discard one-shot when a carried item is thrown away.
-///
-/// Self-contained: attaches to the WorkshopDropZone (isTrashBin) and detects the
-/// trash discard without modifying PlayerCarryController or WorkshopDropZone.
-/// Detection relies on the trash branch being the only place that disables an
-/// active ItemPickupController component (ItemPickupController.enabled = false).
-/// </summary>
+
 [RequireComponent(typeof(WorkshopDropZone))]
 public class RecycleBinAudioBridge : MonoBehaviour
 {

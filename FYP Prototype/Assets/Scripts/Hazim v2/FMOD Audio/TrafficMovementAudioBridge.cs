@@ -2,10 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// Looping engine audio bridge for car traffic actors.
-/// Placed alongside WaypointWalker; the loop plays only while the actor is moving.
-/// </summary>
+
 [RequireComponent(typeof(WaypointWalker))]
 public class TrafficMovementAudioBridge : MonoBehaviour
 {

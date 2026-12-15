@@ -2,11 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native audio bridge for the Lose Panel.
-/// Attach to the Lose Panel GameObject. Call PlayLoseAudio() when the panel shows.
-/// Does NOT require modifications to ShiftTimerManager.
-/// </summary>
+
 public class LosePanelAudioBridge : MonoBehaviour
 {
     [Header("FMOD Event References - Lose")]
@@ -34,9 +30,6 @@ public class LosePanelAudioBridge : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Play the lose buzzer. Call this when the Lose Panel becomes visible.
-    /// </summary>
     public void PlayLoseAudio()
     {
         if (IsFMODActive)

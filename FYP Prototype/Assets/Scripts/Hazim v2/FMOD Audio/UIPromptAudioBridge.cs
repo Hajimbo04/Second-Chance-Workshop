@@ -3,11 +3,7 @@ using TMPro;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for UI Prompts.
-/// Plays a sound when interaction prompt text appears, changes, or disappears.
-/// Hooks into FPCRaycaster and ToolRaycastController without requiring modifications to them.
-/// </summary>
+
 [RequireComponent(typeof(FPCRaycaster))]
 public class UIPromptAudioBridge : MonoBehaviour
 {

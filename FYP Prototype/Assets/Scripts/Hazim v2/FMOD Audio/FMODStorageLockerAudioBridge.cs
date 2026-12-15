@@ -2,15 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for StorageLocker.
-/// Implements SEC C:
-/// - Locker shutter panel open and close (SHUTTER OPEN.ogg / SHUTTER CLOSE.ogg)
-/// - Item spawn (ITEM SPAWN CONCEPT.ogg)
-/// 
-/// Attaches to StorageLocker without requiring modifications to StorageLocker.cs.
-/// Automatically detects locker door movement and child items spawning inside the locker.
-/// </summary>
+
 [RequireComponent(typeof(StorageLocker))]
 public class FMODStorageLockerAudioBridge : MonoBehaviour
 {
@@ -129,7 +121,7 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
 
     private void FindDoorTransform()
     {
-        // Find door child Transform by common project naming if not assigned
+
         Transform door = transform.Find("LockerDoor");
         if (door == null) door = transform.Find("Door");
         if (door == null)
@@ -159,7 +151,7 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
 
         if (deltaY < -threshold)
         {
-            // Door is moving downwards (closing/hiding shelf)
+
             if (currentMotionState != DoorMotionState.MovingDown)
             {
                 currentMotionState = DoorMotionState.MovingDown;
@@ -168,7 +160,7 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         }
         else if (deltaY > threshold)
         {
-            // Door is moving upwards (opening/revealing shelf)
+
             if (currentMotionState != DoorMotionState.MovingUp)
             {
                 currentMotionState = DoorMotionState.MovingUp;
@@ -190,7 +182,7 @@ public class FMODStorageLockerAudioBridge : MonoBehaviour
         bool currentlyOpened = locker.IsOpened();
         int currentCount = CountAllDescendants(transform);
 
-        // Transition: locker just rolled and opened, or items instantiated into hierarchy
+
         if ((!wasLockerOpened && currentlyOpened) || (currentCount > previousChildCount))
         {
             PlayItemSpawnAudio(transform.position);

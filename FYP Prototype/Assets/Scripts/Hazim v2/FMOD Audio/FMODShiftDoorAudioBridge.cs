@@ -2,14 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for ShiftDoorTrigger / Industrial Door.
-/// Implements SEC C:
-/// - Industrial door open (Industrial Door Open.ogg)
-/// - Industrial door close (Industrial Door Close.ogg)
-/// Attaches to ShiftDoorTrigger without requiring modifications to ShiftDoorTrigger.cs.
-/// Automatically hooks into ShiftDoorTrigger.onShiftTriggered.
-/// </summary>
+
 [RequireComponent(typeof(ShiftDoorTrigger))]
 public class FMODShiftDoorAudioBridge : MonoBehaviour
 {
@@ -77,7 +70,6 @@ public class FMODShiftDoorAudioBridge : MonoBehaviour
         PreloadClip(industrialDoorOpenClip);
         PreloadClip(industrialDoorCloseClip);
 
-        // Auto-register listener into onShiftTriggered UnityEvent
         if (doorTrigger != null && doorTrigger.onShiftTriggered != null)
         {
             doorTrigger.onShiftTriggered.AddListener(HandleDoorTriggered);

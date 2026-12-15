@@ -2,11 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// Bridges ToolPlacementZone and ToolSortingManager sort events to FMOD or Unity Native audio.
-/// Plays correct peg (soft click), wrong peg (error), and all-sorted (success) sounds as 2D camera-space one-shots.
-/// Subscribes to ToolPlacementZone and ToolSortingManager events; does not modify source scripts.
-/// </summary>
+
 [RequireComponent(typeof(ToolPlacementZone))]
 public class ToolPlacementZoneAudioBridge : MonoBehaviour
 {

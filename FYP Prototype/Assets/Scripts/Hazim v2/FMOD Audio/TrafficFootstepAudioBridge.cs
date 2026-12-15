@@ -1,10 +1,7 @@
 using UnityEngine;
 using FMODUnity;
 
-/// <summary>
-/// Per-step footstep audio for pedestrian traffic actors.
-/// Plays a one-shot every stepDistance metres while the WaypointWalker is moving.
-/// </summary>
+
 [RequireComponent(typeof(WaypointWalker))]
 public class TrafficFootstepAudioBridge : MonoBehaviour
 {

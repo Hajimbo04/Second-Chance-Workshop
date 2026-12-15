@@ -2,11 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for ToolSpawnManager.
-/// Implements SEC C: Item spawn sound when tools are spawned into the workbench area.
-/// Attaches to ToolSpawnManager without requiring modifications to ToolSpawnManager.cs.
-/// </summary>
+
 [RequireComponent(typeof(ToolSpawnManager))]
 public class FMODToolSpawnAudioBridge : MonoBehaviour
 {

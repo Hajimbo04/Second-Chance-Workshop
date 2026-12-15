@@ -150,18 +150,15 @@ public class PauseMenuAudioBridge : MonoBehaviour
         var controllerType = menuController.GetType();
         var flags = BindingFlags.NonPublic | BindingFlags.Instance;
 
-        // Pause Menu Panel Buttons
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "resumeButton") as Button, "resumeButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "saveSlotButton") as Button, "saveSlotButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsButton") as Button, "settingsButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "mainMenuButton") as Button, "mainMenuButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "exitButton") as Button, "exitButton");
 
-        // Return Buttons
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "saveSlotReturnButton") as Button, "saveSlotReturnButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsReturnButton") as Button, "settingsReturnButton");
 
-        // Confirmation Buttons - unique click sounds, shared hover
         var confirmYes = GetPrivateField(controllerType, flags, "confirmYesButton") as Button;
         var confirmNo = GetPrivateField(controllerType, flags, "confirmNoButton") as Button;
         if (confirmYes != null)
@@ -175,7 +172,6 @@ public class PauseMenuAudioBridge : MonoBehaviour
                 cancelClickEvent, cancelClickClip, cancelClickVolume);
         }
 
-        // Save Slot Buttons (Enhanced)
         var saveSlotsType = System.Type.GetType("SaveSlotUIItem, Assembly-CSharp");
         if (saveSlotsType == null)
         {
@@ -200,7 +196,6 @@ public class PauseMenuAudioBridge : MonoBehaviour
                 }
             }
         }
-        // Legacy Save Slot Buttons (Fallback)
         else
         {
             var saveSlotButtons = GetPrivateField(controllerType, flags, "saveSlotButtons") as Button[];
@@ -218,10 +213,8 @@ public class PauseMenuAudioBridge : MonoBehaviour
         {
             if (btn == null) continue;
 
-            // Click sound
             btn.onClick.AddListener(() => PlayClickSound());
 
-            // Hover sound (PointerEnter)
             var trigger = btn.gameObject.GetComponent<EventTrigger>();
             if (trigger == null)
             {

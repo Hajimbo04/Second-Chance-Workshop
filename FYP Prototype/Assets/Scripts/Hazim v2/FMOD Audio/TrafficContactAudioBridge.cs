@@ -2,10 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// Self-contained audio bridge for player contact with traffic actors.
-/// Listens on the same trigger collider as TrafficPlayerContact without modifying it.
-/// </summary>
+
 [RequireComponent(typeof(TrafficPlayerContact))]
 public class TrafficContactAudioBridge : MonoBehaviour
 {
@@ -51,7 +48,6 @@ public class TrafficContactAudioBridge : MonoBehaviour
     private FirstPersonController lastPlayer;
     private float nextAllowedHit;
 
-    // Dedicated one-shot source so contact audio is never cut by other sources.
     private AudioSource unityOneShotSource;
 
     private void Awake()

@@ -2,12 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for SalvageSpawnerButton.
-/// Implements SEC C (click spawner button sound).
-/// Attaches directly to the GameObject with SalvageSpawnerButton.
-/// Hooks into SalvageSpawnerButton without requiring modifications to the main script.
-/// </summary>
+
 [RequireComponent(typeof(SalvageSpawnerButton))]
 public class FMODSpawnerButtonAudioBridge : MonoBehaviour
 {
@@ -67,7 +62,6 @@ public class FMODSpawnerButtonAudioBridge : MonoBehaviour
             buttonClickClip.LoadAudioData();
         }
 
-        // Auto-register listener into onButtonPressed UnityEvent
         if (spawnerButton != null && spawnerButton.onButtonPressed != null)
         {
             spawnerButton.onButtonPressed.AddListener(HandleButtonPressed);

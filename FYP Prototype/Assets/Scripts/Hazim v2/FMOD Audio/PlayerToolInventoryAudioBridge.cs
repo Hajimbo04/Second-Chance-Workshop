@@ -2,11 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// Bridges PlayerToolInventory store/equip actions to FMOD or Unity Native audio.
-/// Plays store and equip screwdriver sounds as 2D camera-space one-shots.
-/// Subscribes to PlayerToolInventory events; does not modify PlayerToolInventory.cs.
-/// </summary>
+
 [RequireComponent(typeof(PlayerToolInventory))]
 public class PlayerToolInventoryAudioBridge : MonoBehaviour
 {
@@ -115,7 +111,6 @@ public class PlayerToolInventoryAudioBridge : MonoBehaviour
 
     private void HandleEquippedChanged(ScrewdriverType newType)
     {
-        // Only play when equipping a different type, not when unequipping (None).
         if (newType == ScrewdriverType.None) return;
 
         Vector3 pos = Camera.main != null ? Camera.main.transform.position : transform.position;
