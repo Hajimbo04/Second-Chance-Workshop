@@ -3,12 +3,7 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using TMPro;
 
-/// <summary>
-/// Manages picking up, holding, animating, and putting down physical 3D tools
-/// (4 screwdrivers, cleaning cloth, spray paint can) on the workbench surface.
-/// Runs before ItemPickupController (-10) so pressing Space puts down the held tool first,
-/// then puts down the inspected appliance on the next press.
-/// </summary>
+
 [DefaultExecutionOrder(-20)]
 public class WorkbenchToolController : MonoBehaviour
 {
@@ -147,14 +142,12 @@ public class WorkbenchToolController : MonoBehaviour
             }
         }
 
-        // Priority 1: Spacebar puts down held 3D tool BEFORE ItemPickupController puts down the inspected appliance
         if (heldTool != null && Input.GetKeyDown(putDownToolKey))
         {
             PutDownCurrentTool(instant: false);
             return;
         }
 
-        // Priority 2: Left-click a physical 3D tool sitting on the workbench surface
         if (Input.GetMouseButtonDown(0))
         {
             if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject())
@@ -168,7 +161,6 @@ public class WorkbenchToolController : MonoBehaviour
     {
         if (heldTool == null) return;
 
-        // Freeze the 3D Spray Paint Can at its last cursor position while the color picker row is open
         if (heldTool.toolKind == WorkbenchToolKind.SprayPaint &&
             PaintColorWheelUI.Instance != null &&
             PaintColorWheelUI.Instance.IsOpen)
@@ -179,7 +171,6 @@ public class WorkbenchToolController : MonoBehaviour
         Camera cam = GetWorkbenchCamera();
         if (cam == null) return;
 
-        // If holding a screwdriver and actively screwing/unscrewing a bolt, snap & spin on the bolt head!
         if (heldTool.toolKind == WorkbenchToolKind.Screwdriver)
         {
             DisassemblyController activeDisasm = FindActivelyHoldingDisassembly();
@@ -194,7 +185,6 @@ public class WorkbenchToolController : MonoBehaviour
             }
         }
 
-        // Otherwise smoothly follow the mouse cursor in 3D space
         heldTool.UpdateCursorFollow(cam);
     }
 
@@ -229,7 +219,6 @@ public class WorkbenchToolController : MonoBehaviour
     {
         if (tool == null) return false;
 
-        // Level 2 XP gate for Spray Paint (hazim_answer.md #7)
         if (tool.toolKind == WorkbenchToolKind.SprayPaint)
         {
             if (saveManager == null) saveManager = FindFirstObjectByType<SaveManager>();
@@ -245,7 +234,6 @@ public class WorkbenchToolController : MonoBehaviour
             }
         }
 
-        // Swap out any previously held tool cleanly
         if (heldTool != null && heldTool != tool)
         {
             PutDownCurrentTool(instant: false, suppressFrameStamp: true);
@@ -308,9 +296,6 @@ public class WorkbenchToolController : MonoBehaviour
         OnToolPutDown?.Invoke(released);
     }
 
-    /// <summary>
-    /// Called when SurfaceCleaning or SurfacePainting auto-unequips ToolManager at 100% completion.
-    /// </summary>
     public void NotifyToolManagerUnequipped()
     {
         if (heldTool != null && (heldTool.toolKind == WorkbenchToolKind.CleaningCloth || heldTool.toolKind == WorkbenchToolKind.SprayPaint))

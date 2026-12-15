@@ -9,11 +9,7 @@ public enum WorkbenchToolKind
     SprayPaint = 2
 }
 
-/// <summary>
-/// Attach to each physical 3D tool sitting on the workbench surface (4 screwdrivers,
-/// 1 cleaning cloth, 1 spray paint can). Left-clicking picks it up so the 3D model
-/// follows the mouse cursor in Workbench View; pressing Space puts it back on its dock.
-/// </summary>
+
 public class WorkbenchPhysicalTool : MonoBehaviour
 {
     [Header("Tool Identity")]
@@ -237,9 +233,7 @@ public class WorkbenchPhysicalTool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Smoothly tracks the mouse cursor in 3D space so the tool tip hovers right under the pointer.
-    /// </summary>
+
     public void UpdateCursorFollow(Camera cam)
     {
         if (!IsHeld || cam == null) return;
@@ -266,8 +260,7 @@ public class WorkbenchPhysicalTool : MonoBehaviour
         }
         else
         {
-            // Keep the tool's natural upright orientation from the workbench (+ optional heldEulerOffset tilt)
-            // instead of inheriting the top-down workbench camera's 90-degree pitch.
+
             targetRot = dockWorldRot * Quaternion.Euler(heldEulerOffset);
         }
         Vector3 targetRootPos = ComputeRootPosForTip(tipTargetPos, targetRot);
@@ -286,16 +279,13 @@ public class WorkbenchPhysicalTool : MonoBehaviour
         transform.rotation = Quaternion.Slerp(transform.rotation, targetRot, lerpT);
     }
 
-    /// <summary>
-    /// Snaps the 3D screwdriver onto the active bolt head, aligns its shaft along the bolt's
-    /// unscrew axis, and spins it visually in sync with DisassemblyController.
-    /// </summary>
+
     public void UpdateBoltScrewingPose(Transform boltTransform, Vector3 worldUnscrewDir, float spinSpeedDegPerSec, bool isReassembling)
     {
         if (!IsHeld || boltTransform == null) return;
 
         Vector3 axisOut = worldUnscrewDir.sqrMagnitude > 0.0001f ? worldUnscrewDir.normalized : Vector3.up;
-        Vector3 desiredTipWorldDir = -axisOut; // Shaft points from handle toward bolt head
+        Vector3 desiredTipWorldDir = -axisOut;
 
         Vector3 localAxis = localTipAxis.sqrMagnitude > 0.0001f ? localTipAxis.normalized : Vector3.down;
         Quaternion alignRot = Quaternion.FromToRotation(localAxis, desiredTipWorldDir);
@@ -325,7 +315,6 @@ public class WorkbenchPhysicalTool : MonoBehaviour
     private Vector3 ComputeRootPosForTip(Vector3 desiredTipWorldPos, Quaternion targetRootRot)
     {
         if (tipPivot == null) return desiredTipWorldPos;
-        // Calculate tip offset relative to root in local space (accounting for scale)
         Vector3 localTipPos = transform.InverseTransformPoint(tipPivot.position);
         Vector3 scaledOffset = Vector3.Scale(localTipPos, transform.lossyScale);
         return desiredTipWorldPos - (targetRootRot * scaledOffset);

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-/// <summary>Scene-session screwdriver inventory. Stores physical tools, not duplicate copies.</summary>
 [DisallowMultipleComponent]
 public class PlayerToolInventory : MonoBehaviour
 {
@@ -60,7 +59,6 @@ public class PlayerToolInventory : MonoBehaviour
         if (equippedType != ScrewdriverType.None && (!WorkbenchItemHeld() || !HasTool(equippedType)))
             UnequipScrewdriver();
         if (!GameplayAvailable()) return;
-        // Avoid consuming hotkeys while typing into a UI field.
         if (EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null)
         {
             GameObject selected = EventSystem.current.currentSelectedGameObject;

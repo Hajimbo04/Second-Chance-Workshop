@@ -21,7 +21,6 @@ public class DirtyObject : MonoBehaviour
     [Min(0.01f)] public float brushSizeMultiplier = 1f;
     public float EffectiveBrushRadius => Mathf.Max(0.001f, brushRadius) * Mathf.Max(0.01f, brushSizeMultiplier);
 
-    // Upgrade systems can call these at runtime; existing cleaned patches remain unchanged.
     public void SetBrushRadius(float radius)
     {
         if (!float.IsNaN(radius) && !float.IsInfinity(radius))
@@ -84,7 +83,6 @@ public class DirtyObject : MonoBehaviour
             if (selfRenderer != null) validRenderers.Add(selfRenderer);
         }
 
-        // Bug a43: Also automatically include the removable access cover renderer if present
         DisassemblyController dis = GetComponent<DisassemblyController>();
         if (dis != null && dis.accessCoverMesh != null)
         {
@@ -252,8 +250,7 @@ public class DirtyObject : MonoBehaviour
         foreach (Material m in instances) if (m != null) m.SetFloat(OutlineID, show ? 1f : 0f);
         ApplyRendererProperties();
     }
-    // Renderer overrides follow the visible slot even if another script calls
-    // Renderer.material or replaces its material. Preserve unrelated overrides.
+
     private void ApplyRendererProperties()
     {
         if (visualProperties == null) return;
@@ -282,7 +279,6 @@ public class DirtyObject : MonoBehaviour
     void LateUpdate()
     {
         ApplyRendererProperties();
-        // Reassert after material.Lerp during painting, without modifying its color or texture.
         foreach (Material m in instances)
             if (m != null) { m.SetFloat(DirtID, dirtAmount); m.SetFloat(OutlineID, outlined ? 1f : 0f); }
     }
@@ -296,7 +292,6 @@ public class DirtyObject : MonoBehaviour
             for (int s = 0; s < current.Length && s < originals[i].Length; s++)
                 if (instances.Contains(current[s])) current[s] = originals[i][s];
             owners[i].sharedMaterials = current;
-            // Remove our visual state without clearing other systems' properties.
             for (int slot = 0; visualProperties != null && slot < current.Length; slot++)
             {
                 visualProperties.Clear();

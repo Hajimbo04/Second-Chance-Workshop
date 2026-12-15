@@ -66,7 +66,6 @@ public class SurfacePainting : MonoBehaviour
     public static event Action OnSprayStop;
     public static Color? GlobalPaintColor;
 
-    // Color changes affect future strokes; existing painted colors are retained.
     public void SetPaintColor(Color color) { paintColor=color; paintColor.a=1; GlobalPaintColor=paintColor; }
     public void SetBrushRadius(float radius)
     { if(!float.IsNaN(radius) && !float.IsInfinity(radius))brushRadius=Mathf.Max(.001f,radius); }
@@ -90,7 +89,6 @@ public class SurfacePainting : MonoBehaviour
 
     void Update()
     {
-        // Only the item held by the tool system may process spray input or completion.
         if(toolManager==null || toolManager.itemController==null || !toolManager.itemController.isPickedUp
             || toolManager.itemController.GetComponent<SurfacePainting>()!=this)
         { ReportStatus("Inactive: this is not the held item");StopSpraying();return; }
@@ -123,8 +121,7 @@ public class SurfacePainting : MonoBehaviour
             if(!Physics.Raycast(ray,out RaycastHit hit,Mathf.Infinity,~0,QueryTriggerInteraction.Ignore)) { ReportStatus("Camera ray misses all solid colliders",true);continue; }
             if(hit.collider.gameObject!=gameObject && !hit.collider.transform.IsChildOf(transform)) { ReportStatus("Camera ray hits another object: "+hit.collider.name,true);continue; }
             float deposit=Mathf.Max(0,paintSpeed)*Mathf.Max(.01f,sprayStrengthMultiplier)*Time.deltaTime;
-            // Local samples cover a continuous stroke; overlapping stamps use the maximum
-            // deposit for this frame, so movement does not dilute or multiply the coat.
+
             if(!local)deposit/=steps;
             if(dirtyObject!=null && dirtyObject.IsReady)
             {

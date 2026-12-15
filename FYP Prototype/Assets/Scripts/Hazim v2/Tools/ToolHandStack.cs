@@ -2,10 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Manages the player's multi-tool buffer (carrying up to 5 tools at once).
-/// Neatly fans/stacks the carried tools in first-person view.
-/// </summary>
+
 public class ToolHandStack : MonoBehaviour
 {
     public static ToolHandStack Instance { get; private set; }
@@ -43,7 +40,7 @@ public class ToolHandStack : MonoBehaviour
     public int RemainingCapacity => Mathf.Max(0, EffectiveMaxCapacity - carriedTools.Count);
     public IReadOnlyList<SortableTool> CarriedTools => carriedTools;
 
-    public static event Action<int, int> OnHandCountChanged; // (currentCount, maxCapacity)
+    public static event Action<int, int> OnHandCountChanged; 
 
     private void Awake()
     {
@@ -54,7 +51,6 @@ public class ToolHandStack : MonoBehaviour
             return;
         }
 
-        // Auto-find PlayerCarryController's holdPosition if handAnchor is not assigned
         if (handAnchor == null)
         {
             PlayerCarryController carryController = FindFirstObjectByType<PlayerCarryController>();
@@ -76,7 +72,6 @@ public class ToolHandStack : MonoBehaviour
             }
         }
 
-        // Auto-create miniDockAnchor only if neither uiDockAnchor nor miniDockAnchor is assigned
         if (uiDockAnchor == null && miniDockAnchor == null)
         {
             Camera cam = Camera.main;
@@ -96,10 +91,7 @@ public class ToolHandStack : MonoBehaviour
         UpdateHandToolPositions();
     }
 
-    /// <summary>
-    /// Smoothly updates the visual position and scale of all tools held in the hand stack.
-    /// The latest tool is full-sized at the handAnchor, while background tools are docked small at bottom-right.
-    /// </summary>
+
     private void UpdateHandToolPositions()
     {
         if (handAnchor == null || carriedTools.Count == 0) return;
@@ -114,10 +106,9 @@ public class ToolHandStack : MonoBehaviour
 
             if (i == latestIdx)
             {
-                // Active tool: Follow handAnchor at full original scale
                 tool.transform.position = Vector3.Lerp(tool.transform.position, handAnchor.position, dt * carrySmoothSpeed);
                 tool.transform.rotation = Quaternion.Slerp(tool.transform.rotation, handAnchor.rotation, dt * carrySmoothSpeed);
-                tool.transform.localScale = tool.OriginalLocalScale; // Snap to full original scale immediately!
+                tool.transform.localScale = tool.OriginalLocalScale; 
             }
             else
             {
@@ -130,7 +121,6 @@ public class ToolHandStack : MonoBehaviour
                     Canvas parentCanvas = uiDockAnchor.GetComponentInParent<Canvas>();
                     Camera eventCam = (parentCanvas != null && parentCanvas.renderMode != RenderMode.ScreenSpaceOverlay) ? parentCanvas.worldCamera : null;
 
-                    // Get screen position of the UI element, offset each tool horizontally
                     Vector2 screenPos = RectTransformUtility.WorldToScreenPoint(eventCam, uiDockAnchor.position);
                     screenPos.x += i * miniSpacingX;
 
@@ -147,7 +137,6 @@ public class ToolHandStack : MonoBehaviour
                 }
                 else
                 {
-                    // Fallback to 3D anchor
                     Transform dock = miniDockAnchor != null ? miniDockAnchor : handAnchor;
                     Vector3 localDockOffset = new Vector3(i * (miniSpacingX > 1f ? miniSpacingX * 0.001f : miniSpacingX), 0f, 0f);
                     targetWorldPos = dock.TransformPoint(localDockOffset);
@@ -163,9 +152,7 @@ public class ToolHandStack : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Adds a tool to the hand buffer if there is room.
-    /// </summary>
+
     public bool TryAddTool(SortableTool tool)
     {
         if (tool == null || IsFull) return false;
@@ -180,7 +167,7 @@ public class ToolHandStack : MonoBehaviour
         ScrewdriverTool screwdriver = tool.GetComponent<ScrewdriverTool>();
         if (screwdriver != null) screwdriver.RecordPickup(tool.CurrentZone);
         tool.OnPickedUpIntoHand();
-        tool.transform.SetParent(null); // Keep at root like PlayerCarryController to avoid inheriting camera scale!
+        tool.transform.SetParent(null); 
         tool.RestoreOriginalScale();
         carriedTools.Add(tool);
 
@@ -188,18 +175,13 @@ public class ToolHandStack : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Peeks at the next tool to be placed (top of stack).
-    /// </summary>
+
     public SortableTool PeekNextTool()
     {
         if (carriedTools.Count == 0) return null;
         return carriedTools[carriedTools.Count - 1];
     }
 
-    /// <summary>
-    /// Pops the next tool out of the hand stack to be placed into a zone.
-    /// </summary>
     public SortableTool PopNextTool()
     {
         if (carriedTools.Count == 0) return null;
@@ -208,7 +190,6 @@ public class ToolHandStack : MonoBehaviour
         SortableTool tool = carriedTools[lastIdx];
         carriedTools.RemoveAt(lastIdx);
 
-        // Ensure popped tool restores its full scale
         if (tool != null)
         {
             tool.RestoreOriginalScale();
@@ -218,9 +199,7 @@ public class ToolHandStack : MonoBehaviour
         return tool;
     }
 
-    /// <summary>
-    /// Drops all held tools with physics onto the floor or workbench.
-    /// </summary>
+>
     public void DropAllTools(Vector3 dropOrigin, Vector3 forwardDir)
     {
         if (carriedTools.Count == 0) return;

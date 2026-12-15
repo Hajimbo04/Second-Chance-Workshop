@@ -2,10 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-/// <summary>
-/// Attached to any tidy-able workshop tool (screwdrivers, wrenches, pliers, brushes, hammers, multimeters, etc.).
-/// Manages physical dimensions, carry states, and smooth gap-filling animation when organized in zones.
-/// </summary>
+
 [RequireComponent(typeof(Collider))]
 public class SortableTool : MonoBehaviour
 {
@@ -37,7 +34,6 @@ public class SortableTool : MonoBehaviour
     private Rigidbody rb;
     private static readonly System.Collections.Generic.List<SortableTool> allTools = new System.Collections.Generic.List<SortableTool>();
 
-    /// <summary>Offset (tool-local units) from the pivot to the geometric center of the tool's bounds.</summary>
     [HideInInspector] public Vector3 localCenterOffset = Vector3.zero;
     private Collider[] toolColliders;
     private InteractableOutline outline;
@@ -68,10 +64,7 @@ public class SortableTool : MonoBehaviour
         allTools.Remove(this);
     }
 
-    /// <summary>
-    /// Makes this tool's colliders never collide with any other SortableTool's colliders
-    /// (they still collide with the world and can still be hit by raycasts).
-    /// </summary>
+
     private void RegisterAndIgnoreOtherTools()
     {
         foreach (SortableTool other in allTools)
@@ -89,10 +82,7 @@ public class SortableTool : MonoBehaviour
         allTools.Add(this);
     }
 
-    /// <summary>
-    /// Computes the unrotated, object-space bounding box of the tool from its colliders or renderers.
-    /// Invariant to world rotation, guaranteeing localSize and localCenterOffset are true to the model.
-    /// </summary>
+
     public void CalculateLocalBounds()
     {
         if (localSize != Vector3.zero) return;
@@ -100,7 +90,6 @@ public class SortableTool : MonoBehaviour
         Bounds localBounds = new Bounds();
         bool foundBounds = false;
 
-        // Temporarily clear rotation to calculate unskewed, axis-aligned local bounds
         Quaternion originalRot = transform.rotation;
         transform.rotation = Quaternion.identity;
         Physics.SyncTransforms();
@@ -140,7 +129,6 @@ public class SortableTool : MonoBehaviour
             }
         }
 
-        // Restore original rotation
         transform.rotation = originalRot;
         Physics.SyncTransforms();
 
@@ -162,10 +150,7 @@ public class SortableTool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Automatically detects and calculates placementRotationOffset if left at default (0,0,0).
-    /// Derives the offset relative to the nearest ToolPlacementZone or parent container.
-    /// </summary>
+
     public void AutoDetectPlacementRotationIfNeeded()
     {
         if (!autoDetectPlacementRotation) return;
@@ -174,7 +159,6 @@ public class SortableTool : MonoBehaviour
         ToolPlacementZone targetZone = GetComponentInParent<ToolPlacementZone>();
         if (targetZone == null)
         {
-            // Search for nearest placement zone within 3 meters
             ToolPlacementZone[] zones = FindObjectsByType<ToolPlacementZone>(FindObjectsSortMode.None);
             float nearestDist = 3f;
             foreach (ToolPlacementZone z in zones)
@@ -201,9 +185,7 @@ public class SortableTool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Context menu shortcut to capture current editor rotation as the placement offset.
-    /// </summary>
+
     [ContextMenu("Capture Current Rotation As Placement Offset")]
     public void CaptureCurrentRotationAsOffset()
     {
@@ -215,9 +197,7 @@ public class SortableTool : MonoBehaviour
         #endif
     }
 
-    /// <summary>
-    /// Called when the player scoops this tool into their multi-tool hand stack.
-    /// </summary>
+
     public void OnPickedUpIntoHand()
     {
         StopCurrentGlide();
@@ -239,9 +219,7 @@ public class SortableTool : MonoBehaviour
         OnToolPickedUp?.Invoke(this);
     }
 
-    /// <summary>
-    /// Called when placed neatly into a ToolPlacementZone.
-    /// </summary>
+
     public void OnPlacedIntoZone(ToolPlacementZone zone, Vector3 targetWorldPos, Quaternion targetWorldRot, float slideDuration = 0.25f)
     {
         StopCurrentGlide();
@@ -259,9 +237,7 @@ public class SortableTool : MonoBehaviour
         GlideTo(targetWorldPos, targetWorldRot, slideDuration);
     }
 
-    /// <summary>
-    /// Called when tossed or dropped with loose physics onto the floor or workbench.
-    /// </summary>
+
     public void OnDroppedLoose(Vector3 dropPosition, Vector3 velocity = default)
     {
         StopCurrentGlide();
@@ -289,9 +265,7 @@ public class SortableTool : MonoBehaviour
         OnToolDropped?.Invoke(this);
     }
 
-    /// <summary>
-    /// Smoothly glides the tool to target coordinates (for auto-sorting & gap-shifting).
-    /// </summary>
+
     public void GlideTo(Vector3 targetWorldPos, Quaternion targetWorldRot, float duration = 0.25f)
     {
         StopCurrentGlide();
@@ -346,7 +320,7 @@ public class SortableTool : MonoBehaviour
         {
             foreach (Collider c in toolColliders)
             {
-                // When carried or organized in hand, disable colliders so they don't push the player!
+                // When carried or organized in hand, disable colliders so they don't push player
                 // When dropped or free, re-enable them so they collide with the world.
                 if (c != null)
                 {
@@ -356,9 +330,7 @@ public class SortableTool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Re-enables colliders when placed in a zone so raycasting can detect the tool to pick it up again.
-    /// </summary>
+
     public void EnableCollidersForRaycast()
     {
         if (toolColliders != null)
@@ -379,9 +351,7 @@ public class SortableTool : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Restores the tool's original recorded local scale.
-    /// </summary>
+
     public void RestoreOriginalScale()
     {
         if (hasRecordedScale)
@@ -389,15 +359,9 @@ public class SortableTool : MonoBehaviour
             transform.localScale = originalLocalScale;
         }
     }
-
-    /// <summary>
-    /// Gets the tool's recorded full scale.
-    /// </summary>
     public Vector3 OriginalLocalScale => hasRecordedScale ? originalLocalScale : transform.localScale;
 
-    /// <summary>
-    /// Shows or hides all renderers of this tool (useful for hiding older tools in hand stack).
-    /// </summary>
+
     public void SetVisible(bool visible)
     {
         Renderer[] renderers = GetComponentsInChildren<Renderer>(true);

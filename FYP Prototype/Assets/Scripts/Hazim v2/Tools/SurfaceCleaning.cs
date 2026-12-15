@@ -120,7 +120,6 @@ public class SurfaceCleaning : MonoBehaviour
         if (isClean || toolManager == null || toolManager.activeToolID != 1 || Camera.main == null)
             return;
 
-        // Only process cleaning on the currently inspected item when multiple items sit on the workbench
         if (toolManager.itemController != null && toolManager.itemController.gameObject != gameObject)
             return;
 
@@ -187,7 +186,6 @@ public class SurfaceCleaning : MonoBehaviour
                             }
                             else
                             {
-                                // Fallback if mesh is not readable for local vertex wiping
                                 PerformScrubbing(dragDistance);
                             }
                         }
@@ -260,7 +258,6 @@ public class SurfaceCleaning : MonoBehaviour
     {
         if (dirtyObject != null && dirtyObject.IsReady)
         {
-            // Do not lower global noise coverage during local wiping.
             if (isClean || !dirtyObject.LocalCleaningStarted)
                 dirtyObject.SetDirtAmount(isClean ? 0f : 1f-cleanProgress);
         }

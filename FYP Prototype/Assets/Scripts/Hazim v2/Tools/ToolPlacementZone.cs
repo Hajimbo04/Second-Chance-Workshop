@@ -5,20 +5,16 @@ using UnityEngine;
 using FMODUnity;
 #endif
 
-/// <summary>
-/// Defines a tidy volume area (Pegboard row, Drawer, Tool Tray) using a BoxCollider.
-/// Automatically packs tools in aligned rows, columns, or vertical stacks within its boundaries,
-/// and dynamically slides remaining tools to fill gaps when any tool is removed.
-/// </summary>
+
 [RequireComponent(typeof(BoxCollider))]
 public class ToolPlacementZone : MonoBehaviour
 {
     public enum PackingAxis
     {
-        X_Then_Z, // Lined up horizontally along X, wraps along Z
-        Z_Then_X, // Lined up along Z, wraps along X
-        X_Stack_Y, // Lined up horizontally, stacks upwards on Y
-        Z_Stack_Y  // Lined up along Z, stacks upwards on Y
+        X_Then_Z,
+        Z_Then_X, 
+        X_Stack_Y,
+        Z_Stack_Y  
     }
 
     [Header("Zone Identity")]
@@ -63,9 +59,7 @@ public class ToolPlacementZone : MonoBehaviour
         if (audioSource == null) audioSource = GetComponent<AudioSource>();
     }
 
-    /// <summary>
-    /// Checks whether the candidate tool is allowed in this zone based on type restrictions.
-    /// </summary>
+
     public bool CanAcceptTool(SortableTool tool, out string rejectReason)
     {
         rejectReason = string.Empty;
@@ -83,10 +77,7 @@ public class ToolPlacementZone : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Calculates the next auto-sorted coordinate for the incoming candidate tool.
-    /// Checks whether the tool fits within the BoxCollider bounds.
-    /// </summary>
+
     public bool TryCalculateNextSlot(SortableTool candidateTool, out Vector3 worldPos, out Quaternion worldRot)
     {
         worldPos = Vector3.zero;
@@ -99,13 +90,12 @@ public class ToolPlacementZone : MonoBehaviour
         Vector3 colliderSize = boxCollider.size;
         Vector3 colliderCenter = boxCollider.center;
 
-        // Effective usable area
+
         Vector3 minBound = colliderCenter - (colliderSize * 0.5f) + new Vector3(boundaryMargin, boundaryMargin, boundaryMargin);
         Vector3 maxBound = colliderCenter + (colliderSize * 0.5f) - new Vector3(boundaryMargin, boundaryMargin, boundaryMargin);
 
         Vector3 nextLocalPos = minBound;
 
-        // Calculate position based on packing mode
         switch (packingMode)
         {
             case PackingAxis.X_Then_Z:
@@ -127,7 +117,6 @@ public class ToolPlacementZone : MonoBehaviour
                     currentX += size.x + toolSpacing;
                 }
 
-                // Check candidate placement
                 if (currentX + toolFootprint.x > maxBound.x)
                 {
                     currentX = minBound.x;
@@ -136,7 +125,7 @@ public class ToolPlacementZone : MonoBehaviour
 
                 if (currentZ + toolFootprint.z > maxBound.z)
                 {
-                    return false; // Exceeds box bounds!
+                    return false; 
                 }
 
                 nextLocalPos = new Vector3(currentX + (toolFootprint.x * 0.5f), minBound.y + (toolFootprint.y * 0.5f), currentZ + (toolFootprint.z * 0.5f));
@@ -169,7 +158,7 @@ public class ToolPlacementZone : MonoBehaviour
 
                 if (currentX + toolFootprint.x > maxBound.x)
                 {
-                    return false; // Exceeds box bounds!
+                    return false; 
                 }
 
                 nextLocalPos = new Vector3(currentX + (toolFootprint.x * 0.5f), minBound.y + (toolFootprint.y * 0.5f), currentZ + (toolFootprint.z * 0.5f));
@@ -178,7 +167,6 @@ public class ToolPlacementZone : MonoBehaviour
 
             case PackingAxis.X_Stack_Y:
             {
-                // Line up on X; if full on X, stack on Y
                 float currentX = minBound.x;
                 float currentY = minBound.y;
 
@@ -203,7 +191,7 @@ public class ToolPlacementZone : MonoBehaviour
 
                 if (currentY + toolFootprint.y > maxBound.y)
                 {
-                    return false; // Exceeds height bounds!
+                    return false; 
                 }
 
                 nextLocalPos = new Vector3(currentX + (toolFootprint.x * 0.5f), currentY + (toolFootprint.y * 0.5f), minBound.z + (toolFootprint.z * 0.5f));
@@ -236,7 +224,7 @@ public class ToolPlacementZone : MonoBehaviour
 
                 if (currentY + toolFootprint.y > maxBound.y)
                 {
-                    return false; // Exceeds height bounds!
+                    return false; 
                 }
 
                 nextLocalPos = new Vector3(minBound.x + (toolFootprint.x * 0.5f), currentY + (toolFootprint.y * 0.5f), currentZ + (toolFootprint.z * 0.5f));
@@ -244,15 +232,12 @@ public class ToolPlacementZone : MonoBehaviour
             }
         }
 
-        // Slot is the footprint center; shift so the tool's mesh center (not its pivot) lands there
+
         worldPos = transform.TransformPoint(nextLocalPos - pivotOffsetZoneLocal);
         return true;
     }
 
-    /// <summary>
-    /// Returns the tool's footprint (as rotated for this zone) in the zone's local units,
-    /// plus the offset from the tool's pivot to its geometric center in zone-local units.
-    /// </summary>
+
     private Vector3 GetZoneLocalFootprint(SortableTool tool, out Vector3 pivotOffsetZoneLocal)
     {
         Quaternion toolWorldRot = transform.rotation * Quaternion.Euler(defaultToolRotation + tool.placementRotationOffset);
@@ -262,7 +247,6 @@ public class ToolPlacementZone : MonoBehaviour
         Vector3 worldSize = Vector3.Scale(tool.localSize, toolScale);
         Vector3 zoneScale = transform.lossyScale;
 
-        // Rotate the box size into zone space (abs of rotation matrix * size)
         Vector3 r0 = relRot * Vector3.right;
         Vector3 r1 = relRot * Vector3.up;
         Vector3 r2 = relRot * Vector3.forward;
@@ -283,9 +267,7 @@ public class ToolPlacementZone : MonoBehaviour
             Mathf.Abs(s.z) > 1e-5f ? v.z / s.z : v.z);
     }
 
-    /// <summary>
-    /// Confirms placement of a tool into this zone, plays tactile audio, and registers it.
-    /// </summary>
+
     public bool PlaceTool(SortableTool tool)
     {
         if (tool == null) return false;
@@ -311,10 +293,7 @@ public class ToolPlacementZone : MonoBehaviour
         return false;
     }
 
-    /// <summary>
-    /// Called by SortableTool when picked up. Automatically recalculates layout
-    /// and smoothly shifts remaining tools to fill the gap!
-    /// </summary>
+
     public void NotifyToolRemoved(SortableTool tool)
     {
         if (placedTools.Remove(tool))
@@ -324,9 +303,7 @@ public class ToolPlacementZone : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Smoothly glides all remaining tools into their compacted auto-sorted positions.
-    /// </summary>
+
     public void RecalculateAndShiftLayout()
     {
         if (boxCollider == null || placedTools.Count == 0) return;

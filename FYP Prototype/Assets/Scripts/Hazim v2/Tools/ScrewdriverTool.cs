@@ -17,7 +17,6 @@ public class ScrewdriverTool : MonoBehaviour
         }
     }
 
-    // Called before the existing pickup operation removes the tool from its zone.
     public void RecordPickup(ToolPlacementZone zone)
     {
         var sorting = ToolSortingManager.Instance;

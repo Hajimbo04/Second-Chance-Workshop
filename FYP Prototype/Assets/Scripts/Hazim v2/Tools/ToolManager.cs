@@ -66,7 +66,6 @@ public class ToolManager : MonoBehaviour
             Debug.LogWarning($"[Tool Manager] Cannot use Tools on Donor Items! Unbolt and extract parts only.");
             return;
         }
-        // F36: Allow player freedom to equip cleaning sponge or spray paint in any phase while holding the item
         if (isToolModeActive)
         {
             UnequipTool();
@@ -89,10 +88,6 @@ public class ToolManager : MonoBehaviour
         Debug.Log($"{toolName} Equipped!");
     }
 
-    /// <summary>
-    /// Activates Cleaning Cloth (1) or Spray Paint (2) via a physical 3D workbench tool.
-    /// Skips the 2D UI sprite cursor since the 3D model follows the mouse directly.
-    /// </summary>
     public void EquipPhysicalTool(int toolID)
     {
         if (PlayerToolInventory.Instance != null) PlayerToolInventory.Instance.UnequipScrewdriver();
@@ -100,7 +95,6 @@ public class ToolManager : MonoBehaviour
         isToolModeActive = true;
         isUsingPhysical3DTool = true;
 
-        // Auto-link to whichever item is currently picked up for inspection on the workbench
         if (itemController == null || !itemController.isPickedUp)
         {
             foreach (ItemPickupController p in FindObjectsByType<ItemPickupController>(FindObjectsSortMode.None))

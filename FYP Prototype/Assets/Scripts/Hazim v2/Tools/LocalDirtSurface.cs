@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// One runtime mesh per renderer. Source mesh assets are never modified.
-// Vertex alpha is the persistent cleaning mask (0=untouched, 1=clean).
+
 public sealed class LocalDirtSurface : IDisposable
 {
     public readonly Renderer Renderer;
@@ -73,7 +72,6 @@ public sealed class LocalDirtSurface : IDisposable
         var uv=original.uv;
         var ts=original.tangents;
         int triangleCount=original.triangles.Length/3;
-        // Bound runtime memory & CPU cost on detailed imported models; low-poly primitives still get full subdivision.
         int steps=Mathf.Clamp(subdivisions,1,24);
         steps=Mathf.Min(steps,Mathf.Max(1,Mathf.FloorToInt(Mathf.Sqrt(36000f/Mathf.Max(1,triangleCount*3)))));
         var submeshes=new List<int[]>();
@@ -136,12 +134,10 @@ public sealed class LocalDirtSurface : IDisposable
         }
     }
 
-    // Snapshot the initial visible dirt; wiping will change only the vertex mask.
     public void Begin(float dirtAmount)
     {
         Material[] mats=Renderer.sharedMaterials;
         totalWeight=0;
-        // Geometry areas are recomputed so repeated resets do not multiply old dirt weights.
         for(int k=0;k<positions.Count;k+=3)
         {
             float area=Vector3.Cross(Renderer.transform.TransformVector(positions[k+1]-positions[k]),
@@ -206,7 +202,6 @@ public sealed class LocalDirtSurface : IDisposable
         Matrix4x4 worldToLocal=tr.worldToLocalMatrix;
         Matrix4x4 normalTransform=worldToLocal.transpose;
 
-        // Exact local-space AABB around the world-space brush sphere to fast-reject ~95% of vertices
         Vector3 localPoint = worldToLocal.MultiplyPoint3x4(point);
         float maxExtent = Mathf.Max(radius, depth);
         float extX = maxExtent * new Vector3(worldToLocal.m00, worldToLocal.m01, worldToLocal.m02).magnitude;
@@ -267,7 +262,6 @@ public sealed class LocalDirtSurface : IDisposable
         }
     }
 
-    // Fill only the remaining coverage, retaining colors already sprayed.
     public void FinishPaint(Color color)
     {
         for(int i=0;i<paintData.Count;i++)

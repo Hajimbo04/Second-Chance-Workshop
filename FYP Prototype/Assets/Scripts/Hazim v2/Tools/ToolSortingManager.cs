@@ -2,11 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Central manager for the tool organization and packing challenge (Phase 1).
-/// Tracks total tools sorted across all ToolPlacementZones, checks quotas against shift rules,
-/// and awards eco/efficiency bonuses upon completion.
-/// </summary>
+
 public class ToolSortingManager : MonoBehaviour
 {
     public static ToolSortingManager Instance { get; private set; }
@@ -54,9 +50,9 @@ public class ToolSortingManager : MonoBehaviour
     public bool IsQuotaMet => debugSortingCompleted || toolsSortedCount >= currentRequiredQuota;
     public bool HasCompletedSorting => hasAwardedBonusToday;
 
-    public static event Action<int, int, float> OnSortingProgressChanged; // (sorted, required, normalizedProgress)
-    public static event Action<int> OnSortingQuotaAchieved;                // (bonusCashAwarded)
-    public static event Action<int> OnSortingEcoRewardAwarded;             // (bonusEcoPointsAwarded)
+    public static event Action<int, int, float> OnSortingProgressChanged; 
+    public static event Action<int> OnSortingQuotaAchieved;               
+    public static event Action<int> OnSortingEcoRewardAwarded;            
 
     private void Awake()
     {
@@ -107,10 +103,7 @@ public class ToolSortingManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Called by ToolSpawnManager when a daily batch of tools (e.g. 4-10) is rolled/spawned,
-    /// locking the day's sorting quota to the exact spawned count without flashing hardcoded dayQuotas.
-    /// </summary>
+
     public void SetExpectedDailyToolCount(int count)
     {
         hasExplicitDailyQuota = count > 0;
@@ -164,10 +157,7 @@ public class ToolSortingManager : MonoBehaviour
         return count + storedCount;
     }
 
-    /// <summary>
-    /// Checks whether all SortableTools in the scene have been neatly placed into placement zones.
-    /// Returns true if every tool is in a zone, or false if any tool remains loose on the ground or carried.
-    /// </summary>
+
     public bool AreAllToolsSorted(out int unsortedCount, out int totalCount)
     {
         SortableTool[] tools = FindObjectsByType<SortableTool>(FindObjectsSortMode.None);
@@ -189,9 +179,7 @@ public class ToolSortingManager : MonoBehaviour
         return totalCount > 0 && unsortedCount == 0;
     }
 
-    /// <summary>
-    /// Updates currentRequiredQuota to match the actual number of SortableTools currently available in the level.
-    /// </summary>
+
     public void SyncQuotaToSceneTools()
     {
         if (syncQuotaToSceneTools && !hasExplicitDailyQuota)
@@ -203,7 +191,6 @@ public class ToolSortingManager : MonoBehaviour
             }
             else if (FindFirstObjectByType<ToolSpawnManager>() != null)
             {
-                // Waiting for ToolSpawnManager to spawn this shift's batch; avoid showing stale 15/30 quotas
                 currentRequiredQuota = 0;
             }
         }
@@ -211,9 +198,7 @@ public class ToolSortingManager : MonoBehaviour
         RecalculateGlobalSortedCount();
     }
 
-    /// <summary>
-    /// Scans all placement zones in the workshop to get the verified count of sorted tools.
-    /// </summary>
+
     public void RecalculateGlobalSortedCount()
     {
         if (syncQuotaToSceneTools && !hasExplicitDailyQuota)
@@ -243,7 +228,6 @@ public class ToolSortingManager : MonoBehaviour
         }
     }
 
-    /// <summary>Debug-only objective completion; does not move or delete physical tools.</summary>
     public void DebugCompleteSorting()
     {
         if (!Application.isPlaying) return;
