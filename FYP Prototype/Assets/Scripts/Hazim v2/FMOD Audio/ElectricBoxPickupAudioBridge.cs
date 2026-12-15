@@ -3,17 +3,6 @@ using FMODUnity;
 using FMOD.Studio;
 using System.Collections;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for loose electric-box parts.
-/// Attaches to the same GameObject as ElectricBoxPartPickup (each loose-part prefab) and
-/// plays pickup / drop / install sounds by observing Unity lifecycle messages, since
-/// ElectricBoxInteractor exposes no events and cannot be modified.
-///
-/// Lifecycle mapping (verified against ElectricBoxInteractor.cs):
-///   Pickup  -> SetActive(false)  (PickUp, line 142)         -> OnDisable
-///   Drop    -> SetActive(true)   (DropHeldPart, line 166)   -> OnEnable
-///   Install -> Destroy(go)       (InstallHeldPart, line 152)-> OnDestroy (object already inactive)
-/// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ElectricBoxPartPickup))]
 public class ElectricBoxPickupAudioBridge : MonoBehaviour
@@ -189,8 +178,7 @@ public class ElectricBoxPickupAudioBridge : MonoBehaviour
         }
         else
         {
-            // Object is being destroyed when installed, so the on-object
-            // AudioSource may be torn down; use a static 3D one-shot instead.
+
             if (partInstalledClip != null)
             {
                 float volume = AudioManager.Instance != null ? AudioManager.Instance.SFXVolume : 1.0f;

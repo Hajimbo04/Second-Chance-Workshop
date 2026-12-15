@@ -63,9 +63,9 @@ public class PlayerFootstepAudio : MonoBehaviour
     {
         if (controller == null) return;
 
-        // Calculate horizontal distance traveled on the ground
+
         Vector3 horizontalMove = transform.position - previousPosition;
-        horizontalMove.y = 0f; // Ignore vertical/jump motion
+        horizontalMove.y = 0f; 
 
         if (controller.isGrounded && horizontalMove.magnitude > 0.001f)
         {
@@ -79,7 +79,7 @@ public class PlayerFootstepAudio : MonoBehaviour
         }
         else
         {
-            // Reset distance accumulator when stopped
+
             if (!controller.isGrounded)
             {
                 distanceTraveled = 0f;
@@ -97,11 +97,11 @@ public class PlayerFootstepAudio : MonoBehaviour
         {
             if (footstepEvent.IsNull) return;
 
-            // Create one-shot instance at player feet position
+
             FMOD.Studio.EventInstance stepInstance = RuntimeManager.CreateInstance(footstepEvent);
             stepInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
 
-            // Inject the Material_ID parameter (0 = Concrete/Metal, 1 = Wood, 2 = Tile/Glass)
+
             stepInstance.setParameterByName("Material_ID", materialID);
 
             stepInstance.start();
@@ -154,21 +154,19 @@ public class PlayerFootstepAudio : MonoBehaviour
 
         if (Physics.Raycast(ray, out RaycastHit hit, groundCheckDistance, groundLayers))
         {
-            // 1. Check if the floor has a CleanableSurface with a surfaceMaterial enum
+
             CleanableSurface surface = hit.collider.GetComponentInParent<CleanableSurface>();
             if (surface != null)
             {
                 return surface.MaterialID;
             }
 
-            // 2. Fallback check: Read tag (e.g., "Wood", "Metal", "Glass", "Concrete")
             string hitTag = hit.collider.tag.ToLower();
             if (hitTag.Contains("wood")) return 1;
             if (hitTag.Contains("glass") || hitTag.Contains("tile")) return 2;
             if (hitTag.Contains("metal")) return 0;
         }
 
-        // Default: 0 (Metal / Concrete / Default workshop floor)
         return 0;
     }
 }

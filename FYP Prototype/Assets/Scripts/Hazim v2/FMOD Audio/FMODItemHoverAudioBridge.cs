@@ -43,7 +43,7 @@ public class ItemHoverAudioBridge : MonoBehaviour
 
         bool currentlyHovered = hoverHandler.IsHovered;
 
-        // Transition: Cursor just entered the object boundary
+
         if (currentlyHovered && !wasHoveredLastFrame)
         {
             if (Time.time - lastHoverSoundTime >= hoverCooldown)

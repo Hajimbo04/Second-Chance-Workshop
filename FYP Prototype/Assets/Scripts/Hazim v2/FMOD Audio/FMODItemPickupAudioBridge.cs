@@ -24,7 +24,7 @@ public class ItemPickupAudioBridge : MonoBehaviour
     [SerializeField] private EventReference tableSlideEvent;
 
     [Header("Friction Telemetry Settings")]
-    [SerializeField] private float maxSlideSpeed = 5.0f; // Maps to 1.0 in FMOD parameter
+    [SerializeField] private float maxSlideSpeed = 5.0f;
     [SerializeField] private float slideFadeThreshold = 0.05f;
 
     [Header("A/B Comparative Toggle")]
@@ -104,7 +104,6 @@ public class ItemPickupAudioBridge : MonoBehaviour
     {
         bool currentlyPickedUp = pickupController.isPickedUp;
 
-        // Transition 1: Lift from desk
         if (currentlyPickedUp && !wasPickedUpLastFrame)
         {
             if (IsFMODActive)
@@ -125,7 +124,7 @@ public class ItemPickupAudioBridge : MonoBehaviour
             StopSlideLoop();
             StopUnitySlideLoop();
         }
-        // Transition 2: Dropped back onto desk
+
         else if (!currentlyPickedUp && wasPickedUpLastFrame)
         {
             if (IsFMODActive)
@@ -205,7 +204,7 @@ public class ItemPickupAudioBridge : MonoBehaviour
                         StartSlideLoop();
                         slideInstance.set3DAttributes(RuntimeUtils.To3DAttributes(transform.position));
                         slideInstance.setParameterByName("Slide_Speed", normalizedSpeed);
-                        // Apply volume multiplier to slide loop
+
                         slideInstance.setVolume(slideVolume);
                     }
                 }

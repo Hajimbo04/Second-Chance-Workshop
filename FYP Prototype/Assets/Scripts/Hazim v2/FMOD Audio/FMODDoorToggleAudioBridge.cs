@@ -2,12 +2,6 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for DoorToggleController.
-/// Implements SEC C: Shutter open and shut (SHUTTER OPEN.ogg / SHUTTER CLOSE.ogg)
-/// or Industrial door open / close when applied to DoorToggleController doors.
-/// Attaches to DoorToggleController without requiring modifications to DoorToggleController.cs.
-/// </summary>
 [RequireComponent(typeof(DoorToggleController))]
 public class FMODDoorToggleAudioBridge : MonoBehaviour
 {
@@ -119,7 +113,6 @@ public class FMODDoorToggleAudioBridge : MonoBehaviour
             EventReference targetEvent = isOpen ? openEvent : closeEvent;
             if (!targetEvent.IsNull)
             {
-                // Create temporary instance for volume control
                 var instance = RuntimeManager.CreateInstance(targetEvent);
                 instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
                 instance.setVolume(doorVolume);

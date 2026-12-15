@@ -22,10 +22,6 @@ public enum AudioBackend
     UnityNative = 1
 }
 
-/// <summary>
-/// Central manager for audio volume, persistence, and routing to both FMOD and Unity Audio.
-/// Provides static events, lazy-loading singleton access, and automatic bank synchronization.
-/// </summary>
 public class AudioManager : MonoBehaviour
 {
     private static AudioManager instance;

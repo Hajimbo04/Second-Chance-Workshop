@@ -126,7 +126,6 @@ public class DiegeticTabAudioBridge : MonoBehaviour
     {
         var buttons = new System.Collections.Generic.List<Button>();
 
-        // Tab Buttons (serialized public fields on DiegeticTabUI)
         var tabUIType = tabUI.GetType();
         var flags = BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Public;
 
@@ -134,7 +133,6 @@ public class DiegeticTabAudioBridge : MonoBehaviour
         AddIfNotNull(buttons, GetFieldValue(tabUIType, flags, "tab2Button") as Button, "tab2Button");
         AddIfNotNull(buttons, GetFieldValue(tabUIType, flags, "tab3Button") as Button, "tab3Button");
 
-        // Sub-panel buttons (scan children of subPanel1, subPanel2, subPanel3)
         ScanSubPanelButtons(buttons, "subPanel1");
         ScanSubPanelButtons(buttons, "subPanel2");
         ScanSubPanelButtons(buttons, "subPanel3");
@@ -144,10 +142,10 @@ public class DiegeticTabAudioBridge : MonoBehaviour
         {
             if (btn == null) continue;
 
-            // Click sound
+
             btn.onClick.AddListener(() => PlayClickSound());
 
-            // Hover sound (PointerEnter)
+
             var trigger = btn.gameObject.GetComponent<EventTrigger>();
             if (trigger == null)
             {

@@ -58,7 +58,6 @@ public class DroneAudioBridge : MonoBehaviour
         }
     }
 
-    // FMOD Instance for looping engine hum
     private EventInstance engineLoopInstance;
     private bool isEngineInstanceValid = false;
     private bool isEngineLoopPlaying = false;
@@ -67,17 +66,17 @@ public class DroneAudioBridge : MonoBehaviour
     [Tooltip("Transform the FMOD engine loop follows (e.g. DroneRoot). Defaults to this GameObject.")]
     [SerializeField] private Transform followTarget;
 
-    /// <summary>External setter so DroneArrivalController can wire the moving drone root.</summary>
+
     public Transform FollowTarget { set { followTarget = value; } }
 
-    // Dedicated Unity Native sources for loop vs one-shots to prevent voice cannibalization
+
     private AudioSource unityLoopSource;
     private AudioSource unityOneShotSource;
     private bool isUnityLoopPlaying = false;
 
     private void Awake()
     {
-        // 1. Setup looping AudioSource (for Unity Native engine hum)
+
         if (unityAudioSource != null)
         {
             unityLoopSource = unityAudioSource;
@@ -87,15 +86,15 @@ public class DroneAudioBridge : MonoBehaviour
             unityLoopSource = gameObject.AddComponent<AudioSource>();
             unityLoopSource.playOnAwake = false;
         }
-        unityLoopSource.spatialBlend = 1f; // 3D spatial sound for drone
+        unityLoopSource.spatialBlend = 1f; 
         unityLoopSource.loop = true;
 
-        // 2. Setup dedicated one-shot AudioSource
+
         unityOneShotSource = gameObject.AddComponent<AudioSource>();
         unityOneShotSource.playOnAwake = false;
         unityOneShotSource.spatialBlend = 1f;
 
-        // Preload clips into memory
+
         PreloadClip(droneEngineLoopClip);
         PreloadClip(incomingMissileClip);
         PreloadClip(droneScanningClip);
@@ -136,7 +135,7 @@ public class DroneAudioBridge : MonoBehaviour
 
     private void Update()
     {
-        // Dynamically handle backend switching (FMOD vs Unity Native) during runtime
+
         bool fmodActive = IsFMODActive;
 
         if (fmodActive)
@@ -146,7 +145,7 @@ public class DroneAudioBridge : MonoBehaviour
 
             if (isEngineInstanceValid)
             {
-                // Recover only if FMOD fully stopped the event unexpectedly (e.g. event not looping at runtime)
+
                 if (isEngineLoopPlaying)
                 {
                     engineLoopInstance.getPlaybackState(out PLAYBACK_STATE state);
@@ -157,7 +156,7 @@ public class DroneAudioBridge : MonoBehaviour
                     }
                     else
                     {
-                        // Update volume in real-time if slider changed
+
                         engineLoopInstance.setVolume(engineVolume);
                     }
                 }
@@ -182,7 +181,7 @@ public class DroneAudioBridge : MonoBehaviour
         if (isEngineLoopPlaying || !isEngineInstanceValid) return;
 
         Transform target = followTarget != null ? followTarget : transform;
-        // Attach so FMOD tracks this moving emitter (and uses its 3D attributes) each frame
+
         RuntimeManager.AttachInstanceToGameObject(engineLoopInstance, target.gameObject);
         engineLoopInstance.setVolume(engineVolume);
         engineLoopInstance.start();
@@ -231,8 +230,7 @@ public class DroneAudioBridge : MonoBehaviour
         isUnityLoopPlaying = false;
     }
 
-    /// <label>Public Trigger: Incoming Missile Sound</label>
-    /// <summary>Call this method from your drone AI/combat controller when a missile targets the drone.</summary>
+
     public void PlayIncomingMissile()
     {
         Vector3 pos = transform.position;
@@ -250,8 +248,6 @@ public class DroneAudioBridge : MonoBehaviour
         }
     }
 
-    /// <label>Public Trigger: Scanning Sound</label>
-    /// <summary>Call this method from your drone behavior script when scanning begins.</summary>
     public void PlayScanningSound()
     {
         Vector3 pos = transform.position;
@@ -269,8 +265,6 @@ public class DroneAudioBridge : MonoBehaviour
         }
     }
 
-    /// <label>Public Trigger: Workshop Explosion Sound</label>
-    /// <summary>Call this method when the workshop explodes. Position is the explosion point, not the drone.</summary>
     public void PlayExplosionSound(Vector3 explosionPosition)
     {
         Vector3 pos = explosionPosition;
@@ -279,7 +273,7 @@ public class DroneAudioBridge : MonoBehaviour
         {
             if (!workshopExplosionEvent.IsNull)
             {
-                // Create temporary instance for volume control
+
                 var instance = RuntimeManager.CreateInstance(workshopExplosionEvent);
                 instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
                 instance.setVolume(explosionVolume);

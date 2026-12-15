@@ -2,16 +2,7 @@ using UnityEngine;
 using FMODUnity;
 using FMOD.Studio;
 
-/// <summary>
-/// FMOD and Unity Native comparative audio bridge for the electric box power-up.
-/// Attaches to the same GameObject as ElectricBoxAssemblyController.
-/// Does NOT require modifications to ElectricBoxAssemblyController.
-///
-/// Plays the "ElectricPanelPowerUp" sound once all required parts are installed
-/// (when the assembly transitions to repaired). Replays if the box is repaired
-/// again after a part is removed, since onPowerRestored fires on each
-/// false -&gt; true transition.
-/// </summary>
+
 [DisallowMultipleComponent]
 public class ElectricBoxPowerAudioBridge : MonoBehaviour
 {
@@ -62,7 +53,7 @@ public class ElectricBoxPowerAudioBridge : MonoBehaviour
                 unityAudioSource.playOnAwake = false;
             }
         }
-        unityAudioSource.spatialBlend = 1f; // 3D positional at the box
+        unityAudioSource.spatialBlend = 1f; 
         unityAudioSource.volume = 1f;
 
         PreloadClip(powerRestoredClip);

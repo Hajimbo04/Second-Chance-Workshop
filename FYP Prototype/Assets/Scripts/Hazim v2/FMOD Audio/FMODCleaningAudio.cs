@@ -14,7 +14,7 @@ public class WorkbenchCleaningAudio : MonoBehaviour
 
     [Header("Telemetry Settings")]
     [SerializeField] private float velocitySmoothing = 8f;
-    [SerializeField] private float maxScreenSpeed = 1500f; // Screen pixels per second mapping to 10.0 in FMOD
+    [SerializeField] private float maxScreenSpeed = 1500f; 
     [SerializeField] private float stopInactivityTimeout = 0.15f;
 
     [Header("A/B Comparative Toggle")]
@@ -70,7 +70,7 @@ public class WorkbenchCleaningAudio : MonoBehaviour
 
         Vector2 currentMousePos = Mouse.current.position.ReadValue();
 
-        // Check if player is holding Left Click and moving
+
         if (Mouse.current.leftButton.isPressed)
         {
             DetectCleaningTarget(currentMousePos);
