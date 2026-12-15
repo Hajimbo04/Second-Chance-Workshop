@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using DG.Tweening;
 
-/// <summary>
-/// Manages pre-placed toggleable low-poly workshop decor props unlocked by spending Eco-Points.
-/// Persists unlocked and enabled decor IDs in SaveManager.
-/// </summary>
+
 public class WorkshopCustomizationManager : MonoBehaviour
 {
     [System.Serializable]

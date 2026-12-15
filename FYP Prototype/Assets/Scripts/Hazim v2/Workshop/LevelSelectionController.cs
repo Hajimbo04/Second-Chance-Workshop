@@ -25,11 +25,7 @@ public class LevelButtonItem
     public string lockedSuffix = " (LOCKED)";
 }
 
-/// <summary>
-/// Controls the Level Selection panel.
-/// Allows drag-and-drop assignment of buttons and their target scenes in the Inspector.
-/// Can be opened/closed independently or integrated with MainMenuController.
-/// </summary>
+
 public class LevelSelectionController : MonoBehaviour
 {
     [Header("Panel References")]
@@ -61,26 +57,25 @@ public class LevelSelectionController : MonoBehaviour
             levelPanel = gameObject;
         }
 
-        // Setup Level Buttons
+
         if (levelButtons != null)
         {
             foreach (var item in levelButtons)
             {
                 if (item == null || item.button == null) continue;
 
-                // Update text label if assigned
+
                 if (item.buttonLabel != null && !string.IsNullOrEmpty(item.levelTitle))
                 {
                     item.buttonLabel.text = item.levelTitle;
                 }
 
-                // Capture local copy for lambda closure
+
                 string targetScene = item.sceneName;
                 item.button.onClick.AddListener(() => LoadLevel(targetScene));
             }
         }
 
-        // Setup Back Button
         if (backButton != null)
         {
             backButton.onClick.AddListener(OnBackClicked);
@@ -94,9 +89,7 @@ public class LevelSelectionController : MonoBehaviour
         RefreshLevelLockStates();
     }
 
-    /// <summary>
-    /// Updates button interactability and labels based on Level 1 completion & best day.
-    /// </summary>
+
     public void RefreshLevelLockStates()
     {
         int selectedSlot = PlayerPrefs.GetInt("SelectedSaveSlot", 0);
@@ -131,9 +124,7 @@ public class LevelSelectionController : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Loads the target scene by name and ensures timeScale is normal.
-    /// </summary>
+
     public void LoadLevel(string sceneName)
     {
         if (string.IsNullOrEmpty(sceneName))
@@ -147,9 +138,7 @@ public class LevelSelectionController : MonoBehaviour
         SceneLoadingUI.LoadScene(sceneName);
     }
 
-    /// <summary>
-    /// Opens the Level Selection panel.
-    /// </summary>
+
     public void OpenPanel()
     {
         if (levelPanel != null)
@@ -159,9 +148,6 @@ public class LevelSelectionController : MonoBehaviour
         RefreshLevelLockStates();
     }
 
-    /// <summary>
-    /// Closes the Level Selection panel and optionally re-enables the return panel.
-    /// </summary>
     public void OnBackClicked()
     {
         if (levelPanel != null)

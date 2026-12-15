@@ -23,7 +23,6 @@ public class WorkshopDropZone : MonoBehaviour
     public bool IsOccupied { get; private set; }
     public ItemPickupController currentItem;
 
-    // F26: Workbench supports up to 2 items (1 Customer + 1 Donor)
     [HideInInspector] public ItemPickupController customerItem;
     [HideInInspector] public ItemPickupController donorItem;
 

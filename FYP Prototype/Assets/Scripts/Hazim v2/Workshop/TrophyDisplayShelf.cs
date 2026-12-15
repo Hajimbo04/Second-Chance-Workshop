@@ -3,11 +3,7 @@ using UnityEngine;
 using TMPro;
 using DG.Tweening;
 
-/// <summary>
-/// Manages the 3D Trophy Display Shelf in the workshop.
-/// Automatically unlocks and animates each low-poly 3D trophy when its matching
-/// Eco-Ledger Milestone is claimed on the Computer OS.
-/// </summary>
+
 public class TrophyDisplayShelf : MonoBehaviour
 {
     [System.Serializable]

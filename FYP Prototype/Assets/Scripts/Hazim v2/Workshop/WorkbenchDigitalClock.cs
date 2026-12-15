@@ -1,12 +1,7 @@
 using UnityEngine;
 using TMPro;
 
-/// <summary>
-/// 3D Digital Clock prop for the Workbench.
-/// Displays the live shift countdown timer (MM:SS) on a world-space TextMeshPro display,
-/// reacting to low-time warnings and time penalties in sync with ShiftTimerManager.
-/// Can be placed manually in a scene (with custom mesh/TMP_Text) or auto-built procedurally.
-/// </summary>
+
 public class WorkbenchDigitalClock : MonoBehaviour
 {
     [Header("Display References (Auto-built if empty)")]
@@ -23,8 +18,8 @@ public class WorkbenchDigitalClock : MonoBehaviour
     public TMP_FontAsset optionalFont;
 
     [Header("LED Display Colors")]
-    public Color normalLedColor = new Color(0.3608f, 1f, 0.5412f, 1f);     // #5CFF8A
-    public Color warningLedColor = new Color(1f, 0.25f, 0.28f, 1f);        // #FF4047
+    public Color normalLedColor = new Color(0.3608f, 1f, 0.5412f, 1f);    
+    public Color warningLedColor = new Color(1f, 0.25f, 0.28f, 1f);       
     public Color penaltyFlashColor = new Color(1f, 0.15f, 0.15f, 1f);
     public float pulseSpeed = 4f;
     public float penaltyFlashDuration = 1f;
@@ -179,11 +174,7 @@ public class WorkbenchDigitalClock : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Builds a clean stylized low-poly 3D digital desk clock (angled body, screen face,
-    /// phosphor LED accent strip, and world-space TextMeshPro timer readout).
-    /// No colliders are added so the prop never blocks raycasts or item placement.
-    /// </summary>
+
     public void BuildProceduralClockVisuals()
     {
         if (transform.Find("ClockBody") != null) return;
@@ -200,38 +191,33 @@ public class WorkbenchDigitalClock : MonoBehaviour
             runtimeAccentMat.SetColor("_EmissionColor", normalLedColor * 1.4f);
         }
 
-        // Angled clock face pivot so the display tilts gently toward the overhead Workbench Camera
+
         GameObject bodyPivot = new GameObject("ClockBody");
         bodyPivot.transform.SetParent(transform, false);
         bodyPivot.transform.localPosition = new Vector3(0f, 0.045f, 0f);
         bodyPivot.transform.localRotation = Quaternion.Euler(35f, 0f, 0f);
 
-        // Main matte housing
         GameObject housing = CreateNoColliderPrimitive(PrimitiveType.Cube, "Housing", bodyPivot.transform);
         housing.transform.localPosition = Vector3.zero;
         housing.transform.localScale = new Vector3(0.22f, 0.095f, 0.07f);
         housing.GetComponent<Renderer>().sharedMaterial = casingMat;
 
-        // Recessed dark LED screen backing
         GameObject screen = CreateNoColliderPrimitive(PrimitiveType.Cube, "ScreenBacking", bodyPivot.transform);
         screen.transform.localPosition = new Vector3(0f, 0f, -0.033f);
         screen.transform.localScale = new Vector3(0.195f, 0.072f, 0.008f);
         screen.GetComponent<Renderer>().sharedMaterial = screenMat;
 
-        // Thin glowing accent bar along top edge of screen
         GameObject accentBar = CreateNoColliderPrimitive(PrimitiveType.Cube, "LedAccentBar", bodyPivot.transform);
         accentBar.transform.localPosition = new Vector3(0f, 0.038f, -0.036f);
         accentBar.transform.localScale = new Vector3(0.195f, 0.005f, 0.006f);
         ledAccentRenderer = accentBar.GetComponent<Renderer>();
         ledAccentRenderer.sharedMaterial = runtimeAccentMat;
 
-        // Base stand foot
         GameObject baseFoot = CreateNoColliderPrimitive(PrimitiveType.Cube, "BaseFoot", transform);
         baseFoot.transform.localPosition = new Vector3(0f, 0.006f, 0.008f);
         baseFoot.transform.localScale = new Vector3(0.20f, 0.012f, 0.08f);
         baseFoot.GetComponent<Renderer>().sharedMaterial = casingMat;
 
-        // Resolve font (reuse scene TMP font if available)
         TMP_FontAsset font = optionalFont;
         if (font == null)
         {
@@ -239,7 +225,6 @@ public class WorkbenchDigitalClock : MonoBehaviour
             if (existingTmp != null) font = existingTmp.font;
         }
 
-        // World-space day subtitle
         GameObject dayObj = new GameObject("DayLabel");
         dayObj.transform.SetParent(bodyPivot.transform, false);
         dayObj.transform.localPosition = new Vector3(0f, 0.022f, -0.039f);
@@ -254,7 +239,6 @@ public class WorkbenchDigitalClock : MonoBehaviour
         dayTmp.rectTransform.sizeDelta = new Vector2(0.19f, 0.02f);
         dayLabelText = dayTmp;
 
-        // World-space digital countdown readout (MM:SS)
         GameObject timeObj = new GameObject("TimerDisplay");
         timeObj.transform.SetParent(bodyPivot.transform, false);
         timeObj.transform.localPosition = new Vector3(0f, -0.007f, -0.039f);
@@ -284,10 +268,7 @@ public class WorkbenchDigitalClock : MonoBehaviour
         return go;
     }
 
-    /// <summary>
-    /// Ensures a WorkbenchDigitalClock exists on the workbench surface in view of the Workbench Camera.
-    /// If one already exists in the scene (e.g. hand-placed in the Editor), returns it without moving it.
-    /// </summary>
+
     public static WorkbenchDigitalClock EnsureClockOnWorkbench(WorkshopViewManager viewManager)
     {
         WorkbenchDigitalClock existing = FindFirstObjectByType<WorkbenchDigitalClock>(FindObjectsInactive.Include);
@@ -297,7 +278,6 @@ public class WorkbenchDigitalClock : MonoBehaviour
             return existing;
         }
 
-        // Locate the workbench drop zone or Workbench Table to anchor the clock cleanly on the tabletop
         WorkshopDropZone workbenchZone = null;
         foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
         {
@@ -315,7 +295,6 @@ public class WorkbenchDigitalClock : MonoBehaviour
         if (workbenchZone != null)
         {
             anchor = workbenchZone.dropPoint != null ? workbenchZone.dropPoint : workbenchZone.transform;
-            // Place cleanly toward the back-left edge of the workbench tabletop, clear of repair items & right-side screwdrivers
             Vector3 right = anchor.right;
             Vector3 forward = anchor.forward;
             worldPos = anchor.position + (-right * 0.58f) + (forward * 0.25f);
@@ -332,14 +311,12 @@ public class WorkbenchDigitalClock : MonoBehaviour
             return null;
         }
 
-        // Aim the clock face horizontally toward the Workbench Camera so it is crisp in Workbench View
         if (viewManager != null && viewManager.workbenchCamera != null)
         {
             Vector3 toCam = viewManager.workbenchCamera.transform.position - worldPos;
             toCam.y = 0f;
             if (toCam.sqrMagnitude > 0.001f)
             {
-                // Local -Z is the front of the procedural clock face
                 worldRot = Quaternion.LookRotation(-toCam.normalized, Vector3.up);
             }
         }

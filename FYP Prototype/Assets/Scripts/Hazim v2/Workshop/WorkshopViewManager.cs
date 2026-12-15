@@ -136,7 +136,7 @@ public class WorkshopViewManager : MonoBehaviour
 
     private void UpdateInteractPrompt()
     {
-        // Prompt visibility is now owned by FPCRaycaster (single prompt object), so nothing to toggle here.
+        // nothing to toggle here 
     }
 
     void Update()

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-/// <summary>Temporary workshop level controls for the Editor and Development Builds.</summary>
+
 [DisallowMultipleComponent]
 [RequireComponent(typeof(SaveManager))]
 public class LevelDebugShortcuts : MonoBehaviour
@@ -41,7 +41,7 @@ public class LevelDebugShortcuts : MonoBehaviour
         saveManager.currentData.playerLevel = (int)System.Math.Max(1L,
             System.Math.Min(int.MaxValue, (long)previous + change));
         saveManager.currentData.currentXP = 0;
-        // Reuses existing tool-unlock and HUD updates without awarding XP.
+
         saveManager.AddXP(0);
         Debug.Log($"[LevelDebugShortcuts] Workshop Level: {previous} -> {saveManager.currentData.playerLevel}. XP reset to 0. Normal saving can persist this test level.", this);
 #endif
