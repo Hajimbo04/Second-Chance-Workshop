@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Temporary electric-box, PC and tool-sorting shortcuts; disable or remove for release.</summary>
 [DisallowMultipleComponent]
 public class TutorialTaskDebug : MonoBehaviour
 {
@@ -54,7 +53,6 @@ public class TutorialTaskDebug : MonoBehaviour
         completingPC = true;
         try
         {
-            // Normal installation checks preserve the electric-box power requirement.
             foreach (var part in pcAssembly.requiredParts)
                 if (!part.installed && !pcAssembly.TryInstall(part.socket, part.partId))
                 {
@@ -86,7 +84,6 @@ public class TutorialTaskDebug : MonoBehaviour
         sortingManager.DebugCompleteSorting();
         if (!removeLooseTools) return;
 
-        // Stop current batches from adding more floor tools after cleanup.
         foreach (var spawner in FindObjectsByType<ToolSpawnManager>(FindObjectsSortMode.None))
             spawner.CancelPendingSpawns();
         int removed = 0;

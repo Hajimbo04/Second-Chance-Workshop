@@ -1,9 +1,6 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Precomputes smoothed vertex normals in tangent space to eliminate inverted-hull outline tears/gaps on hard-surface edges.
-/// </summary>
 public static class MeshNormalSmoother
 {
     private static readonly Dictionary<Mesh, Mesh> smoothedMeshCache = new Dictionary<Mesh, Mesh>();
@@ -29,7 +26,6 @@ public static class MeshNormalSmoother
             normals = originalMesh.normals;
         }
 
-        // Group normals by vertex position
         Dictionary<Vector3, Vector3> normalByPosition = new Dictionary<Vector3, Vector3>(new ApproxVectorComparer());
 
         for (int i = 0; i < vertices.Length; i++)
@@ -45,7 +41,6 @@ public static class MeshNormalSmoother
             }
         }
 
-        // Write the averaged normals into UV2 / Tangents
         Vector4[] smoothedTangents = new Vector4[vertices.Length];
         for (int i = 0; i < vertices.Length; i++)
         {
@@ -68,7 +63,6 @@ public static class MeshNormalSmoother
 
         public int GetHashCode(Vector3 obj)
         {
-            // Quantize to ~0.001 precision
             int x = Mathf.RoundToInt(obj.x * 1000f);
             int y = Mathf.RoundToInt(obj.y * 1000f);
             int z = Mathf.RoundToInt(obj.z * 1000f);

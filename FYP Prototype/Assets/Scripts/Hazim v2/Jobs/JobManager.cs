@@ -4,8 +4,8 @@ using System.Collections.Generic;
 
 public class JobManager : MonoBehaviour
 {
-    [Header("PCG Job Data (From Algorithm Team)")]
-    [Tooltip("Drag your different ItemData ScriptableObjects here.")]
+    [Header("PCG Job Data")]
+    [Tooltip("Drag ItemData ScriptableObjects here.")]
     public List<ItemData> jobDatabase;
     private List<ItemData> currentJobs = new List<ItemData>();
 
@@ -46,19 +46,17 @@ public class JobManager : MonoBehaviour
     [Header("System References")]
     public WorkshopViewManager viewManager;
 
-    [Header("Abort Job Penalty (A17)")]
+    [Header("Abort Job Penalty")]
     public int abortCashPenalty = 50;
     public int abortEcoPenalty = 20;
 
-    [Header("Feature 28: Active Job Indicator & Limit")]
+    [Header("Active Job Indicator & Limit")]
     [Tooltip("Optional HUD or world-space UI text displaying the currently active job name and status.")]
     public TMPro.TMP_Text activeJobIndicatorText;
     
-    // Tracks the accepted ItemData for the single active customer job
     private ItemData currentActiveJobData;
     public ItemData CurrentActiveJobData => currentActiveJobData;
 
-    // Anti-repeat tracking for customer dialogues per item shop type
     private readonly Dictionary<DeliveryShopType, int> lastDialogueIndexByShop = new Dictionary<DeliveryShopType, int>();
 
     public static event Action<ItemData> OnJobAccepted;
@@ -241,15 +239,9 @@ public class JobManager : MonoBehaviour
         return HasActiveCustomerJob();
     }
 
-    /// <summary>
-    /// Checks if a customer job is currently active or present anywhere in the workshop.
-    /// (F28: Enforces a strict 1 active customer job limit).
-    /// </summary>
     public bool HasActiveCustomerJob()
     {
         if (currentActiveItem != null) return true;
-
-        // Verify across carried items or workshop drop zones
         PlayerCarryController carry = FindFirstObjectByType<PlayerCarryController>();
         if (carry != null && carry.HeldItem != null && carry.HeldItem.isCustomerItem) return true;
 
@@ -380,7 +372,6 @@ public class JobManager : MonoBehaviour
     {
         if (index < 0 || index >= currentJobs.Count || currentJobs[index] == null) return;
 
-        // F28: Strict limit to 1 active customer job until finished or aborted
         if (HasActiveCustomerJob())
         {
             Debug.LogWarning("[Job Manager] Job limit reached! You already have an active customer job in the workshop. Finish or abort it first.");

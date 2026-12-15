@@ -130,7 +130,6 @@ public class EcoLedgerManager : MonoBehaviour
         if (!allPartsInstalled)
         {
             sawIncompleteInternalParts = true;
-            // Count broken-part extraction once the cover is off and broken components are harvested/extracted
             if (!hasCountedBrokenPartExtraction && !trackedStateManager.IsCoverAttached())
             {
                 bool hasHarvestedOrRemovedPart = false;
@@ -155,7 +154,6 @@ public class EcoLedgerManager : MonoBehaviour
             return;
         }
 
-        // Only fire internal repair milestones when the item transitioned from broken -> repaired
         if (sawIncompleteInternalParts && !hasCountedPartReplacement)
         {
             if (!hasCountedBrokenPartExtraction)
@@ -173,10 +171,6 @@ public class EcoLedgerManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Logs the full appliance conservation metrics from ItemData when a customer item is delivered.
-    /// Supports partial-repair scaling via qualityMultiplier (0..1).
-    /// </summary>
     public void TriggerFinalApplianceSave(GameObject deliveredItem, float qualityMultiplier = 1f)
     {
         if (deliveredItem == null || lastLoggedDeliveredItem == deliveredItem) return;
@@ -198,7 +192,6 @@ public class EcoLedgerManager : MonoBehaviour
         }
         else
         {
-            // Legacy fallback if ItemData wasn't assigned
             string itemName = deliveredItem.name.ToLowerInvariant();
             if (itemName.Contains("radio")) { eWasteKg = 1.8f; lifespanYrs = 4.0f; }
             else if (itemName.Contains("walkman")) { eWasteKg = 0.6f; lifespanYrs = 3.5f; }

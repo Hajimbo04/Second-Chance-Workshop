@@ -7,7 +7,7 @@ public class PartInstallationController : MonoBehaviour
     [System.Serializable]
     public class InstallablePartEntry
     {
-        [Tooltip("The exact name of the part required to install this (Matches Parts Bin / Physical Part ID, e.g. Tuner_PCB).")]
+        [Tooltip("The exact name of the part required to install this")]
         public string requiredPartID;
 
         [Tooltip("Drag the Ghost Socket here so tweezers / magnetic snap can find it!")]
@@ -45,10 +45,7 @@ public class PartInstallationController : MonoBehaviour
     {
         if (stateManager == null) stateManager = GetComponent<ItemStateManager>();
         if (stateManager == null) stateManager = FindFirstObjectByType<ItemStateManager>();
-        
-        // Auto-assign the partsBin so the audio script doesn't throw a NullReferenceException
         if (partsBin == null) partsBin = FindFirstObjectByType<PartsBinUIController>();
-        
         if (cleanPartObject != null) cleanPartObject.SetActive(false);
 
         if (extraParts != null)
@@ -74,7 +71,6 @@ public class PartInstallationController : MonoBehaviour
         bool installedAny = false;
         string installedID = partID;
 
-        // 1. Try matching legacy / primary part
         if (!string.IsNullOrEmpty(partID) && !string.IsNullOrEmpty(requiredPartID) &&
             string.Equals(requiredPartID.Trim(), partID.Trim(), StringComparison.OrdinalIgnoreCase))
         {
@@ -83,7 +79,6 @@ public class PartInstallationController : MonoBehaviour
             installedAny = true;
         }
 
-        // 2. Try matching extra parts
         if (extraParts != null)
         {
             foreach (var extra in extraParts)
@@ -99,7 +94,6 @@ public class PartInstallationController : MonoBehaviour
             }
         }
 
-        // 3. Fallback: if partID was empty or didn't match directly, install whichever ghost socket is currently active
         if (!installedAny)
         {
             if (ghostSocketRef != null && ghostSocketRef.activeInHierarchy)
@@ -137,7 +131,6 @@ public class PartInstallationController : MonoBehaviour
             Debug.Log($"[Part Installation] Part '{installedID}' Installed successfully!");
         }
 
-        // Check if ALL parts are installed across this item
         if (AreAllPartsInstalled())
         {
             if (stateManager != null)

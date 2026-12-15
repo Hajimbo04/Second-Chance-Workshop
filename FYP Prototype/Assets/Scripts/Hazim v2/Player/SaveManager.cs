@@ -71,15 +71,15 @@ public class SaveManager : MonoBehaviour
     public EcoLedgerManager ecoLedger;
     public RepairSummaryUIController summaryController;
 
-    [Header("Optional Accreditation HUD (Phase 9.2)")]
+    [Header("Optional Accreditation HUD")]
     [Tooltip("Optional TextMeshPro object on your HUD to display current Workshop Level & XP.")]
     public TMP_Text accreditationHudText;
 
-    [Header("Progression Settings (Phase 9.2)")]
+    [Header("Progression Settings")]
     [Tooltip("How much XP is required per level (e.g., 100 XP = Level up after 1st repair!).")]
     public int xpPerLevel = 75;
 
-    [Header("Current Loaded Save Data (Visible in Inspector)")]
+    [Header("Current Loaded Save Data")]
     public WorkshopSaveData currentData = new WorkshopSaveData();
     [Header("Debug Save Controls")]
     public KeyCode saveShortcutKey = KeyCode.F5;
@@ -399,7 +399,6 @@ public class SaveManager : MonoBehaviour
         }
         if (summaryController != null)
         {
-            // Keep legacy summaryController mirrored from currentData (single source of truth)
             summaryController.totalEcoPoints = currentData.totalEcoPoints;
         }
         if (ecoLedger != null)

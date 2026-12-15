@@ -12,7 +12,6 @@ public class PlayerCarryController : MonoBehaviour
     public KeyCode freeDropKey = KeyCode.Q;
     public float freeDropForwardDistance = 1.0f;
     public float freeDropUpOffset = 0.15f;
-    [Tooltip("Optional fallback respawn transform (e.g. outside workshop door) if a dropped item falls below the world.")]
     public Transform lostItemRespawnPoint;
     public float outOfWorldYThreshold = -10f;
     public float lostItemRespawnDelay = 1.5f;
@@ -77,9 +76,6 @@ public class PlayerCarryController : MonoBehaviour
         return true;
     }
 
-    /// <summary>
-    /// Drops the currently carried item in front of the player with physics enabled (Q key).
-    /// </summary>
     public void FreeDropHeldItem()
     {
         if (!isCarrying || heldItem == null) return;
@@ -93,8 +89,6 @@ public class PlayerCarryController : MonoBehaviour
         isCarrying = false;
         heldItem = null;
 
-        // Re-enable non-trigger colliders before placing; ensure any non-convex MeshColliders
-        // (e.g. ToyBox_Body) are temporarily convex so Unity PhysX collides with the floor on dynamic Rigidbody.
         if (heldItemColliders != null)
         {
             System.Collections.Generic.List<MeshCollider> converted = null;
@@ -115,7 +109,6 @@ public class PlayerCarryController : MonoBehaviour
             }
         }
 
-        // Compute wall-safe drop point in front of camera
         Transform origin = Camera.main != null ? Camera.main.transform : (holdPosition != null ? holdPosition : transform);
         Vector3 dropOrigin = origin.position;
         Vector3 dropDir = origin.forward;
@@ -148,9 +141,6 @@ public class PlayerCarryController : MonoBehaviour
         OnItemFreeDropped?.Invoke(dropped);
     }
 
-    /// <summary>
-    /// Releases the currently held item cleanly (used on exterior delivery or day-end cleanup).
-    /// </summary>
     public void ForceClearHeldItem(bool destroyItem)
     {
         if (ghostController != null)
@@ -229,8 +219,6 @@ public class PlayerCarryController : MonoBehaviour
             }
         }
         
-        // Customer item stays tracked as currentActiveItem while carried so it isn't lost if placed on a shelf or delivery tray,
-        // unless another system clears it on delivery/abort.
         isCarrying = true;
         heldItem = item;
         
@@ -238,8 +226,6 @@ public class PlayerCarryController : MonoBehaviour
         {
             if (jobManager.currentActiveItem == heldItem.gameObject && heldItem.isCustomerItem)
             {
-                // Customer item stays tracked as currentActiveItem while carried so it isn't lost if placed on a shelf or delivery tray,
-                // unless another system clears it on delivery/abort.
                 if (viewManager != null) viewManager.isItemOnTable = true; 
             }
             else if (jobManager.currentDonorItem == heldItem.gameObject)
@@ -313,10 +299,6 @@ public class PlayerCarryController : MonoBehaviour
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name} (Calculated Y-Offset: {currentItemYOffset})");
     }
 
-    /// <summary>
-    /// Trashes/recycles an item into a trash bin WorkshopDropZone.
-    /// Used both for direct [E] DropItem and for [Q] free-dropped items colliding with a trash bin collider.
-    /// </summary>
     public bool TrashItem(ItemPickupController item, WorkshopDropZone dropZone)
     {
         if (item == null || !item.enabled || dropZone == null || !dropZone.isTrashBin)
@@ -409,8 +391,6 @@ public class PlayerCarryController : MonoBehaviour
 
             Debug.Log($"[Restocking] Depositing {heldItem.gameObject.name} (x{qty}) into the Parts Drawer!");
 
-            // Commit to inventory immediately so entering Workbench View before the flying animation completes
-            // never loses deposited shop parts.
             PartsBinUIController partsBin = FindFirstObjectByType<PartsBinUIController>();
             if (partsBin != null)
             {
@@ -426,8 +406,6 @@ public class PlayerCarryController : MonoBehaviour
                 drawer.SyncPhysicalInventory();
                 drawer.OpenDrawer();
                 dropZone.SetOccupied(heldItem);
-                // Run the flying animation on the drawer (always active) so switching to Workbench View
-                // (which disables playerCamera) never kills the coroutine or strands flyers in mid-air.
                 drawer.PlayRestockAnimation(heldItem.gameObject, partID, qty, dropZone);
             }
             else
@@ -477,10 +455,7 @@ public class PlayerCarryController : MonoBehaviour
                 else
                 {
                     jobManager.currentDonorItem = heldItem.gameObject;
-                    if (jobManager.currentActiveItem == null)
-                    {
-                        // Keep fallback if no customer item is active yet
-                    }
+                    if (jobManager.currentActiveItem == null) { }
                 }
 
                 heldItem.inspectionPoint = jobManager.sceneInspectionPoint;
@@ -513,7 +488,6 @@ public class PlayerCarryController : MonoBehaviour
             Debug.Log($"[Carry System] Placed {heldItem.gameObject.name} on Storage Shelf/Tray.");
         }
         
-        // F37: Trigger delivery on delivery tray for any customer item (finished or unfinished)
         dropZone.SetOccupied(heldItem);
         if (dropZone.isDeliveryTray && heldItem.isCustomerItem)
         {
@@ -544,16 +518,13 @@ public class PlayerCarryController : MonoBehaviour
         Vector3 startScale = item.transform.localScale;
         Vector3 targetPos = (drawer != null && drawer.dropPoint != null) ? drawer.dropPoint.position : startPos + (Vector3.down * 0.5f);
 
-        // Hide original item colliders so they don't block physics or raycasts during animation
         Collider[] colliders = item.GetComponentsInChildren<Collider>();
         foreach (Collider col in colliders) if (col != null) col.enabled = false;
 
-        // Animate sequential flying parts (one per item in quantity, capped visually at 5)
         int countToAnimate = Mathf.Clamp(quantity, 1, 5);
         float singleDuration = 0.4f;
         float staggerDelay = 0.12f;
 
-        // Collect all currently visible part meshes (excluding UI badges) before hiding them
         MeshRenderer[] allRenderers = item.GetComponentsInChildren<MeshRenderer>(true);
         var visiblePartRenderers = new System.Collections.Generic.List<MeshRenderer>();
         foreach (MeshRenderer r in allRenderers)
@@ -575,7 +546,6 @@ public class PlayerCarryController : MonoBehaviour
             yield return new WaitForSeconds(staggerDelay);
         }
 
-        // Wait for final flyer to complete
         yield return new WaitForSeconds(singleDuration);
 
         if (!alreadyCommitted)
@@ -606,7 +576,6 @@ public class PlayerCarryController : MonoBehaviour
         Vector3 startScale,
         float duration)
     {
-        // Duplicate all visible part meshes (preserving child offsets/scales, excluding UI badges or scripts)
         GameObject flyer = new GameObject($"RestockFlyer_{originalItem.name}");
         flyer.transform.position = startPos;
         flyer.transform.rotation = originalItem.transform.rotation;
@@ -650,7 +619,6 @@ public class PlayerCarryController : MonoBehaviour
             float smoothT = Mathf.SmoothStep(0f, 1f, t);
 
             Vector3 currentPos = Vector3.Lerp(startPos, targetPos, smoothT);
-            // Slight natural parabolic arc
             currentPos.y += Mathf.Sin(smoothT * Mathf.PI) * 0.15f;
 
             flyer.transform.position = currentPos;

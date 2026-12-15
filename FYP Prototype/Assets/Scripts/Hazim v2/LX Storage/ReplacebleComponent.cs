@@ -1,11 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// REFACTORED FOR HAZIM'S SYSTEM: 
-/// Stripped of old PrototypeManager/Minigame clicks. 
-/// Now acts as a pure Data Container & Visual State controller for Li Xuan's PCG.
-/// PartExtractionController.cs will handle the actual clicking and removing
-/// </summary>
 public class ReplaceableComponent : MonoBehaviour
 {
     public enum ComponentState { Damaged, Repaired, Harvested }

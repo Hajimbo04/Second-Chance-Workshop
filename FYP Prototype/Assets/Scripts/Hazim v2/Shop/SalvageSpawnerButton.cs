@@ -281,10 +281,6 @@ public class SalvageSpawnerButton : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Spawns tools when a manager is assigned; otherwise cycles the salvage locker.
-    /// External actions are configured through onButtonPressed.
-    /// </summary>
     [ContextMenu("Test Press Salvage Button")]
     public void PressButton()
     {
@@ -304,7 +300,6 @@ public class SalvageSpawnerButton : MonoBehaviour
             return;
         }
 
-        // Reserve the press before invoking listeners to prevent recursive event presses.
         isCoolingDown = true;
         onButtonPressed?.Invoke();
         if (!isActiveAndEnabled) return;
@@ -368,7 +363,6 @@ public class SalvageSpawnerButton : MonoBehaviour
         buttonPlungerTransform.localPosition = initialLocalPos;
         if (eventOnly && hideAfterDoorPress)
         {
-            // Clear interaction and UI before disabling this button and its collider.
             SetPlayerLooking(false);
             if (buttonPromptUI != null) buttonPromptUI.SetActive(false);
             if (rarityPreviewText != null)

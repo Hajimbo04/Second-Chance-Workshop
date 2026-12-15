@@ -69,7 +69,6 @@ public class ShopDeliveryChute : MonoBehaviour
         currentSpawnedItem.transform.SetParent(deliverySpawnPoint, true);
         isBayOccupied = true;
 
-        // Keep spawned replacement parts resting cleanly on the tray (prevent falling through colliders)
         foreach (Rigidbody rb in currentSpawnedItem.GetComponentsInChildren<Rigidbody>(true))
         {
             if (rb != null)

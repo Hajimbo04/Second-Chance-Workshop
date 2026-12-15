@@ -125,7 +125,6 @@ public sealed class LockerSpawnCountCollector : MonoBehaviour
         sending = true;
         try
         {
-            // The callback can finish after the locker scene has unloaded.
             request.SendWebRequest().completed += _ => CompleteSubmission(request, snapshot);
         }
         catch (Exception error)

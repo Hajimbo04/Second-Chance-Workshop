@@ -6,10 +6,6 @@ using UnityEngine.SceneManagement;
 using FMODUnity;
 #endif
 
-/// <summary>
-/// Controls the global shift countdown timer, day progression (Days 1 to 3+),
-/// rent evaluation, and coordinates Win/Lose evaluation popups.
-/// </summary>
 [DefaultExecutionOrder(100)]
 public class ShiftTimerManager : MonoBehaviour
 {
@@ -45,7 +41,7 @@ public class ShiftTimerManager : MonoBehaviour
         new DayConfig { dayNumber = 3, dayTitle = "High-Heat Hazard", targetAppliance = "Pop-up Toaster (Mains AC thermal)", shiftDurationSeconds = 120f, dailyRentTarget = 140 }
     };
 
-    [Header("Difficulty Scaling (V2-L14 / V2-L18)")]
+    [Header("Difficulty Scaling")]
     [Tooltip("Optional DifficultyConfig ScriptableObject. If empty, uses the built-in Level 2 curve (240s, -10s/day, floor 90s).")]
     public DifficultyConfig difficultyConfig;
     [Tooltip("When enabled, Day 2+ uses the shorter-shift curve (240s -> -10s/day -> floor 90s) and rent-based win evaluation.")]
@@ -125,14 +121,12 @@ public class ShiftTimerManager : MonoBehaviour
     [Tooltip("Optional FMOD event path for eviction buzzer")]
     public string fmodLoseBuzzerEvent = "";
 
-    // Runtime state
     private bool retryInProgress;
     private DayConfig currentDayConfig;
     private float timeRemaining = 0f;
     private float totalShiftDuration = 180f;
     private int lastTickedSecond = -1;
 
-    // Day Start Snapshots (for Eco-Ledger delta & Day Retry rollback)
     private int dayStartCash = 0;
     private float dayStartEWaste = 0f;
     private float dayStartCarbon = 0f;
@@ -145,7 +139,6 @@ public class ShiftTimerManager : MonoBehaviour
         ? Mathf.Max(0, saveManager.currentData.playerCash - dayStartCash)
         : 0;
 
-    // Public properties
     public float TimeRemaining => Mathf.Max(0f, timeRemaining);
     public float TotalDuration => totalShiftDuration;
     public float NormalizedProgress => totalShiftDuration > 0f ? Mathf.Clamp01(timeRemaining / totalShiftDuration) : 0f;
@@ -153,7 +146,6 @@ public class ShiftTimerManager : MonoBehaviour
     public DayConfig CurrentConfig => currentDayConfig;
     public int DayStartCash => dayStartCash;
 
-    // Environmental metrics earned during today's shift
     public float TodayEWaste => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalEWastePreventedKg - dayStartEWaste) : 0f;
     public float TodayCarbon => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalCarbonSavedKg - dayStartCarbon) : 0f;
     public float TodayLifespanYears => ecoLedger != null ? Mathf.Max(0f, ecoLedger.totalLifespanAddedYears - dayStartLifespan) : 0f;
@@ -172,10 +164,9 @@ public class ShiftTimerManager : MonoBehaviour
         TodayJobsDelivered++;
     }
 
-    // Static events
-    public static event Action<float, float> OnTimeUpdated; // (timeRemaining, totalDuration)
-    public static event Action<float> OnTimePenaltyApplied; // (penaltySeconds)
-    public static event Action<int> OnLowTimeTick;          // (remainingSeconds)
+    public static event Action<float, float> OnTimeUpdated;
+    public static event Action<float> OnTimePenaltyApplied;
+    public static event Action<int> OnLowTimeTick;
     public static event Action<DayConfig> OnShiftStarted;
     public static event Action<DayConfig> OnShiftWon;
     public static event Action<DayConfig> OnShiftLost;
@@ -212,7 +203,6 @@ public class ShiftTimerManager : MonoBehaviour
 
     private void Start()
     {
-        // A UI event may have already initialized and started the timer.
         if (currentDayConfig == null)
         {
             LocateDependencies();
@@ -239,16 +229,12 @@ public class ShiftTimerManager : MonoBehaviour
         if (losePopupUI == null) losePopupUI = FindFirstObjectByType<LosePopupUI>();
     }
 
-    /// <summary>
-    /// Loads the configuration for the player's saved current day and takes an initial state snapshot.
-    /// </summary>
     public void InitializeCurrentDay()
     {
         currentState = ShiftState.NotStarted;
         int dayNum = (saveManager != null) ? saveManager.CurrentDay : 1;
         if (winTutorialAfterPCRepair && restrictTutorialToScene && IsTutorialScene())
         {
-            // Always run Proto_v4 as the Day 1 tutorial even if the player's save is already on Day 2+ from Level 2
             dayNum = tutorialDayNumber;
         }
         else if (!IsTutorialScene() && dayNum < defaultStartingDayOutsideTutorial)
@@ -273,7 +259,6 @@ public class ShiftTimerManager : MonoBehaviour
         if (tutorialExitDoor != null)
         {
             tutorialExitDoor.SetLocked(false);
-            // The physical button opens the entrance; entry then locks it until completion.
             if (IsPCTutorial) tutorialExitDoor.CloseDoor();
         }
         RecordDaySnapshot();
@@ -341,9 +326,6 @@ public class ShiftTimerManager : MonoBehaviour
         return new DayConfig { dayNumber = day, dayTitle = $"Day {day}", shiftDurationSeconds = 180f + totalBonusSeconds, dailyRentTarget = 50 };
     }
 
-    /// <summary>
-    /// Records a snapshot of player assets at morning start to calculate daily deltas and support clean day retries.
-    /// </summary>
     public void RecordDaySnapshot()
     {
         if (saveManager != null && saveManager.currentData != null)
@@ -366,7 +348,6 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
-    /// <summary>Connect the Start Day button's On Click event to this method.</summary>
     public void StartShiftFromButton()
     {
         StartShift();
@@ -374,8 +355,6 @@ public class ShiftTimerManager : MonoBehaviour
 
     public void StartShift()
     {
-        // Reserve the state before publishing events: repeated or recursive calls
-        // must never reset the countdown or emit OnShiftStarted twice.
         if (currentState != ShiftState.NotStarted) return;
         if (currentDayConfig == null)
         {
@@ -404,10 +383,6 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Deducts a specified amount of penalty seconds from the remaining shift countdown timer.
-    /// Can be triggered by failing speed challenges, breaking parts, or errors.
-    /// </summary>
     public void ApplyTimePenalty(float penaltySeconds)
     {
         if (currentState != ShiftState.Active || penaltySeconds <= 0f) return;
@@ -434,7 +409,6 @@ public class ShiftTimerManager : MonoBehaviour
         timeRemaining -= Time.deltaTime;
         OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
 
-        // Final seconds countdown tick
         if (timeRemaining <= lowTimeThreshold && timeRemaining > 0f)
         {
             int currentSecond = Mathf.CeilToInt(timeRemaining);
@@ -454,13 +428,6 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Evaluates workshop status when the shift countdown reaches 0:
-    /// - WIN: All tools placed in zones AND job item delivered on tray with passing grade (!= F).
-    ///        Shows WinPopupUI and opens RepairSummaryUI panel!
-    /// - LOSE: Tools left unsorted OR job not placed on delivery tray OR job received Grade F.
-    ///        Shows LosePopupUI with specific failure explanation.
-    /// </summary>
     public void EvaluateShiftEnd()
     {
         if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
@@ -477,7 +444,6 @@ public class ShiftTimerManager : MonoBehaviour
 
         if (useRentQuotaWinRule)
         {
-            // Decision §8.8: Clear any unfinished customer job item left over at day end
             ClearUnfinishedCustomerJob();
 
             Debug.Log($"[Shift Timer] Evaluating Level 2 Shift End (Day {currentDayConfig.dayNumber}). Cash: ${playerCash} / Rent: ${rentTarget} | Jobs Delivered: {TodayJobsDelivered}");
@@ -504,7 +470,6 @@ public class ShiftTimerManager : MonoBehaviour
             repairSummaryUI = FindFirstObjectByType<RepairSummaryUIController>();
         }
 
-        // Legacy fallback evaluation (only used if useRentQuotaWinRule is disabled)
         int unsortedCount = 0;
         int totalToolsCount = 0;
         bool allToolsSorted = true;
@@ -597,7 +562,6 @@ public class ShiftTimerManager : MonoBehaviour
         }
     }
 
-    /// <summary>Called by the trigger positioned fully inside the workshop.</summary>
     public void RegisterTutorialWorkshopEntry()
     {
         if (currentDayConfig == null || tutorialPlayerEntered ||
@@ -605,7 +569,6 @@ public class ShiftTimerManager : MonoBehaviour
 
         if (!IsPCTutorial)
         {
-            // In Level 2 (Proto_v4 1), still close the Start-Day entrance door behind the player once they walk in
             tutorialPlayerEntered = true;
             if (tutorialExitDoor != null) tutorialExitDoor.CloseDoor();
             return;
@@ -668,13 +631,11 @@ public class ShiftTimerManager : MonoBehaviour
         PlayWinAudio();
         OnShiftWon?.Invoke(currentDayConfig);
 
-        // 1. Show Repair Summary Panel (legacy tray flow only)
         if (!useRentQuotaWinRule && repairSummaryUI != null && customWinMessage == null)
         {
             repairSummaryUI.OpenSummaryPanel();
         }
 
-        // 2. Show Win Popup UI
         if (winPopupUI != null)
         {
             string gradeInfo = repairSummaryUI != null ? $"Job Grade: {repairSummaryUI.RecordedGrade}" : "Job Successfully Delivered!";
@@ -720,7 +681,6 @@ public class ShiftTimerManager : MonoBehaviour
 
         Action showLosePanel = () =>
         {
-            // Ignore callbacks from a sequence cancelled by a retry or day change.
             if (this == null || currentState != ShiftState.DayLostEviction || currentDayConfig != failedDay) return;
             if (losePopupUI != null)
                 losePopupUI.ShowLosePopup(failedDay, playerCash, rentTarget, deficit, reason);
@@ -734,17 +694,13 @@ public class ShiftTimerManager : MonoBehaviour
         else
             showLosePanel();
     }
-    /// <summary>
-    /// Pays rent, advances day, saves game progress, and reloads the scene so the player
-    /// respawns at the spawn point with the black-screen fade transition.
-    /// </summary>
+
     public void AdvanceToNextDay()
     {
         if (retryInProgress) return;
 
         ClearUnfinishedCustomerJob();
 
-        // Clean leftover loose items in inbox/delivery trays for a tidy start to the new day
         foreach (WorkshopDropZone zone in FindObjectsByType<WorkshopDropZone>(FindObjectsSortMode.None))
         {
             if (zone == null) continue;
@@ -808,9 +764,6 @@ public class ShiftTimerManager : MonoBehaviour
         if (viewManager != null) viewManager.RefreshCursorState();
     }
 
-    /// <summary>
-    /// Reloads the gameplay scene and restores the full day-start save snapshot.
-    /// </summary>
     public void RetryCurrentDay()
     {
         if (retryInProgress) return;
@@ -835,7 +788,6 @@ public class ShiftTimerManager : MonoBehaviour
         Cursor.visible = false;
         SceneManager.LoadScene(scene.path, LoadSceneMode.Single);
     }
-    // --- Audio Feedback Integrations ---
     private void PlayClockTickAudio(int second)
     {
         if (audioSource != null && lowTimeTickClip != null)

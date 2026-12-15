@@ -2,11 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Central workshop upgrade manager (L-26 / V2-L17).
-/// Supports Inspector-assigned UpgradeData ScriptableObjects or falls back to the locked
-/// §4.3 / §11 defaults automatically. Persists purchased upgrades via SaveManager.
-/// </summary>
 [DefaultExecutionOrder(40)]
 public class UpgradeManager : MonoBehaviour
 {
@@ -194,8 +189,6 @@ public class UpgradeManager : MonoBehaviour
         return true;
     }
 
-    // ---- Effect Query Helpers (Single Entry Point for Gameplay Systems) ----
-
     public float GetMultiplier(UpgradeType type)
     {
         switch (type)
@@ -274,8 +267,6 @@ public class UpgradeManager : MonoBehaviour
         UpgradeData d = GetUpgradeData(UpgradeType.Haggler);
         return d != null ? Mathf.Clamp(d.multiplierValue, 0.1f, 1f) : 0.90f;
     }
-
-    // ---- SaveManager Persistence Bridge ----
 
     public List<string> ExportPurchasedIds()
     {

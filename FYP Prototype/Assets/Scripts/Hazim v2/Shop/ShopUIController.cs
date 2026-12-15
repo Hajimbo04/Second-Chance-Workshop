@@ -25,7 +25,7 @@ public class ShopItemEntry
     [Tooltip("The physical 3D prefab spawned in the world when purchased.")]
     public GameObject physicalPrefab;
 
-    [Header("Feature 16: Multi-Buy Settings")]
+    [Header("Multi-Buy Settings")]
     [Tooltip("Optional minus (-) button for decreasing quantity. Auto-generated beside Buy button if unassigned.")]
     public Button minusButton;
     [Tooltip("Optional plus (+) button for increasing quantity. Auto-generated beside Buy button if unassigned.")]
@@ -82,7 +82,6 @@ public class ShopUIController : MonoBehaviour
         string trimmed = partID.Trim();
         if (PartDisplayNames.TryGetValue(trimmed, out string mapped)) return mapped;
 
-        // Strip leading "New" prefix and split underscores / PascalCase
         string cleaned = Regex.Replace(trimmed, @"^New(?=[A-Z_])", "");
         cleaned = cleaned.Replace('_', ' ');
         cleaned = Regex.Replace(cleaned, @"(?<=[a-z0-9])(?=[A-Z])", " ");
@@ -129,8 +128,6 @@ public class ShopUIController : MonoBehaviour
     private void SetupMultiBuyControls(ShopItemEntry item)
     {
         if (item.buyButton == null) return;
-
-        // Auto-wire or auto-create '-' button
         if (item.minusButton == null)
         {
             item.minusButton = item.buyButton.transform.parent != null 
@@ -138,7 +135,6 @@ public class ShopUIController : MonoBehaviour
                 : null;
         }
 
-        // Auto-wire or auto-create '+' button
         if (item.plusButton == null)
         {
             item.plusButton = item.buyButton.transform.parent != null 
@@ -146,7 +142,6 @@ public class ShopUIController : MonoBehaviour
                 : null;
         }
 
-        // Auto-wire quantity text
         if (item.quantityText == null)
         {
             item.quantityText = item.buyButton.transform.parent != null 
@@ -154,7 +149,6 @@ public class ShopUIController : MonoBehaviour
                 : null;
         }
 
-        // If manual UI buttons were not added to the scene canvas, instantiate clean runtime controls adjacent to the buy button
         if (item.minusButton == null || item.plusButton == null)
         {
             CreateRuntimeQuantityControls(item);
@@ -169,14 +163,10 @@ public class ShopUIController : MonoBehaviour
     private void CreateRuntimeQuantityControls(ShopItemEntry item)
     {
         Transform parentTransform = item.buyButton.transform.parent != null ? item.buyButton.transform.parent : item.buyButton.transform;
-        
-        // Container for minus, text, plus
         GameObject container = new GameObject($"QtyContainer_{item.partID}", typeof(RectTransform));
         container.transform.SetParent(parentTransform, false);
         RectTransform cRect = container.GetComponent<RectTransform>();
         cRect.sizeDelta = new Vector2(100f, 30f);
-
-        // Position slightly above or to the left of Buy button
         cRect.anchoredPosition = item.buyButton.GetComponent<RectTransform>().anchoredPosition + new Vector2(0f, 35f);
 
         // Minus Button

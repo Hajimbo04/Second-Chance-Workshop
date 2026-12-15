@@ -28,7 +28,7 @@ public class FPCRaycaster : MonoBehaviour
     public ToolRaycastController toolRaycastController;
     private Camera cam;
 
-    [Header("Optional UI Prompts")]
+    [Header("UI Prompts")]
     public TMP_Text interactionPromptText;
     private SalvageSpawnerButton currentHoveredButton;
     private InteractableOutline currentOutline;
@@ -216,7 +216,6 @@ public class FPCRaycaster : MonoBehaviour
             if (currentHoveredButton != null) currentHoveredButton.SetPlayerLooking(true);
         }
 
-        // Check if player is standing inside an active ShopDeliveryPoint trigger even if not staring straight at it
         if (hitDeliveryPoint == null && DailyDeliveryManager.Instance != null)
         {
             hitDeliveryPoint = DailyDeliveryManager.Instance.GetPointContainingPlayer();
@@ -271,7 +270,6 @@ public class FPCRaycaster : MonoBehaviour
                 ? hitDropZone.CanAcceptWorkbenchItem(heldItem)
                 : !hitDropZone.IsOccupied;
 
-            // Check overlap with existing item on workbench (F26)
             bool isTooCloseToOtherItem = false;
             if (hitDropZone.isWorkbenchZone && isValidPlacement)
             {
@@ -309,7 +307,6 @@ public class FPCRaycaster : MonoBehaviour
             }
             else if (hitDropZone.isDeliveryTray)
             {
-                // F37: Allow dropping ANY customer item onto the Delivery Tray at any stage (unfinished or finished)
                 if (isHoldingCustomer)
                 {
                     currentPrompt = "Press [E] to Deliver Job";
@@ -407,7 +404,6 @@ public class FPCRaycaster : MonoBehaviour
             }
         }
 
-        // If FPCRaycaster has no prompt, fall back to ToolRaycastController's prompt (tool pickup/place/scoop)
         if (string.IsNullOrEmpty(currentPrompt) && toolRaycastController != null)
         {
             currentPrompt = toolRaycastController.CurrentPrompt;
@@ -427,7 +423,6 @@ public class FPCRaycaster : MonoBehaviour
             currentPrompt = $"Press [{carryController.freeDropKey}] to Drop Item";
         }
 
-        // Timed feedback (e.g. payout / wrong-shop toast) takes priority so players never miss it
         if (!string.IsNullOrEmpty(timedExternalPrompt))
         {
             currentPrompt = timedExternalPrompt;

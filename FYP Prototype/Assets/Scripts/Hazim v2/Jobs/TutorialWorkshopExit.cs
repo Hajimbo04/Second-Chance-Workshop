@@ -1,12 +1,10 @@
 using UnityEngine;
 
-/// <summary>Place a trigger just OUTSIDE the workshop doorway.</summary>
 [RequireComponent(typeof(BoxCollider))]
 [DisallowMultipleComponent]
 public class TutorialWorkshopExit : MonoBehaviour
 {
     public ShiftTimerManager timerManager;
-    [Tooltip("Player root containing the CharacterController and body colliders. Auto-found if empty.")]
     public Transform playerRoot;
 
     private void Reset() { GetComponent<BoxCollider>().isTrigger = true; }

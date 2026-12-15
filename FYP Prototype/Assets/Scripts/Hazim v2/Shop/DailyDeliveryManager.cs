@@ -2,11 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Manages exterior street delivery markers (V2-H07 / V2-H08 / V2-L09).
-/// Each day, randomly enables 4 candidate ShopDeliveryPoints from the scene and assigns
-/// them 1-to-1 to the 4 job shops (Toaster, Radio, Walkman, Toy Box) with matching colors.
-/// </summary>
 public class DailyDeliveryManager : MonoBehaviour
 {
     public static DailyDeliveryManager Instance { get; private set; }
@@ -79,7 +74,6 @@ public class DailyDeliveryManager : MonoBehaviour
     {
         if (!reassignOnEachShiftStart) return;
         int day = config != null ? config.dayNumber : -1;
-        // Avoid re-shuffling twice on the very first day if assignOnStart already ran
         if (day > 0 && day == lastAssignedDay) return;
         lastAssignedDay = day;
         AssignDailyDeliveryPoints();
@@ -131,9 +125,6 @@ public class DailyDeliveryManager : MonoBehaviour
         }
     }
 
-    /// <summary>
-    /// Randomly enables 4 candidate markers (one per shop) and tints/labels each one.
-    /// </summary>
     public void AssignDailyDeliveryPoints()
     {
         DiscoverCandidatePoints();
@@ -146,7 +137,6 @@ public class DailyDeliveryManager : MonoBehaviour
             return;
         }
 
-        // First disable all randomizable markers; keep pinned markers if any
         List<ShopDeliveryPoint> randomPool = new List<ShopDeliveryPoint>();
         HashSet<DeliveryShopType> pinnedShops = new HashSet<DeliveryShopType>();
 
@@ -166,7 +156,6 @@ public class DailyDeliveryManager : MonoBehaviour
             }
         }
 
-        // Fisher-Yates shuffle the candidate pool
         for (int i = randomPool.Count - 1; i > 0; i--)
         {
             int r = UnityEngine.Random.Range(0, i + 1);
