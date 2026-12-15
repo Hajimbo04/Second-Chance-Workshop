@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Car pushback / respawn, or gentle pedestrian separation. No audio or UI.</summary>
 [RequireComponent(typeof(Rigidbody))]
 [DisallowMultipleComponent]
 public class TrafficPlayerContact : MonoBehaviour
@@ -52,7 +51,6 @@ public class TrafficPlayerContact : MonoBehaviour
             }
             col.isTrigger = true;
             activeContactColliders.Add(col);
-            // Preserve the old fast box sweep for simple placeholder actors.
             if (hitBox == null && col is BoxCollider box) hitBox = box;
         }
         if (activeContactColliders.Count == 0)
@@ -66,9 +64,7 @@ public class TrafficPlayerContact : MonoBehaviour
 
     private void FixedUpdate()
     {
-        // Mesh actors use mesh trigger callbacks, without an oversized box hit volume.
         if (!sweepBoxColliders || hitBox == null || !hitBox.enabled || !hitBox.gameObject.activeInHierarchy) { hasPreviousCenter = false; return; }
-        // Sweep the contact box between physics steps to reduce missed fast-car hits.
         Vector3 center = hitBox.transform.TransformPoint(hitBox.center);
         Vector3 motion = center - previousCenter;
         if (hasPreviousCenter && motion.sqrMagnitude > 0.000001f)
@@ -115,7 +111,6 @@ public class TrafficPlayerContact : MonoBehaviour
             if (logHits) Debug.Log("[Traffic] Player returned to the shop spawn point.", this);
             return;
         }
-        // Use the centre of the compound model instead of assuming a Box Collider exists.
         Vector3 centre = transform.position;
         Bounds bounds = default;
         bool hasBounds = false;

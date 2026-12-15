@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Capped traffic or pedestrians using separate ordered routes and varied arrivals.</summary>
 public class WaypointPopulationSpawner : MonoBehaviour
 {
     [System.Serializable]

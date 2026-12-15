@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Shared simple route movement for placeholder cars and pedestrians.</summary>
 [RequireComponent(typeof(Rigidbody))]
 [DisallowMultipleComponent]
 public class WaypointWalker : MonoBehaviour

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Fade only runtime material copies; never changes the prefab's shared materials.</summary>
 [RequireComponent(typeof(WaypointWalker))]
 public class WaypointActorFade : MonoBehaviour
 {
@@ -39,7 +38,6 @@ public class WaypointActorFade : MonoBehaviour
                 copies.Add(copy);
                 colorIds.Add(colorId);
                 colors.Add(colorId >= 0 ? copy.GetColor(colorId) : Color.white);
-                // Standard URP Lit / Simple Lit / Unlit transparency.
                 if (copy.HasProperty("_Surface")) copy.SetFloat("_Surface", 1f);
                 if (copy.HasProperty("_Mode")) copy.SetFloat("_Mode", 2f);
                 if (copy.HasProperty("_Blend")) copy.SetFloat("_Blend", 0f);
