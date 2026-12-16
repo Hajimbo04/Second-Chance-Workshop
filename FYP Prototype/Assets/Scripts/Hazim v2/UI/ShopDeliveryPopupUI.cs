@@ -232,14 +232,22 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         string rawItemName = itemData != null ? itemData.itemName : "Customer Item";
         string itemName = CleanDisplayName(rawItemName);
 
+        bool isPenalty = cashEarned < 0;
         bool isUpcycle = itemData != null && itemData.IsUpcycleChallenge;
-        bool upcycleWon = isUpcycle && itemData.lastUpcycleCompleted;
+        bool upcycleWon = !isPenalty && isUpcycle && itemData.lastUpcycleCompleted;
 
         if (titleText != null)
         {
-            titleText.text = upcycleWon
-                ? "<color=#FFB84D>UPCYCLE COMPLETE!</color>"
-                : "JOB DELIVERED";
+            if (isPenalty)
+            {
+                titleText.text = "<color=#FF5555>UNREPAIRED ITEM PENALTY!</color>";
+            }
+            else
+            {
+                titleText.text = upcycleWon
+                    ? "<color=#FFB84D>UPCYCLE COMPLETE!</color>"
+                    : "JOB DELIVERED";
+            }
         }
 
         if (shopNameText != null)
@@ -261,14 +269,23 @@ public class ShopDeliveryPopupUI : MonoBehaviour
         }
 
         if (itemNameText != null) itemNameText.text = $"Item: {itemName}";
-        if (cashEarnedText != null) cashEarnedText.text = $"+${cashEarned}";
+        if (cashEarnedText != null)
+        {
+            cashEarnedText.text = isPenalty
+                ? $"<color=#FF5555>-${Mathf.Abs(cashEarned)}</color>"
+                : $"+${cashEarned}";
+        }
         if (xpEarnedText != null) xpEarnedText.text = $"+{xpEarned} XP";
 
-        bool customPaintBonus = itemData != null && itemData.lastCustomPaintBonusApplied && itemData.lastCustomPaintBonusCash > 0;
-        bool showStatusRow = isUpcycle || customPaintBonus;
+        bool customPaintBonus = !isPenalty && itemData != null && itemData.lastCustomPaintBonusApplied && itemData.lastCustomPaintBonusCash > 0;
+        bool showStatusRow = isPenalty || isUpcycle || customPaintBonus;
 
         string upcycleSummary = "";
-        if (upcycleWon)
+        if (isPenalty)
+        {
+            upcycleSummary = "<color=#FF5555>Broken internal parts were not replaced! Penalty applied.</color>";
+        }
+        else if (upcycleWon)
         {
             upcycleSummary = $"<color=#FFB84D>★ Upcycle Bonus: {itemData.upcycleRewardMultiplier:F1}x Cash + {itemData.upcycleBonusEcoPoints} EP</color>";
             if (customPaintBonus)
@@ -296,7 +313,7 @@ public class ShopDeliveryPopupUI : MonoBehaviour
 
         if (upcycleStatusBackground != null && showStatusRow)
         {
-            upcycleStatusBackground.color = (upcycleWon || customPaintBonus) ? upcycleWonBgColor : upcycleMissedBgColor;
+            upcycleStatusBackground.color = (!isPenalty && (upcycleWon || customPaintBonus)) ? upcycleWonBgColor : upcycleMissedBgColor;
         }
 
         if (upcycleStatusText != null)
@@ -310,7 +327,7 @@ public class ShopDeliveryPopupUI : MonoBehaviour
 
         if (qualityValueText != null)
         {
-            qualityValueText.text = $"{qualityPercent:F0}%";
+            qualityValueText.text = isPenalty ? $"<color=#FF5555>{qualityPercent:F0}%</color>" : $"{qualityPercent:F0}%";
         }
 
         if (qualityText != null)

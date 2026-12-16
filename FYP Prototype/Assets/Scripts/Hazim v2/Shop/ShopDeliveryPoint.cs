@@ -40,6 +40,10 @@ public class ShopDeliveryPoint : MonoBehaviour
     [Tooltip("Extra Eco-Points awarded for optional custom spray-painting.")]
     [Min(0)] public int optionalPaintBonusEcoPoints = 10;
 
+    [Header("Unrepaired Delivery Penalty")]
+    [Tooltip("Cash deducted when delivering a customer job item whose broken internal parts were never replaced.")]
+    [Min(0)] public int unfixedDeliveryCashPenalty = 25;
+
     [Header("Events (Audio / UI Hooks)")]
     public UnityEvent onDeliveredSuccess;
     public UnityEvent onWrongShopError;
@@ -227,7 +231,14 @@ public class ShopDeliveryPoint : MonoBehaviour
         EvaluateStandaloneDelivery(itemObj, data, out cashEarned, out xpEarned, out qualityPercent, out grade, out leveledUp);
 
         OnJobDelivered?.Invoke(this, data, cashEarned, xpEarned, qualityPercent);
-        onDeliveredSuccess?.Invoke();
+        if (cashEarned < 0)
+        {
+            onWrongShopError?.Invoke();
+        }
+        else
+        {
+            onDeliveredSuccess?.Invoke();
+        }
         return true;
     }
 
@@ -275,71 +286,98 @@ public class ShopDeliveryPoint : MonoBehaviour
         bool boltsSecured = state == null || state.AreAllBoltsSecured();
         float cleanScore = cleaning != null ? Mathf.Clamp01(cleaning.cleanProgress) : 1f;
 
-        float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
-        float surfaceScore = cleanScore * 0.25f;
+        int earnedEcoPoints = 0;
+        leveledUp = false;
 
-        qualityPercent = Mathf.Clamp((assemblyScore + surfaceScore) * 100f, 0f, 100f);
-        float qualityMultiplier = qualityPercent / 100f;
-        bool isPartial = !partsInstalled || !coverAttached || !boltsSecured;
-
-        if (isPartial) grade = qualityPercent >= 50f ? "C (Partial Repair)" : "D (Incomplete Repair)";
-        else if (qualityPercent >= 95f) grade = "A+";
-        else if (qualityPercent >= 85f) grade = "A";
-        else if (qualityPercent >= 70f) grade = "B";
-        else if (qualityPercent >= 50f) grade = "C";
-        else grade = "D";
-
-        int basePay = itemData != null ? Mathf.Max(10, itemData.basePayout) : 65;
-        int baseXP = itemData != null ? Mathf.Max(10, itemData.baseXPReward) : 100;
-        float partialPenaltyFactor = isPartial ? 0.6f : 1f;
-
-        cashEarned = Mathf.Max(5, Mathf.RoundToInt(basePay * qualityMultiplier * partialPenaltyFactor));
-        xpEarned = qualityPercent > 5f ? Mathf.Max(10, Mathf.RoundToInt(baseXP * qualityMultiplier * partialPenaltyFactor)) : 0;
-        int earnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
-
-        bool upcycleCompleted = EvaluateUpcycleChallenge(itemData, state, painting, partsInstalled, isPartial, qualityPercent);
-        bool hasCustomPaint = painting != null && (painting.isPainted || painting.paintProgress >= 0.85f);
-        bool wonCustomPaintUpcycle = upcycleCompleted && itemData != null && itemData.upcycleChallenge == UpcycleChallengeType.CustomPaintColor;
-
-        if (itemData != null)
+        if (!partsInstalled)
         {
-            itemData.lastUpcycleCompleted = upcycleCompleted;
-            itemData.lastCustomPaintBonusApplied = false;
-            itemData.lastCustomPaintBonusCash = 0;
-        }
-        if (upcycleCompleted && itemData != null)
-        {
-            float mult = Mathf.Max(1f, itemData.upcycleRewardMultiplier);
-            cashEarned = Mathf.RoundToInt(cashEarned * mult);
-            xpEarned = Mathf.RoundToInt(xpEarned * mult);
-            earnedEcoPoints += Mathf.Max(0, itemData.upcycleBonusEcoPoints);
-            Debug.Log($"[Upcycle Challenge] COMPLETED ({itemData.upcycleChallenge})! Applied {mult:F1}x Cash & XP and +{itemData.upcycleBonusEcoPoints} EP.");
-        }
+            qualityPercent = 0f;
+            grade = "F (Unrepaired)";
+            cashEarned = -Mathf.Max(0, unfixedDeliveryCashPenalty);
+            xpEarned = 0;
 
-        if (hasCustomPaint && !wonCustomPaintUpcycle && optionalPaintBonusCash > 0)
-        {
-            cashEarned += optionalPaintBonusCash;
-            earnedEcoPoints += Mathf.Max(0, optionalPaintBonusEcoPoints);
             if (itemData != null)
             {
-                itemData.lastCustomPaintBonusApplied = true;
-                itemData.lastCustomPaintBonusCash = optionalPaintBonusCash;
+                itemData.lastUpcycleCompleted = false;
+                itemData.lastCustomPaintBonusApplied = false;
+                itemData.lastCustomPaintBonusCash = 0;
             }
-            Debug.Log($"[Custom Paint Bonus] Applied +${optionalPaintBonusCash} Cash and +{optionalPaintBonusEcoPoints} EP for optional custom paint finish.");
-        }
 
-        leveledUp = false;
-        if (save != null)
-        {
-            save.AddCash(cashEarned);
-            if (xpEarned > 0) leveledUp = save.AddXP(xpEarned);
-            if (earnedEcoPoints != 0) save.AddEcoPoints(earnedEcoPoints, saveImmediately: false);
-            save.UpdateAccreditationHUD();
-        }
+            if (save != null)
+            {
+                if (cashEarned != 0) save.AddCash(cashEarned);
+                save.UpdateAccreditationHUD();
+            }
 
-        if (eco != null)
+            Debug.LogWarning($"[Shop Delivery] Unrepaired item delivered (broken internal parts not replaced)! Penalty applied: {cashEarned} Cash.");
+        }
+        else
         {
-            eco.TriggerFinalApplianceSave(deliveredItem, Mathf.Max(0.25f, qualityMultiplier));
+            float assemblyScore = (partsInstalled ? 0.45f : 0f) + (coverAttached ? 0.15f : 0f) + (boltsSecured ? 0.15f : 0f);
+            float surfaceScore = cleanScore * 0.25f;
+
+            qualityPercent = Mathf.Clamp((assemblyScore + surfaceScore) * 100f, 0f, 100f);
+            float qualityMultiplier = qualityPercent / 100f;
+            bool isPartial = !partsInstalled || !coverAttached || !boltsSecured;
+
+            if (isPartial) grade = qualityPercent >= 50f ? "C (Partial Repair)" : "D (Incomplete Repair)";
+            else if (qualityPercent >= 95f) grade = "A+";
+            else if (qualityPercent >= 85f) grade = "A";
+            else if (qualityPercent >= 70f) grade = "B";
+            else if (qualityPercent >= 50f) grade = "C";
+            else grade = "D";
+
+            int basePay = itemData != null ? Mathf.Max(10, itemData.basePayout) : 65;
+            int baseXP = itemData != null ? Mathf.Max(10, itemData.baseXPReward) : 100;
+            float partialPenaltyFactor = isPartial ? 0.6f : 1f;
+
+            cashEarned = Mathf.Max(5, Mathf.RoundToInt(basePay * qualityMultiplier * partialPenaltyFactor));
+            xpEarned = qualityPercent > 5f ? Mathf.Max(10, Mathf.RoundToInt(baseXP * qualityMultiplier * partialPenaltyFactor)) : 0;
+            earnedEcoPoints = Mathf.RoundToInt((itemData != null ? itemData.ecoPointsReward : 50) * qualityMultiplier);
+
+            bool upcycleCompleted = EvaluateUpcycleChallenge(itemData, state, painting, partsInstalled, isPartial, qualityPercent);
+            bool hasCustomPaint = painting != null && (painting.isPainted || painting.paintProgress >= 0.85f);
+            bool wonCustomPaintUpcycle = upcycleCompleted && itemData != null && itemData.upcycleChallenge == UpcycleChallengeType.CustomPaintColor;
+
+            if (itemData != null)
+            {
+                itemData.lastUpcycleCompleted = upcycleCompleted;
+                itemData.lastCustomPaintBonusApplied = false;
+                itemData.lastCustomPaintBonusCash = 0;
+            }
+            if (upcycleCompleted && itemData != null)
+            {
+                float mult = Mathf.Max(1f, itemData.upcycleRewardMultiplier);
+                cashEarned = Mathf.RoundToInt(cashEarned * mult);
+                xpEarned = Mathf.RoundToInt(xpEarned * mult);
+                earnedEcoPoints += Mathf.Max(0, itemData.upcycleBonusEcoPoints);
+                Debug.Log($"[Upcycle Challenge] COMPLETED ({itemData.upcycleChallenge})! Applied {mult:F1}x Cash & XP and +{itemData.upcycleBonusEcoPoints} EP.");
+            }
+
+            if (hasCustomPaint && !wonCustomPaintUpcycle && optionalPaintBonusCash > 0)
+            {
+                cashEarned += optionalPaintBonusCash;
+                earnedEcoPoints += Mathf.Max(0, optionalPaintBonusEcoPoints);
+                if (itemData != null)
+                {
+                    itemData.lastCustomPaintBonusApplied = true;
+                    itemData.lastCustomPaintBonusCash = optionalPaintBonusCash;
+                }
+                Debug.Log($"[Custom Paint Bonus] Applied +${optionalPaintBonusCash} Cash and +{optionalPaintBonusEcoPoints} EP for optional custom paint finish.");
+            }
+
+            if (save != null)
+            {
+                save.AddCash(cashEarned);
+                if (xpEarned > 0) leveledUp = save.AddXP(xpEarned);
+                if (earnedEcoPoints != 0) save.AddEcoPoints(earnedEcoPoints, saveImmediately: false);
+                save.UpdateAccreditationHUD();
+            }
+
+            if (eco != null)
+            {
+                eco.TriggerFinalApplianceSave(deliveredItem, Mathf.Max(0.25f, qualityMultiplier));
+            }
         }
 
         DisassemblyController disasm = deliveredItem.GetComponent<DisassemblyController>();
@@ -365,7 +403,7 @@ public class ShopDeliveryPoint : MonoBehaviour
         Destroy(deliveredItem);
 
         if (jm != null) jm.ClearActiveJob();
-        if (ShiftTimerManager.Instance != null) ShiftTimerManager.Instance.RecordJobDelivered();
+        if (partsInstalled && ShiftTimerManager.Instance != null) ShiftTimerManager.Instance.RecordJobDelivered();
         if (save != null) save.SaveGame();
     }
 

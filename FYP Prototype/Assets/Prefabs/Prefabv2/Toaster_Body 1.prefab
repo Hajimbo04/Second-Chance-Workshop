@@ -719,7 +719,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.013, y: 0.16, z: -0.035999995}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.4154, y: 1.4154, z: 1.4154}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2277725519133034542}
@@ -841,8 +841,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.16299999, y: 0.094999984, z: 0.0069999984}
-  m_Center: {x: 0, y: -0.005500059, z: -0.0004999993}
+  m_Size: {x: 0.16299999, y: 0.09499999, z: 0.015899807}
+  m_Center: {x: 0, y: -0.0055000596, z: -0.0002632492}
 --- !u!1 &2805276164098419189
 GameObject:
   m_ObjectHideFlags: 0
@@ -1101,7 +1101,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.012999979, y: 0.15999997, z: -0.036000002}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.4154, y: 1.4154, z: 1.4154}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4189866408497464238}
@@ -1184,8 +1184,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.16299999, y: 0.094999984, z: 0.0069999984}
-  m_Center: {x: -0.000000059604645, y: -0.0054999995, z: -0.0004999993}
+  m_Size: {x: 0.16299999, y: 0.09499999, z: 0.015899807}
+  m_Center: {x: 0, y: -0.0055000596, z: -0.0002632492}
 --- !u!1 &5672892634243080395
 GameObject:
   m_ObjectHideFlags: 0
@@ -1215,7 +1215,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: -0.012999979, y: 0.15999997, z: -0.036000002}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.4154, y: 1.4154, z: 1.4154}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4189866408497464238}
@@ -1298,8 +1298,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.16299999, y: 0.094999984, z: 0.0069999984}
-  m_Center: {x: -0.000000059604645, y: -0.0054999995, z: -0.0004999993}
+  m_Size: {x: 0.16299999, y: 0.09499999, z: 0.015899807}
+  m_Center: {x: 0, y: -0.0055000596, z: -0.0002632492}
 --- !u!1 &5858109491690584226
 GameObject:
   m_ObjectHideFlags: 0
@@ -1737,6 +1737,7 @@ MonoBehaviour:
   accessCoverMesh: {fileID: 6048446707351424469}
   isPanelFlying: 0
   lastPanelExtractFrame: -100
+  suppressDestroyCleanup: 0
   boltTag: Bolt
   defaultScrewType: 3
   clicksToRemove: 3

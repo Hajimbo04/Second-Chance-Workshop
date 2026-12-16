@@ -1317,6 +1317,113 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 66183196}
   m_CullTransparentMesh: 1
+--- !u!1001 &67096753
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalScale.x
+      value: 0.6413902
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalScale.y
+      value: 0.6413902
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalScale.z
+      value: 0.6413902
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 2.089
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.6500001
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.013
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -8679921383154817045, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: -1990968323811559735, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: ac77aea92ef97fc4b9529434bcc9ffb5, type: 2}
+    - target: {fileID: 919132149155446097, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      propertyPath: m_Name
+      value: Torus
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents:
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 67096755}
+  m_SourcePrefab: {fileID: 100100000, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+--- !u!1 &67096754 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 60079021f546ddb49a446d474a55d8a0, type: 3}
+  m_PrefabInstance: {fileID: 67096753}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &67096755
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 67096754}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3b1c48bc021937c4982b5466e10e91ec, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchAreaIndicator
+  viewManager: {fileID: 0}
+  indicatorRenderers: []
+  bobAmplitude: 0.035
+  bobSpeed: 2.2
+  rotationSpeed: {x: 0, y: 35, z: 0}
+  pulseAmplitude: 0.06
+  idlePulseSpeed: 2.5
+  activePulseSpeed: 5
+  applyColorTint: 1
+  idleColor: {r: 0.3608, g: 1, b: 0.5412, a: 0.85}
+  inZoneColor: {r: 0.3, g: 0.94, b: 1, a: 1}
+  idleEmissionIntensity: 0.4
+  inZoneEmissionIntensity: 1.1
+  hideInCloseupViews: 1
 --- !u!1 &69233984
 GameObject:
   m_ObjectHideFlags: 0
@@ -11505,6 +11612,11 @@ MonoBehaviour:
   completeBanner: {fileID: 1359971853}
   completeBannerText: {fileID: 1906754100}
   bottomControlStripText: {fileID: 1718073993}
+  keepVisibleAfterFirstPartInstalled: 1
+  dockBelowObjectivePill: 1
+  verticalGapBelowObjective: 12
+  checklistCardRect: {fileID: 0}
+  bottomControlStripRoot: {fileID: 0}
   completeColor: {r: 0.3608, g: 1, b: 0.5412, a: 1}
   inProgressColor: {r: 1, g: 0.7216, b: 0.302, a: 1}
   rowActiveTextColor: {r: 0.9098, g: 1, b: 0.9412, a: 1}
@@ -12922,6 +13034,7 @@ MonoBehaviour:
   saveManager: {fileID: 0}
   hideWhileHoldingTool: 1
   showScrewdriverHintOnNonScrewParts: 1
+  showDonorNoCleanHintOnCloth: 1
   hideWhileHoldingTweezerPart: 1
   maxRaycastDistance: 8
   raycastLayers:
@@ -12944,6 +13057,8 @@ MonoBehaviour:
   ghostSocketHint: Empty Slot
   sprayPaintLockedHint: Locked - Lv. 2
   putDownScrewdriverHint: Put down screwdriver first
+  donorNoCleanHint: "Salvage parts only \u2014 no need to clean"
+  donorClothWarningHint: Donor items don't need to be cleaned
   tooltipRoot: {fileID: 0}
   tooltipText: {fileID: 0}
   tooltipCanvasGroup: {fileID: 0}
@@ -45304,6 +45419,7 @@ SceneRoots:
   - {fileID: 1477325796}
   - {fileID: 971177173}
   - {fileID: 1239259806}
+  - {fileID: 67096753}
   - {fileID: 309191742}
   - {fileID: 841681768}
   - {fileID: 1277368760}

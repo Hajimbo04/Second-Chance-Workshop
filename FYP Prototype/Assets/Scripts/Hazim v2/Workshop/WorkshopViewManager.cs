@@ -210,6 +210,12 @@ public class WorkshopViewManager : MonoBehaviour
     {
         IsInWorkshopMode = false;
         if (partsBinPanel != null && partsBinPanel.activeSelf) partsBinPanel.SetActive(false);
+
+        DiegeticInventoryDrawer drawer = FindFirstObjectByType<DiegeticInventoryDrawer>();
+        if (drawer != null && drawer.IsOpen)
+        {
+            drawer.CloseDrawer();
+        }
         
         ToolManager tm = FindFirstObjectByType<ToolManager>();
         if (tm != null && tm.isToolModeActive) tm.UnequipTool();

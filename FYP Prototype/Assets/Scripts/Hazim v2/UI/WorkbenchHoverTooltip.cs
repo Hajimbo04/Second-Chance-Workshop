@@ -20,6 +20,8 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     public bool hideWhileHoldingTool = true;
     [Tooltip("When holding a screwdriver, show a 'Put down screwdriver first' hint over non-screw parts (internal components, back panel, ghost sockets) instead of hiding tooltips.")]
     public bool showScrewdriverHintOnNonScrewParts = true;
+    [Tooltip("When holding the cleaning cloth, show a hint over donor items informing the player they do not need to be cleaned.")]
+    public bool showDonorNoCleanHintOnCloth = true;
     [Tooltip("Hide tooltips while holding a part with the tweezers.")]
     public bool hideWhileHoldingTweezerPart = true;
     [Tooltip("Maximum raycast distance from the workbench camera.")]
@@ -51,6 +53,8 @@ public class WorkbenchHoverTooltip : MonoBehaviour
     public string ghostSocketHint = "Empty Slot";
     public string sprayPaintLockedHint = "Locked - Lv. 2";
     public string putDownScrewdriverHint = "Put down screwdriver first";
+    public string donorNoCleanHint = "Salvage parts only — no need to clean";
+    public string donorClothWarningHint = "Donor items don't need to be cleaned";
 
     [Header("Optional Custom UI Override (Auto-built if left empty)")]
     [Tooltip("Optional custom RectTransform panel for the tooltip. If unassigned, a runtime UI is created automatically.")]
@@ -246,6 +250,23 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         return false;
     }
 
+    private bool IsHoldingCleaningCloth()
+    {
+        if (toolController == null) toolController = WorkbenchToolController.Instance;
+        if (toolController != null && toolController.HeldTool != null &&
+            toolController.HeldTool.toolKind == WorkbenchToolKind.CleaningCloth)
+        {
+            return true;
+        }
+
+        if (toolManager != null && toolManager.isToolModeActive && toolManager.activeToolID == 1)
+        {
+            return true;
+        }
+
+        return false;
+    }
+
     private string FormatPutDownScrewdriverTooltip(string partLabel)
     {
         string hint = string.IsNullOrWhiteSpace(putDownScrewdriverHint) ? "Put down screwdriver first" : putDownScrewdriverHint;
@@ -278,12 +299,16 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         {
             if (toolController == null) toolController = WorkbenchToolController.Instance;
             bool holdingScrewdriver = IsHoldingScrewdriver();
+            bool holdingCloth = IsHoldingCleaningCloth();
+            bool allowScrewdriverHint = holdingScrewdriver && showScrewdriverHintOnNonScrewParts;
+            bool allowClothHint = holdingCloth && showDonorNoCleanHintOnCloth;
+
             if (toolController != null && toolController.HasHeldTool)
             {
-                if (!holdingScrewdriver || !showScrewdriverHintOnNonScrewParts)
+                if (!allowScrewdriverHint && !allowClothHint)
                     return false;
             }
-            if (toolManager != null && toolManager.isToolModeActive)
+            if (toolManager != null && toolManager.isToolModeActive && !allowClothHint)
                 return false;
         }
 
@@ -344,6 +369,34 @@ public class WorkbenchHoverTooltip : MonoBehaviour
 
         DisassemblyController[] allDisassemblers = FindObjectsByType<DisassemblyController>(FindObjectsSortMode.None);
         bool holdingScrewdriver = IsHoldingScrewdriver();
+        bool holdingCloth = IsHoldingCleaningCloth();
+
+        if (holdingCloth)
+        {
+            if (!showDonorNoCleanHintOnCloth)
+                return null;
+
+            foreach (RaycastHit hit in hits)
+            {
+                if (hit.collider == null) continue;
+                ItemPickupController parentItem = hit.collider.transform.GetComponentInParent<ItemPickupController>();
+                if (parentItem == null || !IsItemOnWorkbenchOrInspected(parentItem))
+                    continue;
+
+                if (!parentItem.isCustomerItem)
+                {
+                    string warning = string.IsNullOrWhiteSpace(donorClothWarningHint)
+                        ? "Donor items don't need to be cleaned"
+                        : donorClothWarningHint;
+                    string itemHeader = FormatItemBodyLabel(parentItem, includeDonorHint: false);
+                    return $"{itemHeader}\n<color=#FFB84D>{warning}</color>";
+                }
+
+                return null;
+            }
+
+            return null;
+        }
 
 
         foreach (RaycastHit hit in hits)
@@ -782,7 +835,7 @@ public class WorkbenchHoverTooltip : MonoBehaviour
         return string.IsNullOrWhiteSpace(hint) ? partName : $"{partName} ({hint})";
     }
 
-    private string FormatItemBodyLabel(ItemPickupController item)
+    private string FormatItemBodyLabel(ItemPickupController item, bool includeDonorHint = true)
     {
         string baseName = null;
 
@@ -805,11 +858,22 @@ public class WorkbenchHoverTooltip : MonoBehaviour
             baseName = CleanObjectName(item.gameObject.name);
         }
 
-        if (!showItemRoleTag)
-            return baseName;
+        string header = baseName;
+        if (showItemRoleTag)
+        {
+            string role = item.isCustomerItem ? jobItemRoleLabel : donorItemRoleLabel;
+            if (!string.IsNullOrWhiteSpace(role))
+            {
+                header = $"{baseName} ({role})";
+            }
+        }
 
-        string role = item.isCustomerItem ? jobItemRoleLabel : donorItemRoleLabel;
-        return string.IsNullOrWhiteSpace(role) ? baseName : $"{baseName} ({role})";
+        if (includeDonorHint && !item.isCustomerItem && showStatusHints && !string.IsNullOrWhiteSpace(donorNoCleanHint))
+        {
+            return $"{header}\n<color=#A8D4B5>{donorNoCleanHint}</color>";
+        }
+
+        return header;
     }
 
     private string CleanObjectName(string rawName)
