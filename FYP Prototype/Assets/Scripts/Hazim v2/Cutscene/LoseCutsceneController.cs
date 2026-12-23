@@ -20,6 +20,14 @@ public class LoseCutsceneController : MonoBehaviour
     public UnityEvent onCutsceneStarted = new UnityEvent();
     public UnityEvent onCutsceneFinished = new UnityEvent();
     public bool IsPlaying { get; private set; }
+    public static event Action<bool> PlaybackStateChanged;
+
+    private void SetPlaying(bool playing)
+    {
+        if (IsPlaying == playing) return;
+        IsPlaying = playing;
+        PlaybackStateChanged?.Invoke(playing);
+    }
 
     private Action completion;
     private bool hasPlayed;
@@ -70,7 +78,7 @@ public class LoseCutsceneController : MonoBehaviour
             cutsceneOutputCamera.gameObject.SetActive(true);
             cutsceneOutputCamera.enabled = true;
         }
-        IsPlaying = true;
+        SetPlaying(true);
         director.timeUpdateMode = DirectorUpdateMode.UnscaledGameTime;
         director.extrapolationMode = DirectorWrapMode.Hold;
         director.time = 0;
@@ -88,7 +96,7 @@ public class LoseCutsceneController : MonoBehaviour
         if (!IsPlaying || director == null) return;
         double duration = director.duration;
         if (double.IsNaN(duration) || double.IsInfinity(duration) || director.time < duration - 0.001) return;
-        IsPlaying = false;
+        SetPlaying(false);
         Action callback = completion;
         completion = null;
         onCutsceneFinished?.Invoke();
@@ -97,7 +105,7 @@ public class LoseCutsceneController : MonoBehaviour
 
     public void RestoreGameplay()
     {
-        IsPlaying = false;
+        SetPlaying(false);
         hasPlayed = false;
         completion = null;
         if (!locked) return;

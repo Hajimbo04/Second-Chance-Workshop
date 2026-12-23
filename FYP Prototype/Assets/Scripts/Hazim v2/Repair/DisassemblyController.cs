@@ -39,6 +39,8 @@ public class DisassemblyController : MonoBehaviour
     public Vector3 screwRotationAxis = Vector3.up;
     [Tooltip("Rotation speed (degrees per second) while holding Left-Click on a bolt.")]
     public float screwRotationSpeed = 720f;
+    [Tooltip("Flip the held screwdriver to the opposite end of the screw axis if this model faces the other way.")]
+    public bool reverseScrewdriverFacing = false;
 
     [Header("Screw Progress Bar Settings (Feature 20)")]
     [Tooltip("Screen-space pixel offset from the screw's 3D position for the progress bar.")]
@@ -334,6 +336,20 @@ public class DisassemblyController : MonoBehaviour
         return activeHoldBolt != null ? GetBoltWorldUnscrewDirection(activeHoldBolt) : Vector3.up;
     }
 
+    public Vector3 GetActiveBoltScrewdriverDirection(out float spinDirection)
+    {
+        spinDirection = 1f;
+        if (activeHoldBolt == null) return Vector3.up;
+
+        Vector3 axis = GetBoltWorldAxis(activeHoldBolt, GetScrewRotationAxis());
+        Vector3 outward = GetBoltWorldUnscrewDirection(activeHoldBolt);
+        // The screwdriver must be coaxial with the actual screw rotation.
+        // Use the removal direction only to choose which end faces outward.
+        if (Vector3.Dot(axis, outward) < -0.0001f) spinDirection = -1f;
+        if (reverseScrewdriverFacing) spinDirection = -spinDirection;
+        return axis * spinDirection;
+    }
+
     private bool HasMatchingScrewdriver(GameObject bolt, bool logFailure)
     {
         ScrewTypeRequirement requirement = bolt != null ? bolt.GetComponent<ScrewTypeRequirement>() : null;
@@ -593,8 +609,13 @@ public class DisassemblyController : MonoBehaviour
 
     private Vector3 GetBoltWorldUnscrewDirection(GameObject bolt)
     {
+        return GetBoltWorldAxis(bolt, GetUnscrewDirection());
+    }
+
+    private Vector3 GetBoltWorldAxis(GameObject bolt, Vector3 boltLocalAxis)
+    {
         Quaternion baseLocalRot = boltOriginals.TryGetValue(bolt, out BoltData data) ? data.localRot : bolt.transform.localRotation;
-        Vector3 localDir = baseLocalRot * GetUnscrewDirection();
+        Vector3 localDir = baseLocalRot * boltLocalAxis;
         if (bolt.transform.parent != null)
         {
             return bolt.transform.parent.TransformDirection(localDir);

@@ -176,10 +176,11 @@ public class WorkbenchToolController : MonoBehaviour
             DisassemblyController activeDisasm = FindActivelyHoldingDisassembly();
             if (activeDisasm != null && activeDisasm.ActiveHoldBolt != null)
             {
+                Vector3 screwdriverDirection = activeDisasm.GetActiveBoltScrewdriverDirection(out float spinDirection);
                 heldTool.UpdateBoltScrewingPose(
                     activeDisasm.ActiveHoldBolt.transform,
-                    activeDisasm.GetActiveBoltUnscrewDirection(),
-                    activeDisasm.EffectiveScrewRotationSpeed,
+                    screwdriverDirection,
+                    activeDisasm.EffectiveScrewRotationSpeed * spinDirection,
                     activeDisasm.isReassemblingBolts);
                 return;
             }

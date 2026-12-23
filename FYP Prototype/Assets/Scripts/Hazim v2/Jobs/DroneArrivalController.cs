@@ -9,6 +9,10 @@ public class DroneArrivalController : MonoBehaviour
     public Transform startPoint;
     public Transform windowPoint;
 
+    [Header("Cutscene Visibility")]
+    [Tooltip("Optional model root whose renderers are hidden outside the lose cutscene. Defaults to Drone Target or this object.")]
+    public Transform droneVisualRoot;
+
     [Header("Timing")]
     [Tooltip("Total approach time in the final seconds of the shift, including travel and turning.")]
     [Min(0.1f)]
@@ -50,9 +54,34 @@ public class DroneArrivalController : MonoBehaviour
     private Quaternion routeRotation;
     private bool hasRoutePose;
     private float hoverTime;
+    private Renderer[] droneRenderers;
+    private bool[] originalForceRenderingOff;
+
+    private void Awake()
+    {
+        Transform visualRoot = droneVisualRoot != null ? droneVisualRoot : (droneTarget != null ? droneTarget : transform);
+        droneRenderers = visualRoot.GetComponentsInChildren<Renderer>(true);
+        originalForceRenderingOff = new bool[droneRenderers.Length];
+        for (int i = 0; i < droneRenderers.Length; i++)
+            originalForceRenderingOff[i] = droneRenderers[i].forceRenderingOff;
+        SetDroneVisible(false);
+    }
+
+    private void SetDroneVisible(bool visible)
+    {
+        if (droneRenderers == null) return;
+        for (int i = 0; i < droneRenderers.Length; i++)
+        {
+            if (droneRenderers[i] != null)
+                droneRenderers[i].forceRenderingOff = !visible || originalForceRenderingOff[i];
+        }
+    }
 
     private void OnEnable()
     {
+        LoseCutsceneController.PlaybackStateChanged += SetDroneVisible;
+        LoseCutsceneController cutscene = FindFirstObjectByType<LoseCutsceneController>();
+        SetDroneVisible(cutscene != null && cutscene.IsPlaying);
         ShiftTimerManager.OnTimeUpdated += UpdatePosition;
         ShiftTimerManager.OnShiftStarted += HandleShiftStarted;
         ShiftTimerManager.OnShiftWon += HandleShiftWon;
@@ -81,6 +110,8 @@ public class DroneArrivalController : MonoBehaviour
 
     private void OnDisable()
     {
+        LoseCutsceneController.PlaybackStateChanged -= SetDroneVisible;
+        SetDroneVisible(false);
         ShiftTimerManager.OnTimeUpdated -= UpdatePosition;
         ShiftTimerManager.OnShiftStarted -= HandleShiftStarted;
         ShiftTimerManager.OnShiftWon -= HandleShiftWon;
