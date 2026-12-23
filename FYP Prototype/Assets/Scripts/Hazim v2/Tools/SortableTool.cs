@@ -85,71 +85,49 @@ public class SortableTool : MonoBehaviour
 
     public void CalculateLocalBounds()
     {
-        if (localSize != Vector3.zero) return;
+        Bounds modelBounds = new Bounds();
+        bool found = false;
 
-        Bounds localBounds = new Bounds();
-        bool foundBounds = false;
+        // Measure the visible model in tool-local space, including handle and pivot offset.
+        foreach (MeshFilter filter in GetComponentsInChildren<MeshFilter>(true))
+        {
+            if (filter.sharedMesh == null) continue;
+            Bounds bounds = filter.sharedMesh.bounds;
+            Matrix4x4 matrix = transform.worldToLocalMatrix * filter.transform.localToWorldMatrix;
+            for (int corner = 0; corner < 8; corner++)
+            {
+                Vector3 signs = new Vector3((corner & 1) == 0 ? -1 : 1,
+                    (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+                Vector3 point = matrix.MultiplyPoint3x4(bounds.center + Vector3.Scale(bounds.extents, signs));
+                if (!found) { modelBounds = new Bounds(point, Vector3.zero); found = true; }
+                else modelBounds.Encapsulate(point);
+            }
+        }
 
-        Quaternion originalRot = transform.rotation;
-        transform.rotation = Quaternion.identity;
-        Physics.SyncTransforms();
-
-        if (toolColliders != null && toolColliders.Length > 0)
+        if (!found && toolColliders != null)
         {
             foreach (Collider col in toolColliders)
             {
-                if (col == null || col.isTrigger) continue;
-                if (!foundBounds)
+                if (col == null || col.isTrigger || !col.enabled || !col.gameObject.activeInHierarchy) continue;
+                Bounds bounds = col.bounds;
+                for (int corner = 0; corner < 8; corner++)
                 {
-                    localBounds = col.bounds;
-                    foundBounds = true;
-                }
-                else
-                {
-                    localBounds.Encapsulate(col.bounds);
-                }
-            }
-        }
-
-        if (!foundBounds)
-        {
-            Renderer[] rends = GetComponentsInChildren<Renderer>(true);
-            foreach (Renderer rend in rends)
-            {
-                if (rend == null) continue;
-                if (!foundBounds)
-                {
-                    localBounds = rend.bounds;
-                    foundBounds = true;
-                }
-                else
-                {
-                    localBounds.Encapsulate(rend.bounds);
+                    Vector3 signs = new Vector3((corner & 1) == 0 ? -1 : 1,
+                        (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+                    Vector3 point = transform.InverseTransformPoint(bounds.center + Vector3.Scale(bounds.extents, signs));
+                    if (!found) { modelBounds = new Bounds(point, Vector3.zero); found = true; }
+                    else modelBounds.Encapsulate(point);
                 }
             }
         }
 
-        transform.rotation = originalRot;
-        Physics.SyncTransforms();
-
-        if (foundBounds)
+        if (found)
         {
-            localCenterOffset = transform.InverseTransformPoint(localBounds.center);
-
-            Vector3 worldSize = localBounds.size;
-            Vector3 lossy = transform.lossyScale;
-            localSize = new Vector3(
-                Mathf.Abs(lossy.x) > 1e-5f ? worldSize.x / Mathf.Abs(lossy.x) : worldSize.x,
-                Mathf.Abs(lossy.y) > 1e-5f ? worldSize.y / Mathf.Abs(lossy.y) : worldSize.y,
-                Mathf.Abs(lossy.z) > 1e-5f ? worldSize.z / Mathf.Abs(lossy.z) : worldSize.z
-            );
+            localCenterOffset = modelBounds.center;
+            localSize = Vector3.Max(localSize, modelBounds.size);
         }
-        else
-        {
-            localSize = new Vector3(0.08f, 0.05f, 0.25f);
-        }
+        else if (localSize == Vector3.zero) localSize = new Vector3(0.08f, 0.05f, 0.25f);
     }
-
 
     public void AutoDetectPlacementRotationIfNeeded()
     {
@@ -234,6 +212,7 @@ public class SortableTool : MonoBehaviour
         SetVisible(true);
         EnableCollidersForRaycast();
         transform.SetParent(zone.transform);
+        RestoreOriginalScale();
         GlideTo(targetWorldPos, targetWorldRot, slideDuration);
     }
 
@@ -356,7 +335,15 @@ public class SortableTool : MonoBehaviour
     {
         if (hasRecordedScale)
         {
-            transform.localScale = originalLocalScale;
+            if (isPlacedInZone && currentZone != null && transform.parent == currentZone.transform)
+            {
+                Vector3 parentScale = transform.parent.lossyScale;
+                transform.localScale = new Vector3(
+                    Mathf.Abs(parentScale.x) > 1e-5f ? originalLocalScale.x / parentScale.x : originalLocalScale.x,
+                    Mathf.Abs(parentScale.y) > 1e-5f ? originalLocalScale.y / parentScale.y : originalLocalScale.y,
+                    Mathf.Abs(parentScale.z) > 1e-5f ? originalLocalScale.z / parentScale.z : originalLocalScale.z);
+            }
+            else transform.localScale = originalLocalScale;
         }
     }
     public Vector3 OriginalLocalScale => hasRecordedScale ? originalLocalScale : transform.localScale;

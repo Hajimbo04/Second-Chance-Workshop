@@ -25,6 +25,10 @@ public class ShiftDayNightController : MonoBehaviour
     [Tooltip("Strength of the light below which it is disabled to avoid unnecessary rendering.")]
     [Min(0f)] public float lightDisableThreshold = 0.001f;
 
+    [Header("Night Visibility")]
+    [Tooltip("Brightens moonlight, ambient lighting, reflections and sky at night. 1 restores the original lighting.")]
+    [Range(1f, 5f)] public float nightVisibilityMultiplier = 3f;
+
     [Header("Ambient Lighting")]
     public bool controlAmbient = true;
     public Color dayAmbientColor = new Color(0.55f, 0.62f, 0.7f);
@@ -124,20 +128,20 @@ public class ShiftDayNightController : MonoBehaviour
         float moonStrength = Mathf.Max(0f, -Mathf.Sin(angle * Mathf.Deg2Rad));
         SetLight(sunLight, sunRotation, sunIntensity * sunStrength,
             Color.Lerp(sunHorizonColor, sunDayColor, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(sunStrength / 0.5f))));
-        if (moonLight != sunLight) SetLight(moonLight, moonRotation, moonIntensity * moonStrength, moonColor);
+        if (moonLight != sunLight) SetLight(moonLight, moonRotation, moonIntensity * moonStrength * nightVisibilityMultiplier, moonColor);
         float edge = Mathf.Min(phase, 1f - phase);
         float transition = Mathf.SmoothStep(0f, 1f, edge / Mathf.Max(0.01f, twilightFraction));
         float daylight = IsDaytime ? Mathf.Lerp(0.5f, 1f, transition) : Mathf.Lerp(0.5f, 0f, transition);
         if (controlAmbient)
         {
             RenderSettings.ambientMode = AmbientMode.Flat;
-            RenderSettings.ambientLight = Color.Lerp(nightAmbientColor, dayAmbientColor, daylight);
-            RenderSettings.reflectionIntensity = Mathf.Lerp(nightReflectionIntensity, dayReflectionIntensity, daylight);
+            RenderSettings.ambientLight = Color.Lerp(nightAmbientColor * nightVisibilityMultiplier, dayAmbientColor, daylight);
+            RenderSettings.reflectionIntensity = Mathf.Lerp(nightReflectionIntensity * nightVisibilityMultiplier, dayReflectionIntensity, daylight);
         }
         Light mainLight = IsDaytime ? sunLight : moonLight;
         if (mainLight != null) RenderSettings.sun = mainLight;
         if (skyboxCopy != null && controlSkyboxExposure)
-            skyboxCopy.SetFloat("_Exposure", Mathf.Lerp(nightSkyExposure, daySkyExposure, daylight));
+            skyboxCopy.SetFloat("_Exposure", Mathf.Lerp(nightSkyExposure * nightVisibilityMultiplier, daySkyExposure, daylight));
         if (controlFogColor) RenderSettings.fogColor = Color.Lerp(nightFogColor, dayFogColor, daylight);
         Vector3 center = orbitCenter != null ? orbitCenter.position : transform.position;
         if (sunVisual != null) sunVisual.position = center - (sunRotation * Vector3.forward) * visualOrbitRadius;

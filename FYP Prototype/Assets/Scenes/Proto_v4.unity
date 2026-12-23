@@ -17305,6 +17305,7 @@ MonoBehaviour:
   sunHorizonColor: {r: 1, g: 0.45, b: 0.2, a: 1}
   moonColor: {r: 0.55, g: 0.68, b: 1, a: 1}
   lightDisableThreshold: 0.001
+  nightVisibilityMultiplier: 5
   controlAmbient: 1
   dayAmbientColor: {r: 0.55, g: 0.62, b: 0.7, a: 1}
   nightAmbientColor: {r: 0.035, g: 0.05, b: 0.09, a: 1}
@@ -21496,6 +21497,11 @@ MonoBehaviour:
   completeBanner: {fileID: 1639617219}
   completeBannerText: {fileID: 1754706409}
   bottomControlStripText: {fileID: 1077367856}
+  keepVisibleAfterFirstPartInstalled: 1
+  dockBelowObjectivePill: 1
+  verticalGapBelowObjective: 12
+  checklistCardRect: {fileID: 0}
+  bottomControlStripRoot: {fileID: 0}
   completeColor: {r: 0.3608, g: 1, b: 0.5412, a: 1}
   inProgressColor: {r: 1, g: 0.7216, b: 0.302, a: 1}
   rowActiveTextColor: {r: 0.9098, g: 1, b: 0.9412, a: 1}

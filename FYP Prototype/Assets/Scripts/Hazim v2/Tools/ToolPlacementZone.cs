@@ -86,166 +86,58 @@ public class ToolPlacementZone : MonoBehaviour
         if (boxCollider == null || candidateTool == null) return false;
         if (!CanAcceptTool(candidateTool, out _)) return false;
 
-        Vector3 toolFootprint = GetZoneLocalFootprint(candidateTool, out Vector3 pivotOffsetZoneLocal);
-        Vector3 colliderSize = boxCollider.size;
-        Vector3 colliderCenter = boxCollider.center;
+        Vector3 margin = Vector3.one * Mathf.Max(0f, boundaryMargin);
+        Vector3 minBound = boxCollider.center - boxCollider.size * 0.5f + margin;
+        Vector3 maxBound = boxCollider.center + boxCollider.size * 0.5f - margin;
 
+        int primary = packingMode == PackingAxis.Z_Then_X || packingMode == PackingAxis.Z_Stack_Y ? 2 : 0;
+        int secondary = packingMode == PackingAxis.X_Stack_Y || packingMode == PackingAxis.Z_Stack_Y ? 1 :
+            (primary == 0 ? 2 : 0);
+        float cursor = minBound[primary];
+        float row = minBound[secondary];
+        float rowExtent = 0f;
+        float gap = Mathf.Max(0f, toolSpacing);
 
-        Vector3 minBound = colliderCenter - (colliderSize * 0.5f) + new Vector3(boundaryMargin, boundaryMargin, boundaryMargin);
-        Vector3 maxBound = colliderCenter + (colliderSize * 0.5f) - new Vector3(boundaryMargin, boundaryMargin, boundaryMargin);
-
-        Vector3 nextLocalPos = minBound;
-
-        switch (packingMode)
+        // Replay the same layout for previews and real placement. Use the widest
+        // extent in the previous row when wrapping, including differently sized tools.
+        for (int i = 0; i <= placedTools.Count; i++)
         {
-            case PackingAxis.X_Then_Z:
+            bool candidate = i == placedTools.Count;
+            SortableTool tool = candidate ? candidateTool : placedTools[i];
+            if (tool == null) continue;
+            Vector3 size = GetZoneLocalFootprint(tool, out Vector3 offset);
+            if (size[primary] > maxBound[primary] - minBound[primary] ||
+                size[secondary] > maxBound[secondary] - minBound[secondary]) return false;
+
+            if (cursor + size[primary] > maxBound[primary] + 0.00001f)
             {
-                float currentX = minBound.x;
-                float currentZ = minBound.z;
-                float maxRowHeightY = minBound.y;
-
-                for (int i = 0; i < placedTools.Count; i++)
-                {
-                    SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
-
-                    if (currentX + size.x > maxBound.x)
-                    {
-                        currentX = minBound.x;
-                        currentZ += size.z + toolSpacing;
-                    }
-                    currentX += size.x + toolSpacing;
-                }
-
-                if (currentX + toolFootprint.x > maxBound.x)
-                {
-                    currentX = minBound.x;
-                    currentZ += toolFootprint.z + toolSpacing;
-                }
-
-                if (currentZ + toolFootprint.z > maxBound.z)
-                {
-                    return false; 
-                }
-
-                nextLocalPos = new Vector3(currentX + (toolFootprint.x * 0.5f), minBound.y + (toolFootprint.y * 0.5f), currentZ + (toolFootprint.z * 0.5f));
-                break;
+                cursor = minBound[primary];
+                row += rowExtent + gap;
+                rowExtent = 0f;
             }
+            if (row + size[secondary] > maxBound[secondary] + 0.00001f) return false;
 
-            case PackingAxis.Z_Then_X:
+            if (candidate)
             {
-                float currentX = minBound.x;
-                float currentZ = minBound.z;
-
-                for (int i = 0; i < placedTools.Count; i++)
-                {
-                    SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
-
-                    if (currentZ + size.z > maxBound.z)
-                    {
-                        currentZ = minBound.z;
-                        currentX += size.x + toolSpacing;
-                    }
-                    currentZ += size.z + toolSpacing;
-                }
-
-                if (currentZ + toolFootprint.z > maxBound.z)
-                {
-                    currentZ = minBound.z;
-                    currentX += toolFootprint.x + toolSpacing;
-                }
-
-                if (currentX + toolFootprint.x > maxBound.x)
-                {
-                    return false; 
-                }
-
-                nextLocalPos = new Vector3(currentX + (toolFootprint.x * 0.5f), minBound.y + (toolFootprint.y * 0.5f), currentZ + (toolFootprint.z * 0.5f));
-                break;
+                Vector3 center = minBound + size * 0.5f;
+                center[primary] = cursor + size[primary] * 0.5f;
+                center[secondary] = row + size[secondary] * 0.5f;
+                worldPos = transform.TransformPoint(center - offset);
+                return true;
             }
-
-            case PackingAxis.X_Stack_Y:
-            {
-                float currentX = minBound.x;
-                float currentY = minBound.y;
-
-                for (int i = 0; i < placedTools.Count; i++)
-                {
-                    SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
-
-                    if (currentX + size.x > maxBound.x)
-                    {
-                        currentX = minBound.x;
-                        currentY += size.y + toolSpacing;
-                    }
-                    currentX += size.x + toolSpacing;
-                }
-
-                if (currentX + toolFootprint.x > maxBound.x)
-                {
-                    currentX = minBound.x;
-                    currentY += toolFootprint.y + toolSpacing;
-                }
-
-                if (currentY + toolFootprint.y > maxBound.y)
-                {
-                    return false; 
-                }
-
-                nextLocalPos = new Vector3(currentX + (toolFootprint.x * 0.5f), currentY + (toolFootprint.y * 0.5f), minBound.z + (toolFootprint.z * 0.5f));
-                break;
-            }
-
-            case PackingAxis.Z_Stack_Y:
-            {
-                float currentZ = minBound.z;
-                float currentY = minBound.y;
-
-                for (int i = 0; i < placedTools.Count; i++)
-                {
-                    SortableTool existing = placedTools[i];
-                    Vector3 size = existing != null ? GetZoneLocalFootprint(existing, out _) : toolFootprint;
-
-                    if (currentZ + size.z > maxBound.z)
-                    {
-                        currentZ = minBound.z;
-                        currentY += size.y + toolSpacing;
-                    }
-                    currentZ += size.z + toolSpacing;
-                }
-
-                if (currentZ + toolFootprint.z > maxBound.z)
-                {
-                    currentZ = minBound.z;
-                    currentY += toolFootprint.y + toolSpacing;
-                }
-
-                if (currentY + toolFootprint.y > maxBound.y)
-                {
-                    return false; 
-                }
-
-                nextLocalPos = new Vector3(minBound.x + (toolFootprint.x * 0.5f), currentY + (toolFootprint.y * 0.5f), currentZ + (toolFootprint.z * 0.5f));
-                break;
-            }
+            cursor += size[primary] + gap;
+            rowExtent = Mathf.Max(rowExtent, size[secondary]);
         }
-
-
-        worldPos = transform.TransformPoint(nextLocalPos - pivotOffsetZoneLocal);
-        return true;
+        return false;
     }
-
 
     private Vector3 GetZoneLocalFootprint(SortableTool tool, out Vector3 pivotOffsetZoneLocal)
     {
         Quaternion toolWorldRot = transform.rotation * Quaternion.Euler(defaultToolRotation + tool.placementRotationOffset);
         Quaternion relRot = Quaternion.Inverse(transform.rotation) * toolWorldRot;
 
-        Vector3 toolScale = tool.transform.lossyScale;
-        Vector3 worldSize = Vector3.Scale(tool.localSize, toolScale);
-        Vector3 zoneScale = transform.lossyScale;
+        Vector3 toolScale = DivideSafe(tool.OriginalLocalScale, transform.lossyScale);
+        Vector3 worldSize = Vector3.Scale(tool.localSize, new Vector3(Mathf.Abs(toolScale.x), Mathf.Abs(toolScale.y), Mathf.Abs(toolScale.z)));
 
         Vector3 r0 = relRot * Vector3.right;
         Vector3 r1 = relRot * Vector3.up;
@@ -255,8 +147,8 @@ public class ToolPlacementZone : MonoBehaviour
             Mathf.Abs(r0.y) * worldSize.x + Mathf.Abs(r1.y) * worldSize.y + Mathf.Abs(r2.y) * worldSize.z,
             Mathf.Abs(r0.z) * worldSize.x + Mathf.Abs(r1.z) * worldSize.y + Mathf.Abs(r2.z) * worldSize.z);
 
-        pivotOffsetZoneLocal = DivideSafe(relRot * Vector3.Scale(tool.localCenterOffset, toolScale), zoneScale);
-        return DivideSafe(rotated, zoneScale);
+        pivotOffsetZoneLocal = relRot * Vector3.Scale(tool.localCenterOffset, toolScale);
+        return rotated;
     }
 
     private static Vector3 DivideSafe(Vector3 v, Vector3 s)
@@ -321,6 +213,7 @@ public class ToolPlacementZone : MonoBehaviour
                 placedTools.Add(tool);
                 tool.GlideTo(targetPos, targetRot, 0.22f);
             }
+            else placedTools.Add(tool);
         }
     }
 

@@ -65,6 +65,7 @@ public class ItemPickupController : MonoBehaviour
 
     private float targetZoomOffset = 0f;
     private float currentZoomOffset = 0f;
+    private Vector3 inspectionCenterLocal;
 
     void Start()
     {
@@ -352,8 +353,9 @@ public class ItemPickupController : MonoBehaviour
         }
         else
         {
-            Transform camTransform = Camera.main.transform;
-            Vector3 rotationCenter = transform.position;
+            Transform camTransform = Camera.main != null ? Camera.main.transform : (viewManager != null && viewManager.workbenchCamera != null ? viewManager.workbenchCamera.transform : null);
+            if (camTransform == null) return;
+            Vector3 rotationCenter = transform.TransformPoint(inspectionCenterLocal);
             transform.RotateAround(rotationCenter, camTransform.right, currentAngularVelocity.x * Time.deltaTime * 100f);
             transform.RotateAround(rotationCenter, camTransform.up, currentAngularVelocity.y * Time.deltaTime * 100f);
         }
@@ -361,22 +363,32 @@ public class ItemPickupController : MonoBehaviour
 
     private Vector3 GetLocalBoundsCenter()
     {
-        Collider[] colliders = GetComponentsInChildren<Collider>();
         Bounds combinedBounds = new Bounds();
         bool hasBounds = false;
-        foreach (Collider col in colliders)
+        foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
         {
-            if (col != null && !col.isTrigger)
+            if (!renderer.enabled || !(renderer is MeshRenderer || renderer is SkinnedMeshRenderer)) continue;
+
+            Bounds bounds = renderer.localBounds;
+            Matrix4x4 toLocal = transform.worldToLocalMatrix * renderer.localToWorldMatrix;
+            for (int corner = 0; corner < 8; corner++)
             {
-                if (!hasBounds) { combinedBounds = col.bounds; hasBounds = true; }
-                else { combinedBounds.Encapsulate(col.bounds); }
+                Vector3 signs = new Vector3((corner & 1) == 0 ? -1 : 1,
+                    (corner & 2) == 0 ? -1 : 1, (corner & 4) == 0 ? -1 : 1);
+                Vector3 point = toLocal.MultiplyPoint3x4(bounds.center + Vector3.Scale(bounds.extents, signs));
+                if (!hasBounds) { combinedBounds = new Bounds(point, Vector3.zero); hasBounds = true; }
+                else combinedBounds.Encapsulate(point);
             }
         }
-        if (hasBounds)
+        if (hasBounds) return combinedBounds.center;
+
+        foreach (Collider col in GetComponentsInChildren<Collider>())
         {
-            return transform.InverseTransformPoint(combinedBounds.center);
+            if (!col.enabled || col.isTrigger) continue;
+            if (!hasBounds) { combinedBounds = col.bounds; hasBounds = true; }
+            else combinedBounds.Encapsulate(col.bounds);
         }
-        return Vector3.zero;
+        return hasBounds ? transform.InverseTransformPoint(combinedBounds.center) : Vector3.zero;
     }
 
     private void StartPickup()
@@ -413,8 +425,9 @@ public class ItemPickupController : MonoBehaviour
         startPos = transform.position;
         startRot = transform.rotation;
         targetRot = inspectionPoint.rotation;
-        Vector3 localCenter = GetLocalBoundsCenter();
-        targetPos = inspectionPoint.position - (targetRot * localCenter);
+        inspectionCenterLocal = GetLocalBoundsCenter();
+        Vector3 scaledCenter = Quaternion.Inverse(startRot) * transform.TransformVector(inspectionCenterLocal);
+        targetPos = inspectionPoint.position - targetRot * scaledCenter;
         Debug.Log("Starting Pick Up Transition...");
     }
 
