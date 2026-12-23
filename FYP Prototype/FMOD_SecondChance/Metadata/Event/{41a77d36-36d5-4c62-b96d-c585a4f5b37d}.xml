@@ -59,7 +59,7 @@
 			<destination>{59111281-82c4-4793-a23c-4fce59148380}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{2d44aace-3871-4c79-ba8f-b9ab980045bc}</destination>
+			<destination>{a1135c10-4ed7-497b-990e-881760d23bd1}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{3570a4bf-b113-4538-9758-6cbe4e449827}">
@@ -169,6 +169,7 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{8700b91f-9532-4831-a56d-6ef2c9d64be6}">
 		<relationship name="effects">
+			<destination>{06f41b43-df30-484c-9e5a-003e1002d294}</destination>
 			<destination>{9430f752-9b30-4bbc-ab72-fbdc7998d8fd}</destination>
 			<destination>{65d647a5-447a-415e-8f2a-c33072b183a9}</destination>
 		</relationship>
@@ -198,6 +199,47 @@
 			<destination>{971b9a86-b49f-4a34-91fb-bcbc4d3bb2d1}</destination>
 			<destination>{ee8d05c5-db1c-475e-9744-f582f895ff7d}</destination>
 		</relationship>
+	</object>
+	<object class="MultibandEqEffect" id="{06f41b43-df30-484c-9e5a-003e1002d294}">
+		<property name="filterTypeA">
+			<value>7</value>
+		</property>
+		<property name="filterTypeB">
+			<value>9</value>
+		</property>
+		<property name="filterTypeC">
+			<value>9</value>
+		</property>
+		<property name="filterTypeD">
+			<value>9</value>
+		</property>
+		<property name="frequencyA">
+			<value>98.6033401</value>
+		</property>
+		<property name="frequencyB">
+			<value>585.783386</value>
+		</property>
+		<property name="frequencyC">
+			<value>20250.2168</value>
+		</property>
+		<property name="frequencyD">
+			<value>2828.78833</value>
+		</property>
+		<property name="qualityA">
+			<value>0.885344803</value>
+		</property>
+		<property name="gainA">
+			<value>-15.5172415</value>
+		</property>
+		<property name="gainB">
+			<value>-6.72413635</value>
+		</property>
+		<property name="gainC">
+			<value>-4.13793182</value>
+		</property>
+		<property name="gainD">
+			<value>4.13792992</value>
+		</property>
 	</object>
 	<object class="MixerBusFader" id="{9430f752-9b30-4bbc-ab72-fbdc7998d8fd}" />
 	<object class="SpatialiserEffect" id="{65d647a5-447a-415e-8f2a-c33072b183a9}" />
@@ -252,7 +294,7 @@
 			<value>0</value>
 		</property>
 		<property name="value">
-			<value>-7</value>
+			<value>-14</value>
 		</property>
 		<property name="curveShape">
 			<value>-1</value>
@@ -263,7 +305,7 @@
 			<value>1</value>
 		</property>
 		<property name="value">
-			<value>0</value>
+			<value>-7</value>
 		</property>
 	</object>
 	<object class="Automator" id="{fed45040-896f-4c1c-bc47-6fc71bef9f33}">

@@ -56,7 +56,7 @@
 			<destination>{e859a6df-970e-4c14-a0f9-1beb8c87ea16}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{2d44aace-3871-4c79-ba8f-b9ab980045bc}</destination>
+			<destination>{a1135c10-4ed7-497b-990e-881760d23bd1}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{202f105f-7931-4958-a454-b21a7206a361}" />
@@ -95,13 +95,18 @@
 	<object class="MixerBusPanner" id="{e859a6df-970e-4c14-a0f9-1beb8c87ea16}" />
 	<object class="MixerBusEffectChain" id="{8e6b883a-5c34-4d9c-a8f1-26d2358ef9e2}">
 		<relationship name="effects">
+			<destination>{19502ae1-16f1-49bb-8f5b-230d1d9d6d26}</destination>
 			<destination>{3a6af24e-07fa-4f87-b8a9-f1a793e30ff5}</destination>
+			<destination>{fc7c966f-463c-4d33-8271-1826445e351d}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{6de21024-3624-47f4-9247-f6b104c78728}" />
 	<object class="SingleSound" id="{84c3a9cd-d163-4389-99cf-800bb602ed74}">
 		<property name="startOffset">
 			<value>1.5</value>
+		</property>
+		<property name="volume">
+			<value>-3</value>
 		</property>
 		<property name="pitch">
 			<value>0.600000024</value>
@@ -114,7 +119,31 @@
 		</relationship>
 	</object>
 	<object class="MixerBusFader" id="{79a0992a-b102-46ac-9faa-c40897702fc8}" />
+	<object class="MultibandEqEffect" id="{19502ae1-16f1-49bb-8f5b-230d1d9d6d26}">
+		<property name="filterTypeA">
+			<value>7</value>
+		</property>
+		<property name="filterTypeB">
+			<value>9</value>
+		</property>
+		<property name="frequencyA">
+			<value>87.0767899</value>
+		</property>
+		<property name="frequencyB">
+			<value>438.290649</value>
+		</property>
+		<property name="qualityA">
+			<value>1.19744825</value>
+		</property>
+		<property name="gainA">
+			<value>-10.3448277</value>
+		</property>
+		<property name="gainB">
+			<value>-3.10344887</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{3a6af24e-07fa-4f87-b8a9-f1a793e30ff5}" />
+	<object class="ObjectSpatialiserEffect" id="{fc7c966f-463c-4d33-8271-1826445e351d}" />
 	<object class="RandomizerModulator" id="{c100caf0-c397-4a52-b95d-87f6a259a013}">
 		<property name="nameOfPropertyBeingModulated">
 			<value>pitch</value>

@@ -56,7 +56,7 @@
 			<destination>{7c065434-718f-40cb-9745-0589bdd8d5c7}</destination>
 		</relationship>
 		<relationship name="output">
-			<destination>{2d44aace-3871-4c79-ba8f-b9ab980045bc}</destination>
+			<destination>{a1135c10-4ed7-497b-990e-881760d23bd1}</destination>
 		</relationship>
 	</object>
 	<object class="EventAutomatableProperties" id="{910302c5-781e-41e1-a604-bb00c0032e88}" />
@@ -101,6 +101,9 @@
 	</object>
 	<object class="MixerBusPanner" id="{0cf959e9-b8d5-4345-a56e-1d606007bbeb}" />
 	<object class="MultiSound" id="{22f89a97-2174-476d-aa95-2b34080ef4b4}">
+		<property name="volume">
+			<value>-2</value>
+		</property>
 		<property name="pitch">
 			<value>-0.300000012</value>
 		</property>
@@ -117,11 +120,32 @@
 	</object>
 	<object class="MixerBusFader" id="{135967ee-9369-4dea-8ba1-246942752e7c}" />
 	<object class="MultibandEqEffect" id="{599d09e9-0356-49ec-bee5-d5f7a85c8a67}">
+		<property name="filterTypeA">
+			<value>0</value>
+		</property>
+		<property name="filterTypeB">
+			<value>7</value>
+		</property>
+		<property name="filterTypeC">
+			<value>9</value>
+		</property>
 		<property name="frequencyA">
-			<value>21999.9902</value>
+			<value>13660.4131</value>
+		</property>
+		<property name="frequencyB">
+			<value>131.785141</value>
+		</property>
+		<property name="frequencyC">
+			<value>7807.50684</value>
 		</property>
 		<property name="qualityA">
-			<value>0.696887434</value>
+			<value>0.929931104</value>
+		</property>
+		<property name="gainB">
+			<value>-12.4137917</value>
+		</property>
+		<property name="gainC">
+			<value>-6.20689583</value>
 		</property>
 	</object>
 	<object class="MixerBusFader" id="{7a6626db-7c2b-419c-847d-f2a8bc566d0d}" />

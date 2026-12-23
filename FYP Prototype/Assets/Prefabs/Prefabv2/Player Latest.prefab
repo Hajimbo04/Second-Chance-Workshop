@@ -13610,7 +13610,7 @@ MonoBehaviour:
       Data3: 1281728918
       Data4: 1796727319
     Path: event:/Player/SFX_Footsteps
-  stepDistance: 3
+  stepDistance: 2
   groundLayers:
     serializedVersion: 2
     m_Bits: 4294967295
@@ -23840,6 +23840,10 @@ MonoBehaviour:
   interactKey: 101
   devAddCashKey: 61
   devAddCashAmount: 100
+  devAddEcoPointsKey: 48
+  devAddEcoPointsAmount: 100
+  devAddXPKey: 57
+  devAddXPAmount: 100
   viewManager: {fileID: 0}
   carryController: {fileID: 1707588335494918979}
   ghostController: {fileID: 7037684849666926259}
@@ -23930,6 +23934,7 @@ MonoBehaviour:
   handStack: {fileID: 7110698666859331006}
   viewManager: {fileID: 0}
   carryController: {fileID: 1707588335494918979}
+  electricBoxInteractor: {fileID: 0}
 --- !u!114 &8385943015372245506
 MonoBehaviour:
   m_ObjectHideFlags: 0

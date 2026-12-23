@@ -173,6 +173,7 @@
 	</object>
 	<object class="MixerBusEffectChain" id="{812e4882-83d2-4a98-895e-d82c2b57bde3}">
 		<relationship name="effects">
+			<destination>{c3b77f52-b32f-48df-98dc-2987c3ee6460}</destination>
 			<destination>{6f1a9308-2d60-4ba9-9e76-05b75e40647b}</destination>
 		</relationship>
 	</object>
@@ -241,6 +242,23 @@
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{d9fbfd2d-7475-447e-8d90-62ad17f838f1}" />
+	<object class="MultibandEqEffect" id="{c3b77f52-b32f-48df-98dc-2987c3ee6460}">
+		<property name="filterTypeB">
+			<value>7</value>
+		</property>
+		<property name="frequencyA">
+			<value>6753.43848</value>
+		</property>
+		<property name="frequencyB">
+			<value>235.405243</value>
+		</property>
+		<property name="qualityA">
+			<value>0.330241382</value>
+		</property>
+		<property name="gainB">
+			<value>-12.4137917</value>
+		</property>
+	</object>
 	<object class="MixerBusFader" id="{6f1a9308-2d60-4ba9-9e76-05b75e40647b}" />
 	<object class="MixerBusFader" id="{12b4a7e8-87d0-4282-8a6c-f536714d627b}" />
 	<object class="MixerBusFader" id="{e5b3e0b3-fdf6-4f58-8bec-f853068b5770}" />

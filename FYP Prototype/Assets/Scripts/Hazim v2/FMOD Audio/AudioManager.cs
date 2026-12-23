@@ -101,27 +101,38 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string mixerAmbienceParam = "AmbienceVolume";
 
     [Header("Unity Music Source (Optional)")]
-    [Tooltip("Assign the Unity AudioSource used for music playback in Unity Native mode.")]
+    [Tooltip("Assign the Unity AudioSource used for in-game music playback in Unity Native mode.")]
     [SerializeField] private AudioSource musicSource;
+
+    [Header("Unity Menu Music Source (Optional)")]
+    [Tooltip("Assign the Unity AudioSource used for main menu music playback in Unity Native mode.")]
+    [SerializeField] private AudioSource menuMusicSource;
 
     [Header("Unity Ambience Source (Optional)")]
     [Tooltip("Assign the Unity AudioSource used for ambience playback in Unity Native mode.")]
     [SerializeField] private AudioSource ambienceSource;
 
 #if FMOD_UNITY
-    [Header("FMOD Music Event (Optional)")]
-    [Tooltip("FMOD event reference for music playback in FMOD mode.")]
+    [Header("FMOD Music Event - Game (Optional)")]
+    [Tooltip("FMOD event reference for in-game music playback in FMOD mode.")]
     [SerializeField] private EventReference musicEvent;
+
+    [Header("FMOD Music Event - Menu (Optional)")]
+    [Tooltip("FMOD event reference for main menu music playback in FMOD mode.")]
+    [SerializeField] private EventReference menuMusicEvent;
 
     [Header("FMOD Ambience Event (Optional)")]
     [Tooltip("FMOD event reference for ambience playback in FMOD mode.")]
     [SerializeField] private EventReference ambienceEvent;
 
     private EventInstance musicInstance;
+    private EventInstance menuMusicInstance;
     private EventInstance ambienceInstance;
 #endif
     private bool isMusicPlaying = false;
+    private bool isMenuMusicPlaying = false;
     private bool isAmbiencePlaying = false;
+    private bool isMenuScene = true;
 
     public AudioSource AmbienceSource => ambienceSource;
     public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
@@ -272,8 +283,10 @@ public class AudioManager : MonoBehaviour
     {
         AudioListener.pause = false;
         StopFmodMusic(); // Reset the persistent manager's music flag before restarting it.
+        StopFmodMenuMusic(); // Reset the persistent manager's menu music flag before restarting it.
         StopFmodAmbience(); // Reset the persistent manager's ambience flag before restarting it.
         if (musicSource != null) musicSource.Stop();
+        if (menuMusicSource != null) menuMusicSource.Stop();
         if (ambienceSource != null) ambienceSource.Stop();
 #if FMOD_UNITY
         if (!FMODUnity.RuntimeManager.IsInitialized) return;
@@ -306,7 +319,9 @@ public class AudioManager : MonoBehaviour
     }
     private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
     {
+        isMenuScene = (scene.name == "Main_Menu");
         StartCoroutine(SyncVolumesWhenBanksReady());
+        PlayMusic(isMenuScene);
     }
 
     /// <summary>
@@ -370,15 +385,13 @@ public class AudioManager : MonoBehaviour
         {
             case AudioBackend.UnityNative:
                 StopFmodMusic();
-                if (musicSource != null)
-                {
-                    if (!musicSource.isPlaying) musicSource.Play();
-                    musicSource.volume = MusicVolume;
-                }
+                StopFmodMenuMusic();
+                PlayMusicUnity(isMenuScene);
                 break;
             case AudioBackend.FMOD:
                 if (musicSource != null && musicSource.isPlaying) musicSource.Stop();
-                PlayFmodMusic();
+                if (menuMusicSource != null && menuMusicSource.isPlaying) menuMusicSource.Stop();
+                PlayMusicFmod(isMenuScene);
                 break;
         }
 
@@ -517,21 +530,27 @@ public class AudioManager : MonoBehaviour
 
     private void ApplyMusicVolume(float volume)
     {
-        // Unity Native: drive the assigned AudioSource directly
-        if (CurrentBackend == AudioBackend.UnityNative && musicSource != null)
+        // Unity Native: drive the assigned AudioSources directly
+        if (CurrentBackend == AudioBackend.UnityNative)
         {
-            musicSource.volume = volume;
+            if (musicSource != null) musicSource.volume = volume;
+            if (menuMusicSource != null) menuMusicSource.volume = volume;
         }
 
 #if FMOD_UNITY
-        // FMOD: drive the music event instance directly
-        if (CurrentBackend == AudioBackend.FMOD && isMusicPlaying)
+        // FMOD: drive the music event instances directly
+        if (CurrentBackend == AudioBackend.FMOD)
         {
-            try
+            if (isMusicPlaying)
             {
-                musicInstance.setVolume(volume);
+                try { musicInstance.setVolume(volume); }
+                catch { }
             }
-            catch { }
+            if (isMenuMusicPlaying)
+            {
+                try { menuMusicInstance.setVolume(volume); }
+                catch { }
+            }
         }
 #endif
 
@@ -590,15 +609,15 @@ public class AudioManager : MonoBehaviour
     /// <summary>
     /// Starts the FMOD music event instance (looping). Called when FMOD backend is active.
     /// </summary>
-    private void PlayFmodMusic()
+    private void PlayFmodMusic(EventReference musicEventRef)
     {
 #if FMOD_UNITY
-        if (musicEvent.IsNull) return;
+        if (musicEventRef.IsNull) return;
         if (isMusicPlaying) return;
 
         try
         {
-            musicInstance = FMODUnity.RuntimeManager.CreateInstance(musicEvent);
+            musicInstance = FMODUnity.RuntimeManager.CreateInstance(musicEventRef);
             musicInstance.setVolume(MusicVolume);
             musicInstance.start();
             isMusicPlaying = true;
@@ -608,6 +627,77 @@ public class AudioManager : MonoBehaviour
             Debug.LogWarning($"[AudioManager] Failed to start FMOD music event: {e.Message}");
         }
 #endif
+    }
+
+    private void PlayFmodMenuMusic()
+    {
+#if FMOD_UNITY
+        if (menuMusicEvent.IsNull) return;
+        if (isMenuMusicPlaying) return;
+
+        try
+        {
+            menuMusicInstance = FMODUnity.RuntimeManager.CreateInstance(menuMusicEvent);
+            menuMusicInstance.setVolume(MusicVolume);
+            menuMusicInstance.start();
+            isMenuMusicPlaying = true;
+        }
+        catch (System.Exception e)
+        {
+            Debug.LogWarning($"[AudioManager] Failed to start FMOD menu music event: {e.Message}");
+        }
+#endif
+    }
+
+    private void PlayMusicFmod(bool isMenu)
+    {
+#if FMOD_UNITY
+        if (isMenu)
+        {
+            StopFmodMusic();
+            PlayFmodMenuMusic();
+        }
+        else
+        {
+            StopFmodMenuMusic();
+            PlayFmodMusic(musicEvent);
+        }
+#endif
+    }
+
+    private void PlayMusicUnity(bool isMenu)
+    {
+        if (isMenu)
+        {
+            if (musicSource != null && musicSource.isPlaying) musicSource.Stop();
+            if (menuMusicSource != null)
+            {
+                if (!menuMusicSource.isPlaying) menuMusicSource.Play();
+                menuMusicSource.volume = MusicVolume;
+            }
+        }
+        else
+        {
+            if (menuMusicSource != null && menuMusicSource.isPlaying) menuMusicSource.Stop();
+            if (musicSource != null)
+            {
+                if (!musicSource.isPlaying) musicSource.Play();
+                musicSource.volume = MusicVolume;
+            }
+        }
+    }
+
+    public void PlayMusic(bool isMenu)
+    {
+        isMenuScene = isMenu;
+        if (CurrentBackend == AudioBackend.FMOD)
+        {
+            PlayMusicFmod(isMenu);
+        }
+        else
+        {
+            PlayMusicUnity(isMenu);
+        }
     }
 
     /// <summary>
@@ -626,6 +716,22 @@ public class AudioManager : MonoBehaviour
         catch { }
 
         isMusicPlaying = false;
+#endif
+    }
+
+    private void StopFmodMenuMusic()
+    {
+#if FMOD_UNITY
+        if (!isMenuMusicPlaying) return;
+
+        try
+        {
+            menuMusicInstance.stop(FMOD.Studio.STOP_MODE.IMMEDIATE);
+            menuMusicInstance.release();
+        }
+        catch { }
+
+        isMenuMusicPlaying = false;
 #endif
     }
 
@@ -789,9 +895,9 @@ public class AudioManager : MonoBehaviour
                 }
             }
         }
-        catch (System.Exception)
+        catch (System.Exception e)
         {
-            // Bus path does not exist in FMOD project or banks not ready
+            Debug.LogWarning($"[AudioManager] FMOD bus '{busPath}' not found or not ready: {e.Message}");
         }
 
         return false;
@@ -814,9 +920,9 @@ public class AudioManager : MonoBehaviour
                 }
             }
         }
-        catch (System.Exception)
+        catch (System.Exception e)
         {
-            // Bus path does not exist in FMOD project or banks not ready
+            Debug.LogWarning($"[AudioManager] FMOD bus '{busPath}' not found or not ready: {e.Message}");
         }
 
         return false;
@@ -838,9 +944,9 @@ public class AudioManager : MonoBehaviour
                 }
             }
         }
-        catch (System.Exception)
+        catch (System.Exception e)
         {
-            // VCA path does not exist in FMOD project
+            Debug.LogWarning($"[AudioManager] FMOD VCA '{vcaPath}' not found: {e.Message}");
         }
 
         return false;
@@ -858,7 +964,12 @@ public class AudioManager : MonoBehaviour
 
     private void SetMixerFloat(string paramName, float linearVolume)
     {
-        if (audioMixer == null || string.IsNullOrEmpty(paramName)) return;
+        if (audioMixer == null)
+        {
+            Debug.LogWarning($"[AudioManager] AudioMixer not assigned - cannot set '{paramName}'. Assign the mixer to AudioManager in the Inspector.");
+            return;
+        }
+        if (string.IsNullOrEmpty(paramName)) return;
 
         // Convert linear 0..1 to decibels (-80dB to 0dB)
         float clamped = Mathf.Clamp(linearVolume, 0.0001f, 1f);
@@ -868,7 +979,7 @@ public class AudioManager : MonoBehaviour
 
     private static bool IsAutoCreatedEmpty(AudioManager am)
     {
-        bool emptyAmbience = (am.ambienceSource == null);
+        bool emptyAmbience = (am.ambienceSource == null && am.menuMusicSource == null && am.musicSource == null);
 #if FMOD_UNITY
         emptyAmbience = emptyAmbience && am.ambienceEvent.IsNull;
 #endif
@@ -877,9 +988,9 @@ public class AudioManager : MonoBehaviour
 
     private static bool HasInspectorAssignments(AudioManager am)
     {
-        bool has = (am.ambienceSource != null);
+        bool has = (am.ambienceSource != null || am.musicSource != null || am.menuMusicSource != null);
 #if FMOD_UNITY
-        has = has || !am.ambienceEvent.IsNull || !am.musicEvent.IsNull;
+        has = has || !am.ambienceEvent.IsNull || !am.musicEvent.IsNull || !am.menuMusicEvent.IsNull;
 #endif
         return has;
     }
@@ -888,9 +999,11 @@ public class AudioManager : MonoBehaviour
     {
 #if FMOD_UNITY
         to.musicEvent = from.musicEvent;
+        to.menuMusicEvent = from.menuMusicEvent;
         to.ambienceEvent = from.ambienceEvent;
 #endif
         to.musicSource = from.musicSource;
+        to.menuMusicSource = from.menuMusicSource;
         to.ambienceSource = from.ambienceSource;
         to.masterBusPath = from.masterBusPath;
         to.musicBusPath = from.musicBusPath;

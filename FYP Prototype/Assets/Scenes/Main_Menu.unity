@@ -22100,135 +22100,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1933739133}
   m_CullTransparentMesh: 1
---- !u!1 &1948178348
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1948178350}
-  - component: {fileID: 1948178349}
-  m_Layer: 0
-  m_Name: ost
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!82 &1948178349
-AudioSource:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1948178348}
-  m_Enabled: 1
-  serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 2006732192635844845, guid: 474f593c5e2760f449ebbd219bf7d136, type: 2}
-  m_audioClip: {fileID: 0}
-  m_Resource: {fileID: 8300000, guid: fd114719deabc3f47a66c9d62367066b, type: 3}
-  m_PlayOnAwake: 1
-  m_Volume: 1
-  m_Pitch: 1
-  Loop: 1
-  Mute: 0
-  Spatialize: 0
-  SpatializePostEffects: 0
-  Priority: 128
-  DopplerLevel: 1
-  MinDistance: 1
-  MaxDistance: 500
-  Pan2D: 0
-  rolloffMode: 0
-  BypassEffects: 0
-  BypassListenerEffects: 0
-  BypassReverbZones: 0
-  rolloffCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    - serializedVersion: 3
-      time: 1
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  panLevelCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  spreadCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 0
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
-  reverbZoneMixCustomCurve:
-    serializedVersion: 2
-    m_Curve:
-    - serializedVersion: 3
-      time: 0
-      value: 1
-      inSlope: 0
-      outSlope: 0
-      tangentMode: 0
-      weightedMode: 0
-      inWeight: 0.33333334
-      outWeight: 0.33333334
-    m_PreInfinity: 2
-    m_PostInfinity: 2
-    m_RotationOrder: 4
---- !u!4 &1948178350
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1948178348}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -7.33048, y: 4.97949, z: -1.73275}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1957126283
 GameObject:
   m_ObjectHideFlags: 0
@@ -24527,9 +24398,61 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: sfxBusPath
+      value: bus:/SFX
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
       propertyPath: musicSource
       value: 
-      objectReference: {fileID: 1948178349}
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: musicBusPath
+      value: bus:/Music
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: masterBusPath
+      value: bus:/
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: musicEvent.Path
+      value: event:/Ingame Music
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: menuMusicEvent.Path
+      value: event:/Music
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: musicEvent.Guid.Data1
+      value: -398056998
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: musicEvent.Guid.Data2
+      value: 1221230243
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: musicEvent.Guid.Data3
+      value: -995888220
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: musicEvent.Guid.Data4
+      value: 1128703865
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: menuMusicEvent.Guid.Data1
+      value: -523800100
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: menuMusicEvent.Guid.Data2
+      value: 1128432983
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: menuMusicEvent.Guid.Data3
+      value: -1773732942
+      objectReference: {fileID: 0}
+    - target: {fileID: 419416196876914259, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
+      propertyPath: menuMusicEvent.Guid.Data4
+      value: -553681125
+      objectReference: {fileID: 0}
     - target: {fileID: 7635531422345886876, guid: 4c026c987fba6cf4f929719ad8953dbc, type: 3}
       propertyPath: m_LocalPosition.x
       value: -8.40308
@@ -24596,4 +24519,3 @@ SceneRoots:
   - {fileID: 253170446}
   - {fileID: 126460913689956708}
   - {fileID: 5245770380922544099}
-  - {fileID: 1948178350}

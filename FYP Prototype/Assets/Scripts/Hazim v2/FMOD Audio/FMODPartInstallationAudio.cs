@@ -178,6 +178,33 @@ public class PartInstallationAudioBridge : MonoBehaviour
         }
     }
 
+    private bool IsHitSocketOwnedByThisInstaller(Transform hitTransform)
+    {
+        if (hitTransform == null || installationController == null) return false;
+
+        // Main ghost socket (or any child collider of it)
+        if (installationController.ghostSocketRef != null)
+        {
+            GameObject hitGO = hitTransform.gameObject;
+            GameObject socketGO = installationController.ghostSocketRef;
+            if (hitGO == socketGO || hitTransform.IsChildOf(socketGO.transform)) return true;
+        }
+
+        // Extra parts sockets
+        if (installationController.extraParts != null)
+        {
+            foreach (var extra in installationController.extraParts)
+            {
+                if (extra == null || extra.ghostSocketRef == null) continue;
+                GameObject extraSocket = extra.ghostSocketRef;
+                GameObject hitGO = hitTransform.gameObject;
+                if (hitGO == extraSocket || hitTransform.IsChildOf(extraSocket.transform)) return true;
+            }
+        }
+
+        return false;
+    }
+
     private void DetectInvalidClick()
     {
         if (Input.GetMouseButtonDown(0) && stateManager != null && stateManager.currentState == ItemState.Reassembly)
@@ -187,6 +214,15 @@ public class PartInstallationAudioBridge : MonoBehaviour
             {
                 if (hit.collider.CompareTag(installationController.ghostSocketTag))
                 {
+                    // Only reject-click on sockets owned by this installer.
+                    // Bolt ghosts and back-panel ghosts are tagged "GhostSocket" too,
+                    // but are not owned by any PartInstallationController — clicking
+                    // them to install must not play the reject SFX.
+                    if (!IsHitSocketOwnedByThisInstaller(hit.collider.transform))
+                    {
+                        return;
+                    }
+
                     if (installationController.partsBin == null ||
                         !installationController.partsBin.isPartSelected ||
                         installationController.partsBin.selectedPartName != installationController.requiredPartID)

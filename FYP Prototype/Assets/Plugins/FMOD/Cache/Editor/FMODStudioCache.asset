@@ -1144,7 +1144,7 @@ MonoBehaviour:
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
-  Is3D: 0
+  Is3D: 1
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
@@ -1572,7 +1572,7 @@ MonoBehaviour:
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
-  Is3D: 0
+  Is3D: 1
   IsOneShot: 1
   Parameters: []
   MinDistance: 1
@@ -2032,13 +2032,14 @@ MonoBehaviour:
   - {fileID: 1097448890740967179}
   - {fileID: 3553185969272426545}
   - {fileID: 6387338792067085329}
+  - {fileID: 7485159692508161547}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639324447260171455
+  cacheTime: 639336454937012257
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -2270,6 +2271,8 @@ MonoBehaviour:
     index: 113
   - key: event:/AdaptiveAmbience/WorldSoundscape
     index: 114
+  - key: event:/Ingame Music
+    index: 115
 --- !u!114 &35081490998228603
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3174,10 +3177,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639324447259523729
+  lastModified: 639336454936915843
   FileSizes:
   - Name: Desktop
-    Value: 3882496
+    Value: 5694304
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -3380,10 +3383,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639324447260171455
+  lastModified: 639336454937012257
   FileSizes:
   - Name: Desktop
-    Value: 6768
+    Value: 6822
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -3492,7 +3495,7 @@ MonoBehaviour:
   Parameters: []
   MinDistance: 1
   MaxDistance: 20
-  Length: 3875
+  Length: 4225
 --- !u!114 &6387338792067085329
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3739,6 +3742,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 0
+--- !u!114 &7485159692508161547
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Ingame Music
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Ingame Music
+  Guid:
+    Data1: -398056998
+    Data2: 1221230243
+    Data3: -995888220
+    Data4: 1128703865
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 1
+  Is3D: 0
+  IsOneShot: 0
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 158232
 --- !u!114 &7603973687822461220
 MonoBehaviour:
   m_ObjectHideFlags: 0

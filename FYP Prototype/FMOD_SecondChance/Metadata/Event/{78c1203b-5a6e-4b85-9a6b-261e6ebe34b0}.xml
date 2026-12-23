@@ -72,6 +72,9 @@
 		</relationship>
 	</object>
 	<object class="EventMixerMaster" id="{36bb0dc6-b334-4a86-b04a-8b1700a04289}">
+		<property name="volume">
+			<value>-3</value>
+		</property>
 		<relationship name="effectChain">
 			<destination>{e575c921-a1c4-46a6-9529-b218fc837b44}</destination>
 		</relationship>
@@ -96,6 +99,7 @@
 	<object class="MixerBusEffectChain" id="{e575c921-a1c4-46a6-9529-b218fc837b44}">
 		<relationship name="effects">
 			<destination>{63e9debc-59c3-4c80-8566-8398065744c5}</destination>
+			<destination>{55090c64-99fb-42a8-a520-a02cef01f1a6}</destination>
 		</relationship>
 	</object>
 	<object class="MixerBusPanner" id="{0f2bd6d4-d4c6-465c-ac49-ade026d653ae}" />
@@ -109,6 +113,14 @@
 	</object>
 	<object class="MixerBusFader" id="{b5cba4ec-c2a6-4dc1-95f1-c41f3a5b8648}" />
 	<object class="MixerBusFader" id="{63e9debc-59c3-4c80-8566-8398065744c5}" />
+	<object class="MultibandEqEffect" id="{55090c64-99fb-42a8-a520-a02cef01f1a6}">
+		<property name="frequencyA">
+			<value>7336.98682</value>
+		</property>
+		<property name="qualityA">
+			<value>0.751586199</value>
+		</property>
+	</object>
 	<object class="RandomizerModulator" id="{853b4b4c-4c10-4b21-ac0f-afc0fe213a0f}">
 		<property name="nameOfPropertyBeingModulated">
 			<value>pitch</value>
