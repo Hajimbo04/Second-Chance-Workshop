@@ -54,13 +54,11 @@ public class ToolPlacementZoneAudioBridge : MonoBehaviour
     }
 
     private ToolPlacementZone zone;
-    private ToolSortingManager sortingManager;
     private AudioSource unityOneShotSource;
 
     private void Awake()
     {
         zone = GetComponent<ToolPlacementZone>();
-        sortingManager = ToolSortingManager.Instance;
 
         unityOneShotSource = gameObject.AddComponent<AudioSource>();
         unityOneShotSource.playOnAwake = false;
@@ -87,10 +85,7 @@ public class ToolPlacementZoneAudioBridge : MonoBehaviour
             ToolPlacementZone.OnToolPlacedInZone += HandleToolPlaced;
             ToolPlacementZone.OnToolRejectedFromZone += HandleToolRejected;
         }
-        if (sortingManager != null)
-        {
-            ToolSortingManager.OnSortingQuotaAchieved += HandleAllSorted;
-        }
+        ToolSortingManager.OnSortingQuotaAchieved += HandleAllSorted;
     }
 
     private void OnDisable()
@@ -100,10 +95,7 @@ public class ToolPlacementZoneAudioBridge : MonoBehaviour
             ToolPlacementZone.OnToolPlacedInZone -= HandleToolPlaced;
             ToolPlacementZone.OnToolRejectedFromZone -= HandleToolRejected;
         }
-        if (sortingManager != null)
-        {
-            ToolSortingManager.OnSortingQuotaAchieved -= HandleAllSorted;
-        }
+        ToolSortingManager.OnSortingQuotaAchieved -= HandleAllSorted;
     }
 
     private void HandleToolPlaced(ToolPlacementZone zone, SortableTool tool)
