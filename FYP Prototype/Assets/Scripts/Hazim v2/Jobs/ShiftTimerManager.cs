@@ -371,6 +371,15 @@ public class ShiftTimerManager : MonoBehaviour
         OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
     }
 
+    public void EndShiftFromButton()
+    {
+        if (currentState != ShiftState.Active) return;
+
+        timeRemaining = 0f;
+        OnTimeUpdated?.Invoke(timeRemaining, totalShiftDuration);
+        EvaluateShiftEnd(endedByButton: true);
+    }
+
     public void PauseShift(bool paused)
     {
         if (currentState == ShiftState.Active && paused)
@@ -430,6 +439,11 @@ public class ShiftTimerManager : MonoBehaviour
 
     public void EvaluateShiftEnd()
     {
+        EvaluateShiftEnd(endedByButton: false);
+    }
+
+    private void EvaluateShiftEnd(bool endedByButton)
+    {
         if (currentState == ShiftState.DayWon || currentState == ShiftState.DayLostEviction) return;
 
         int playerCash = (saveManager != null && saveManager.currentData != null) ? saveManager.currentData.playerCash : 0;
@@ -437,8 +451,10 @@ public class ShiftTimerManager : MonoBehaviour
 
         if (IsPCTutorial)
         {
-            TriggerLose(playerCash, rentTarget,
-                "Time expired! Sort the tools, restore electric-box power, repair the PC and leave the workshop before the shift ends.");
+            string reason = endedByButton
+                ? "You ended the shift before exiting the workshop. Sort the tools, restore electric-box power, repair the PC and leave the workshop to win."
+                : "Time expired! Sort the tools, restore electric-box power, repair the PC and leave the workshop before the shift ends.";
+            TriggerLose(playerCash, rentTarget, reason);
             return;
         }
 
@@ -512,7 +528,8 @@ public class ShiftTimerManager : MonoBehaviour
 
         if (!allToolsSorted)
         {
-            string reason = $"Time expired! You left {unsortedCount} tool(s) scattered or unorganized. All tools must be in racks before shift end.";
+            string endMessage = endedByButton ? "Shift ended!" : "Time expired!";
+            string reason = $"{endMessage} You left {unsortedCount} tool(s) scattered or unorganized. All tools must be in racks before shift end.";
             TriggerLose(playerCash, rentTarget, reason);
         }
         else if (!jobDelivered)
