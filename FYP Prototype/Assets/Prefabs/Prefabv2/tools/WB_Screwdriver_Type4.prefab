@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5898729210791749721}
   - component: {fileID: 1547146636187324929}
   - component: {fileID: 1439800674444359059}
+  - component: {fileID: 6699985935132592827}
   m_Layer: 0
   m_Name: WB_Screwdriver_Type4
   m_TagString: Untagged
@@ -113,6 +114,45 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.032, y: 0.03200001, z: 0.18399997}
   m_Center: {x: 0, y: -0.0000000070678494, z: 0.091999985}
+--- !u!114 &6699985935132592827
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880488573667411088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
+  toolKind: 0
+  screwdriverType: 4
+  displayName: 
+  tipPivot: {fileID: 7834475043838879170}
+  localTipAxis: {x: 0, y: 0, z: -1}
+  alignTipAxisWhileHovering: 1
+  heldEulerOffset: {x: 35, y: 0, z: 0}
+  defaultHoverDistance: 0.45
+  surfaceHoverOffset: 0.025
+  followSmoothSpeed: 24
+  returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
+  spinSpeedMultiplier: 1
+  boltTipClearance: 0.005
+  plungeAmplitude: 0.003
+  lockedIndicatorObject: {fileID: 0}
+  onPickedUp:
+    m_PersistentCalls:
+      m_Calls: []
+  onPutDown:
+    m_PersistentCalls:
+      m_Calls: []
+  onLockedClick:
+    m_PersistentCalls:
+      m_Calls: []
 --- !u!1 &5079431573298461926
 GameObject:
   m_ObjectHideFlags: 0

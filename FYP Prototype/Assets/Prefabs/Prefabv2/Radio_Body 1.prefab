@@ -2346,6 +2346,7 @@ MonoBehaviour:
   saveManager: {fileID: 0}
   completionThreshold: 0.35
   minScrubDelta: 0.05
+  surfaceMaterial: 0
   matDirty: {fileID: 2100000, guid: 8a9654f5346b4174ba2ede2eac7499a4, type: 2}
   matClean: {fileID: 0}
   scrubSensitivity: 0.5
@@ -2398,6 +2399,7 @@ MonoBehaviour:
   accessCoverMesh: {fileID: 9045057602863113462}
   isPanelFlying: 0
   lastPanelExtractFrame: -100
+  suppressDestroyCleanup: 0
   boltTag: Bolt
   defaultScrewType: 2
   clicksToRemove: 3
@@ -2406,6 +2408,7 @@ MonoBehaviour:
   screwHoldDuration: 1.25
   screwRotationAxis: {x: 0, y: 0, z: 1}
   screwRotationSpeed: 720
+  reverseScrewdriverFacing: 0
   progressBarScreenOffset: {x: 0, y: 35}
   progressBarSize: {x: 70, y: 12}
   progressBarFillColor: {r: 0.2, g: 0.9, b: 0.4, a: 1}
@@ -2566,6 +2569,34 @@ MonoBehaviour:
       Data3: 1479798192
       Data4: -432879014
     Path: event:/ToolsNScrews/SFX_ScrewNotFit
+  panelReattachEvent:
+    Guid:
+      Data1: 402308915
+      Data2: 1296997672
+      Data3: -1410832994
+      Data4: -816965716
+    Path: event:/Radio Audio/SFX_RadioPanel
+  boltPickupEvent:
+    Guid:
+      Data1: 1351997220
+      Data2: 1306276196
+      Data3: -1477882192
+      Data4: -1514835549
+    Path: event:/ToolsNScrews/SFX_ScrewPickup
+  boltPutDownEvent:
+    Guid:
+      Data1: 1120548154
+      Data2: 1203896968
+      Data3: 1006577589
+      Data4: -225687778
+    Path: event:/ToolsNScrews/SFX_ScrewTray
+  boltInsertEvent:
+    Guid:
+      Data1: 567906866
+      Data2: 1175315643
+      Data3: 1346145962
+      Data4: -1185143951
+    Path: event:/ToolsNScrews/SFX_ScrewFit
   allowFadeOutOnRelease: 1
   useFMOD: 1
   boltHoldVolume: 1
@@ -2574,6 +2605,10 @@ MonoBehaviour:
   panelExtractedVolume: 1
   screwFitVolume: 1
   screwNotFitVolume: 1
+  panelReattachVolume: 1
+  boltPickupVolume: 1
+  boltPutDownVolume: 1
+  boltInsertVolume: 1
   unityAudioSource: {fileID: 0}
   boltHoldLoopClip: {fileID: 8300000, guid: 6ed0b7272c89f01438ce777812dbf963, type: 3}
   boltRemovedClip: {fileID: 8300000, guid: 98b95f5da7959d9479e1b731e48872a7, type: 3}
@@ -2581,6 +2616,10 @@ MonoBehaviour:
   panelExtractedClip: {fileID: 8300000, guid: daa285e9d2e08cb4faf58697ab64e8c8, type: 3}
   screwFitClip: {fileID: 8300000, guid: 6ed8e396ba3cec14ebe54f613be3ae86, type: 3}
   screwNotFitClip: {fileID: 8300000, guid: 430fc1d2cd3ed1d4cb2661aa6e4bd347, type: 3}
+  panelReattachClip: {fileID: 0}
+  boltPickupClip: {fileID: 0}
+  boltPutDownClip: {fileID: 0}
+  boltInsertClip: {fileID: 0}
   customGranularClip: {fileID: 0}
   granularSourceClip: {fileID: 8300000, guid: ef7edcc0d5b88af4e82807d49ea016be, type: 3}
   grainDensityRange: {x: 20, y: 85}

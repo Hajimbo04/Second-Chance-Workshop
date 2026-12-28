@@ -105,6 +105,12 @@ PrefabInstance:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a5b95b806702a8a44a64ab447d1ca9cc, type: 3}
       insertIndex: -1
       addedObject: {fileID: 3636149051163359883}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a5b95b806702a8a44a64ab447d1ca9cc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 2413928722457769513}
+    - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: a5b95b806702a8a44a64ab447d1ca9cc, type: 3}
+      insertIndex: -1
+      addedObject: {fileID: 6387204730330390520}
   m_SourcePrefab: {fileID: 100100000, guid: a5b95b806702a8a44a64ab447d1ca9cc, type: 3}
 --- !u!4 &2435779268613897475 stripped
 Transform:
@@ -137,3 +143,74 @@ BoxCollider:
   serializedVersion: 3
   m_Size: {x: 0.0009999999, y: 0.000668469, z: 0.00024999992}
   m_Center: {x: 0, y: -0.00003423458, z: 0}
+--- !u!114 &2413928722457769513
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3064260817434027961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
+  toolKind: 1
+  screwdriverType: 1
+  displayName: 
+  tipPivot: {fileID: 3055657099619676940}
+  localTipAxis: {x: 0, y: 0, z: 1}
+  alignTipAxisWhileHovering: 1
+  heldEulerOffset: {x: 0, y: 0, z: 0}
+  defaultHoverDistance: 0.45
+  surfaceHoverOffset: 0.025
+  followSmoothSpeed: 24
+  returnDuration: 0.18
+  preventTableClipping: 1
+  antiClipSprayPaintOnly: 1
+  tableFloorClearance: 0.01
+  spinSpeedMultiplier: 1
+  boltTipClearance: 0.005
+  plungeAmplitude: 0.003
+  lockedIndicatorObject: {fileID: 0}
+  onPickedUp:
+    m_PersistentCalls:
+      m_Calls: []
+  onPutDown:
+    m_PersistentCalls:
+      m_Calls: []
+  onLockedClick:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &6387204730330390520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3064260817434027961}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa51192df26716d449199b6f95915309, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalToolAudioBridge
+  toolPickupEvent:
+    Guid:
+      Data1: -1428040771
+      Data2: 1179517500
+      Data3: -2036075115
+      Data4: -582941795
+    Path: event:/SpongePickup
+  toolPutDownEvent:
+    Guid:
+      Data1: 1781251390
+      Data2: 1146436149
+      Data3: -385603664
+      Data4: -310933844
+    Path: event:/SpongePutDown
+  useFMOD: 1
+  pickupVolume: 1
+  putDownVolume: 1
+  unityOneShotSource: {fileID: 0}
+  toolPickupClip: {fileID: 0}
+  toolPutDownClip: {fileID: 0}

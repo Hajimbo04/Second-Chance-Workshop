@@ -49,6 +49,8 @@ public class ReassemblyController : MonoBehaviour
 
     public event Action OnBackPanelInstalled;
     public event Action<GameObject> OnPartSnapped;
+    public event Action<GameObject> OnPartPickedUp;
+    public event Action<GameObject> OnPartDropped;
 
     void Start()
     {
@@ -770,6 +772,7 @@ public class ReassemblyController : MonoBehaviour
             boltGhostOccupants[ghostSocket] = heldPart;
             heldPart.transform.Translate(disassemblyController.GetUnscrewDirection() * disassemblyController.movePerClick * disassemblyController.clicksToRemove, Space.Self);
             disassemblyController.PrepareBoltForReassembly(heldPart);
+            OnPartSnapped?.Invoke(heldPart);
             if (stateManager != null) stateManager.EvaluateOverallItemState();
         }
         
@@ -788,6 +791,7 @@ public class ReassemblyController : MonoBehaviour
 
         heldPart.transform.SetParent(null);
         Debug.Log($"[Tweezers] Picked up {heldPart.name}");
+        OnPartPickedUp?.Invoke(heldPart);
     }
 
     private void RestoreHeldColliders()
@@ -801,8 +805,10 @@ public class ReassemblyController : MonoBehaviour
     {
         LastActionFrame = Time.frameCount;
         RestoreHeldColliders();
+        OnPartDropped?.Invoke(heldPart);
         heldPart = null;
         heldPartCollider = null;
+        heldPartColliders = null;
     }
 
     private void UpdateHeldPartTransform()

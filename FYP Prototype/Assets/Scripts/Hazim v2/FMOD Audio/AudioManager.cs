@@ -136,6 +136,7 @@ public class AudioManager : MonoBehaviour
 
     public AudioSource AmbienceSource => ambienceSource;
     public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
+    private AudioBackend lastAppliedBackend = AudioBackend.FMOD;
     public float MasterVolume { get; private set; } = DEFAULT_MASTER;
     public float MusicVolume { get; private set; } = DEFAULT_MUSIC;
     public float SFXVolume { get; private set; } = DEFAULT_SFX;
@@ -377,8 +378,14 @@ public class AudioManager : MonoBehaviour
     /// </summary>
     public void ApplyBackendRouting()
     {
+        bool backendChanged = (lastAppliedBackend != CurrentBackend);
+        lastAppliedBackend = CurrentBackend;
+
         bool muteFMOD = (CurrentBackend == AudioBackend.UnityNative);
-        TrySetFMODBusMute(masterBusPath, muteFMOD);
+        if (backendChanged)
+        {
+            TrySetFMODBusMute(masterBusPath, muteFMOD);
+        }
 
         // Ensure only one engine plays music
         switch (CurrentBackend)

@@ -2211,6 +2211,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4677373167783940777}
   - component: {fileID: 5266697191865957586}
+  - component: {fileID: 1326488636003720127}
   m_Layer: 0
   m_Name: Phone Tablet Tutorial Model
   m_TagString: Untagged
@@ -2431,6 +2432,47 @@ MonoBehaviour:
   onPageChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1326488636003720127
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6069658555483275520}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 461adab0f5b808c4fb3ae320f105c765, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchTutorialDeviceAudioBridge
+  tabletPickupEvent:
+    Guid:
+      Data1: -2004807962
+      Data2: 1229635846
+      Data3: 1620678846
+      Data4: 1522242116
+    Path: event:/TabletPickup
+  tabletPutDownEvent:
+    Guid:
+      Data1: 126446726
+      Data2: 1228720316
+      Data3: 970707389
+      Data4: -517771135
+    Path: event:/TabletPutDown
+  tabletButtonPressEvent:
+    Guid:
+      Data1: -5280497
+      Data2: 1117243339
+      Data3: 2028434306
+      Data4: 1198079209
+    Path: event:/TabletTouch
+  useFMOD: 1
+  pickupVolume: 1
+  putDownVolume: 1
+  buttonPressVolume: 1
+  unityOneShotSource: {fileID: 0}
+  tabletPickupClip: {fileID: 0}
+  tabletPutDownClip: {fileID: 0}
+  tabletButtonPressClip: {fileID: 0}
 --- !u!1 &6867196293979595556
 GameObject:
   m_ObjectHideFlags: 0

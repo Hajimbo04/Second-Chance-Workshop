@@ -27,6 +27,18 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Tooltip("One-shot played when an incorrect screwdriver is used on a screw.")]
     [SerializeField] private EventReference screwNotFitEvent;
 
+    [Tooltip("One-shot played when the access cover / back panel is reattached to the chassis.")]
+    [SerializeField] private EventReference panelReattachEvent;
+
+    [Tooltip("One-shot played when a loose bolt / screw is picked up from the tray or table.")]
+    [SerializeField] private EventReference boltPickupEvent;
+
+    [Tooltip("One-shot played when a loose bolt / screw is put back down to the tray or table.")]
+    [SerializeField] private EventReference boltPutDownEvent;
+
+    [Tooltip("One-shot played when a bolt is snapped / inserted into its screw hole.")]
+    [SerializeField] private EventReference boltInsertEvent;
+
     [Header("Stop Behaviour")]
     [Tooltip("ON = let FMOD's AHDSR release fade the loop out (recommended, avoids clicks). OFF = cut instantly.")]
     [SerializeField] private bool allowFadeOutOnRelease = true;
@@ -48,6 +60,14 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [Range(0f, 1f)] public float screwFitVolume = 1f;
     [Tooltip("Volume multiplier for screw not fit one-shot (0-1). Multiplies with global SFX volume.")]
     [Range(0f, 1f)] public float screwNotFitVolume = 1f;
+    [Tooltip("Volume multiplier for panel reattach one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float panelReattachVolume = 1f;
+    [Tooltip("Volume multiplier for bolt pickup one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float boltPickupVolume = 1f;
+    [Tooltip("Volume multiplier for bolt put down one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float boltPutDownVolume = 1f;
+    [Tooltip("Volume multiplier for bolt insert one-shot (0-1). Multiplies with global SFX volume.")]
+    [Range(0f, 1f)] public float boltInsertVolume = 1f;
 
     [Header("Unity Native Audio (Baseline Comparative)")]
     [Tooltip("AudioSource for Unity native audio loop. Auto-created if null.")]
@@ -64,6 +84,14 @@ public class DisassemblyAudioBridge : MonoBehaviour
     [SerializeField] private AudioClip screwFitClip;
     [Tooltip("One-shot played when an incorrect screwdriver is used on a screw.")]
     [SerializeField] private AudioClip screwNotFitClip;
+    [Tooltip("One-shot clip played when the access cover / back panel is reattached to the chassis.")]
+    [SerializeField] private AudioClip panelReattachClip;
+    [Tooltip("One-shot clip played when a loose bolt / screw is picked up.")]
+    [SerializeField] private AudioClip boltPickupClip;
+    [Tooltip("One-shot clip played when a loose bolt / screw is put back down.")]
+    [SerializeField] private AudioClip boltPutDownClip;
+    [Tooltip("One-shot clip played when a bolt is snapped / inserted into its screw hole.")]
+    [SerializeField] private AudioClip boltInsertClip;
 
     [Header("Granular DSP Customization")]
     [SerializeField] private AudioClip customGranularClip;
@@ -90,6 +118,7 @@ public class DisassemblyAudioBridge : MonoBehaviour
     }
 
     private DisassemblyController disassemblyController;
+    private ReassemblyController reassemblyController;
     private EventInstance holdLoopInstance;
     private bool isLoopInstanceValid = false;
     private bool isLoopPlaying = false;
@@ -101,6 +130,7 @@ public class DisassemblyAudioBridge : MonoBehaviour
     private void Awake()
     {
         disassemblyController = GetComponent<DisassemblyController>();
+        reassemblyController = GetComponent<ReassemblyController>();
 
         if (unityAudioSource != null)
         {
@@ -125,6 +155,10 @@ public class DisassemblyAudioBridge : MonoBehaviour
         PreloadClip(panelExtractedClip);
         PreloadClip(screwFitClip);
         PreloadClip(screwNotFitClip);
+        PreloadClip(panelReattachClip);
+        PreloadClip(boltPickupClip);
+        PreloadClip(boltPutDownClip);
+        PreloadClip(boltInsertClip);
 
         AudioClip granClip = granularSourceClip != null ? granularSourceClip : (customGranularClip != null ? customGranularClip : boltHoldLoopClip);
         var existingDsps = GetComponents<GranularSynthDSP>();
@@ -162,6 +196,13 @@ public class DisassemblyAudioBridge : MonoBehaviour
             disassemblyController.OnScrewFit += HandleScrewFit;
             disassemblyController.OnScrewNotFit += HandleScrewNotFit;
         }
+        if (reassemblyController != null)
+        {
+            reassemblyController.OnBackPanelInstalled += HandlePanelReattached;
+            reassemblyController.OnPartPickedUp += HandlePartPickedUp;
+            reassemblyController.OnPartDropped += HandlePartDropped;
+            reassemblyController.OnPartSnapped += HandlePartSnapped;
+        }
     }
 
     private void OnDisable()
@@ -173,6 +214,13 @@ public class DisassemblyAudioBridge : MonoBehaviour
             disassemblyController.OnPanelExtracted -= HandlePanelExtracted;
             disassemblyController.OnScrewFit -= HandleScrewFit;
             disassemblyController.OnScrewNotFit -= HandleScrewNotFit;
+        }
+        if (reassemblyController != null)
+        {
+            reassemblyController.OnBackPanelInstalled -= HandlePanelReattached;
+            reassemblyController.OnPartPickedUp -= HandlePartPickedUp;
+            reassemblyController.OnPartDropped -= HandlePartDropped;
+            reassemblyController.OnPartSnapped -= HandlePartSnapped;
         }
         StopHoldLoop(immediate: true);
         StopUnityHoldLoop();
@@ -388,6 +436,100 @@ public class DisassemblyAudioBridge : MonoBehaviour
         {
             PlayUnityClip(screwNotFitClip, pos, screwNotFitVolume);
         }
+    }
+
+    private void HandlePanelReattached()
+    {
+        Vector3 pos = transform.position;
+
+        if (IsFMODActive)
+        {
+            if (!panelReattachEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(panelReattachEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(panelReattachVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(panelReattachClip, pos, panelReattachVolume);
+        }
+        Debug.Log($"[Audio Bridge] Disassembly (Panel reattach) on {gameObject.name}");
+    }
+
+    private void HandlePartPickedUp(GameObject part)
+    {
+        if (part == null) return;
+        if (disassemblyController != null && !part.CompareTag(disassemblyController.boltTag)) return;
+        Vector3 pos = part.transform.position;
+
+        if (IsFMODActive)
+        {
+            if (!boltPickupEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(boltPickupEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(boltPickupVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(boltPickupClip, pos, boltPickupVolume);
+        }
+        Debug.Log($"[Audio Bridge] Disassembly (Bolt pickup) on {gameObject.name}");
+    }
+
+    private void HandlePartDropped(GameObject part)
+    {
+        if (part == null) return;
+        if (disassemblyController != null && !part.CompareTag(disassemblyController.boltTag)) return;
+        Vector3 pos = part.transform.position;
+
+        if (IsFMODActive)
+        {
+            if (!boltPutDownEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(boltPutDownEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(boltPutDownVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(boltPutDownClip, pos, boltPutDownVolume);
+        }
+        Debug.Log($"[Audio Bridge] Disassembly (Bolt put down) on {gameObject.name}");
+    }
+
+    private void HandlePartSnapped(GameObject part)
+    {
+        if (part == null) return;
+        if (disassemblyController != null && !part.CompareTag(disassemblyController.boltTag)) return;
+        Vector3 pos = part.transform.position;
+
+        if (IsFMODActive)
+        {
+            if (!boltInsertEvent.IsNull)
+            {
+                var instance = RuntimeManager.CreateInstance(boltInsertEvent);
+                instance.set3DAttributes(RuntimeUtils.To3DAttributes(pos));
+                instance.setVolume(boltInsertVolume);
+                instance.start();
+                instance.release();
+            }
+        }
+        else
+        {
+            PlayUnityClip(boltInsertClip, pos, boltInsertVolume);
+        }
+        Debug.Log($"[Audio Bridge] Disassembly (Bolt insert) on {gameObject.name}");
     }
 
     private void PlayUnityClip(AudioClip clip, Vector3 position, float volumeMultiplier = 1f)

@@ -7958,11 +7958,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4e29b1a8efbd4b44bb3f3716e73f07ff, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Button
---- !u!4 &494333291 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 3055657099619676940, guid: eb88323465db8df4fa51eaef034e7bd7, type: 3}
-  m_PrefabInstance: {fileID: 5839092502659189205}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &504051612 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 7439289495671629323, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
@@ -20188,7 +20183,8 @@ PrefabInstance:
       value: SpawnToolButton (1)
       objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 6171783231463956658, guid: 19463a01647643a4996f05ac00a94df9, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 9219632394667653485, guid: 19463a01647643a4996f05ac00a94df9, type: 3}
@@ -27001,11 +26997,6 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 3809851959537445500, guid: 35fa31df80bb5814e9d3782f983a6a69, type: 3}
   m_PrefabInstance: {fileID: 1958612200}
   m_PrefabAsset: {fileID: 0}
---- !u!4 &1965528772 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2734046803953946228, guid: 2548aeb49f4bda840bcd74f202f9cf7b, type: 3}
-  m_PrefabInstance: {fileID: 1014413637281126655}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &1972175558 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 2897141116469183395, guid: 2d60bf835379be144855eb042707b299, type: 3}
@@ -32993,55 +32984,8 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 2335747134562396741, guid: 2548aeb49f4bda840bcd74f202f9cf7b, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1014413637281126657}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2548aeb49f4bda840bcd74f202f9cf7b, type: 3}
---- !u!1 &1014413637281126656 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 2335747134562396741, guid: 2548aeb49f4bda840bcd74f202f9cf7b, type: 3}
-  m_PrefabInstance: {fileID: 1014413637281126655}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1014413637281126657
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1014413637281126656}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
-  toolKind: 2
-  screwdriverType: 1
-  displayName: Spray Paint
-  tipPivot: {fileID: 1965528772}
-  localTipAxis: {x: 0, y: 0, z: 1}
-  alignTipAxisWhileHovering: 1
-  heldEulerOffset: {x: 35, y: 0, z: 0}
-  defaultHoverDistance: 0.45
-  surfaceHoverOffset: 0.025
-  followSmoothSpeed: 24
-  returnDuration: 0.18
-  preventTableClipping: 1
-  antiClipSprayPaintOnly: 1
-  tableFloorClearance: 0.01
-  spinSpeedMultiplier: 1
-  boltTipClearance: 0.005
-  plungeAmplitude: 0.003
-  lockedIndicatorObject: {fileID: 0}
-  onPickedUp:
-    m_PersistentCalls:
-      m_Calls: []
-  onPutDown:
-    m_PersistentCalls:
-      m_Calls: []
-  onLockedClick:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!114 &1032094298508082028
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -33156,13 +33100,8 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 880488573667411088, guid: 2611416ecc97ae048afc0958a46736c5, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 5933397499994780502}
+      addedObject: {fileID: 5933397499994780507}
   m_SourcePrefab: {fileID: 100100000, guid: 2611416ecc97ae048afc0958a46736c5, type: 3}
---- !u!4 &1058868339550990924 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 7834475043838879170, guid: 2611416ecc97ae048afc0958a46736c5, type: 3}
-  m_PrefabInstance: {fileID: 1058868339550990923}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1194789289133427741 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1443157333447690541, guid: 9b561c07a4e13364aa0f45177282ab77, type: 3}
@@ -35702,21 +35641,8 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 3910843816703009414, guid: d30bbdd4ccf2aa34b95d7537dcef61c8, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8360784992129828764}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d30bbdd4ccf2aa34b95d7537dcef61c8, type: 3}
---- !u!4 &3051271097306937719 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 2360111683954823160, guid: d30bbdd4ccf2aa34b95d7537dcef61c8, type: 3}
-  m_PrefabInstance: {fileID: 3051271097306937718}
-  m_PrefabAsset: {fileID: 0}
---- !u!1 &3127903170312674224 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 3910843816703009414, guid: d30bbdd4ccf2aa34b95d7537dcef61c8, type: 3}
-  m_PrefabInstance: {fileID: 3051271097306937718}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &3163405981175576040
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -35784,16 +35710,8 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 7292383748768536138, guid: 582151b38c426304994d82ab51a45589, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 8766896187428087779}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 582151b38c426304994d82ab51a45589, type: 3}
---- !u!4 &3163405981175576041 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1781314694714585680, guid: 582151b38c426304994d82ab51a45589, type: 3}
-  m_PrefabInstance: {fileID: 3163405981175576040}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &3234089051278640070
 GameObject:
   m_ObjectHideFlags: 0
@@ -36125,13 +36043,8 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 887877684619854480, guid: 46b6bfd5546ba2940be455d17877facd, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 7481147939058822138}
+      addedObject: {fileID: 7481147939058822143}
   m_SourcePrefab: {fileID: 100100000, guid: 46b6bfd5546ba2940be455d17877facd, type: 3}
---- !u!4 &3651759103889960170 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 1635833049364114736, guid: 46b6bfd5546ba2940be455d17877facd, type: 3}
-  m_PrefabInstance: {fileID: 3651759103889960169}
-  m_PrefabAsset: {fileID: 0}
 --- !u!1 &3686297169838823568 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 2096872775906087108, guid: 9b561c07a4e13364aa0f45177282ab77, type: 3}
@@ -37291,56 +37204,9 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 3064260817434027961, guid: eb88323465db8df4fa51eaef034e7bd7, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5839092502659189207}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: eb88323465db8df4fa51eaef034e7bd7, type: 3}
---- !u!1 &5839092502659189206 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 3064260817434027961, guid: eb88323465db8df4fa51eaef034e7bd7, type: 3}
-  m_PrefabInstance: {fileID: 5839092502659189205}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &5839092502659189207
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5839092502659189206}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
-  toolKind: 1
-  screwdriverType: 1
-  displayName: 
-  tipPivot: {fileID: 494333291}
-  localTipAxis: {x: 0, y: 0, z: 1}
-  alignTipAxisWhileHovering: 1
-  heldEulerOffset: {x: 0, y: 0, z: 0}
-  defaultHoverDistance: 0.45
-  surfaceHoverOffset: 0.025
-  followSmoothSpeed: 24
-  returnDuration: 0.18
-  preventTableClipping: 1
-  antiClipSprayPaintOnly: 1
-  tableFloorClearance: 0.01
-  spinSpeedMultiplier: 1
-  boltTipClearance: 0.005
-  plungeAmplitude: 0.003
-  lockedIndicatorObject: {fileID: 0}
-  onPickedUp:
-    m_PersistentCalls:
-      m_Calls: []
-  onPutDown:
-    m_PersistentCalls:
-      m_Calls: []
-  onLockedClick:
-    m_PersistentCalls:
-      m_Calls: []
---- !u!114 &5933397499994780502
+--- !u!114 &5933397499994780507
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -37349,36 +37215,29 @@ MonoBehaviour:
   m_GameObject: {fileID: 3306350793510740592}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
+  m_Script: {fileID: 11500000, guid: aa51192df26716d449199b6f95915309, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
-  toolKind: 0
-  screwdriverType: 4
-  displayName: 
-  tipPivot: {fileID: 1058868339550990924}
-  localTipAxis: {x: 0, y: 0, z: -1}
-  alignTipAxisWhileHovering: 1
-  heldEulerOffset: {x: 35, y: 0, z: 0}
-  defaultHoverDistance: 0.45
-  surfaceHoverOffset: 0.025
-  followSmoothSpeed: 24
-  returnDuration: 0.18
-  preventTableClipping: 1
-  antiClipSprayPaintOnly: 1
-  tableFloorClearance: 0.01
-  spinSpeedMultiplier: 1
-  boltTipClearance: 0.005
-  plungeAmplitude: 0.003
-  lockedIndicatorObject: {fileID: 0}
-  onPickedUp:
-    m_PersistentCalls:
-      m_Calls: []
-  onPutDown:
-    m_PersistentCalls:
-      m_Calls: []
-  onLockedClick:
-    m_PersistentCalls:
-      m_Calls: []
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalToolAudioBridge
+  toolPickupEvent:
+    Guid:
+      Data1: 285852118
+      Data2: 1307545175
+      Data3: -1617075323
+      Data4: -2099477981
+    Path: event:/TableScrewdriverPickup
+  toolPutDownEvent:
+    Guid:
+      Data1: 1673878307
+      Data2: 1271695963
+      Data3: 583781274
+      Data4: 1986668478
+    Path: event:/ScrewdriverDrop
+  useFMOD: 1
+  pickupVolume: 1
+  putDownVolume: 1
+  unityOneShotSource: {fileID: 0}
+  toolPickupClip: {fileID: 0}
+  toolPutDownClip: {fileID: 0}
 --- !u!1 &5940745345979601787
 GameObject:
   m_ObjectHideFlags: 0
@@ -38243,7 +38102,7 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 26d30812b4683ad41b03acb88c97660f, type: 3}
---- !u!114 &7481147939058822138
+--- !u!114 &7481147939058822143
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -38252,36 +38111,29 @@ MonoBehaviour:
   m_GameObject: {fileID: 1261210154662707900}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
+  m_Script: {fileID: 11500000, guid: aa51192df26716d449199b6f95915309, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
-  toolKind: 0
-  screwdriverType: 3
-  displayName: 
-  tipPivot: {fileID: 3651759103889960170}
-  localTipAxis: {x: 0, y: 0, z: -1}
-  alignTipAxisWhileHovering: 1
-  heldEulerOffset: {x: 35, y: 0, z: 0}
-  defaultHoverDistance: 0.45
-  surfaceHoverOffset: 0.025
-  followSmoothSpeed: 24
-  returnDuration: 0.18
-  preventTableClipping: 1
-  antiClipSprayPaintOnly: 1
-  tableFloorClearance: 0.01
-  spinSpeedMultiplier: 1
-  boltTipClearance: 0.005
-  plungeAmplitude: 0.003
-  lockedIndicatorObject: {fileID: 0}
-  onPickedUp:
-    m_PersistentCalls:
-      m_Calls: []
-  onPutDown:
-    m_PersistentCalls:
-      m_Calls: []
-  onLockedClick:
-    m_PersistentCalls:
-      m_Calls: []
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalToolAudioBridge
+  toolPickupEvent:
+    Guid:
+      Data1: 285852118
+      Data2: 1307545175
+      Data3: -1617075323
+      Data4: -2099477981
+    Path: event:/TableScrewdriverPickup
+  toolPutDownEvent:
+    Guid:
+      Data1: 1673878307
+      Data2: 1271695963
+      Data3: 583781274
+      Data4: 1986668478
+    Path: event:/ScrewdriverDrop
+  useFMOD: 1
+  pickupVolume: 1
+  putDownVolume: 1
+  unityOneShotSource: {fileID: 0}
+  toolPickupClip: {fileID: 0}
+  toolPutDownClip: {fileID: 0}
 --- !u!222 &7564830408968290267
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -38755,45 +38607,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 6119883487012003018}
   m_CullTransparentMesh: 1
---- !u!114 &8360784992129828764
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3127903170312674224}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
-  toolKind: 0
-  screwdriverType: 2
-  displayName: 
-  tipPivot: {fileID: 3051271097306937719}
-  localTipAxis: {x: 0, y: 0, z: -1}
-  alignTipAxisWhileHovering: 1
-  heldEulerOffset: {x: 35, y: 0, z: 0}
-  defaultHoverDistance: 0.45
-  surfaceHoverOffset: 0.025
-  followSmoothSpeed: 24
-  returnDuration: 0.18
-  preventTableClipping: 1
-  antiClipSprayPaintOnly: 1
-  tableFloorClearance: 0.01
-  spinSpeedMultiplier: 1
-  boltTipClearance: 0.005
-  plungeAmplitude: 0.003
-  lockedIndicatorObject: {fileID: 0}
-  onPickedUp:
-    m_PersistentCalls:
-      m_Calls: []
-  onPutDown:
-    m_PersistentCalls:
-      m_Calls: []
-  onLockedClick:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!1 &8394465622941337982 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 3673687372807436935, guid: 9b561c07a4e13364aa0f45177282ab77, type: 3}
@@ -38983,50 +38796,6 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 0}
   m_SourcePrefab: {fileID: 100100000, guid: 8d590fa86f69f4b4cbbfe7d128e47229, type: 3}
---- !u!1 &8766896187428087778 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 7292383748768536138, guid: 582151b38c426304994d82ab51a45589, type: 3}
-  m_PrefabInstance: {fileID: 3163405981175576040}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &8766896187428087779
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8766896187428087778}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 35556f6b85007ba478a368d30f72e9c4, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalTool
-  toolKind: 0
-  screwdriverType: 1
-  displayName: 
-  tipPivot: {fileID: 3163405981175576041}
-  localTipAxis: {x: 0, y: 0, z: -1}
-  alignTipAxisWhileHovering: 1
-  heldEulerOffset: {x: 35, y: 0, z: 0}
-  defaultHoverDistance: 0.45
-  surfaceHoverOffset: 0.025
-  followSmoothSpeed: 24
-  returnDuration: 0.18
-  preventTableClipping: 1
-  antiClipSprayPaintOnly: 1
-  tableFloorClearance: 0.01
-  spinSpeedMultiplier: 1
-  boltTipClearance: 0.005
-  plungeAmplitude: 0.003
-  lockedIndicatorObject: {fileID: 0}
-  onPickedUp:
-    m_PersistentCalls:
-      m_Calls: []
-  onPutDown:
-    m_PersistentCalls:
-      m_Calls: []
-  onLockedClick:
-    m_PersistentCalls:
-      m_Calls: []
 --- !u!222 &8842945363273910283
 CanvasRenderer:
   m_ObjectHideFlags: 0
