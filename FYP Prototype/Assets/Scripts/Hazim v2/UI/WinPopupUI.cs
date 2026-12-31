@@ -53,6 +53,9 @@ public class WinPopupUI : MonoBehaviour
 
     [Header("Action Buttons")]
     public Button nextDayButton;
+    public Button retryDayButton;
+    [Tooltip("If Retry Day Button is unassigned, automatically create a matching sibling button next to Next Day Button.")]
+    public bool autoCreateRetryButtonIfMissing = true;
 
     [Header("Dependencies")]
     public ShiftTimerManager timerManager;
@@ -61,6 +64,7 @@ public class WinPopupUI : MonoBehaviour
     private bool lastWinWasTutorial = false;
     private int lastRentPaid = 0;
     private bool isNextDayButtonWired = false;
+    private bool isRetryButtonWired = false;
 
     private void Awake()
     {
@@ -68,6 +72,7 @@ public class WinPopupUI : MonoBehaviour
         if (slidePanel == null && popupPanel != null) slidePanel = popupPanel.GetComponent<UISlidePanel>();
 
         WireNextDayButton();
+        EnsureAndWireRetryButton();
     }
 
     private void WireNextDayButton()
@@ -75,6 +80,31 @@ public class WinPopupUI : MonoBehaviour
         if (isNextDayButtonWired || nextDayButton == null) return;
         nextDayButton.onClick.AddListener(OnNextDayClicked);
         isNextDayButtonWired = true;
+    }
+
+    private void EnsureAndWireRetryButton()
+    {
+        if (retryDayButton == null && autoCreateRetryButtonIfMissing && nextDayButton != null)
+        {
+            Transform parent = nextDayButton.transform.parent;
+            if (parent != null)
+            {
+                GameObject clone = Instantiate(nextDayButton.gameObject, parent);
+                clone.name = "RetryDayButton";
+                clone.transform.SetSiblingIndex(nextDayButton.transform.GetSiblingIndex());
+                retryDayButton = clone.GetComponent<Button>();
+                if (retryDayButton != null)
+                {
+                    retryDayButton.onClick.RemoveAllListeners();
+                    TMP_Text label = clone.GetComponentInChildren<TMP_Text>(true);
+                    if (label != null) label.text = "Retry Day";
+                }
+            }
+        }
+
+        if (isRetryButtonWired || retryDayButton == null) return;
+        retryDayButton.onClick.AddListener(OnRetryDayClicked);
+        isRetryButtonWired = true;
     }
 
     private void Start()
@@ -305,6 +335,34 @@ public class WinPopupUI : MonoBehaviour
         if (timerManager != null)
         {
             timerManager.AdvanceToNextDay();
+        }
+    }
+
+    private void OnRetryDayClicked()
+    {
+        if (slidePanel != null)
+        {
+            slidePanel.Hide(ExecuteRetryDay);
+        }
+        else
+        {
+            if (popupPanel != null) popupPanel.SetActive(false);
+            ExecuteRetryDay();
+        }
+    }
+
+    private void ExecuteRetryDay()
+    {
+        HideImmediate();
+
+        if (timerManager == null)
+        {
+            timerManager = ShiftTimerManager.Instance != null ? ShiftTimerManager.Instance : FindFirstObjectByType<ShiftTimerManager>();
+        }
+
+        if (timerManager != null)
+        {
+            timerManager.RetryCurrentDay();
         }
     }
 

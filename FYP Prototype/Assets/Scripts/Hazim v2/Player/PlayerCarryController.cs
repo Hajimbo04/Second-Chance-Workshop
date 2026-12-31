@@ -253,35 +253,7 @@ public class PlayerCarryController : MonoBehaviour
         ShelfScale shelfScale = heldItem.GetComponent<ShelfScale>();
         if (shelfScale != null) shelfScale.RestoreScale();
         heldItemColliders = heldItem.GetComponentsInChildren<Collider>();
-        currentItemYOffset = 0f;
-        localBoundsCenterOffset = Vector3.zero;
-        Bounds combinedBounds = new Bounds();
-        bool hasBounds = false;
-        float lowestBoundY = float.MaxValue;
-        
-        foreach (Collider col in heldItemColliders)
-        {
-            if (col != null && !col.isTrigger)
-            {
-                if (!hasBounds) { combinedBounds = col.bounds; hasBounds = true; }
-                else { combinedBounds.Encapsulate(col.bounds); }
-
-                if (col.bounds.min.y < lowestBoundY)
-                {
-                    lowestBoundY = col.bounds.min.y;
-                }
-            }
-        }
-        
-        if (lowestBoundY != float.MaxValue)
-        {
-            currentItemYOffset = heldItem.transform.position.y - lowestBoundY;
-        }
-
-        if (hasBounds)
-        {
-            localBoundsCenterOffset = heldItem.transform.InverseTransformPoint(combinedBounds.center);
-        }
+        CalculateUprightBounds(heldItem, heldItemColliders, Quaternion.identity, out currentItemYOffset, out localBoundsCenterOffset);
         
         foreach (Collider col in heldItemColliders)
         {
@@ -297,6 +269,69 @@ public class PlayerCarryController : MonoBehaviour
         carryAudio?.PlayCarryPickupSound();
 
         Debug.Log($"[Carry System] Picked up {heldItem.gameObject.name} (Calculated Y-Offset: {currentItemYOffset})");
+    }
+
+    private static void CalculateUprightBounds(
+        ItemPickupController item,
+        Collider[] colliders,
+        Quaternion referenceRotation,
+        out float bottomYOffset,
+        out Vector3 localCenterOffset)
+    {
+        bottomYOffset = 0f;
+        localCenterOffset = Vector3.zero;
+        if (item == null) return;
+
+        Quaternion savedRot = item.transform.rotation;
+        item.transform.rotation = referenceRotation;
+        Physics.SyncTransforms();
+
+        Bounds combinedBounds = new Bounds();
+        bool hasBounds = false;
+        float lowestBoundY = float.MaxValue;
+
+        if (colliders != null)
+        {
+            foreach (Collider col in colliders)
+            {
+                if (col == null || col.isTrigger || !col.enabled) continue;
+                if (!hasBounds) { combinedBounds = col.bounds; hasBounds = true; }
+                else { combinedBounds.Encapsulate(col.bounds); }
+
+                if (col.bounds.min.y < lowestBoundY)
+                {
+                    lowestBoundY = col.bounds.min.y;
+                }
+            }
+        }
+
+        if (!hasBounds)
+        {
+            foreach (Renderer r in item.GetComponentsInChildren<Renderer>(false))
+            {
+                if (r == null || !r.enabled) continue;
+                if (!hasBounds) { combinedBounds = r.bounds; hasBounds = true; }
+                else { combinedBounds.Encapsulate(r.bounds); }
+
+                if (r.bounds.min.y < lowestBoundY)
+                {
+                    lowestBoundY = r.bounds.min.y;
+                }
+            }
+        }
+
+        if (lowestBoundY != float.MaxValue)
+        {
+            bottomYOffset = Mathf.Max(0f, item.transform.position.y - lowestBoundY);
+        }
+
+        if (hasBounds)
+        {
+            localCenterOffset = item.transform.InverseTransformPoint(combinedBounds.center);
+        }
+
+        item.transform.rotation = savedRot;
+        Physics.SyncTransforms();
     }
 
     public bool TrashItem(ItemPickupController item, WorkshopDropZone dropZone)
@@ -430,17 +465,17 @@ public class PlayerCarryController : MonoBehaviour
         
         Transform targetTransform = dropZone.dropPoint != null ? dropZone.dropPoint : dropZone.transform;
         Vector3 finalPos = (dropZone.isWorkbenchZone && exactDropPosition != Vector3.zero) ? exactDropPosition : targetTransform.position;
-        float yOffset = currentItemYOffset;
         ShelfScale dropShelfScale = heldItem.GetComponent<ShelfScale>();
         if (dropShelfScale != null && !dropZone.isWorkbenchZone && !dropZone.isDeliveryTray)
         {
             dropShelfScale.ApplyShelfScale();
-            yOffset *= dropShelfScale.CurrentRatio;
         }
+
+        heldItem.transform.rotation = targetTransform.rotation;
+        CalculateUprightBounds(heldItem, heldItemColliders, targetTransform.rotation, out float yOffset, out _);
         finalPos.y += yOffset;
         
         heldItem.transform.position = finalPos;
-        heldItem.transform.rotation = targetTransform.rotation;
         heldItem.transform.SetParent(targetTransform);
         heldItem.UpdateBaseTablePosition(finalPos, targetTransform.rotation);
         

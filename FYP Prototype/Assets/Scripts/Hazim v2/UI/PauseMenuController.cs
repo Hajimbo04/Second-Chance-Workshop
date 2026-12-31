@@ -19,6 +19,9 @@ public class PauseMenuController : MonoBehaviour
 
     [Header("Pause Menu Panel Buttons")]
     [SerializeField] private Button resumeButton;
+    [SerializeField] private Button retryDayButton;
+    [Tooltip("If Retry Day Button is unassigned, automatically create a matching sibling button below Resume.")]
+    [SerializeField] private bool autoCreateRetryButtonIfMissing = true;
     [SerializeField] private Button saveSlotButton;
     [SerializeField] private Button settingsButton;
     [SerializeField] private Button mainMenuButton;
@@ -88,6 +91,7 @@ public class PauseMenuController : MonoBehaviour
     public bool IsPaused => isPaused;
     private bool canMoveBeforePause = true;
     private System.Action pendingConfirmationAction;
+    private GameObject panelBeforeConfirmation;
     private Vector3 hologramOriginalScale = Vector3.one;
     private Sequence handSequence;
     private ElectricBoxCloseupView[] electricBoxCloseupViews;
@@ -96,6 +100,7 @@ public class PauseMenuController : MonoBehaviour
     private void Awake()
     {
         if (resumeButton != null) resumeButton.onClick.AddListener(Resume);
+        EnsureAndWireRetryButton();
         if (saveSlotButton != null) saveSlotButton.onClick.AddListener(OnOpenSaveSlotPanel);
         if (settingsButton != null) settingsButton.onClick.AddListener(OnSettingsClicked);
         if (mainMenuButton != null) mainMenuButton.onClick.AddListener(OnMainMenuClicked);
@@ -455,7 +460,11 @@ public class PauseMenuController : MonoBehaviour
 
         if (confirmationPanel != null)
         {
+            panelBeforeConfirmation = (saveSlotPanel != null && saveSlotPanel.activeSelf)
+                ? saveSlotPanel
+                : pauseMenuPanel;
             if (saveSlotPanel != null) saveSlotPanel.SetActive(false);
+            if (pauseMenuPanel != null) pauseMenuPanel.SetActive(false);
             confirmationPanel.SetActive(true);
         }
         else
@@ -469,7 +478,55 @@ public class PauseMenuController : MonoBehaviour
         if (confirmationPanel != null && confirmationPanel.activeSelf)
         {
             confirmationPanel.SetActive(false);
-            if (saveSlotPanel != null) saveSlotPanel.SetActive(true);
+            GameObject returnPanel = panelBeforeConfirmation != null ? panelBeforeConfirmation : saveSlotPanel;
+            if (returnPanel != null) returnPanel.SetActive(true);
+            panelBeforeConfirmation = null;
+        }
+    }
+
+    private void EnsureAndWireRetryButton()
+    {
+        if (retryDayButton == null && autoCreateRetryButtonIfMissing && resumeButton != null)
+        {
+            Transform parent = resumeButton.transform.parent;
+            if (parent != null)
+            {
+                GameObject clone = Instantiate(resumeButton.gameObject, parent);
+                clone.name = "RetryDayButton";
+                clone.transform.SetSiblingIndex(resumeButton.transform.GetSiblingIndex() + 1);
+                retryDayButton = clone.GetComponent<Button>();
+                if (retryDayButton != null)
+                {
+                    retryDayButton.onClick.RemoveAllListeners();
+                    TMP_Text label = clone.GetComponentInChildren<TMP_Text>(true);
+                    if (label != null) label.text = "Retry Day";
+                }
+            }
+        }
+
+        if (retryDayButton != null)
+        {
+            retryDayButton.onClick.AddListener(OnRetryDayClicked);
+        }
+    }
+
+    private void OnRetryDayClicked()
+    {
+        ShowConfirmation(
+            "Retry current day from the beginning?\nUnsaved progress from this shift will be reset.",
+            ExecuteRetryDay
+        );
+    }
+
+    private void ExecuteRetryDay()
+    {
+        Time.timeScale = 1f;
+        ShiftTimerManager timer = ShiftTimerManager.Instance != null
+            ? ShiftTimerManager.Instance
+            : FindFirstObjectByType<ShiftTimerManager>();
+        if (timer != null)
+        {
+            timer.RetryCurrentDay();
         }
     }
 

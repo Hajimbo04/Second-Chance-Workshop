@@ -47,6 +47,8 @@ public class ShopUIController : MonoBehaviour
     [Header("UI Elements")]
     public GameObject shopPanel;
     public TMP_Text currentCashText;
+    [Tooltip("Optional status text showing how many items are currently on the delivery tray (auto-created if unassigned).")]
+    public TMP_Text deliveryTrayStatusText;
     public Button closeShopButton;
     [Tooltip("If false, quantity stepper displays plain numbers ('1', '2') instead of 'x1', 'x2'.")]
     public bool showQuantityXPrefix = false;
@@ -101,6 +103,7 @@ public class ShopUIController : MonoBehaviour
 
         if (shopPanel != null)
         {
+            EnsureDeliveryTrayStatusText();
             shopPanel.SetActive(false);
         }
         if (closeShopButton != null)
@@ -242,14 +245,59 @@ public class ShopUIController : MonoBehaviour
         if (isShopOpen) RefreshUI();
     }
 
+    private void EnsureDeliveryTrayStatusText()
+    {
+        if (deliveryTrayStatusText != null || shopPanel == null) return;
+
+        Transform parent = currentCashText != null && currentCashText.transform.parent != null
+            ? currentCashText.transform.parent
+            : shopPanel.transform;
+
+        GameObject statusObj = new GameObject("DeliveryTrayStatusText", typeof(RectTransform));
+        statusObj.transform.SetParent(parent, false);
+        RectTransform rt = statusObj.GetComponent<RectTransform>();
+
+        TMP_Text tmp = statusObj.AddComponent<TextMeshProUGUI>();
+        tmp.alignment = TextAlignmentOptions.Left;
+        tmp.fontSize = currentCashText != null ? Mathf.Max(14f, currentCashText.fontSize * 0.78f) : 16f;
+        tmp.color = new Color(0.66f, 0.83f, 0.71f, 1f);
+        tmp.raycastTarget = false;
+        if (currentCashText != null && currentCashText.font != null)
+        {
+            tmp.font = currentCashText.font;
+        }
+
+        if (currentCashText != null)
+        {
+            RectTransform cashRt = currentCashText.rectTransform;
+            rt.anchorMin = cashRt.anchorMin;
+            rt.anchorMax = cashRt.anchorMax;
+            rt.pivot = cashRt.pivot;
+            rt.sizeDelta = new Vector2(Mathf.Max(340f, cashRt.sizeDelta.x), 28f);
+            rt.anchoredPosition = cashRt.anchoredPosition + new Vector2(0f, -26f);
+        }
+        else
+        {
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.sizeDelta = new Vector2(420f, 28f);
+            rt.anchoredPosition = new Vector2(20f, -54f);
+        }
+
+        deliveryTrayStatusText = tmp;
+    }
+
     private void OnEnable()
     {
         UpgradeManager.OnUpgradesChanged += RefreshUI;
+        ShopDeliveryChute.OnTrayChanged += RefreshUI;
     }
 
     private void OnDisable()
     {
         UpgradeManager.OnUpgradesChanged -= RefreshUI;
+        ShopDeliveryChute.OnTrayChanged -= RefreshUI;
     }
 
     private int GetDiscountedUnitPrice(int basePrice)
@@ -299,6 +347,20 @@ public class ShopUIController : MonoBehaviour
         int currentCash = saveManager != null ? saveManager.currentData.playerCash : 0;
         bool isBayFree = deliveryChute != null && deliveryChute.CanReceiveItem();
         bool hasHaggler = UpgradeManager.Instance != null && UpgradeManager.Instance.HasUpgrade(UpgradeType.Haggler);
+
+        if (deliveryTrayStatusText != null && deliveryChute != null)
+        {
+            int count = deliveryChute.CurrentItemCount;
+            int max = deliveryChute.MaxTrayItems;
+            if (count >= max)
+            {
+                deliveryTrayStatusText.text = $"<color=#FF4D5A>Delivery Tray Full ({count}/{max}) — Collect packages from tray to buy more</color>";
+            }
+            else
+            {
+                deliveryTrayStatusText.text = $"Delivery Tray: <color=#5CFF8A>{count}/{max}</color> packages (Max {max} packages on tray at once)";
+            }
+        }
 
         foreach (ShopItemEntry item in shopItems)
         {

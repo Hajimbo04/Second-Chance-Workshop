@@ -41,6 +41,8 @@ public class ItemPickupController : MonoBehaviour
 
     [Header("Put Down Controls")]
     public KeyCode putDownKey = KeyCode.Space;
+    [Tooltip("Allow left-clicking an empty spot on the workbench table to put down the inspected job/donor item.")]
+    public bool allowLeftClickTableToPutDown = true;
     public bool allowRightClickTapToPutDown = false;
     private float rightClickPressTime = 0f;
     private float rightClickDragDistance = 0f;
@@ -154,6 +156,11 @@ public class ItemPickupController : MonoBehaviour
                 clickedOnUIFlag = true;
                 return;
             }
+            if (isPickedUp && allowLeftClickTableToPutDown && TryPutDownFromEmptyTableClick())
+            {
+                clickedOnUIFlag = true;
+                return;
+            }
             clickedOnUIFlag = false;
             mousePressTime = Time.time;
         }
@@ -257,6 +264,70 @@ public class ItemPickupController : MonoBehaviour
                 transform.position += zoomDirection * deltaOffset;
             }
         }
+    }
+
+    private bool TryPutDownFromEmptyTableClick()
+    {
+        if (!isPickedUp || isTransitioning || isToolModeActive) return false;
+
+        if (WorkbenchToolController.Instance != null &&
+            (WorkbenchToolController.Instance.HasHeldTool ||
+             WorkbenchToolController.Instance.LastToolPickedUpFrame == Time.frameCount ||
+             WorkbenchToolController.Instance.LastToolPutDownFrame == Time.frameCount))
+        {
+            return false;
+        }
+
+        DisassemblyController dis = GetComponent<DisassemblyController>();
+        if (dis != null && dis.IsHoldingBolt) return false;
+
+        ReassemblyController reassembly = GetComponent<ReassemblyController>();
+        if (reassembly != null && (reassembly.IsHoldingPart || reassembly.LastActionFrame == Time.frameCount))
+            return false;
+
+        Camera cam = (viewManager != null && viewManager.workbenchCamera != null && viewManager.workbenchCamera.isActiveAndEnabled)
+            ? viewManager.workbenchCamera
+            : Camera.main;
+        if (cam == null) return false;
+
+        Ray ray = cam.ScreenPointToRay(Input.mousePosition);
+        RaycastHit[] hits = Physics.RaycastAll(ray, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        if (hits == null || hits.Length == 0) return false;
+
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+
+        DisassemblyController[] allDisassemblers = FindObjectsByType<DisassemblyController>(FindObjectsSortMode.None);
+
+        foreach (RaycastHit hit in hits)
+        {
+            if (hit.collider == null) continue;
+            Transform t = hit.collider.transform;
+
+            if (t.GetComponentInParent<ItemPickupController>() != null) return false;
+            if (t.GetComponentInParent<WorkbenchPhysicalTool>() != null) return false;
+            if (t.GetComponentInParent<WorkbenchTutorialDevice>() != null) return false;
+            if (t.GetComponentInParent<PhysicalReplacementPart>() != null) return false;
+            if (t.GetComponentInParent<DiegeticInventoryDrawer>() != null) return false;
+            if (t.CompareTag("Bolt") || t.CompareTag("BrokenPart") || t.CompareTag("GhostSocket")) return false;
+
+            for (int i = 0; i < allDisassemblers.Length; i++)
+            {
+                DisassemblyController dc = allDisassemblers[i];
+                if (dc != null && dc.accessCoverMesh != null &&
+                    (t.gameObject == dc.accessCoverMesh || t.IsChildOf(dc.accessCoverMesh.transform)))
+                {
+                    return false;
+                }
+            }
+
+            if (tableCollider != null && hit.collider == tableCollider)
+            {
+                TryPutDownItem();
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public void TryPutDownItem()
