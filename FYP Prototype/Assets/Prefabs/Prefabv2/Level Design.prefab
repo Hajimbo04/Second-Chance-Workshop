@@ -298,7 +298,7 @@ MonoBehaviour:
   useFMOD: 1
   trashVolume: 1
   unityAudioSource: {fileID: 0}
-  trashClip: {fileID: 0}
+  trashClip: {fileID: 8300000, guid: f2790af3d991f4849b320e4c55d7b59d, type: 3}
 --- !u!1 &192947947500864426
 GameObject:
   m_ObjectHideFlags: 0
@@ -2814,6 +2814,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ShopDeliveryChute
   deliverySpawnPoint: {fileID: 4927238022010421502}
+  maxTrayItems: 3
+  trayScatterRadius: 0.22
+  minItemSpacing: 0.14
+  placementAttempts: 30
   isBayOccupied: 0
 --- !u!1 &3473764473390907300
 GameObject:
