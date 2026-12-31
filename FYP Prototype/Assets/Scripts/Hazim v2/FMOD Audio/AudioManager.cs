@@ -100,17 +100,23 @@ public class AudioManager : MonoBehaviour
     [SerializeField] private string mixerSFXParam = "SFXVolume";
     [SerializeField] private string mixerAmbienceParam = "AmbienceVolume";
 
-    [Header("Unity Music Source (Optional)")]
-    [Tooltip("Assign the Unity AudioSource used for in-game music playback in Unity Native mode.")]
-    [SerializeField] private AudioSource musicSource;
+    [Header("Unity Music Clip (Optional)")]
+    [Tooltip("Audio clip slot for in-game music playback in Unity Native mode.")]
+    [SerializeField] private AudioClip musicClip;
+    [Range(0f, 2f)] [Tooltip("Base volume multiplier applied on top of the in-game music slider.")]
+    [SerializeField] private float musicBaseVolume = 1f;
 
-    [Header("Unity Menu Music Source (Optional)")]
-    [Tooltip("Assign the Unity AudioSource used for main menu music playback in Unity Native mode.")]
-    [SerializeField] private AudioSource menuMusicSource;
+    [Header("Unity Menu Music Clip (Optional)")]
+    [Tooltip("Audio clip slot for main menu music playback in Unity Native mode.")]
+    [SerializeField] private AudioClip menuMusicClip;
+    [Range(0f, 2f)] [Tooltip("Base volume multiplier applied on top of the in-game menu music slider.")]
+    [SerializeField] private float menuMusicBaseVolume = 1f;
 
-    [Header("Unity Ambience Source (Optional)")]
-    [Tooltip("Assign the Unity AudioSource used for ambience playback in Unity Native mode.")]
-    [SerializeField] private AudioSource ambienceSource;
+    [Header("Unity Ambience Clip (Optional)")]
+    [Tooltip("Audio clip slot for ambience playback in Unity Native mode.")]
+    [SerializeField] private AudioClip ambienceClip;
+    [Range(0f, 2f)] [Tooltip("Base volume multiplier applied on top of the in-game ambience slider.")]
+    [SerializeField] private float ambienceBaseVolume = 1f;
 
 #if FMOD_UNITY
     [Header("FMOD Music Event - Game (Optional)")]
@@ -134,7 +140,12 @@ public class AudioManager : MonoBehaviour
     private bool isAmbiencePlaying = false;
     private bool isMenuScene = true;
 
-    public AudioSource AmbienceSource => ambienceSource;
+    // Ephemeral Unity-native sources created on the DontDestroyOnLoad manager so they survive scene/day changes
+    private AudioSource _musicSourceInstance;
+    private AudioSource _menuMusicSourceInstance;
+    private AudioSource _ambienceSourceInstance;
+
+    public AudioSource AmbienceSource => _ambienceSourceInstance;
     public AudioBackend CurrentBackend { get; private set; } = AudioBackend.FMOD;
     private AudioBackend lastAppliedBackend = AudioBackend.FMOD;
     public float MasterVolume { get; private set; } = DEFAULT_MASTER;
@@ -188,6 +199,7 @@ public class AudioManager : MonoBehaviour
         instance = this;
         DontDestroyOnLoad(gameObject);
 
+        isMenuScene = SceneManager.GetActiveScene().name == "Main_Menu";
         LoadSettings();
     }
 
@@ -286,9 +298,9 @@ public class AudioManager : MonoBehaviour
         StopFmodMusic(); // Reset the persistent manager's music flag before restarting it.
         StopFmodMenuMusic(); // Reset the persistent manager's menu music flag before restarting it.
         StopFmodAmbience(); // Reset the persistent manager's ambience flag before restarting it.
-        if (musicSource != null) musicSource.Stop();
-        if (menuMusicSource != null) menuMusicSource.Stop();
-        if (ambienceSource != null) ambienceSource.Stop();
+        StopUnitySource(ref _musicSourceInstance);
+        StopUnitySource(ref _menuMusicSourceInstance);
+        StopUnitySource(ref _ambienceSourceInstance);
 #if FMOD_UNITY
         if (!FMODUnity.RuntimeManager.IsInitialized) return;
         try
@@ -396,14 +408,48 @@ public class AudioManager : MonoBehaviour
                 PlayMusicUnity(isMenuScene);
                 break;
             case AudioBackend.FMOD:
-                if (musicSource != null && musicSource.isPlaying) musicSource.Stop();
-                if (menuMusicSource != null && menuMusicSource.isPlaying) menuMusicSource.Stop();
+                StopUnitySource(ref _musicSourceInstance);
+                StopUnitySource(ref _menuMusicSourceInstance);
                 PlayMusicFmod(isMenuScene);
                 break;
         }
 
         // Handle ambience with crossfade
         StartCoroutine(CrossfadeAmbience(1.5f));
+    }
+
+    private AudioSource EnsureUnitySource(ref AudioSource slot, AudioClip clip, bool loop, string slotName)
+    {
+        if (slot == null)
+        {
+            GameObject go = new GameObject($"[UnityAudioSlot] {slotName}");
+            go.transform.SetParent(transform, false);
+            slot = go.AddComponent<AudioSource>();
+            slot.loop = loop;
+            slot.playOnAwake = false;
+        }
+        if (slot.clip != clip) slot.clip = clip;
+        return slot;
+    }
+
+    private void StopUnitySource(ref AudioSource slot)
+    {
+        if (slot != null)
+        {
+            slot.Stop();
+            slot.clip = null;
+        }
+    }
+
+    private void ReleaseUnitySource(ref AudioSource slot)
+    {
+        if (slot != null)
+        {
+            slot.Stop();
+            slot.clip = null;
+            GameObject.Destroy(slot.gameObject);
+            slot = null;
+        }
     }
 
     private void OnGUI()
@@ -537,11 +583,11 @@ public class AudioManager : MonoBehaviour
 
     private void ApplyMusicVolume(float volume)
     {
-        // Unity Native: drive the assigned AudioSources directly
+        // Unity Native: drive the ephemeral audio clip slot sources directly
         if (CurrentBackend == AudioBackend.UnityNative)
         {
-            if (musicSource != null) musicSource.volume = volume;
-            if (menuMusicSource != null) menuMusicSource.volume = volume;
+            if (_musicSourceInstance != null) _musicSourceInstance.volume = volume * musicBaseVolume;
+            if (_menuMusicSourceInstance != null) _menuMusicSourceInstance.volume = volume * menuMusicBaseVolume;
         }
 
 #if FMOD_UNITY
@@ -585,10 +631,10 @@ public class AudioManager : MonoBehaviour
 
     private void ApplyAmbienceVolume(float volume)
     {
-        // Unity Native: drive the assigned AudioSource directly
-        if (CurrentBackend == AudioBackend.UnityNative && ambienceSource != null)
+        // Unity Native: drive the ephemeral ambience clip slot source directly
+        if (CurrentBackend == AudioBackend.UnityNative && _ambienceSourceInstance != null)
         {
-            ambienceSource.volume = volume;
+            _ambienceSourceInstance.volume = volume * ambienceBaseVolume;
         }
 
 #if FMOD_UNITY
@@ -674,22 +720,27 @@ public class AudioManager : MonoBehaviour
 
     private void PlayMusicUnity(bool isMenu)
     {
+        // Always stop all Unity music sources first so no stale source survives
+        // a menu<->game switch or a backend switch (prevents double audio).
+        StopUnitySource(ref _musicSourceInstance);
+        StopUnitySource(ref _menuMusicSourceInstance);
+
         if (isMenu)
         {
-            if (musicSource != null && musicSource.isPlaying) musicSource.Stop();
-            if (menuMusicSource != null)
+            if (menuMusicClip != null)
             {
-                if (!menuMusicSource.isPlaying) menuMusicSource.Play();
-                menuMusicSource.volume = MusicVolume;
+                _menuMusicSourceInstance = EnsureUnitySource(ref _menuMusicSourceInstance, menuMusicClip, true, "MenuMusic");
+                _menuMusicSourceInstance.volume = MusicVolume * menuMusicBaseVolume;
+                if (!_menuMusicSourceInstance.isPlaying) _menuMusicSourceInstance.Play();
             }
         }
         else
         {
-            if (menuMusicSource != null && menuMusicSource.isPlaying) menuMusicSource.Stop();
-            if (musicSource != null)
+            if (musicClip != null)
             {
-                if (!musicSource.isPlaying) musicSource.Play();
-                musicSource.volume = MusicVolume;
+                _musicSourceInstance = EnsureUnitySource(ref _musicSourceInstance, musicClip, true, "Music");
+                _musicSourceInstance.volume = MusicVolume * musicBaseVolume;
+                if (!_musicSourceInstance.isPlaying) _musicSourceInstance.Play();
             }
         }
     }
@@ -791,29 +842,35 @@ public class AudioManager : MonoBehaviour
     {
         float elapsed = 0f;
         float startVolume = AmbienceVolume;
-        
+
+        // Ensure the Unity ambience slot source exists and carries the assigned clip
+        if (ambienceClip != null)
+        {
+            _ambienceSourceInstance = EnsureUnitySource(ref _ambienceSourceInstance, ambienceClip, true, "Ambience");
+        }
+
         // Ensure both sources are playing during crossfade
         bool wasFmodPlaying = isAmbiencePlaying;
-        bool wasUnityPlaying = ambienceSource != null && ambienceSource.isPlaying;
-        
+        bool wasUnityPlaying = _ambienceSourceInstance != null && _ambienceSourceInstance.isPlaying;
+
         if (CurrentBackend == AudioBackend.FMOD)
         {
             // Switching TO FMOD: start FMOD at 0, fade in; fade out Unity
             if (!isAmbiencePlaying) PlayFmodAmbience();
-            if (ambienceSource != null && !ambienceSource.isPlaying) ambienceSource.Play();
-            
+            if (_ambienceSourceInstance != null && !_ambienceSourceInstance.isPlaying) _ambienceSourceInstance.Play();
+
 #if FMOD_UNITY
             if (isAmbiencePlaying) ambienceInstance.setVolume(0f);
 #endif
-            if (ambienceSource != null) ambienceSource.volume = startVolume;
+            if (_ambienceSourceInstance != null) _ambienceSourceInstance.volume = startVolume * ambienceBaseVolume;
         }
         else
         {
             // Switching TO Unity: start Unity at 0, fade in; fade out FMOD
-            if (ambienceSource != null && !ambienceSource.isPlaying) ambienceSource.Play();
+            if (_ambienceSourceInstance != null && !_ambienceSourceInstance.isPlaying) _ambienceSourceInstance.Play();
             if (!isAmbiencePlaying) PlayFmodAmbience();
-            
-            if (ambienceSource != null) ambienceSource.volume = 0f;
+
+            if (_ambienceSourceInstance != null) _ambienceSourceInstance.volume = 0f;
 #if FMOD_UNITY
             if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume);
 #endif
@@ -824,24 +881,24 @@ public class AudioManager : MonoBehaviour
             elapsed += Time.unscaledDeltaTime;
             float t = Mathf.Clamp01(elapsed / duration);
             float easedT = t * t * (3f - 2f * t); // Smoothstep
-            
+
             if (CurrentBackend == AudioBackend.FMOD)
             {
                 // Fade in FMOD, fade out Unity
 #if FMOD_UNITY
                 if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume * easedT);
 #endif
-                if (ambienceSource != null) ambienceSource.volume = startVolume * (1f - easedT);
+                if (_ambienceSourceInstance != null) _ambienceSourceInstance.volume = startVolume * (1f - easedT) * ambienceBaseVolume;
             }
             else
             {
                 // Fade in Unity, fade out FMOD
-                if (ambienceSource != null) ambienceSource.volume = startVolume * easedT;
+                if (_ambienceSourceInstance != null) _ambienceSourceInstance.volume = startVolume * easedT * ambienceBaseVolume;
 #if FMOD_UNITY
                 if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume * (1f - easedT));
 #endif
             }
-            
+
             yield return null;
         }
 
@@ -851,11 +908,11 @@ public class AudioManager : MonoBehaviour
 #if FMOD_UNITY
             if (isAmbiencePlaying) ambienceInstance.setVolume(startVolume);
 #endif
-            if (ambienceSource != null) ambienceSource.Stop();
+            if (_ambienceSourceInstance != null) _ambienceSourceInstance.Stop();
         }
         else
         {
-            if (ambienceSource != null) ambienceSource.volume = startVolume;
+            if (_ambienceSourceInstance != null) _ambienceSourceInstance.volume = startVolume * ambienceBaseVolume;
 #if FMOD_UNITY
             if (isAmbiencePlaying)
             {
@@ -986,7 +1043,7 @@ public class AudioManager : MonoBehaviour
 
     private static bool IsAutoCreatedEmpty(AudioManager am)
     {
-        bool emptyAmbience = (am.ambienceSource == null && am.menuMusicSource == null && am.musicSource == null);
+        bool emptyAmbience = (am.ambienceClip == null && am.menuMusicClip == null && am.musicClip == null);
 #if FMOD_UNITY
         emptyAmbience = emptyAmbience && am.ambienceEvent.IsNull;
 #endif
@@ -995,7 +1052,7 @@ public class AudioManager : MonoBehaviour
 
     private static bool HasInspectorAssignments(AudioManager am)
     {
-        bool has = (am.ambienceSource != null || am.musicSource != null || am.menuMusicSource != null);
+        bool has = (am.ambienceClip != null || am.musicClip != null || am.menuMusicClip != null);
 #if FMOD_UNITY
         has = has || !am.ambienceEvent.IsNull || !am.musicEvent.IsNull || !am.menuMusicEvent.IsNull;
 #endif
@@ -1009,9 +1066,9 @@ public class AudioManager : MonoBehaviour
         to.menuMusicEvent = from.menuMusicEvent;
         to.ambienceEvent = from.ambienceEvent;
 #endif
-        to.musicSource = from.musicSource;
-        to.menuMusicSource = from.menuMusicSource;
-        to.ambienceSource = from.ambienceSource;
+        to.musicClip = from.musicClip;
+        to.menuMusicClip = from.menuMusicClip;
+        to.ambienceClip = from.ambienceClip;
         to.masterBusPath = from.masterBusPath;
         to.musicBusPath = from.musicBusPath;
         to.sfxBusPath = from.sfxBusPath;

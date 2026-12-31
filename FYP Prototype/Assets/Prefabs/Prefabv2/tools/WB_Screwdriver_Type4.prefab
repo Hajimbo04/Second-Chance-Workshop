@@ -13,6 +13,7 @@ GameObject:
   - component: {fileID: 1547146636187324929}
   - component: {fileID: 1439800674444359059}
   - component: {fileID: 6699985935132592827}
+  - component: {fileID: 8014201397540420509}
   m_Layer: 0
   m_Name: WB_Screwdriver_Type4
   m_TagString: Untagged
@@ -153,6 +154,38 @@ MonoBehaviour:
   onLockedClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &8014201397540420509
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 880488573667411088}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aa51192df26716d449199b6f95915309, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalToolAudioBridge
+  toolPickupEvent:
+    Guid:
+      Data1: 285852118
+      Data2: 1307545175
+      Data3: -1617075323
+      Data4: -2099477981
+    Path: event:/TableScrewdriverPickup
+  toolPutDownEvent:
+    Guid:
+      Data1: 1673878307
+      Data2: 1271695963
+      Data3: 583781274
+      Data4: 1986668478
+    Path: event:/ScrewdriverDrop
+  useFMOD: 1
+  pickupVolume: 1
+  putDownVolume: 1
+  unityOneShotSource: {fileID: 0}
+  toolPickupClip: {fileID: 8300000, guid: d104f182417190d46a1f310d41eda9e4, type: 3}
+  toolPutDownClip: {fileID: 8300000, guid: 5ff5572587e94b541a610433f5e11a6b, type: 3}
 --- !u!1 &5079431573298461926
 GameObject:
   m_ObjectHideFlags: 0

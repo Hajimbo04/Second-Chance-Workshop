@@ -1662,6 +1662,7 @@ MonoBehaviour:
   dragSpeed: 15
   isDraggingOnTable: 0
   putDownKey: 32
+  allowLeftClickTableToPutDown: 1
   allowRightClickTapToPutDown: 0
   tableCollider: {fileID: 0}
   isPickedUp: 0
@@ -1955,9 +1956,9 @@ MonoBehaviour:
   screwFitClip: {fileID: 8300000, guid: 6ed8e396ba3cec14ebe54f613be3ae86, type: 3}
   screwNotFitClip: {fileID: 8300000, guid: 430fc1d2cd3ed1d4cb2661aa6e4bd347, type: 3}
   panelReattachClip: {fileID: 0}
-  boltPickupClip: {fileID: 0}
-  boltPutDownClip: {fileID: 0}
-  boltInsertClip: {fileID: 0}
+  boltPickupClip: {fileID: 8300000, guid: 1faeb24f45641b848a14fbc201f06791, type: 3}
+  boltPutDownClip: {fileID: 8300000, guid: acd4f31512769124f8eb9d68978f19b5, type: 3}
+  boltInsertClip: {fileID: 8300000, guid: 6ed8e396ba3cec14ebe54f613be3ae86, type: 3}
   customGranularClip: {fileID: 0}
   granularSourceClip: {fileID: 8300000, guid: ef7edcc0d5b88af4e82807d49ea016be, type: 3}
   grainDensityRange: {x: 20, y: 85}
@@ -2043,8 +2044,8 @@ MonoBehaviour:
   unityAudioSource: {fileID: 0}
   itemPickupClip: {fileID: 8300000, guid: f567729428ddff74f9a296b9a16a0351, type: 3}
   itemPutDownClip: {fileID: 8300000, guid: 9dd8d578661b2ea4aae2113bd8227880, type: 3}
-  carryPickupClip: {fileID: 0}
-  carryPutDownClip: {fileID: 0}
+  carryPickupClip: {fileID: 8300000, guid: f567729428ddff74f9a296b9a16a0351, type: 3}
+  carryPutDownClip: {fileID: 8300000, guid: 9dd8d578661b2ea4aae2113bd8227880, type: 3}
   tableSlideClip: {fileID: 0}
 --- !u!114 &6744598445369040104
 MonoBehaviour:
@@ -2172,11 +2173,11 @@ MonoBehaviour:
     Path: event:/PartsNComponents/SFX_PartReplace
   installRejectEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
   useFMOD: 1
   unityAudioSource: {fileID: 0}
   installSuccessClip: {fileID: 8300000, guid: 5713c761589052f47a1713e2aa5f799f, type: 3}

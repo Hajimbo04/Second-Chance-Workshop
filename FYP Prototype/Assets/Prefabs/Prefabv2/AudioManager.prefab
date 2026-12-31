@@ -51,7 +51,7 @@ MonoBehaviour:
   defaultMusicVolume: 0.8
   defaultSFXVolume: 1
   defaultAmbienceVolume: 0.6
-  masterBusPath: bus:/Master Bus
+  masterBusPath: bus:/
   musicBusPath: bus:/Music
   sfxBusPath: bus:/SFX
   ambienceBusPath: 
@@ -64,15 +64,26 @@ MonoBehaviour:
   mixerMusicParam: MusicVolume
   mixerSFXParam: SFXVolume
   mixerAmbienceParam: AmbienceVolume
-  musicSource: {fileID: 0}
-  ambienceSource: {fileID: 0}
+  musicClip: {fileID: 8300000, guid: 5d03b76b4019a6248afa1f672a8a5084, type: 3}
+  musicBaseVolume: 1.53
+  menuMusicClip: {fileID: 8300000, guid: fd114719deabc3f47a66c9d62367066b, type: 3}
+  menuMusicBaseVolume: 1.53
+  ambienceClip: {fileID: 8300000, guid: 23d45f26f7a28364daa4bdd69c51c803, type: 3}
+  ambienceBaseVolume: 0.14
   musicEvent:
     Guid:
-      Data1: 0
-      Data2: 0
-      Data3: 0
-      Data4: 0
-    Path: 
+      Data1: -398056998
+      Data2: 1221230243
+      Data3: -995888220
+      Data4: 1128703865
+    Path: event:/Ingame Music
+  menuMusicEvent:
+    Guid:
+      Data1: -523800100
+      Data2: 1128432983
+      Data3: -1773732942
+      Data4: -553681125
+    Path: event:/Music
   ambienceEvent:
     Guid:
       Data1: -102314594

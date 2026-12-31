@@ -937,6 +937,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 4665
+--- !u!114 &-4783930198617733030
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Radio Audio/SFX_RadioPanel
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Radio Audio/SFX_RadioPanel
+  Guid:
+    Data1: 402308915
+    Data2: 1296997672
+    Data3: -1410832994
+    Data4: -816965716
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &-4437222990260865573
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1195,6 +1222,33 @@ MonoBehaviour:
     Data2: 1217503401
     Data3: -1527511143
     Data4: 31351383
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &-2132177611952319050
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/TabletPickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/TabletPickup
+  Guid:
+    Data1: -2004807962
+    Data2: 1229635846
+    Data3: 1620678846
+    Data4: 1522242116
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -2033,13 +2087,25 @@ MonoBehaviour:
   - {fileID: 3553185969272426545}
   - {fileID: 6387338792067085329}
   - {fileID: 7485159692508161547}
+  - {fileID: 6163903371912059851}
+  - {fileID: 8386845020132109934}
+  - {fileID: 75166885245091892}
+  - {fileID: -4783930198617733030}
+  - {fileID: 9189712656805091492}
+  - {fileID: 3882295576882505609}
+  - {fileID: 7720676953857706271}
+  - {fileID: 5001117166205136240}
+  - {fileID: 1990224387523034262}
+  - {fileID: 1223474569843415261}
+  - {fileID: 3191939175610702274}
+  - {fileID: -2132177611952319050}
   EditorParameters: []
   MasterBanks:
   - {fileID: 4388927826829061715}
   StringsBanks:
   - {fileID: 6141092873028648604}
   cacheVersion: 131860
-  cacheTime: 639340928125787042
+  cacheTime: 639341041026590082
   SerializableEventsDict:
   - key: event:/SFX_Snap
     index: 0
@@ -2273,6 +2339,30 @@ MonoBehaviour:
     index: 114
   - key: event:/Ingame Music
     index: 115
+  - key: event:/TabletTouch
+    index: 116
+  - key: event:/ToolsNScrews/SFX_ScrewPickup
+    index: 117
+  - key: event:/SprayPaintPutDown
+    index: 118
+  - key: event:/Radio Audio/SFX_RadioPanel
+    index: 119
+  - key: event:/Box Audio/SFX_BoxPanel
+    index: 120
+  - key: event:/SpongePutDown
+    index: 121
+  - key: event:/TabletPutDown
+    index: 122
+  - key: event:/SpongePickup
+    index: 123
+  - key: event:/SprayPaintPickup
+    index: 124
+  - key: event:/Toaster Audio/SFX_ToasterPanel
+    index: 125
+  - key: event:/TableScrewdriverPickup
+    index: 126
+  - key: event:/TabletPickup
+    index: 127
 --- !u!114 &35081490998228603
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2354,6 +2444,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 2049
+--- !u!114 &75166885245091892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SprayPaintPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SprayPaintPutDown
+  Guid:
+    Data1: -463669979
+    Data2: 1173511504
+    Data3: 404004503
+    Data4: 2127424143
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &525298660777428380
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2570,6 +2687,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 5100
+--- !u!114 &1223474569843415261
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Toaster Audio/SFX_ToasterPanel
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Toaster Audio/SFX_ToasterPanel
+  Guid:
+    Data1: -453367344
+    Data2: 1086899461
+    Data3: -67807863
+    Data4: 332281269
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1236768470693579726
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2703,6 +2847,33 @@ MonoBehaviour:
   MinDistance: 0
   MaxDistance: 40
   Length: 550
+--- !u!114 &1990224387523034262
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SprayPaintPickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SprayPaintPickup
+  Guid:
+    Data1: 1644600001
+    Data2: 1172157098
+    Data3: -687352900
+    Data4: 1015626772
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &1993568728923930044
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2919,6 +3090,33 @@ MonoBehaviour:
   MinDistance: 1
   MaxDistance: 20
   Length: 1887
+--- !u!114 &3191939175610702274
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/TableScrewdriverPickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/TableScrewdriverPickup
+  Guid:
+    Data1: 285852118
+    Data2: 1307545175
+    Data3: -1617075323
+    Data4: -2099477981
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &3392193873309263484
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3018,6 +3216,33 @@ MonoBehaviour:
     Data2: 1181306580
     Data3: -1231197252
     Data4: -1144431869
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &3882295576882505609
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SpongePutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SpongePutDown
+  Guid:
+    Data1: 1781251390
+    Data2: 1146436149
+    Data3: -385603664
+    Data4: -310933844
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -3177,10 +3402,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.bank
   Name: Master
   StudioPath: bank:/Master
-  lastModified: 639340928125787042
+  lastModified: 639341041026484760
   FileSizes:
   - Name: Desktop
-    Value: 5694592
+    Value: 5810560
   Exists: 1
 --- !u!114 &4490502049446947925
 MonoBehaviour:
@@ -3233,6 +3458,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &5001117166205136240
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/SpongePickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/SpongePickup
+  Guid:
+    Data1: -1428040771
+    Data2: 1179517500
+    Data3: -2036075115
+    Data4: -582941795
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &5238108371818527131
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3383,10 +3635,10 @@ MonoBehaviour:
   Path: FMOD_SecondChance/Build/Desktop/Master.strings.bank
   Name: Master.strings
   StudioPath: bank:/Master.strings
-  lastModified: 639336626942288482
+  lastModified: 639341041026590082
   FileSizes:
   - Name: Desktop
-    Value: 6822
+    Value: 7384
   Exists: 1
 --- !u!114 &6156823655364172100
 MonoBehaviour:
@@ -3406,6 +3658,33 @@ MonoBehaviour:
     Data2: 1213331250
     Data3: 108442559
     Data4: 1346592635
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &6163903371912059851
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/TabletTouch
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/TabletTouch
+  Guid:
+    Data1: -5280497
+    Data2: 1117243339
+    Data3: 2028434306
+    Data4: 1198079209
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -3793,6 +4072,33 @@ MonoBehaviour:
   IsGlobal: 0
   Labels: []
   Exists: 1
+--- !u!114 &7720676953857706271
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/TabletPutDown
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/TabletPutDown
+  Guid:
+    Data1: 126446726
+    Data2: 1228720316
+    Data3: 970707389
+    Data4: -517771135
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
 --- !u!114 &7901772946955589088
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3811,6 +4117,33 @@ MonoBehaviour:
     Data2: 1170093628
     Data3: 1688665010
     Data4: -1280117311
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &8386845020132109934
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/ToolsNScrews/SFX_ScrewPickup
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/ToolsNScrews/SFX_ScrewPickup
+  Guid:
+    Data1: 1351997220
+    Data2: 1306276196
+    Data3: -1477882192
+    Data4: -1514835549
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0
@@ -3892,6 +4225,33 @@ MonoBehaviour:
     Data2: 1205654464
     Data3: -230230394
     Data4: -1191960384
+  Banks:
+  - {fileID: 4388927826829061715}
+  IsStream: 0
+  Is3D: 0
+  IsOneShot: 1
+  Parameters: []
+  MinDistance: 1
+  MaxDistance: 20
+  Length: 0
+--- !u!114 &9189712656805091492
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ceb653cd98e289a4e8697a1af55201f2, type: 3}
+  m_Name: event:/Box Audio/SFX_BoxPanel
+  m_EditorClassIdentifier: FMODUnityEditor::FMODUnity.EditorEventRef
+  Path: event:/Box Audio/SFX_BoxPanel
+  Guid:
+    Data1: -1109998789
+    Data2: 1244571521
+    Data3: -564611182
+    Data4: 1680931342
   Banks:
   - {fileID: 4388927826829061715}
   IsStream: 0

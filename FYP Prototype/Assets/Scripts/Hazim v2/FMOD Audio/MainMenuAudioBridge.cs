@@ -142,6 +142,9 @@ public class MainMenuAudioBridge : MonoBehaviour
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsButton") as Button, "settingsButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "exitButton") as Button, "exitButton");
 
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "continueButton") as Button, "continueButton");
+        AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "newGameButton") as Button, "newGameButton");
+
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "loadReturnButton") as Button, "loadReturnButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "settingsReturnButton") as Button, "settingsReturnButton");
         AddIfNotNull(buttons, GetPrivateField(controllerType, flags, "levelSelectionReturnButton") as Button, "levelSelectionReturnButton");
@@ -201,6 +204,54 @@ public class MainMenuAudioBridge : MonoBehaviour
                 {
                     AddIfNotNull(buttons, btn, "loadSlotButton");
                 }
+            }
+        }
+
+        // Day Select Play buttons (LevelSelectionController.levelButtons[].button)
+        var levelSelectionCtrl = GetPrivateField(controllerType, flags, "levelSelectionController");
+        if (levelSelectionCtrl != null)
+        {
+            var lscType = levelSelectionCtrl.GetType();
+            var lscFlags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var levelButtonsField = lscType.GetField("levelButtons", lscFlags);
+            if (levelButtonsField != null)
+            {
+                var levelButtonsArray = levelButtonsField.GetValue(levelSelectionCtrl) as System.Array;
+                if (levelButtonsArray != null)
+                {
+                    foreach (var item in levelButtonsArray)
+                    {
+                        if (item == null) continue;
+                        var itemType = item.GetType();
+                        var btnField = itemType.GetField("button", BindingFlags.Public | BindingFlags.Instance);
+                        var btn = btnField?.GetValue(item) as Button;
+                        AddIfNotNull(buttons, btn, "LevelSelection levelButton");
+                    }
+                }
+            }
+        }
+
+        // Settings backend toggle button (Button type)
+        var audioSettingsUI = GetPrivateField(controllerType, flags, "audioSettingsUI");
+        if (audioSettingsUI != null)
+        {
+            var asuiType = audioSettingsUI.GetType();
+            var asuiFlags = BindingFlags.NonPublic | BindingFlags.Instance;
+            var backendToggleBtn = GetPrivateField(asuiType, asuiFlags, "backendToggleButton", audioSettingsUI) as Button;
+            AddIfNotNull(buttons, backendToggleBtn, "settings.backendToggleButton");
+
+            // FMOD toggle (Toggle type — subscribe via onValueChanged + hover EventTrigger)
+            var fmodToggle = GetPrivateField(asuiType, asuiFlags, "fmodToggle", audioSettingsUI) as UnityEngine.UI.Toggle;
+            if (fmodToggle != null)
+            {
+                fmodToggle.onValueChanged.AddListener((_) => PlayClickSound());
+                var trigger = fmodToggle.gameObject.GetComponent<EventTrigger>();
+                if (trigger == null) trigger = fmodToggle.gameObject.AddComponent<EventTrigger>();
+                var entry = new EventTrigger.Entry();
+                entry.eventID = EventTriggerType.PointerEnter;
+                entry.callback.AddListener((data) => PlayHoverSound());
+                trigger.triggers.Add(entry);
+                Debug.Log("[MainMenuAudioBridge] Subscribed FMOD toggle click + hover.");
             }
         }
 

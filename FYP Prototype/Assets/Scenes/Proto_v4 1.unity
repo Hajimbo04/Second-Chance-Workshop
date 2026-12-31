@@ -21310,61 +21310,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: d8e3d57e22af61a408cd5ac26fe24b28, type: 3}
---- !u!1 &1580497338 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 6139702023240134266, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
-  m_PrefabInstance: {fileID: 9023646805698119222}
-  m_PrefabAsset: {fileID: 0}
---- !u!114 &1580497345
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1580497338}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f9556773386104146bd4854ada04c7e3, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::FMODComputerOSAudioBridge
-  mouseClickEvent:
-    Guid:
-      Data1: 849034873
-      Data2: 1226527605
-      Data3: -753590884
-      Data4: -5792170
-    Path: event:/MouseClick
-  purchaseEvent:
-    Guid:
-      Data1: -1307690247
-      Data2: 1303282750
-      Data3: -1959238257
-      Data4: 162469466
-    Path: event:/PurchaseComponent
-  jobAcceptEvent:
-    Guid:
-      Data1: 50530566
-      Data2: 1235632952
-      Data3: -48760678
-      Data4: -381604018
-    Path: event:/AcceptJob
-  jobAbortEvent:
-    Guid:
-      Data1: -395939587
-      Data2: 1182517981
-      Data3: -1494950487
-      Data4: 1929003866
-    Path: event:/AbortJob
-  useFMOD: 1
-  mouseClickVolume: 1
-  purchaseVolume: 1
-  jobAcceptVolume: 1
-  jobAbortVolume: 1
-  unityAudioSource: {fileID: 0}
-  mouseClickClip: {fileID: 0}
-  purchaseClip: {fileID: 0}
-  jobAcceptClip: {fileID: 0}
-  jobAbortClip: {fileID: 0}
 --- !u!1001 &1587546994
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -33097,10 +33042,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 880488573667411088, guid: 2611416ecc97ae048afc0958a46736c5, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 5933397499994780507}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 2611416ecc97ae048afc0958a46736c5, type: 3}
 --- !u!1 &1194789289133427741 stripped
 GameObject:
@@ -33127,11 +33069,6 @@ RectTransform:
   m_AnchoredPosition: {x: 460, y: 144}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!1 &1261210154662707900 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 887877684619854480, guid: 46b6bfd5546ba2940be455d17877facd, type: 3}
-  m_PrefabInstance: {fileID: 3651759103889960169}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &1276710389357571000
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -35831,11 +35768,6 @@ MonoBehaviour:
   m_hasFontAssetChanged: 0
   m_baseMaterial: {fileID: 0}
   m_maskOffset: {x: 0, y: 0, z: 0, w: 0}
---- !u!1 &3306350793510740592 stripped
-GameObject:
-  m_CorrespondingSourceObject: {fileID: 880488573667411088, guid: 2611416ecc97ae048afc0958a46736c5, type: 3}
-  m_PrefabInstance: {fileID: 1058868339550990923}
-  m_PrefabAsset: {fileID: 0}
 --- !u!222 &3326421700131240663
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -36040,10 +35972,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 887877684619854480, guid: 46b6bfd5546ba2940be455d17877facd, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 7481147939058822143}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 46b6bfd5546ba2940be455d17877facd, type: 3}
 --- !u!1 &3686297169838823568 stripped
 GameObject:
@@ -37206,38 +37135,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: eb88323465db8df4fa51eaef034e7bd7, type: 3}
---- !u!114 &5933397499994780507
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 3306350793510740592}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa51192df26716d449199b6f95915309, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalToolAudioBridge
-  toolPickupEvent:
-    Guid:
-      Data1: 285852118
-      Data2: 1307545175
-      Data3: -1617075323
-      Data4: -2099477981
-    Path: event:/TableScrewdriverPickup
-  toolPutDownEvent:
-    Guid:
-      Data1: 1673878307
-      Data2: 1271695963
-      Data3: 583781274
-      Data4: 1986668478
-    Path: event:/ScrewdriverDrop
-  useFMOD: 1
-  pickupVolume: 1
-  putDownVolume: 1
-  unityOneShotSource: {fileID: 0}
-  toolPickupClip: {fileID: 0}
-  toolPutDownClip: {fileID: 0}
 --- !u!1 &5940745345979601787
 GameObject:
   m_ObjectHideFlags: 0
@@ -38102,38 +37999,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 26d30812b4683ad41b03acb88c97660f, type: 3}
---- !u!114 &7481147939058822143
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1261210154662707900}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: aa51192df26716d449199b6f95915309, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::WorkbenchPhysicalToolAudioBridge
-  toolPickupEvent:
-    Guid:
-      Data1: 285852118
-      Data2: 1307545175
-      Data3: -1617075323
-      Data4: -2099477981
-    Path: event:/TableScrewdriverPickup
-  toolPutDownEvent:
-    Guid:
-      Data1: 1673878307
-      Data2: 1271695963
-      Data3: 583781274
-      Data4: 1986668478
-    Path: event:/ScrewdriverDrop
-  useFMOD: 1
-  pickupVolume: 1
-  putDownVolume: 1
-  unityOneShotSource: {fileID: 0}
-  toolPickupClip: {fileID: 0}
-  toolPutDownClip: {fileID: 0}
 --- !u!222 &7564830408968290267
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -45473,10 +45338,7 @@ PrefabInstance:
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
-    m_AddedComponents:
-    - targetCorrespondingSourceObject: {fileID: 6139702023240134266, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
-      insertIndex: -1
-      addedObject: {fileID: 1580497345}
+    m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e86617968a6c2d341bf9f0db0038fbe5, type: 3}
 --- !u!222 &9093929934602853324
 CanvasRenderer:

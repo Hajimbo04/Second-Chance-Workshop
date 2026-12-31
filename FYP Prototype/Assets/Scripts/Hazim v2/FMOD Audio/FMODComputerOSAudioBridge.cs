@@ -44,6 +44,8 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
     private JobManager jobManager;
     private System.Collections.Generic.HashSet<Button> hookedButtons = new System.Collections.Generic.HashSet<Button>();
     private UpgradesUIController upgradesUI;
+    private EcoMilestonesUIController ecoMilestonesUI;
+    private WorkshopCustomizationUIController customizationUI;
     private int lastCash;
 
     private void Awake()
@@ -62,6 +64,8 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
         shopUI = FindFirstObjectByType<ShopUIController>();
         upgradesUI = FindFirstObjectByType<UpgradesUIController>();
         jobManager = FindFirstObjectByType<JobManager>();
+        ecoMilestonesUI = FindFirstObjectByType<EcoMilestonesUIController>();
+        customizationUI = FindFirstObjectByType<WorkshopCustomizationUIController>();
 
         JobManager.OnJobAccepted += HandleJobAccepted;
 
@@ -79,6 +83,32 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
             if (osController.upgradesTabButton != null) osController.upgradesTabButton.onClick.AddListener(PlayMouseClick);
             if (osController.closeAppsButton != null) osController.closeAppsButton.onClick.AddListener(PlayMouseClick);
             if (osController.abortJobButton != null) osController.abortJobButton.onClick.AddListener(PlayJobAbort);
+
+            if (osController.homeTabButton != null) osController.homeTabButton.onClick.AddListener(PlayMouseClick);
+            if (osController.ecoMilestonesTabButton != null) osController.ecoMilestonesTabButton.onClick.AddListener(PlayMouseClick);
+            if (osController.customizationTabButton != null) osController.customizationTabButton.onClick.AddListener(PlayMouseClick);
+
+            if (osController.homeJobTileButton != null) osController.homeJobTileButton.onClick.AddListener(PlayMouseClick);
+            if (osController.homeShopTileButton != null) osController.homeShopTileButton.onClick.AddListener(PlayMouseClick);
+            if (osController.homeUpgradesTileButton != null) osController.homeUpgradesTileButton.onClick.AddListener(PlayMouseClick);
+            if (osController.homeEcoTileButton != null) osController.homeEcoTileButton.onClick.AddListener(PlayMouseClick);
+            if (osController.homeDecorTileButton != null) osController.homeDecorTileButton.onClick.AddListener(PlayMouseClick);
+        }
+
+        if (ecoMilestonesUI != null)
+        {
+            foreach (var entry in ecoMilestonesUI.milestoneEntries)
+            {
+                if (entry.claimButton != null) entry.claimButton.onClick.AddListener(PlayPurchase);
+            }
+        }
+
+        if (customizationUI != null)
+        {
+            foreach (var entry in customizationUI.decorEntries)
+            {
+                if (entry.actionButton != null) entry.actionButton.onClick.AddListener(PlayClickAndPurchase);
+            }
         }
     }
 
@@ -94,6 +124,32 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
             if (osController.upgradesTabButton != null) osController.upgradesTabButton.onClick.RemoveListener(PlayMouseClick);
             if (osController.closeAppsButton != null) osController.closeAppsButton.onClick.RemoveListener(PlayMouseClick);
             if (osController.abortJobButton != null) osController.abortJobButton.onClick.RemoveListener(PlayJobAbort);
+
+            if (osController.homeTabButton != null) osController.homeTabButton.onClick.RemoveListener(PlayMouseClick);
+            if (osController.ecoMilestonesTabButton != null) osController.ecoMilestonesTabButton.onClick.RemoveListener(PlayMouseClick);
+            if (osController.customizationTabButton != null) osController.customizationTabButton.onClick.RemoveListener(PlayMouseClick);
+
+            if (osController.homeJobTileButton != null) osController.homeJobTileButton.onClick.RemoveListener(PlayMouseClick);
+            if (osController.homeShopTileButton != null) osController.homeShopTileButton.onClick.RemoveListener(PlayMouseClick);
+            if (osController.homeUpgradesTileButton != null) osController.homeUpgradesTileButton.onClick.RemoveListener(PlayMouseClick);
+            if (osController.homeEcoTileButton != null) osController.homeEcoTileButton.onClick.RemoveListener(PlayMouseClick);
+            if (osController.homeDecorTileButton != null) osController.homeDecorTileButton.onClick.RemoveListener(PlayMouseClick);
+        }
+
+        if (ecoMilestonesUI != null)
+        {
+            foreach (var entry in ecoMilestonesUI.milestoneEntries)
+            {
+                if (entry.claimButton != null) entry.claimButton.onClick.RemoveListener(PlayPurchase);
+            }
+        }
+
+        if (customizationUI != null)
+        {
+            foreach (var entry in customizationUI.decorEntries)
+            {
+                if (entry.actionButton != null) entry.actionButton.onClick.RemoveListener(PlayClickAndPurchase);
+            }
         }
     }
 
@@ -138,14 +194,14 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
         {
             foreach (var row in upgradesUI.manualRows)
             {
-                if (row != null && row.buyButton != null) TryHook(row.buyButton, PlayMouseClick);
+                if (row != null && row.buyButton != null) TryHook(row.buyButton, PlayClickAndPurchase);
             }
         }
         if (upgradesUI.listContainer != null)
         {
             foreach (var btn in upgradesUI.listContainer.GetComponentsInChildren<Button>(true))
             {
-                TryHook(btn, PlayMouseClick);
+                TryHook(btn, PlayClickAndPurchase);
             }
         }
     }
@@ -165,6 +221,12 @@ public class FMODComputerOSAudioBridge : MonoBehaviour
     public void PlayPurchase()
     {
         PlayOneShot(purchaseEvent, purchaseClip, purchaseVolume);
+    }
+
+    public void PlayClickAndPurchase()
+    {
+        PlayMouseClick();
+        PlayPurchase();
     }
 
     public void PlayJobAccept()

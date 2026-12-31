@@ -47553,6 +47553,7 @@ GameObject:
   - component: {fileID: 1556369091675712504}
   - component: {fileID: 5670905425236373449}
   - component: {fileID: 2117052622219707867}
+  - component: {fileID: 3253009573170704361}
   m_Layer: 5
   m_Name: Comp Monitor Canvas
   m_TagString: Untagged
@@ -47725,6 +47726,7 @@ MonoBehaviour:
   deliveryChute: {fileID: 0}
   shopPanel: {fileID: 806693965819216605}
   currentCashText: {fileID: 0}
+  deliveryTrayStatusText: {fileID: 0}
   closeShopButton: {fileID: 0}
   showQuantityXPrefix: 0
   shopItems:
@@ -48052,6 +48054,56 @@ MonoBehaviour:
     actionButton: {fileID: 4579177122029828707}
     actionButtonLabel: {fileID: 4200233728963966648}
   unaffordableButtonAlpha: 0.45
+--- !u!114 &3253009573170704361
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6139702023240134266}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f9556773386104146bd4854ada04c7e3, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODComputerOSAudioBridge
+  mouseClickEvent:
+    Guid:
+      Data1: 849034873
+      Data2: 1226527605
+      Data3: -753590884
+      Data4: -5792170
+    Path: event:/MouseClick
+  purchaseEvent:
+    Guid:
+      Data1: -1307690247
+      Data2: 1303282750
+      Data3: -1959238257
+      Data4: 162469466
+    Path: event:/PurchaseComponent
+  jobAcceptEvent:
+    Guid:
+      Data1: 50530566
+      Data2: 1235632952
+      Data3: -48760678
+      Data4: -381604018
+    Path: event:/AcceptJob
+  jobAbortEvent:
+    Guid:
+      Data1: -395939587
+      Data2: 1182517981
+      Data3: -1494950487
+      Data4: 1929003866
+    Path: event:/AbortJob
+  useFMOD: 1
+  mouseClickVolume: 1
+  purchaseVolume: 1
+  jobAcceptVolume: 1
+  jobAbortVolume: 1
+  unityAudioSource: {fileID: 0}
+  mouseClickClip: {fileID: 8300000, guid: d45688cd88926ca4ab6638a7a8153d98, type: 3}
+  purchaseClip: {fileID: 8300000, guid: 55655581fd072da48955941c310da775, type: 3}
+  jobAcceptClip: {fileID: 8300000, guid: 4dc2accc8feb16348a584c864879f5fb, type: 3}
+  jobAbortClip: {fileID: 8300000, guid: 854f29868aa017a40b037679660a8b93, type: 3}
 --- !u!1 &6147321178399651713
 GameObject:
   m_ObjectHideFlags: 0
