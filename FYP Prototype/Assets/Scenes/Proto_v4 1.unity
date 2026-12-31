@@ -2285,8 +2285,8 @@ MonoBehaviour:
       Data4: -448267372
     Path: event:/ItemSpawnerShutter/SFX_ItemSpawn
   useFMOD: 1
-  shutterVolume: 1
-  itemSpawnVolume: 1
+  shutterVolume: 0.847
+  itemSpawnVolume: 0.79
   smokeEvent:
     Guid:
       Data1: -187782908
@@ -2294,12 +2294,12 @@ MonoBehaviour:
       Data3: 415451548
       Data4: 1230518084
     Path: event:/SFX_LockerSmoke
-  smokeClip: {fileID: 0}
-  smokeVolume: 1
+  smokeClip: {fileID: 8300000, guid: d79b9cc7edd44f04cb699694589e4ada, type: 3}
+  smokeVolume: 0.94
   unityAudioSource: {fileID: 122734300}
   shutterCloseClip: {fileID: 8300000, guid: dde80d18a6db9d647b9282582a39d718, type: 3}
   shutterOpenClip: {fileID: 8300000, guid: 69760f8cd1694e547a2ccb41ff4b85c1, type: 3}
-  itemSpawnClip: {fileID: 8300000, guid: ca217dc96d19293468c78240d6ee29b0, type: 3}
+  itemSpawnClip: {fileID: 8300000, guid: 5e5c9cb99a67b894a961f12603b79fcc, type: 3}
 --- !u!114 &122734302
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12838,6 +12838,7 @@ MonoBehaviour:
   deliveryChute: {fileID: 1106959761}
   shopPanel: {fileID: 1184684128}
   currentCashText: {fileID: 432031565}
+  deliveryTrayStatusText: {fileID: 0}
   closeShopButton: {fileID: 1142309009}
   showQuantityXPrefix: 0
   shopItems:
@@ -19183,6 +19184,8 @@ MonoBehaviour:
   confirmYesButton: {fileID: 7169835834670218664}
   confirmNoButton: {fileID: 6668278885467059422}
   resumeButton: {fileID: 865300554}
+  retryDayButton: {fileID: 0}
+  autoCreateRetryButtonIfMissing: 1
   saveSlotButton: {fileID: 442951586}
   settingsButton: {fileID: 1604847950}
   mainMenuButton: {fileID: 2127501318}
@@ -21029,8 +21032,8 @@ MonoBehaviour:
   useFMOD: 1
   drawerVolume: 1
   unityAudioSource: {fileID: 0}
-  openClip: {fileID: 0}
-  closeClip: {fileID: 0}
+  openClip: {fileID: 8300000, guid: 713bf614da509ae44af67eb1dc7e4794, type: 3}
+  closeClip: {fileID: 8300000, guid: 006ad1350a5be0349b34edf9e0eba704, type: 3}
 --- !u!1 &1555258206
 GameObject:
   m_ObjectHideFlags: 0

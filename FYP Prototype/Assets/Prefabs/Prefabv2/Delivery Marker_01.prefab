@@ -193,6 +193,8 @@ GameObject:
   - component: {fileID: 5060077833150184371}
   - component: {fileID: 6188130008628224118}
   - component: {fileID: 3640541166699928493}
+  - component: {fileID: 7873310035832091225}
+  - component: {fileID: 9155779529555192397}
   m_Layer: 0
   m_Name: Delivery Marker_01
   m_TagString: Untagged
@@ -264,6 +266,9 @@ MonoBehaviour:
   emissionIntensity: 0.5
   deliverKey: 101
   feedbackDuration: 3
+  optionalPaintBonusCash: 20
+  optionalPaintBonusEcoPoints: 10
+  unfixedDeliveryCashPenalty: 25
   onDeliveredSuccess:
     m_PersistentCalls:
       m_Calls: []
@@ -298,6 +303,70 @@ MonoBehaviour:
   ignoredObjects:
   - {fileID: 8907755614541366735}
   - {fileID: 2728097145965924073}
+--- !u!114 &7873310035832091225
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5693444026656161721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 222a4a8da58c9864fb518108be6a7893, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODShopDeliveryAudioBridge
+  deliverEvent:
+    Guid:
+      Data1: 1836491475
+      Data2: 1174877210
+      Data3: 1176646578
+      Data4: 1416614127
+    Path: event:/JobDeliver
+  wrongShopEvent:
+    Guid:
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
+  useFMOD: 1
+  deliverVolume: 1
+  wrongShopVolume: 1
+  unityAudioSource: {fileID: 0}
+  deliverClip: {fileID: 8300000, guid: ac748a2556a23664fa360744cd21d3c5, type: 3}
+  wrongShopClip: {fileID: 8300000, guid: ac079f496de067b43b072eb5005cdde0, type: 3}
+--- !u!114 &9155779529555192397
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5693444026656161721}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 222a4a8da58c9864fb518108be6a7893, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FMODShopDeliveryAudioBridge
+  deliverEvent:
+    Guid:
+      Data1: 1836491475
+      Data2: 1174877210
+      Data3: 1176646578
+      Data4: 1416614127
+    Path: event:/JobDeliver
+  wrongShopEvent:
+    Guid:
+      Data1: 1549578182
+      Data2: 1170093628
+      Data3: 1688665010
+      Data4: -1280117311
+    Path: event:/Cannot Install PAat
+  useFMOD: 1
+  deliverVolume: 1
+  wrongShopVolume: 1
+  unityAudioSource: {fileID: 0}
+  deliverClip: {fileID: 8300000, guid: ac748a2556a23664fa360744cd21d3c5, type: 3}
+  wrongShopClip: {fileID: 8300000, guid: ac079f496de067b43b072eb5005cdde0, type: 3}
 --- !u!1 &8907755614541366735
 GameObject:
   m_ObjectHideFlags: 0

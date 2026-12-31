@@ -78,8 +78,15 @@ public class StorageLocker : MonoBehaviour
         if (smokeVFXPrefab != null)
         {
             GameObject smokeInstance = Instantiate(smokeVFXPrefab, smokePos, Quaternion.identity);
-            Destroy(smokeInstance, 3f);
-        }
+            ParticleSystem ps = smokeInstance.GetComponentInChildren<ParticleSystem>();
+            float destroyDelay = 3f;
+            if (ps != null)
+            {
+                var main = ps.main;
+                destroyDelay = main.duration + main.startLifetime.constantMax + 0.5f;
+            }
+        Destroy(smokeInstance, destroyDelay);
+    }
         audioBridge?.PlaySmokeAudio(smokePos);
 
         if (!isDoorUp && lockerDoorTransform != null)
